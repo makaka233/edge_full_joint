@@ -568,6 +568,12 @@ def report(status=None):
     if len(proofs)==2:
         hits=sum(v['both'] for a in improvement.values() for v in a)
         atext=f'两配对均有真实T更新；统一last相对初始化固定验证的Reward/E2E双改善为{hits}/4个配对世界。物理改善不足不能用loss下降替代。'
+    completion=read(ROOT/'completion_audit.json') if (ROOT/'completion_audit.json').exists() else None
+    if completion:
+        endpoints=[w for s in completion['seeds'].values() for v in s['validation'] if v['gs']==4032 for w in v['worlds']]
+        all_redeploy=bool(endpoints) and all(w['actions'].get('KEEP',0)==0 and w['actions'].get('REDEPLOY',0)==167 for w in endpoints)
+        if all_redeploy:
+            atext+=' 完成复核确认：两个last在全部4条固定验证中均执行167次REDEPLOY、0次KEEP；逐槽布局与2h参照相同，未学会所要求的状态相关保持/调整。'
     btext='尚无最终独立评价结论。'
     ctext='尚未证明比性能可行的24h/KEEP有额外价值。'
     if final_outcomes:
@@ -591,6 +597,20 @@ def report(status=None):
             f'通过={sm["passed"]}；{sm["real_main_gs"]}主GS、{sm["real_t_updates"]}真实T更新、{sm["real_pairs"]}对单步物理经验。耗时{sm["seconds"]:.3f}s，首对{sm["first_pair_seconds"]:.3f}s。'
             f'完成信用恒等式 {sm["finite_discount_raw"]:.15f} vs {sm["finite_discount_causal"]:.15f}、原整段/分块同流同账本、D/S不变、恢复后下一更新精确一致。烟测不参与正式收益判断。']
         if (ROOT/'figures/smoke.png').exists():lines+=['','![engineering smoke](../../runs/results/EXP088/figures/smoke.png)']
+    if completion:
+        st=read(ROOT/'status.json')
+        lines+=['','## 完成状态与原始证据复核',
+            f'正常结束：{st.get("finished")}，总墙钟{st.get("seconds",0):.3f}s。完成两组训练和GS0/2016/4032固定验证；没有打开最终独立流。没有新训、调参或追加物理试验。',
+            f'核验本地manifest {completion["manifest_files_checked"]}个文件，SHA256错误列表={completion["hash_errors"]}。逐主GS和更新序号连续；D/S全世界哈希匹配登记模型，T初末哈希不同。',
+            '|种子|主GS/T更新/配对|训练KEEP/R|训练严重/截尾|验证best GS|',
+            '|---|---|---|---|---|']
+        for seed,d in completion['seeds'].items():
+            lines.append(f'|{seed}|{d["main_gs"]}/{d["updates"]}/{d["pairs"]}|{d["actions"].get("KEEP",0)}/{d["actions"].get("REDEPLOY",0)}|{d["train_severe"]}/{d["train_censored"]}|{d["best_gs"]}|')
+        lines+=['',
+            '训练探索中两动作都实际执行，但确定性末端验证仍为固定REDEPLOY；探索造成的动作多样性不能作为自适应学习证据。Seed13从初始KEEP转为2h行为，带来两条验证的Reward/E2E改善，却没有减少变化成本。Seed17在GS2016整段KEEP、两世界E2E较2h增加约2.059%/1.449%，GS4032又全部REDEPLOY；其验证best仍是随机初始化GS0。',
+            '四条last固定验证严重槽/截尾/末端残留均为0，Reward、E2E与2h逐世界相同；这些可靠性结果仅支持已测验证轨迹，不能替代未运行的最终测试。训练Seed13有7个截尾（主GS2753，原Reward −16.484604，未达≤−20严重槽阈值），Seed17无截尾。训练采样段末未排空，terminal保留N/A。',
+            '结论：本轮工程和预登记训练完整完成，但未达到基本目标，时机机制不晋级、不进入联合训练。当前证据显示Q差在同一末端检查点的验证状态中同号；不足以区分是原Reward目标偏好频繁部署、观测不足，还是相对价值估计失败。不据此修改Reward或自动扩训。',
+            '完整复核数据：runs/results/EXP088/completion_audit.json；原始完整ledger和权重由manifest定位，compact与figures作为远程轻量证据。']
     for seed in SEEDS:
         initial=ROOT/f'seed{seed}/initial.json'
         if initial.exists():

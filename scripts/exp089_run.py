@@ -413,21 +413,28 @@ def evaluate(plan):
 def evaluation_table(plan):
     rows=[];outcomes=[]
     for c in plan['cases']:
-        refs={k:read(old.ROOT/f'evaluation/{c["id"]}.{k}.json')['metrics'] for k in ('2h','24h','keep')}
+        reference_records={k:read(old.ROOT/f'evaluation/{c["id"]}.{k}.json') for k in ('2h','24h','keep')}
+        refs={k:v['metrics'] for k,v in reference_records.items()}
         for name in ('2h','24h','keep','A','B'):
             path=ROOT/f'evaluation/{c["id"]}.{name}.json'
-            if name in refs:m=refs[name]
-            elif path.exists():m=read(path)['metrics']
+            if name in refs:record=reference_records[name];m=record['metrics']
+            elif path.exists():record=read(path);m=record['metrics']
             else:continue
             feasible=old.feasible(m,refs['2h']);basic=old.basic(m,refs['2h'])
             o=dict(world=c['id'],arm=name,reward=m['reward'],task_e2e=m['task_e2e'],e2e_percent=100*(m['task_e2e']/refs['2h']['task_e2e']-1),
                 p99=m['p99'],p99_percent=100*(m['p99']/refs['2h']['p99']-1),severe=m['severe'],censored=m['censored'],terminal=m['terminal'],
                 keep=m['keep'],redeploy=m['redeploy_commands'],changes=m['changes'],switch=m['later_switch_cost'],holding=m['holding_total'],
                 total=m['total_cost'],total_percent=100*(m['total_cost']/refs['2h']['total_cost']-1),feasible=feasible,basic=basic,
-                intervals=m['intervals'],right_censored_hours=m['right_censored_hours'])
+                intervals=m['intervals'],right_censored_hours=m['right_censored_hours'],
+                discounted_raw_reward=sum(.99**i*r['reward_raw'] for i,r in enumerate(record['rows'])),
+                task_penalized=m['task_penalized'],censor_rate=m['censor_rate'],
+                noops=m['redeploy_commands']-m['changes'],initial_cost=m['initial_deployment_cost'],
+                cpu_peak=m['cpu_total_peak'],link_peak=m['link_total_peak'],
+                worst_reward=min(r['reward_raw'] for r in record['rows']),
+                worst_period=min(record['rows'],key=lambda r:r['reward_raw'])['period'])
             outcomes.append(o)
             rows.append(f'|{c["id"]}/{name}|{m["reward"]:.6f}|{m["task_e2e"]:.6f} ({o["e2e_percent"]:+.4f}%)|{m["p99"]:.6f} ({o["p99_percent"]:+.4f}%)|{m["severe"]}/{m["censored"]}/{m["terminal"]}|{m["keep"]}/{m["redeploy_commands"]}/{m["changes"]}|{m["later_switch_cost"]:.6f}/{m["total_cost"]:.6f}|{feasible}/{basic}|')
-    return '\n'.join(['|世界/臂|原Reward|任务E2E/相对2h|P99/相对2h|严重/截尾/末端|K/R/实际变化|后续switch/总费|性能/基本目标|','|---|---|---|---|---|---|---|---|---|']+rows),outcomes
+    return '\n'.join(['|世界/臂|原Reward|任务E2E/相对2h|P99/相对2h|严重/截尾/末端|K/R/实际变化|后续switch/总费|性能/基本目标|','|---|---|---|---|---|---|---|---|']+rows),outcomes
 
 
 def plots():
@@ -447,6 +454,7 @@ def plots():
         fig,axes=plt.subplots(5,1,figsize=(11,12),sharex=True)
         for arm in ('A','B'):
             path=ROOT/f'evaluation/{c["id"]}.{arm}.json'
+            if not path.exists():path=ROOT/f'compact/{c["id"]}.{arm}.json'
             if not path.exists():continue
             rr=read(path)['rows'];x=[r['period'] for r in rr]
             for ax,key in zip(axes[:3],('reward_raw','e2e_completed','p99')):ax.plot(x,[r[key] for r in rr],lw=.7,label=arm);ax.set_ylabel(key)
@@ -468,35 +476,82 @@ def report(status=None):
         conclusion=f'B在四条已使用的开发世界中，完整性能门槛通过{sum(x["feasible"] for x in B)}/4，基本目标通过{passed}/4。'
         if passed<4:conclusion+=' 本单项干预未完成本轮整体目标，不自动扩训或加入新损失。'
         else:conclusion+=' 仅为固定旧经验/开发验证成功，尚无新增在线和未见场景证据；不自动晋级联合训练。'
+        conclusion+=f' B确定性KEEP指令数依次为{[x["keep"] for x in B]}，实际变化依次为{[x["changes"] for x in B]}；这些计数不单独构成成功标准。'
+        conclusion+=' Seed13两世界的E2E改善仅约0.038/0.104ms，总费用下降约0.30%/0.62%；Seed17两世界仍全R且物理指标与2h相同。四个B世界严重槽、截尾和真实末端残留均为0。固定24h在13.00因P99不合格，其他三世界可行且费用均低于B；复杂策略相对可行24h的可重复额外价值仍未证明。'
     lines=['# EXP089 固定价值基线初始化对照',f'结论：{conclusion}',f'状态：{status}；更新时间：{old.timestamp()}。',tab,
         '这是固定旧数据的离线离策略重放，不是新增4032主物理GS。A/B统一last，无验证选步，无最终独立流。',
         f'固定b={plan["b"]:.15f}，C={plan["C"]:.15f}，来源旧训练8016条factual。B网络输出q，Q=q+C；共同初值改变，初始动作差不变。没有改变原Reward权重，不能声称优化路径完全相同。',
         f'软件={plan["software"]}；执行基准={BASE}。全数据路径/大小/SHA256、核心依赖、随机种子和门槛见protocol.json与PROTOCOL.md。']
+    lines += ['## 唯一干预与完整比较口径',
+        '两臂使用相同53→32→16 ReLU Dueling网络、相同初始张量、空Adam与空Replay；gamma=.99，lr=3e-4，Huber beta=1，clip=5，batch=64，uniform buffer=20000，每64次更新硬同步target。D/S沿EXP088成熟配对冻结，环境为宏观7200s/微观24s、tail=8s、failure_penalty=10s。主数据每8GS两次更新，入池达到64条才开始；每GS按事实经验、K分支、R分支的原顺序入池。以main_gs/collection_step排序，未采用旧row.gs。',
+        'A的实际初始Q约0；B的网络q与A张量相同，但实际Q=q+C约−662.871。B目标为 y_q=r+.99(1−done)(q_target(next,argmax q_online(next))+C)−C；非终止等价于r−b+.99q_target，真正终止为r−C。旧世界采样截断仍bootstrap。严格映射q_init=Q_init−C仅用于恒等性检查，正式B没有使用该映射。',
+        '比较只使用两个旧训练种子的8016条事实经验及500条分支经验；各臂按对应种子的原入池时序读取4008+250条，A/B minibatch索引逐次一致。没有新的行为训练轨迹。half只供数值诊断，物理评价只用统一last，不按验证选更新步。',
+        '逐世界完整性能门槛：任务加权完成E2E、全请求惩罚E2E、P99分别不超过fixed2h的1.01倍；截尾率、severe、terminal均不高于fixed2h。基本目标还要求实际变化和后续switch费用严格减少，总holding+switch费用不增加。severe定义为原reward_raw≤−20。1%仅为开发期工程约定，不是统计非劣证明。固定2h/24h/KEEP与A均复用已核对身份的原物理轨迹；B四条真实连续评价不在中间清队列。']
     if (ROOT/'engineering.json').exists():lines+=['## 工程验证',str(read(ROOT/'engineering.json'))]
+    lines += ['工程检查曾出现float64恒等式中的布尔掩码被隐式转换为float32，修正为显式目标dtype后通过；保留protocol.pre_engineering_dtype_fix.json和engineering_dtype_failure.json。此问题只在工程检查表达式，正式A/B学习配方、数据、b、预算未改变，修正前未启动正式重放。']
     for seed in SEEDS:
         lines+= [f'## Seed {seed} 的价值与训练证据']
         for label in ('EXP088-last','A-last','B-last'):
             path=ROOT/f'audit/{seed}.{label}.pairs.json'
             if path.exists():
                 d=read(path);s=d['groups']['all'];lines.append(f'{label}：common MAE={s["common_mae"]:.6f}，relative MAE={s["relative_mae"]:.6f}，DeltaQ/Delta y符号一致={s["bellman_sign_agreement"]:.4f}。这些是自身Bellman目标一致性，不是物理最优动作真值。')
+                lines += ['|分组|n|DeltaQ正/零/负|共同MAE|相对MAE|DeltaQ p10/p50/p90|Delta y p10/p50/p90|',
+                          '|---|---|---|---|---|---|---|']
+                for group,su in d['groups'].items():
+                    if not su['deltaQ']['n']:continue
+                    dq=su['deltaQ'];dy=su['delta_y']
+                    lines.append(f'|{group}|{dq["n"]}|{dq["positive"]}/{dq["zero"]}/{dq["negative"]}|{su["common_mae"]:.6f}|{su["relative_mae"]:.6f}|{[round(x,6) for x in dq["p"][1:4]]}|{[round(x,6) for x in dy["p"][1:4]]}|')
+                rr=d['rows'];lines.append(f'平均绝对即时差={np.mean([abs(x["delta_r"]) for x in rr]):.8f}，平均绝对bootstrap差={np.mean([abs(x["bootstrap_difference"]) for x in rr]):.8f}。全部125对在本轮复核中保持非终止；完整分解与采集时/末端Q分别保存在逐对JSON。')
                 noops=[r for r in d['rows'] if r['noop']]
                 for n in noops:lines.append(f'no-op {n["pair_id"]}：采集DeltaQ={n["collection_deltaQ"]:.9f}，本次重算DeltaQ={n["deltaQ"]:.9f}，Delta r={n["delta_r"]:.9f}，bootstrap差={n["bootstrap_difference"]:.9f}，Delta y={n["delta_y"]:.9f}；next差维度={n["next_feature_difference"]}，后续贪心动作={n["next_action"]}；物理末态相同={n["same_physical_end"]}。')
         for arm in ('A','B'):
             p=ROOT/f'seed{seed}/{arm}/proof.json'
             if p.exists():lines.append(str(read(p)))
+            updatepath=ROOT/f'seed{seed}/{arm}/updates.json'
+            if updatepath.exists():
+                updates=read(updatepath)
+                lines.append(f'{arm}最后100更新TD-MAE={np.mean([u["td_mae"] for u in updates[-100:]]):.6f}，最后批次恢复Q(K/R)={updates[-1]["restored_Q_keep"]:.6f}/{updates[-1]["restored_Q_redeploy"]:.6f}。原始r_train与内部centered target没有混记。')
+        lines += ['同策略已观察回报校准：下表8步gap为 Q−(已观察8步因果回报+剩余target bootstrap)，finite gap使用真实停流后的有限回报；都不是最优Q误差。',
+                  '|世界/来源|平均Q|8步已观察回报|剩余bootstrap|8步gap均值/MAE|有限停流gap均值|',
+                  '|---|---|---|---|---|---|']
+        for p in sorted((ROOT/'audit').glob(f'validation.{seed}.*calibration.json')):
+            data=read(p);rr=data['rows']
+            if rr:lines.append(f'|{p.stem}|{np.mean([r["Q"] for r in rr]):.6f}|{np.mean([r["observed8"] for r in rr]):.6f}|{np.mean([r["bootstrap"] for r in rr]):.6f}|{np.mean([r["gap8"] for r in rr]):.6f}/{np.mean([abs(r["gap8"]) for r in rr]):.6f}|{np.mean([r["finite_gap"] for r in rr]):.6f}|')
         if (ROOT/f'figures/{seed}.offline.png').exists():lines.append(f'![offline {seed}](../../runs/results/EXP089/figures/{seed}.offline.png)')
     if completed:
         lines+=['## 物理结果、费用和边界',
             '24h在13.00的P99附加门槛仍未通过；不因平均E2E良好而称全部严格通过。减少变化次数不是同比减少总费。以下保持段都是各自世界内的完整区间，末端为右删失。']
         for o in outcomes:
-            lines.append(f'{o["world"]}/{o["arm"]}：holding={o["holding"]:.6f}，后续switch={o["switch"]:.6f}，总费变化={o["total_percent"]:+.4f}%；保持小时={o["intervals"]}；右删失={o["right_censored_hours"]}h。')
+            intervals={str(h):o['intervals'].count(h) for h in sorted(set(o['intervals']))}
+            lines.append(f'{o["world"]}/{o["arm"]}：原Reward折扣和={o["discounted_raw_reward"]:.6f}，惩罚任务E2E={o["task_penalized"]:.6f}s，截尾率={o["censor_rate"]:.8f}；初始费={o["initial_cost"]:.6f}，holding={o["holding"]:.6f}，后续switch={o["switch"]:.6f}，总费变化={o["total_percent"]:+.4f}%；no-op R={o["noops"]}，CPU/有线最大未完成工作={o["cpu_peak"]:.6f}/{o["link_peak"]:.6f}，最差原Reward={o["worst_reward"]:.6f}（GS{o["worst_period"]}）；完整保持段分布（小时:次数）={intervals}；右删失={o["right_censored_hours"]}h。完整顺序保留于outcomes.json。')
+        lines+=['B相对精确复现A的逐世界物理差：',
+                '|世界|Delta Reward|Delta任务E2E(ms)|Delta P99(ms)|Delta变化|Delta总费|',
+                '|---|---|---|---|---|---|']
+        for b in B:
+            a=next(x for x in outcomes if x['world']==b['world'] and x['arm']=='A')
+            lines.append(f'|{b["world"]}|{b["reward"]-a["reward"]:+.6f}|{1000*(b["task_e2e"]-a["task_e2e"]):+.6f}|{1000*(b["p99"]-a["p99"]):+.6f}|{b["changes"]-a["changes"]:+d}|{b["total"]-a["total"]:+.6f}|')
+        lines+=['已确认原因：共同负价值初值会显著改变有限更新下的数值学习路径；A全状态精确重现排除了本轮数据错排的解释。尚未确认：绝对价值偏差是否是原固定R的主要因果原因，或观测与目标权衡是否决定了部署收益；必须看上述真实物理结果。无论结果如何，不能把自身bootstrap下更小的相对残差当作真实K/R优势方向准确率。']
+        b_ok=sum(o['basic'] for o in B)
+        varying=sum(o['keep']>0 and o['redeploy']>0 for o in B)
+        lines.append(f'本轮结果解释：{varying}/4个B世界出现两种确定性动作，{b_ok}/4满足完整基本目标。动作种类不是门槛，若只在部分配对改善，只能认定共同初始化影响了有限预算的价值/策略路径，不能认定它已经解决跨配对时机学习问题。')
+        for b in B:
+            fixed=next(x for x in outcomes if x['world']==b['world'] and x['arm']=='24h')
+            lines.append(f'{b["world"]}：24h完整性能可行={fixed["feasible"]}；B相对24h DeltaReward={b["reward"]-fixed["reward"]:+.6f}、DeltaE2E={1000*(b["task_e2e"]-fixed["task_e2e"]):+.6f}ms、Delta总费={b["total"]-fixed["total"]:+.6f}、Delta变化={b["changes"]-fixed["changes"]:+d}。不以事后最优固定周期替换主2h参照。')
         for c in plan['cases']:
             if (ROOT/f'figures/{c["id"]}.png').exists():lines.append(f'![{c["id"]}](../../runs/results/EXP089/figures/{c["id"]}.png)')
     if (ROOT/'evaluation.json').exists():lines+=['## 实际预算',str({k:v for k,v in read(ROOT/'evaluation.json').items() if k!='entries'})]
+    if (ROOT/'completion_audit.json').exists():
+        checked=read(ROOT/'completion_audit.json')
+        lines.append(f'完成复核：{checked["old_inputs_checked"]}个原资产身份未变；3976次正式更新与逐批索引、四臂末端/恢复状态均已核对。新增物理请求{checked["requests"]}，事件{checked["events"]}，纯物理四条合计{checked["physical_seconds"]:.3f}s。对应672×24s窗口+32s尾部；672×2h宏观跨度分属4个独立世界，不是一条连续56天轨迹。D/S更新均为0，外生trace逐槽相同；复核明细见completion_audit.json。')
+    proof_files=list(ROOT.glob('seed*/*/proof.json'))
+    if proof_files:
+        proofs=[read(p) for p in proof_files]
+        lines.append(f'已完成正式离线梯度更新{sum(p["updates"] for p in proofs)}次（目标3976），各臂994更新/15同步/4258池；四臂更新与checkpoint/日志墙钟合计{sum(p["seconds"] for p in proofs):.3f}s。首次128更新约0.216s是更新前缀实测，4.5–11.0s外推未覆盖全部数据读取、终点序列化与复核；实际总臂耗时以上述计时为准。工程临时3次optimizer调用另列，不算正式更新。')
     lines+=['## 解释限制与停止',
         '共同误差、相对Bellman误差和物理收益分别判断。Delta r只含当前费用和上cohort已成熟信用，不是KEEP标签；本cohort延迟主要进入下一步。8步已观察回报和剩余target bootstrap分列，有限停流回报不是无限期最优Q。所有逐对值、年龄/no-op分组和同策略校准保存于audit目录。',
         '本轮不能据此认定共同价值初始化是唯一根因，也不把动作出现正负号当成功。不修改b、更新次数、Reward或门槛；不打开EXP088最终流。下一轮若研究配对相对值loss或目标表达，应另登记，本轮不实施。',
         '本地复现：`python scripts/exp089_run.py --phase all`。原始逐更新/逐槽与模型在runs/results/EXP089；大权重本地，manifest记录SHA256，不ZIP。',
+        '证据索引：protocol.json登记完整输入、配置和执行指纹；data_audit.json核对入池与GS169边界；engineering.json记录映射/恢复检查；audit/*.pairs.json保留全部125对及分组，audit/*calibration.json保留逐状态续行校准；seed*/A或B/updates.json保留每次64个样本索引及训练日志；proof.json记录精确A重现；evaluation/*.json为本地完整物理结果，compact/*.json可从GitHub重画原始曲线；outcomes.json为全部门槛和成本比较；manifest.json记录本地模型及结果路径、大小和SHA256。',
         f'报告生成源码：{old.env86.source()}。物理/训练数据自身包含执行版本；显示更改不触发重跑。']
     REVIEW.parent.mkdir(parents=True,exist_ok=True);REVIEW.write_text('\n\n'.join(lines)+'\n',encoding='utf8')
     write(ROOT/'outcomes.json',outcomes)

@@ -1,0 +1,1 @@
+{"direction":"A（主）：下一轮优先设计任务均值约束下的资源成本目标，并覆盖真实长龄状态；保留当前成熟D/S。E（次）：旧Reward与该目标的排序存在差异。不是再增加旧Replay更新，也没有证据优先更换学习器。","repair_counts":{"0.0":3,"0.005":3,"0.01":3,"0.02":2},"feasible_R_below_24h_cost":{"0.0":3,"0.005":3,"0.01":4,"0.02":7},"early_benefit_lost_later":[],"evidence":"retrospective mechanism diagnosis, not learned policy or generalization","no_new_T":true}

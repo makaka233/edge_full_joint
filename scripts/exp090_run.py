@@ -531,28 +531,42 @@ def plots():
         for p,m in values['policies'].items():
             if p=='A':continue
             ax.scatter(m['task_e2e'],m['total'],marker='*' if p=='B' else 'o',s=80,label='EXP089 B' if p=='B' else p)
-            ax.annotate(p,(m['task_e2e'],m['total']),fontsize=8)
+            ax.annotate(p,(m['task_e2e'],m['total']),xytext=(5,-11 if p=='B' else 5),textcoords='offset points',fontsize=8)
         for pair in [p for p in pairs if p['opening']['case']['id']==world]:
             m=pair['global_metrics']['R'];ax.scatter(m['task_e2e'],m['total'],marker='x',s=80,color='black')
             ax.annotate('retrospective R@'+str(pair['opening']['point']),(m['task_e2e'],m['total']),fontsize=7)
         ax.set_title(world);ax.set_xlabel('task-weighted completed E2E (s)');ax.set_ylabel('total resource proxy cost');ax.legend(fontsize=8)
     fig.tight_layout();fig.savefig(out/'frontier.png',dpi=140);plt.close(fig)
     for c in read(ROOT/'research_contract.json')['cases']:
-        series={p:read(old_path(c,p))['rows'] for p in ('2h','24h','keep','B')}
+        series={}
+        for policy in ('2h','24h','keep','B'):
+            source=old_path(c,policy);cache=ROOT/f'compact/existing.{c["id"]}.{policy}.json'
+            if source.exists():
+                data=read(source)
+                write(cache,dict(source=source.as_posix(),source_sha256=digest(source),case=c,policy=policy,
+                    rows=[old.small_row(r) for r in data['rows']],metrics=frontier[c['id']]['policies'][policy]))
+            series[policy]=read(cache)['rows']
         for pair in [p for p in pairs if p['opening']['case']['id']==c['id']]:
             path=ROOT/f'compact/{pair["opening"]["id"]}.R.json';series['retrospective R@'+str(pair['opening']['point'])]=read(path)['rows']
-        fig,axs=plt.subplots(7,1,figsize=(13,16),sharex=True)
+        fig,axs=plt.subplots(8,1,figsize=(13,18),sharex=True)
         for name,rows in series.items():
             x=[r['period'] for r in rows]
             for ax,key in zip(axs[:4],('reward_raw','e2e_completed','p99','requests')):
                 ax.plot(x,[r[key] for r in rows],lw=.65,label=name);ax.set_ylabel(key)
             axs[4].plot(x,[sum(v['work_pending'] for v in r['cpu']) if 'cpu' in r else sum(r['cpu_work']) for r in rows],lw=.7,label=name)
-            axs[5].plot(x,np.cumsum([r['action']!='BOOTSTRAP' and r['active_matrix']!=r['old_matrix'] for r in rows]),lw=.8,label=name)
-            axs[6].plot(x,np.cumsum([r['action']=='REDEPLOY' for r in rows]),lw=.8,label=name)
+            axs[5].plot(x,[sum(v['work_pending'] for v in r['wired']) if 'wired' in r else sum(r['wired_work']) for r in rows],lw=.7,label=name)
+            axs[6].plot(x,np.cumsum([r['action']!='BOOTSTRAP' and r['active_matrix']!=r['old_matrix'] for r in rows]),lw=.8,label=name)
+            axs[7].plot(x,np.cumsum([r['action']=='REDEPLOY' for r in rows]),lw=.8,label=name)
         axs[0].set_title(c['id']+' (raw; no smoothing; retrospective one-shot interventions are not policies)')
-        axs[4].set_ylabel('CPU pending CU');axs[5].set_ylabel('actual changes');axs[6].set_ylabel('R commands');axs[6].set_xlabel('continuous GS (2 macro hours / 24 micro seconds)')
+        axs[4].set_ylabel('CPU pending CU');axs[5].set_ylabel('wired pending Mbit');axs[6].set_ylabel('actual changes');axs[7].set_ylabel('R commands');axs[7].set_xlabel('continuous GS (2 macro hours / 24 micro seconds)')
         for ax in axs:ax.legend(fontsize=6,ncol=3)
         fig.tight_layout();fig.savefig(out/f'{c["id"]}.raw.png',dpi=125);plt.close(fig)
+        fig,ax=plt.subplots(figsize=(11,5))
+        for j,(name,rows) in enumerate(series.items()):
+            h=holding(rows);ax.scatter(h['complete_hours'],[j]*len(h['complete_hours']),s=20,marker='o',alpha=.5)
+            ax.scatter([h['right_censored_hours']],[j],s=85,marker='>',color='black')
+        ax.set_yticks(range(len(series)),list(series));ax.set_xlabel('holding macro hours: circles=completed, black >= right-censored')
+        ax.set_title(c['id']+' (KEEP has no completed 336h interval)');fig.tight_layout();fig.savefig(out/f'{c["id"]}.holding.png',dpi=140);plt.close(fig)
 
 
 def report(status=None):
@@ -573,6 +587,26 @@ def report(status=None):
             k,r=p['global_metrics']['K'],p['global_metrics']['R']
             flags=lambda m:'/'.join(str(int(m['epsilon'][str(e)])) for e in EPS)
             lines.append(f'|{p["opening"]["id"]}@{p["opening"]["point"]}|{p["opening"]["age_hours"]}|{p["delta"]["task_e2e"]*1000:+.6f}|{p["delta"]["total"]:+.6f}|{flags(k)}|{flags(r)}|')
+    if len(ps)==8 and f:
+        repairs={str(e):sum(not p['global_metrics']['K']['epsilon'][str(e)] and p['global_metrics']['R']['epsilon'][str(e)] for p in ps) for e in EPS}
+        cost_opportunity={str(e):sum(p['global_metrics']['R']['epsilon'][str(e)] and p['global_metrics']['R']['total']<f['worlds'][p['opening']['case']['id']]['policies']['24h']['total'] for p in ps) for e in EPS}
+        early_only=[p['opening']['id'] for p in ps if p['local']['24h']['R']['task_e2e']<p['local']['24h']['K']['task_e2e'] and p['delta']['task_e2e']>=0]
+        if any(repairs.values()) and any(cost_opportunity.values()):
+            direction='A（主）：下一轮优先设计任务均值约束下的资源成本目标，并覆盖真实长龄状态；保留当前成熟D/S。E（次）：旧Reward与该目标的排序存在差异。不是再增加旧Replay更新，也没有证据优先更换学习器。'
+        elif not any(repairs.values()) and not any(cost_opportunity.values()):
+            direction='B（主）：固定日周期已经是强参照，自适应额外价值在本轮条件下尚未证明；先明确问题边界，不人为增加变化或费用。'
+        else:
+            direction='E（主）：先将任务均值预算和资源目标分开表达；本次互补证据不足以直接选择新学习器。候选的有效期与长龄覆盖作为次要问题保留，不自动重训D。'
+        lines += [f'互补证据：每个epsilon下K不合格而R修复的开口数={repairs}；R可行且总费低于固定24h的开口数={cost_opportunity}。这些是8个回顾开口、仅4个世界，不能作泛化成功率。',
+            f'24h局部改善但完整14天E2E未改善的点={early_only}；应检查后续需求与布局有效期，不把它们直接判为D无能力。',
+            '主后继方向：'+direction,
+            '这是目标/数据设计的入口证据，不是T学习成功。0.5%、1%、2%的选择仍需业务含义确认；本轮不选一个刚好通过的SLA、不实施EXP091或联合训练。']
+        p99_worse=[dict(opening=p['opening']['id'],delta_ms=1000*p['delta']['p99']) for p in ps if p['delta']['p99']>0]
+        lines += [f'收益与代价不能混写：8点中平均完成E2E改善{sum(p["delta"]["task_e2e"]<0 for p in ps)}点、总成本增加{sum(p["delta"]["total"]>0 for p in ps)}点；P99恶化点={p99_worse}。收益均属指定一次干预与KEEP续行，不是已学会的触发策略。',
+            'Seed17/00的两次干预虽改善任务均值，仍均未达到1%预算，只在2%列可行；这属于部分修复。Seed13/00在1%下原KEEP已可行且更便宜，因此更低时延并不等于本次更新必要。不能将各世界事后最优开口拼成在线策略。',
+            '本轮各K/R完整世界均无截尾、严重槽或最终残留（详见逐点记录），因此没有新增此类失败，也没有检验严重失效前的泛化可靠性。P99退化仍完整保留；新的平均时延口径不抹去旧1%含P99门槛。']
+        write(ROOT/'research_decision.json',dict(direction=direction,repair_counts=repairs,feasible_R_below_24h_cost=cost_opportunity,early_benefit_lost_later=early_only,
+            evidence='retrospective mechanism diagnosis, not learned policy or generalization',no_new_T=True))
     if (ROOT/'replay_coverage.json').exists():
         cov=read(ROOT/'replay_coverage.json');lines+=['4. 真实Replay长龄覆盖（每种子4008事实/250分支/125独立配对；抽样曝光来自994×64原索引，没有更新）：',
             '|种子/集合|n|年龄最大h|≥24h|≥48h|≥72h|>24h|≥24h抽样曝光/总曝光|','|---|---|---|---|---|---|---|---|']
@@ -581,14 +615,39 @@ def report(status=None):
                 s=data[name];a=s['age'];t=a['threshold']
                 lines.append(f'|{seed}/{name}|{s["count"]}|{a["quantiles"][-1]}|{t["24"]["count"]}|{t["48"]["count"]}|{t["72"]["count"]}|{a["gt24"]["count"]}|{t["24"]["exposures"]}/{a["exposure_total"]}|')
         lines.append('真实布局年龄由实际矩阵历史重建，no-op不重置；命令年龄另存完整分位数/阈值/世界覆盖及曝光，绝不把两臂前状态当两次独立访问。')
+        lines.append('两个事实Replay最大实际年龄均110h；本轮压力开口有190/146/270h三个超过这一范围。事实≥24h占比约6.16%/8.46%，实际事实样本抽取占比约4.21%/6.46%。这是覆盖不足的直接证据，不能单凭旧网络在长龄状态的失准认定学习器无效。')
     lines+=['5. 53维有总量、短期/anchor漂移、压力分布、队列摘要、成本和两类年龄，但不保留4×10联合需求及其增量，也不保留瓶颈阶段/节点身份和12槽历史。开口另存这些影子字段，不进入任何策略。8点不足以证明状态不可学或足够。',
-        '6. 主后继方向将在全部预算内结果完成后依据完整世界及24/48h分项决定；本轮不会自动实施新目标、数据采集或网络。',
+        '6. 主后继方向见上述完整结果判断（未完成时暂不预判）；本轮不会自动实施新目标、数据采集或网络。',
         '7. 计划上限1872主GS+96秒尾部；固定八点的实际计划见opening_manifest.json；中断/恢复重复也计入physical_budget.json。最终独立流未打开。']
+    if (ROOT/'research_contract.json').exists():
+        c=read(ROOT/'research_contract.json');runtime=c['runtime'];reg=read(ROOT/'opening_manifest.json')
+        lines += ['## 运行与模型身份',f'实际环境：{len(runtime["nodes"])}节点、{len(runtime["stages"])}阶段、{runtime["users"]}用户；CPU合计{runtime["total_cpu"]:.9f} CU/s，RAM/SSD合计{runtime["total_ram"]}/{runtime["total_ssd"]}。固定开口实际计划{reg["planned_keep_gs"]+reg["planned_r_gs"]}GS，低于通用上限1872；不为补满预算追加实验。',
+            f'需求主配置：{runtime["demand"]}；软件：{c["software"]}。所有基线与分支共用原随机流/decoder；不改变环境。']
+        for seed,m in c['models'].items():lines.append(f'{seed} D/S整配对：{m["path"]}，文件SHA256={m["sha256"]}，张量哈希={m["tensors"]}。S target沿EXP088推理投影初始化契约与online一致，随后冻结。')
     if (ROOT/'completion_audit.json').exists():lines.append('实际完成审计：\n```json\n'+json.dumps(read(ROOT/'completion_audit.json'),ensure_ascii=False,indent=2)+'\n```')
+    if (ROOT/'full_world_counterfactuals.json').exists():
+        receipt=ROOT/'completed_run_receipt.json'
+        if not receipt.exists() and (ROOT/'completion_audit.json').exists():
+            audit=read(ROOT/'completion_audit.json')
+            write(receipt,dict(first_completion=audit['at'],physical_phase_seconds=read(ROOT/'full_world_counterfactuals.json')['seconds'],
+                actual=audit['actual'],contract=identity(read(ROOT/'research_contract.json')),
+                note='First completed physical execution receipt; later cached all/report does not replace this wall-clock measurement'))
+        saved=read(receipt) if receipt.exists() else {'physical_phase_seconds':read(ROOT/'full_world_counterfactuals.json')['seconds'],'first_completion':None}
+        wall=saved['physical_phase_seconds']
+        lines.append(f'首次实际完整物理阶段结束={saved["first_completion"]}，墙钟={wall:.3f}s（{wall/60:.2f}分钟），包含快照、重评分、结果写盘和逐点汇总。completed_run_receipt.json固定保存这次实测，后续all缓存重算或report耗时不能覆盖它。单run计时包含过程checkpoint及重评分，但在最终账本JSON发布之前取值，不能把单run计时之和当完整阶段耗时。物理事件step耗时另列，非7200秒真实时间重演。')
+    if (ROOT/'postrun_verification.json').exists():
+        lines.append('零新增物理的完成复核：\n```json\n'+json.dumps(read(ROOT/'postrun_verification.json'),ensure_ascii=False,indent=2)+'\n```')
+    if (ROOT/'physical_budget.json').exists():
+        budget=read(ROOT/'physical_budget.json');contract=read(ROOT/'research_contract.json');counts={}
+        for name,run in budget['runs'].items():
+            c=next(c for c in contract['cases'] if name.startswith(c['id']+'.'));ref=read(old_path(c,'keep'))['rows']
+            counts[name]=dict(completed_new_arrivals=sum(ref[p-1]['requests'] for p in run['completed']),attempt_upper_new_arrivals=sum(ref[p-1]['requests'] for p in run['attempts']))
+        lines.append(f'真实新增请求按每次已执行槽计算（不把R继承的共同prefix再次当新到达）：{sum(v["completed_new_arrivals"] for v in counts.values())}；计入尝试/恢复上界={sum(v["attempt_upper_new_arrivals"] for v in counts.values())}。completion_audit各run.requests是用于完整14天评分的账本人数，包含继承prefix，不能相加当新增物理请求。')
+        write(ROOT/'physical_arrival_accounting.json',dict(runs=counts,total=sum(v['completed_new_arrivals'] for v in counts.values())))
     lines+=['## 目标与统计合同',
         '资源目标=完整世界holding+初始部署+后续switch。holding_rate_per_hour=原holding_weight/2=0.04，乘归一化footprint与2h等于旧每GS费用；不是能耗/货币，也不乘300。原switch_weight=0.04、removal_ratio=.25，所有容量与计价保持原值。',
         '完成任务均值按真实有限终点完成请求汇总；cohort原截止内完成均值另列。全请求惩罚与P95/P99直接从每个请求原绝对截止评分，不平均各槽P99。期末晚完成不会删除原截尾。分子/分母与可知时间导出cohort_statistics.json；sum(delay_sum−L_budget*N)可用于以后目标，但本轮未训练它。',
-        'epsilon四列是本轮事前开发分析网格，不是已确认SLA；基础可行性含完成/惩罚均值、截尾率、dropped、末端残留不增。P99差、原severe≤−20、积压作为完整诊断；原含P99/severe的1%历史判定并列。主结果未折扣；原Reward/period_mean/gamma=.99折扣回报仍保存，不替换为主任务均值。',
+        'epsilon四列是本轮事前开发分析网格，不是已确认SLA；基础可行性含完成/惩罚均值、截尾率、dropped、末端残留不增。P99差、原severe定义reward_raw≤−20、积压作为完整诊断；原含P99/severe的1%历史判定并列。主结果未折扣；原Reward/period_mean/gamma=.99折扣回报仍保存，不替换为主任务均值。',
         '持续平均成本需要长期到达权重/时间归一化及真实状态连续性；本轮14天有限终点仅是有界测量，不能据此把DDQN gamma直接改1或宣称平均成本收敛。24s代表窗口不是完整7200s事件等比例仿真。EXP086仅三个24/48/96s短片段及age8诊断，不能推出所有队列/时域等价，本轮只归档未重跑。']
     if f:
         lines+=['## 已有策略完整世界结果','|世界/策略|Reward|任务E2E/惩罚E2E|P99|holding/初始/switch/总费|变化/R/no-op|截尾/drop/terminal/severe|ε可行|旧1%性能/基本|',
@@ -598,18 +657,45 @@ def report(status=None):
                 flags='/'.join(str(int(m['epsilon'][str(e)])) for e in EPS)
                 lines.append(f'|{world}/{name}|{m["reward"]:.7f}|{m["task_e2e"]:.9f}/{m["task_penalized"]:.9f}|{m["p99"]:.9f}|{m["holding"]:.6f}/{m["initial"]:.6f}/{m["switch"]:.6f}/{m["total"]:.6f}|{m["changes"]}/{m["redeploy"]}/{m["noop"]}|{m["censored"]}/{m["dropped"]}/{m["terminal"]}/{m["severe"]}|{flags}|{m["historical_full_1pct"]}/{m["historical_basic"]}|')
             lines.append(f'{world}可行后费用排序（不等于严格Pareto支配）：{d["feasible_cost_ranking"]}。严格四维被支配关系：{d["dominated_by"]}。逐世界最优仅为回顾参照，不拼成在线方法。')
+        lines += ['目标排序差异（只比较已有策略；所有epsilon均展示）：','|世界|epsilon|可行集最低总费|可行集最高原Reward|排序是否不同|','|---|---|---|---|---|']
+        for world,d in f['worlds'].items():
+            for e in EPS:
+                candidates=[n for n in d['feasible_cost_ranking'][str(e)] if n!='A']
+                cost_best=candidates[0];reward_best=max(candidates,key=lambda n:d['policies'][n]['reward'])
+                lines.append(f'|{world}|{e}|{cost_best}|{reward_best}|{cost_best!=reward_best}|')
         lines+=['## 保持时间（真实布局变化，非命令）','|世界/策略|完整段数|均值/中位/最长h|2h比例|≥24/48/72h|右删失h|实际变化/宏观日|','|---|---|---|---|---|---|---|']
         for world,d in f['worlds'].items():
             for name,m in d['policies'].items():
                 h=m['holding_intervals'];lines.append(f'|{world}/{name}|{h["complete_count"]}|{h["mean"]}/{h["median"]}/{h["maximum"]}|{h["fraction_2h"]}|{h["ge24"]}/{h["ge48"]}/{h["ge72"]}|{h["right_censored_hours"]}|{h["actual_changes_per_day"]:.6f}|')
         lines.append('None表示N/A；全KEEP只有336h右删失，没有一个已完成336h保持周期。R no-op不重置实际年龄；更多副本的holding不隐藏。')
+        lines += ['## 原始风险与尾部（不设置新积压门槛）','|世界/策略|P95|CPU/链路峰值|末窗口CPU/链路工作|最差Reward/GS|原period_mean完成/惩罚|γ=.99原Reward和|','|---|---|---|---|---|---|---|']
+        for world,d in f['worlds'].items():
+            for name,m in d['policies'].items():lines.append(f'|{world}/{name}|{m["p95"]:.9f}|{m["cpu_peak"]:.6f}/{m["link_peak"]:.6f}|{m["cpu_end"]:.6f}/{m["link_end"]:.6f}|{m["worst_reward"]:.8f}/{m["worst_period"]}|{m["period_mean"]:.9f}/{m["period_mean_penalized"]:.9f}|{m["discounted_reward"]:.7f}|')
     for p in ps:
         o=p['opening'];lines+=[f'## {o["id"]}：GS{o["point"]}，年龄{o["age_hours"]}h',
             f'选点={o["selection_kind"]}；当前最大阶段压力={o["max_pressure"]:.9f}。同一开口/唯一候选，首R后KEEP至168。旧prefix时延费用差={p["old_prefix_delay_cost_difference"]:+.9f}；受影响旧请求={len(p["prefix_changed_requests"])}个。完整账本已计入，不再加prior/gamma修正。',
             '|范围/臂|任务E2E|惩罚E2E|P99|总费|截尾/严重槽|CPU末/链路末|边界在途|','|---|---|---|---|---|---|---|---|']
         for horizon,arms in [('完整14天',p['global_metrics']),*p['local'].items()]:
             for a,m in arms.items():lines.append(f'|{horizon}/{a}|{m["task_e2e"]:.9f}|{m["task_penalized"]:.9f}|{m["p99"]:.9f}|{m["total"]:.6f}|{m["censored"]}/{m["severe"]}|{m["cpu_end"]:.6f}/{m["link_end"]:.6f}|{m["boundary_inflight"]}|')
+        for arm,m in p['global_metrics'].items():
+            lines.append(f'完整世界{arm}：holding={m["holding"]:.9f}、初始={m["initial"]:.9f}、后续switch={m["switch"]:.9f}、总费={m["total"]:.9f}；实际变化/R指令/no-op={m["changes"]}/{m["redeploy"]}/{m["noop"]}；dropped/真实tail后terminal={m["dropped"]}/{m["terminal"]}；原Reward均值={m["reward"]:.9f}、未折扣和={m["reward_sum"]:.9f}、gamma=.99折扣和={m["discounted_reward"]:.9f}。')
+        op=ROOT/f'openings/{o["id"]}.json'
+        if op.exists():
+            v=read(op);r=v['resources'];lines.append(f'开口状态指纹={v["state_fingerprint"]}；恢复指纹相同={v["restored_equal"]}。当前/候选副本={sum(r["old_replicas"])}/{sum(r["new_replicas"])}，归一化footprint={r["old_footprint"]:.9f}/{r["new_footprint"]:.9f}，候选一次switch={r["switch"]:.9f}，最大阶段压力旧/新={max(o["pressure_old"]):.9f}/{max(o["pressure_new"]):.9f}。该压力未扣共享竞争，不作为硬动作规则。')
+        changes=[a['R_finish']-a['K_finish'] for a in p['prefix_changed_requests'] if a['R_finish'] is not None and a['K_finish'] is not None]
+        lines.append(f'既有在途请求中，两臂最终均完成且完成时刻发生变化的数量={len(changes)}；其总完成时刻差={sum(changes):+.9f}s；这是已有请求的真实物理影响，不再次附加到已含这些请求的完整账本。')
         lines.append('24/48h只取本开口新到cohort，继续正常到达/竞争，不排空；全后缀另列，不以全世界2h阈值强判局部。边界在途不是失败；真实有限尾部残留见全世界terminal。完整prefix会稀释局部影响，一次更新后来失效不等于D无即时修复能力。')
+        refs=f['worlds'][o['case']['id']]['policies'] if f else {}
+        for name in ('2h','24h','B'):
+            if name in refs:
+                r=p['global_metrics']['R'];b=refs[name]
+                lines.append(f'R完整世界相对{name}：Δ任务E2E={1000*(r["task_e2e"]-b["task_e2e"]):+.6f}ms，Δ惩罚E2E={1000*(r["task_penalized"]-b["task_penalized"]):+.6f}ms，Δ总费={r["total"]-b["total"]:+.6f}，Δ变化={r["changes"]-b["changes"]:+d}。它们有不同历史状态，仅是完整策略参照；同开口K/R才是干预效应。')
+    if (ROOT/'historical_windows.json').exists():
+        lines += ['## 复用EXP086窗口核验（本轮零重跑）','|片段/窗口s/周期GS|任务E2E|P99|截尾|共同8s年龄诊断|','|---|---|---|---|---|']
+        for name,d in read(ROOT/'historical_windows.json')['data'].items():
+            for a,v in d['arms'].items():
+                m=v['metrics'];lines.append(f'|{name}/{v["window"]}/{v["cycle"]}|{m["e2e"]:.9f}|{m["p99"]:.9f}|{m["censored"]}|{v["age8"]}|')
+        lines.append('这些片段零截尾且共同到达前缀一致，但稳定片段K/R方向随窗口改变；迁移与高负载片段也仅支持所测范围。不得推出24s与两小时完整事件演化等价，或把更长观察带来的变化归因于策略。')
     if (ROOT/'observation_audit.json').exists():
         lines+=['## 53维观测语义','|索引|量|单位|变换|','|---|---|---|---|']
         for a in read(ROOT/'observation_audit.json')['features']:lines.append(f'|{a["index"]}|{a["name"]}|{a["units"]}|{a["transform"]}|')
@@ -617,7 +703,11 @@ def report(status=None):
         '`python scripts/exp090_run.py --phase all`；同命令按原子checkpoint/已验证缓存恢复，不重新清算物理预算。`--phase report`仅重画图/报告。',
         '证据：research_contract.json、input_manifest.json、opening_manifest.json、existing_frontier.json、holding_intervals.json、replay_coverage.json、observation_audit.json、full_world_counterfactuals.json、completion_audit.json。physical/与ledger/完整本地账本；openings/*.pkl及physical/*.resume.pkl含全队列/RNG；compact/与figures/备份远程。manifest.json记录所有本地产物大小与SHA256。旧资产只读，不ZIP，不合并默认分支。',
         f'源码基准{BASE}；报告生成来源{old.env86.source()}。运行身份绑定完整执行依赖；仅显示修改可重画。']
-    REVIEW.write_text('\n\n'.join(lines)+'\n',encoding='utf8')
+    body=''
+    for i,line in enumerate(lines):
+        sep='\n' if i and line.startswith('|') and lines[i-1].startswith('|') else '\n\n'
+        body+=(sep if i else '')+line
+    REVIEW.write_text(body+'\n',encoding='utf8')
 
 
 def manifest():

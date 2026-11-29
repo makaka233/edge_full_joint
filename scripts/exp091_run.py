@@ -814,7 +814,8 @@ def report():
 
 
 def manifest():
-    paths=[p for p in ROOT.rglob('*') if p.is_file() and p.name not in ('manifest.json','run.lock') and not p.name.endswith('.tmp')]
+    # Runtime byte-range locks are synchronization handles, not immutable evidence.
+    paths=[p for p in ROOT.rglob('*') if p.is_file() and p.name!='manifest.json' and p.suffix not in ('.lock','.tmp')]
     write(ROOT/'manifest.json',dict(files=[dict(path=p.as_posix(),bytes=p.stat().st_size,sha256=digest(p)) for p in sorted(paths)]))
 
 

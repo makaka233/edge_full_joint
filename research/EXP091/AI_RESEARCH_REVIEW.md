@@ -1,6 +1,6 @@
 # EXP091 任务平均时延预算下的长期时机学习
 
-实际状态：{'status': 'registered; not running', 'at': '2026-11-29T11:40:29+08:00'}。更新时间：2026-11-29T11:40:29+08:00。只有完成的物理结果才进入下表。
+实际状态：{'status': 'first registered shared world and engineering complete; remaining work not yet launched', 'at': '2026-11-29T11:45:20+08:00'}。更新时间：2026-11-29T11:48:26+08:00。只有完成的物理结果才进入下表。
 
 ## 七个研究问题
 
@@ -26,6 +26,75 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 
 有限任务及剩余时长依据 [Pardo等](https://proceedings.mlr.press/v80/pardo18a.html)；约束惩罚调整参考 [Tessler等](https://arxiv.org/abs/1805.11074)。本实现不是论文算法复现，不能套用其收敛保证。
 
+### engineering.json
+
+```json
+{
+  "contract": "2ded396300253731c986d43e0b2b13b4b8dc685df2043cdb0a21017410270bc7",
+  "passed": true,
+  "discarded_optimizer_steps": 5,
+  "extra_physical_gs": 0,
+  "synthetic_failed_penalty": {
+    "requests": 3,
+    "completed": 1,
+    "censored": 2,
+    "drops": 0,
+    "e2e_completed": 2.0,
+    "e2e_penalized": 25.0,
+    "p95": 36.9,
+    "p99": 36.98,
+    "completed_delays": [
+      2.0
+    ],
+    "penalized_delays": [
+      2.0,
+      37.0,
+      36.0
+    ],
+    "censored_requests": [
+      {
+        "id": 1,
+        "arrival": 5.0,
+        "final_finish": null
+      },
+      {
+        "id": 2,
+        "arrival": 6.0,
+        "final_finish": 40.0
+      }
+    ]
+  },
+  "centered_mapping_max_error": 1.8596235662471372e-15,
+  "same_initial_tensors": true,
+  "shared_indices_equal": true,
+  "next_update_restore_exact": true,
+  "raw_components_relabelled": true,
+  "first_formal_world": "shared_collect.20261113.00",
+  "finite_credit_verified": true,
+  "source": {
+    "commit": "5998c322def23fff8582fe54fccd4199c283221a",
+    "dirty": true,
+    "tracked_dirty": true,
+    "python": "3.11.7",
+    "os": "Windows-10-10.0.26200-SP0",
+    "torch": "2.11.0+cpu",
+    "numpy": "2.4.6"
+  },
+  "hard_target_boundary_test": {
+    "counter_fixture_initial": 63,
+    "actual_optimizer_steps": 1,
+    "hard_sync_exact": true,
+    "block_lambda_sync_preserves_online": true
+  }
+}
+```
+
+## 共享采集和闭环训练逐世界结果（不同世界不冒充连续学习收益）
+
+|case/臂|原Reward|任务/惩罚E2E|P99|总费|变化/R|截尾/drop/terminal/severe|CPU/有线峰值|
+|---|---|---|---|---|---|---|---|
+|shared_collect.20261113.00.shared|-7.04381425|0.684864635/0.684864635|1.20183847|44.395772|167/167|0/0/0/0|44.105472/9.759757|
+
 ## 实际评价（所有检查点，不以best代替F）
 
 |case/点/策略|Reward|完成/惩罚E2E|P95/P99|holding/初始/switch/总费|变化/R/no-op|截尾/drop/terminal/severe|ε四列|旧1%|基本|
@@ -38,10 +107,14 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 
 分支两臂不是两个独立起点；命令年龄、世界覆盖和逐条索引曝光详见replay_coverage.json。共享行为不是在线动作约束。
 
-进度/估时：{'stage': 'starting register', 'at': '2026-11-29T11:40:29+08:00', 'full_worlds_complete': 0, 'physical_gs_attempted': 0, 'physical_gs_complete': 0, 'formal_gradient_attempts': 0, 'remaining_formal_gradients': 13536, 'remaining_unique_physical_gs': [17472, 19488], 'seconds_per_gs_observed': 0.9208506172839507, 'estimated_finish_beijing': ['2026-11-29T15:15:00+08:00', '2026-11-29T20:03:59+08:00'], 'note': 'Conditional confirmation and snapshot/optimization/IO variation; not a guaranteed deadline'}
+进度/估时：{'stage': 'completed shared_collect.20261113.00.shared', 'at': '2026-11-29T11:45:19+08:00', 'full_worlds_complete': 1, 'physical_gs_attempted': 180, 'physical_gs_complete': 180, 'formal_gradient_attempts': 0, 'remaining_formal_gradients': 13536, 'remaining_unique_physical_gs': [17292, 19308], 'seconds_per_gs_observed': 1.2252219505554724, 'estimated_finish_beijing': ['2026-11-29T16:27:48+08:00', '2026-11-29T22:45:53+08:00'], 'note': 'Conditional confirmation and snapshot/optimization/IO variation; not a guaranteed deadline'}
+
+实际物理尝试/完成=180/180GS，tail=8s，事件=1617920。含恢复尝试，不是单条连续1652天世界。
 
 ## 原始曲线与复现
 
+![20261113.shared_raw](../../runs/results/EXP091/figures/20261113.shared_raw.png)
+
 `python scripts/exp091_run.py --phase all` 支持同命令恢复；`--phase report`只重画图/报告。状态、完整checkpoint、账本与Replay在runs/results/EXP091；manifest记录文件哈希。
 
-源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '5174aca20f8b8e8b0a62214a775b4ad92afaca12', 'dirty': True, 'tracked_dirty': False, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。
+源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '5998c322def23fff8582fe54fccd4199c283221a', 'dirty': True, 'tracked_dirty': True, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。

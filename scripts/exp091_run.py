@@ -667,6 +667,16 @@ def plots():
     from scripts.exp047_report import plt
     out=ROOT/'figures';out.mkdir(parents=True,exist_ok=True)
     for seed in SEEDS:
+        shared=[]
+        for path in sorted((ROOT/'compact').glob(f'shared_collect.{seed}.*.shared.json')):shared.extend(read(path)['rows'])
+        if shared:
+            fig,axs=plt.subplots(3,1,figsize=(12,8),sharex=True)
+            for ax,key in zip(axs,('reward_raw','e2e_completed','p99')):
+                ax.plot(np.arange(1,len(shared)+1),[r[key] for r in shared],lw=.7);ax.set_ylabel(key)
+                for x in range(168,len(shared),168):ax.axvline(x,color='gray',ls=':',lw=.5)
+            axs[0].set_title(f'{seed}: shared behavior collection, NOT T learning curve')
+            axs[-1].set_xlabel('shared physical GS; dotted = independent world/behavior boundary')
+            fig.tight_layout();fig.savefig(out/f'{seed}.shared_raw.png',dpi=130);plt.close(fig)
         for arm in ('A','B'):
             data=[]
             for path in sorted((ROOT/'compact').glob(f'closed_train.{seed}.*.{arm}.json')):data.extend(read(path)['rows'])
@@ -733,6 +743,10 @@ def report():
             lines.append(f'1–2. {seed} B F：相对初始化ΔE2E={(m["task_e2e"]-i["task_e2e"])*1000:+.6f}ms、Δ总费={m["total"]-i["total"]:+.6f}；相对A ΔE2E={(m["task_e2e"]-A["metrics"]["task_e2e"])*1000:+.6f}ms、Δ总费={m["total"]-A["metrics"]["total"]:+.6f}。基本目标={B["basic"]}；相对2h总费{B["total_percent"]:+.5f}%，实际变化{m["changes"]}/{ref["changes"]}，后续switch={m["switch"]:.6f}/{ref["switch"]:.6f}。')
             short=bool(h['complete_hours'] and h['median']<=4)
             lines.append(f'3–4. {seed} B保持完整段数/均值/中位/最长={h["complete_count"]}/{h["mean"]}/{h["median"]}/{h["maximum"]}h；右删失={h["right_censored_hours"]}h；≥24h已观察段={B["long_observed"]}。'+('主要完整保持仍2–4h，日尺度目标未达到。' if short else '需结合holding_analysis的时间覆盖与前/后半、末24h分解判断终点效应。')+f' 可行简单方案最低费用参照={simple}，B比它贵{m["total"]-viable[simple]["total"]:+.6f}；逐世界最好方案是回顾参照，非拼接在线算法。')
+            if m['keep']==167:lines.append(f'{seed} F为全KEEP；若与KEEP参照相同，只能判定恢复了简单基线，不能称学会状态相关的调整。')
+            elif m['redeploy']==167:lines.append(f'{seed} F为全R；物理指标按实报告，不能因参数已更新而称日尺度保持已实现。')
+        basic_all=all(d['arms']['B']['basic'] for d in dev.values())
+        lines.append(f'开发阶段两个配对均达到基本目标={basic_all}；这不单独证明比可行固定方案更优，也不是统计非劣或普遍泛化证据。')
     if (ROOT/'lambda_history.json').exists():
         for seed,hist in read(ROOT/'lambda_history.json').items():
             lines.append(f'5. {seed} lambda校准：'+str([dict(block=h['block'],g=h['g'],old=h['old_lambda'],next=h['lambda_next'],clipped=h['clipping'],applied=h['applied'],per_case=[r['residual'] for r in h['cases']]) for h in hist]))
@@ -742,6 +756,10 @@ def report():
         d=read(ROOT/'confirmation_decision.json');lines.append(f'7. confirmation开测={d["opened"]}，每配对条件={d["per_pair"]}；条件={d["condition"]}。')
         if not d['opened']:lines.append('本轮保留未用confirmation；下一步首先分析未通过世界的时延预算、成本/保持行为及校准跨世界补偿，不能直接扩训或以loss下降宣布成功。')
         else:lines.append('确认结果见下表；只有新流同方向才有额外有界证据。即使通过也不是统计非劣证明，不自动开始联合训练。')
+        finals=[read(p) for p in (ROOT/'evaluation').glob('confirmation.*.F.json')]
+        if len(finals)==2:
+            lines.append('新confirmation逐配对B基本目标：'+str({f['case']['seed']:f['arms']['B']['basic'] for f in finals})+'。')
+            if not all(f['arms']['B']['basic'] for f in finals):lines.append('确认未取得两个配对一致的基本目标证据；保留失败，不晋级联合训练，不扩大预算。')
     else:lines.append('7. confirmation尚未开放；必须等待两个B F开发世界同时满足事前条件。')
     lines+=['## 配置、恒等式与模型身份',
         'H=168、macro=7200s、micro=24s、tail=8s；仅完整世界真正终止，无GS169。p1 BOOTSTRAP不由T控制，p2信用包含cohort1，p168释放167及168。普通批次不清队列。',
@@ -753,6 +771,11 @@ def report():
     for name in ('engineering.json','sealed_scales.json','gradient_audit.json','completion_audit.json','completed_run_receipt.json'):
         p=ROOT/name
         if p.exists():lines.append(f'### {name}\n\n```json\n'+json.dumps(read(p),ensure_ascii=False,indent=2)+'\n```')
+    if (ROOT/'world_index.json').exists():
+        lines+=['## 共享采集和闭环训练逐世界结果（不同世界不冒充连续学习收益）','|case/臂|原Reward|任务/惩罚E2E|P99|总费|变化/R|截尾/drop/terminal/severe|CPU/有线峰值|','|---|---|---|---|---|---|---|---|']
+        for name,r in read(ROOT/'world_index.json').items():
+            if r['case']['part'] not in ('shared_collect','closed_train'):continue
+            m=r['metrics'];lines.append(f'|{name}|{m["reward"]:.8f}|{m["task_e2e"]:.9f}/{m["task_penalized"]:.9f}|{m["p99"]:.8f}|{m["total"]:.6f}|{m["changes"]}/{m["redeploy"]}|{m["censored"]}/{m["dropped"]}/{m["terminal"]}/{m["severe"]}|{m["cpu_peak"]:.6f}/{m["link_peak"]:.6f}|')
     lines+=['## 实际评价（所有检查点，不以best代替F）','|case/点/策略|Reward|完成/惩罚E2E|P95/P99|holding/初始/switch/总费|变化/R/no-op|截尾/drop/terminal/severe|ε四列|旧1%|基本|','|---|---|---|---|---|---|---|---|---|---|']
     for p in sorted((ROOT/'evaluation').glob('*.json')):
         d=read(p)
@@ -797,6 +820,12 @@ def manifest():
 
 def backup():
     # Explicit user authorization: only this experiment, never user work or old assets.
+    branch=subprocess.check_output(['git','branch','--show-current'],text=True).strip()
+    if branch!='exp091-constrained-timing':raise RuntimeError('Backup refused: user changed branch; no automatic switch')
+    if dependencies()!=read(ROOT/'research_contract.json')['dependencies']:raise RuntimeError('Backup refused: execution code changed during run')
+    staged=subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines()
+    allowed=lambda n:n in ('scripts/exp091_run.py','edge_joint/constrained_timing.py') or n.startswith(('research/EXP091/','runs/results/EXP091/'))
+    if not all(allowed(n) for n in staged):raise RuntimeError('Backup refused: unrelated user-staged files; no automatic commit')
     files=[Path('scripts/exp091_run.py'),Path('edge_joint/constrained_timing.py'),*REVIEW.parent.glob('*.md')]
     files += [p for p in ROOT.glob('*.json') if p.name not in ('launch.json',)]
     for folder in ('compact','evaluation','flows','pairs'):

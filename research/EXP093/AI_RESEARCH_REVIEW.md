@@ -1,6 +1,6 @@
 # EXP093 最终目标、实际执行与尚未完成工作
 
-状态：**paused by Windows progress-file sharing error; bounded I/O retry verified, consistent GS24 checkpoint ready to resume**；更新时间 2026-11-30T00:53:45+08:00。
+状态：**running: verified resumed GS48, D6/S384; no further manual polling**；更新时间 2026-11-30T00:55:12+08:00。
 本轮使用新环境，正式学习收益只能来自同环境initial→last比较。校准成熟模型的结果不是新D/S学习成果。
 冻结环境：work060。D/S和T以各自实际证明文件为准。
 参数依据：[PARAMETER_BASIS.md](PARAMETER_BASIS.md)；总协议：[PROTOCOL.md](PROTOCOL.md)；条件学习：[LEARNING_PROTOCOL.md](LEARNING_PROTOCOL.md)。
@@ -12,8 +12,8 @@
 
 T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学会。
 
-校准预算：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。正式阶段活动累计：{'active_seconds': 64.45886859999155, 'T_active_seconds': 0.0, 'jobs': [{'id': 'estimate.0', 'job': 'estimate', 'seed': 0, 'at': '2026-11-30T00:47:50+08:00', 'status': 'complete', 'hard_seconds': 43200.0, 'pid': 36684, 'seconds': 16.103821199998492, 'exit_code': 0, 'end': '2026-11-30T00:48:06+08:00', 'reason': None}, {'id': 'train.20261113', 'job': 'train', 'seed': 20261113, 'at': '2026-11-30T00:51:17+08:00', 'status': 'stopped/error', 'hard_seconds': 43183.8961788, 'pid': 18120, 'seconds': 48.355047399993055, 'exit_code': 1, 'end': '2026-11-30T00:52:05+08:00', 'reason': None}]}。
-实际物理计数：{'attempted': {'smoke': 8, 'evaluation': 32, 'train': 30}, 'completed': {'smoke': 8, 'evaluation': 32, 'train': 29}, 'events': 489311, 'tail_seconds_attempted': 64}。失败与恢复尝试保留在physical_attempts.jsonl。
+校准预算：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。正式阶段活动累计：{'active_seconds': 64.45886859999155, 'T_active_seconds': 0.0, 'jobs': [{'id': 'estimate.0', 'job': 'estimate', 'seed': 0, 'at': '2026-11-30T00:47:50+08:00', 'status': 'complete', 'hard_seconds': 43200.0, 'pid': 36684, 'seconds': 16.103821199998492, 'exit_code': 0, 'end': '2026-11-30T00:48:06+08:00', 'reason': None}, {'id': 'train.20261113', 'job': 'train', 'seed': 20261113, 'at': '2026-11-30T00:51:17+08:00', 'status': 'stopped/error', 'hard_seconds': 43183.8961788, 'pid': 18120, 'seconds': 48.355047399993055, 'exit_code': 1, 'end': '2026-11-30T00:52:05+08:00', 'reason': None}, {'id': 'train.20261113', 'job': 'train', 'seed': 20261113, 'at': '2026-11-30T00:54:21+08:00', 'status': 'running', 'hard_seconds': 43135.54113140001, 'pid': 22660}]}。
+实际物理计数：{'attempted': {'smoke': 8, 'evaluation': 32, 'train': 85}, 'completed': {'smoke': 8, 'evaluation': 32, 'train': 83}, 'events': 880858, 'tail_seconds_attempted': 112}。失败与恢复尝试保留在physical_attempts.jsonl。
 环境准入修订见ENVIRONMENT_ADMISSION_NOTE.md：严格旧模型双通过结果保留；未修改20%/80ms或任何物理参数，旧模型迁移失败不单独阻止随机D/S学习。
 本地模型best/last/resume按阶段保存；模型权重不上传。旧EXP081/086/090/091/092未改动。
 复现/恢复：python scripts/exp093_run.py --phase all。安全暂停：python scripts/exp093_run.py --phase pause；恢复：同all命令加--resume，先核验此前子进程已退出。
@@ -21,9 +21,9 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 ## 原始校准证据与失败配置
 # EXP093 原始校准证据
 
-更新：2026-11-30T00:53:45+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
+更新：2026-11-30T00:55:12+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
 这是新环境开发校准，不能称为新D/S已学会或T已通过。完整协议与参数依据见本目录。
-校准决策：{'at': '2026-11-30T00:51:17+08:00', 'complete_cases': 18, 'expected_cases': 18, 'ranking': [{'candidate': 'work060', 'normal': True, 'useful': [False, True], 'normal_distance': 0.04273910165972861, 'eligible': False}, {'candidate': 'work070', 'normal': True, 'useful': [False, False], 'normal_distance': 0.002779159042634205, 'eligible': False}, {'candidate': 'work080', 'normal': False, 'useful': [False, False], 'normal_distance': 0.052298822161378294, 'eligible': False}], 'selected': None, 'training_started': False}。预算累计：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。
+校准决策：{'at': '2026-11-30T00:54:21+08:00', 'complete_cases': 18, 'expected_cases': 18, 'ranking': [{'candidate': 'work060', 'normal': True, 'useful': [False, True], 'normal_distance': 0.04273910165972861, 'eligible': False}, {'candidate': 'work070', 'normal': True, 'useful': [False, False], 'normal_distance': 0.002779159042634205, 'eligible': False}, {'candidate': 'work080', 'normal': False, 'useful': [False, False], 'normal_distance': 0.052298822161378294, 'eligible': False}], 'selected': None, 'training_started': False}。预算累计：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。
 
 |配置/模型/场景|旧布局后48h E2E(s)|一次更新后 E2E(s)|改善(ms)|K/R相对差|资源费R-K|K/R截尾|
 |---|---:|---:|---:|---:|---:|---|
@@ -56,3 +56,9 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 ![20261113.train.raw.png](../../../runs/results/EXP093/figures/20261113.train.raw.png)
 
 ![calibration.raw.png](../../../runs/results/EXP093/figures/calibration.raw.png)
+
+## Verified launch and recovery
+
+Current PID 30308, child 22660; start 2026-11-30 00:54:18 Beijing. Verified resume GS48 / D6 / S384; ETA 04:07--05:44 Beijing. First attempt stopped at GS24 due to Windows file sharing on progress.json; bounded retry validated against a real held file. All attempts/time retained.
+Execution source [ddad253](https://github.com/makaka233/edge_full_joint/commit/ddad253b3c7a3165e62d5506619ae4da55ba05ee); exact engineering fingerprint changes: runs/results/EXP093/engineering_revisions.json. No scientific contract/configuration change.
+Logs: runs/results/EXP093/resume1.stdout.log, resume1.stderr.log, logs/train.20261113.log and logs/train.20261117.log. Per-stage activity and physical counters are formal_sessions.json and physical_counts.json.

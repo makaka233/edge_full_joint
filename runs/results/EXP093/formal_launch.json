@@ -1,0 +1,13 @@
+﻿{
+    "pid":  29500,
+    "started_beijing":  "2026-11-30T00:51:14.1283987+08:00",
+    "command":  "C:\\tool\\python\\python.exe -u -B scripts/exp093_run.py --phase all",
+    "expected_earliest_beijing":  "2026-11-30T04:04:11.4653987+08:00",
+    "expected_latest_beijing":  "2026-11-30T05:40:40.1343987+08:00",
+    "active_hard_seconds":  43200,
+    "seed_targets":  [
+                         20261113,
+                         20261117
+                     ],
+    "source_commit":  "abfefe8eebbceeb6828e9bfcabfe92fbac09620b"
+}

@@ -1,6 +1,6 @@
 # EXP093 最终目标、实际执行与尚未完成工作
 
-状态：**calibration and real joint smoke complete; formal launch prepared**；更新时间 2026-11-30T00:49:58+08:00。
+状态：**stopped/error: RuntimeError('train.20261113 exited 1; recoverable checkpoint preserved, log=runs\\results\\EXP093\\logs\\train.20261113.log')**；更新时间 2026-11-30T00:52:08+08:00。
 本轮使用新环境，正式学习收益只能来自同环境initial→last比较。校准成熟模型的结果不是新D/S学习成果。
 冻结环境：work060。D/S和T以各自实际证明文件为准。
 参数依据：[PARAMETER_BASIS.md](PARAMETER_BASIS.md)；总协议：[PROTOCOL.md](PROTOCOL.md)；条件学习：[LEARNING_PROTOCOL.md](LEARNING_PROTOCOL.md)。
@@ -12,8 +12,8 @@
 
 T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学会。
 
-校准预算：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。正式阶段活动累计：{'active_seconds': 16.103821199998492, 'T_active_seconds': 0.0, 'jobs': [{'id': 'estimate.0', 'job': 'estimate', 'seed': 0, 'at': '2026-11-30T00:47:50+08:00', 'status': 'complete', 'hard_seconds': 43200.0, 'pid': 36684, 'seconds': 16.103821199998492, 'exit_code': 0, 'end': '2026-11-30T00:48:06+08:00', 'reason': None}]}。
-实际物理计数：{'attempted': {'smoke': 8, 'evaluation': 8}, 'completed': {'smoke': 8, 'evaluation': 8}, 'events': 113574, 'tail_seconds_attempted': 16}。失败与恢复尝试保留在physical_attempts.jsonl。
+校准预算：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。正式阶段活动累计：{'active_seconds': 64.45886859999155, 'T_active_seconds': 0.0, 'jobs': [{'id': 'estimate.0', 'job': 'estimate', 'seed': 0, 'at': '2026-11-30T00:47:50+08:00', 'status': 'complete', 'hard_seconds': 43200.0, 'pid': 36684, 'seconds': 16.103821199998492, 'exit_code': 0, 'end': '2026-11-30T00:48:06+08:00', 'reason': None}, {'id': 'train.20261113', 'job': 'train', 'seed': 20261113, 'at': '2026-11-30T00:51:17+08:00', 'status': 'stopped/error', 'hard_seconds': 43183.8961788, 'pid': 18120, 'seconds': 48.355047399993055, 'exit_code': 1, 'end': '2026-11-30T00:52:05+08:00', 'reason': None}]}。
+实际物理计数：{'attempted': {'smoke': 8, 'evaluation': 32, 'train': 30}, 'completed': {'smoke': 8, 'evaluation': 32, 'train': 29}, 'events': 489311, 'tail_seconds_attempted': 64}。失败与恢复尝试保留在physical_attempts.jsonl。
 环境准入修订见ENVIRONMENT_ADMISSION_NOTE.md：严格旧模型双通过结果保留；未修改20%/80ms或任何物理参数，旧模型迁移失败不单独阻止随机D/S学习。
 本地模型best/last/resume按阶段保存；模型权重不上传。旧EXP081/086/090/091/092未改动。
 复现/恢复：python scripts/exp093_run.py --phase all。安全暂停：python scripts/exp093_run.py --phase pause；恢复：同all命令加--resume，先核验此前子进程已退出。
@@ -21,9 +21,9 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 ## 原始校准证据与失败配置
 # EXP093 原始校准证据
 
-更新：2026-11-30T00:49:58+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
+更新：2026-11-30T00:52:08+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
 这是新环境开发校准，不能称为新D/S已学会或T已通过。完整协议与参数依据见本目录。
-校准决策：{'at': '2026-11-30T00:46:51+08:00', 'complete_cases': 18, 'expected_cases': 18, 'ranking': [{'candidate': 'work060', 'normal': True, 'useful': [False, True], 'normal_distance': 0.04273910165972861, 'eligible': False}, {'candidate': 'work070', 'normal': True, 'useful': [False, False], 'normal_distance': 0.002779159042634205, 'eligible': False}, {'candidate': 'work080', 'normal': False, 'useful': [False, False], 'normal_distance': 0.052298822161378294, 'eligible': False}], 'selected': None, 'training_started': False}。预算累计：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。
+校准决策：{'at': '2026-11-30T00:51:17+08:00', 'complete_cases': 18, 'expected_cases': 18, 'ranking': [{'candidate': 'work060', 'normal': True, 'useful': [False, True], 'normal_distance': 0.04273910165972861, 'eligible': False}, {'candidate': 'work070', 'normal': True, 'useful': [False, False], 'normal_distance': 0.002779159042634205, 'eligible': False}, {'candidate': 'work080', 'normal': False, 'useful': [False, False], 'normal_distance': 0.052298822161378294, 'eligible': False}], 'selected': None, 'training_started': False}。预算累计：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。
 
 |配置/模型/场景|旧布局后48h E2E(s)|一次更新后 E2E(s)|改善(ms)|K/R相对差|资源费R-K|K/R截尾|
 |---|---:|---:|---:|---:|---:|---|
@@ -50,5 +50,9 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 400ms是合成工作负载目标；CU未标定到具体硬件。24s微观窗口不是7200s逐任务全量重放。
 代码基线：9c03dc92e533b329a1a3e6ffc23d5e1f782b994c。运行入口：python scripts/exp093_run.py --phase calibrate。
 
+
+![20261113.fixed.png](../../../runs/results/EXP093/figures/20261113.fixed.png)
+
+![20261113.train.raw.png](../../../runs/results/EXP093/figures/20261113.train.raw.png)
 
 ![calibration.raw.png](../../../runs/results/EXP093/figures/calibration.raw.png)

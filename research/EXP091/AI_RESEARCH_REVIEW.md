@@ -1,6 +1,6 @@
 # EXP091 任务平均时延预算下的长期时机学习
 
-实际状态：{'status': 'blocked/error', 'error': "PermissionError(13, '拒绝访问。')", 'traceback': 'Traceback (most recent call last):\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 861, in main\n    if args.phase in (\'all\',\'pretrain\'):pretrain(contract)\n                                        ^^^^^^^^^^^^^^^^^^\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 454, in pretrain\n    grad_update(a,seed,\'shared\')\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 190, in grad_update\n    b[key]+=1;write(path,b)\n              ^^^^^^^^^^^^^\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp086_run.py", line 35, in write\n    old.write(path, value)\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp044_run.py", line 42, in write\n    atomic(path,lambda f:f.write(line(data)))\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\adaptive_storage.py", line 54, in atomic\n    os.replace(temp, path)\nPermissionError: [WinError 5] 拒绝访问。: \'runs\\\\results\\\\EXP091\\\\.gradient_budget.json.tmp\' -> \'runs\\\\results\\\\EXP091\\\\gradient_budget.json\'\n', 'at': '2026-11-29T12:32:23+08:00'}。更新时间：2026-11-29T12:32:23+08:00。只有完成的物理结果才进入下表。
+实际状态：{'status': 'ready to resume', 'restored_update': 286, 'reconstruction_optimizer_steps': 30, 'additional_physical_gs': 0, 'at': '2026-11-29T13:30:47+08:00'}。更新时间：2026-11-29T13:30:47+08:00。只有完成的物理结果才进入下表。
 
 ## 七个研究问题
 
@@ -171,4 +171,32 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 
 `python scripts/exp091_run.py --phase all` 支持同命令恢复；`--phase report`只重画图/报告。状态、完整checkpoint、账本与Replay在runs/results/EXP091；manifest记录文件哈希。
 
-源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '8d22cb241cf0ee264d855ee9ecc7fcbc01c678ce', 'dirty': True, 'tracked_dirty': True, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。
+源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '102b0b418c973688f56b019a179260cba6dca87e', 'dirty': True, 'tracked_dirty': True, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。
+
+
+## 2026-11-29 中断恢复
+
+12条共享物理采集保留，不重跑。第256次检查点恢复到第286次：额外重算30次未落盘更新，独立计入恢复开销。正式模型每臂仍为3384次、合计13536次逻辑更新；全部正式执行加恢复最多13566次，另有7次丢弃副本工程更新。这30次是恢复造成的额外实际计算，不冒充零开销或新增训练收益。
+
+仅增加有界Windows文件替换重试和共享预训练每8次保存；未改原算法、目标、物理、已登记案例或原合同。适配器身份及原错误、原检查点见 recovery_audit.json / recovery_20261129/。
+
+恢复入口：`python scripts/exp091_resume.py --phase all --backup`。
+
+```json
+{
+  "status": "complete",
+  "contract": "2ded396300253731c986d43e0b2b13b4b8dc685df2043cdb0a21017410270bc7",
+  "adapter_sha256": "d2a7f05eea02c5f89be5ee1f755e7b9a94ebcbfd273cb6d9adfb41b157c9d659",
+  "restored_update": 286,
+  "saved_update_before": 256,
+  "reconstruction_optimizer_steps": 30,
+  "formal_logical_budget_unchanged": 13536,
+  "additional_physical_gs": 0,
+  "engineering_attempts_total": 7,
+  "recovered_checkpoint_sha256": "90f1564038c54619dd6e130f34f869fa98e76b96eac804e0f67213c0d5ffed15",
+  "reconstruction_seconds": 4.037996099999873,
+  "maximum_total_formal_and_reconstruction_executions": 13566,
+  "interpretation": "30 additional recovery executions are real cost, not extra logical training steps; no new worlds or labels.",
+  "at": "2026-11-29T13:29:46+08:00"
+}
+```

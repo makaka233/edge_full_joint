@@ -1,0 +1,87 @@
+{
+  "verified_at": "2026-11-29T18:58:15.789444+08:00",
+  "launch": {
+    "supervisor_pid": 31096,
+    "worker_pid": 35008,
+    "started": "2026-11-29T18:56:25+08:00",
+    "command": [
+      "C:\\tool\\python\\python.exe",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_guarded_restart.py"
+    ],
+    "reference_pid": 28576
+  },
+  "source_commit": "36c3ebe344c14c303b0d24861daca05d32c34963",
+  "verified_live_pids": [
+    31096,
+    35008
+  ],
+  "first_speed_checks": [
+    {
+      "at": "2026-11-29T18:57:13+08:00",
+      "physical_gs": 32,
+      "seconds": 40.823440999985905,
+      "seconds_per_gs": 1.2757325312495595,
+      "reference": 1.2252219505554724,
+      "upper": 2.0216162184165296,
+      "passed": true,
+      "checkpoint": "closed_train.20261113.01.B.pkl",
+      "next_period": 153
+    },
+    {
+      "at": "2026-11-29T18:57:32+08:00",
+      "physical_gs": 16,
+      "seconds": 18.3302952000231,
+      "seconds_per_gs": 1.1456434500014439,
+      "reference": 1.2252219505554724,
+      "upper": 2.0216162184165296,
+      "passed": true,
+      "checkpoint": "closed_train.20261113.01.B.pkl",
+      "next_period": 169
+    },
+    {
+      "at": "2026-11-29T18:57:56+08:00",
+      "physical_gs": 32,
+      "seconds": 24.57991529998253,
+      "seconds_per_gs": 0.7681223531244541,
+      "reference": 1.2252219505554724,
+      "upper": 2.0216162184165296,
+      "passed": true,
+      "checkpoint": "train_calibration.20261113.00.2h.pkl",
+      "next_period": 33
+    }
+  ],
+  "health_at_verification": {
+    "status": "running",
+    "pid": 35008,
+    "at": "2026-11-29T18:58:13+08:00",
+    "heartbeat_epoch": 1795949893.9704156,
+    "speed_passed": true,
+    "physical_since_restart": 96,
+    "checkpoint": "train_calibration.20261113.00.2h.pkl",
+    "next_period": 49,
+    "total_seconds_per_physical_gs": 1.052224196875007,
+    "elapsed_seconds": 106.25881940001273,
+    "checkpoint_agent_updates": null,
+    "latest_speed_check": {
+      "at": "2026-11-29T18:57:56+08:00",
+      "physical_gs": 32,
+      "seconds": 24.57991529998253,
+      "seconds_per_gs": 0.7681223531244541,
+      "reference": 1.2252219505554724,
+      "upper": 2.0216162184165296,
+      "passed": true,
+      "checkpoint": "train_calibration.20261113.00.2h.pkl",
+      "next_period": 33
+    },
+    "remaining_gs": [
+      13408,
+      15424
+    ],
+    "estimated_finish_beijing": [
+      "2026-11-29T22:05:03+08:00",
+      "2026-11-30T02:31:54+08:00"
+    ]
+  },
+  "continuation_authorized_by_user": true,
+  "confirmation_still_conditional": true
+}

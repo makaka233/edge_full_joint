@@ -1,0 +1,70 @@
+{
+  "at": "2026-11-29T18:55:05+08:00",
+  "authorization": "User requests restarting EXP091; continue original protocol only if speed matches PID28576 initial estimate",
+  "launch_reference": {
+    "pid": 28576,
+    "started_beijing": "2026-11-29T11:50:51.7297562+08:00",
+    "command": "\"C:\\tool\\python\\python.exe\" -u scripts/exp091_run.py --phase all --backup ",
+    "stdout": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\EXP091\\logs\\all.20261129_115051.stdout.log",
+    "stderr": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\EXP091\\logs\\all.20261129_115051.stderr.log",
+    "source": "8d22cb2",
+    "independent_background": true,
+    "verified_once": true
+  },
+  "reference_world_seconds": 220.53995109998505,
+  "reference_physical_gs": 180,
+  "central_seconds_per_gs": 1.2252219505554724,
+  "acceptance_upper_seconds_per_gs": 2.0216162184165296,
+  "original_eta_multiplier": [
+    0.8,
+    1.65
+  ],
+  "original_eta_fixed_margin_seconds": 600,
+  "probe_physical_gs": 32,
+  "rolling_physical_gs": 32,
+  "emergency_8gs_upper": 4.043232436833059,
+  "supervisor_stall_seconds": 180,
+  "original_contract_sha256": "2ded396300253731c986d43e0b2b13b4b8dc685df2043cdb0a21017410270bc7",
+  "adapter_sha256": "95e6c2283517916f0c6ca2de6337c495ec2792d5c2a6a05bca9b4b96126e248d",
+  "source_commit": "1323c6c0fee295f8230ce72f38355377d052d536",
+  "recovery": {
+    "world": "closed_train.20261113.01.B",
+    "periods": [
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128
+    ],
+    "updates": [
+      2329,
+      2330,
+      2331,
+      2332,
+      2333,
+      2334,
+      2335,
+      2336
+    ],
+    "extra_executions": 8,
+    "physical_counted_again": true,
+    "formal_logical_budget": 13536,
+    "prior_reconstruction": 30
+  },
+  "protected_before": {
+    "STOPPED_BY_USER.json": "885015d818590a5f82bc5703ac0951a95744cd5e380d012a6f31e9ffeb74ecf6",
+    "status.json": "885015d818590a5f82bc5703ac0951a95744cd5e380d012a6f31e9ffeb74ecf6",
+    "physical_budget.json": "31be151669b2dfc2bad9055741f63298b1cfe79ab0e592571bd9de2b75b50390",
+    "gradient_budget.json": "61e0ebc8b24c2f0bece17623316d98a6570dd2487b98d428dd2d3dfb8f0df26f",
+    "states/closed_train.20261113.01.B.pkl": "811604c07087c06d9b89aafd744ffd8f90e10a74c22c4c85eb62e6b0c67ecc22"
+  },
+  "initial_physical": 3992,
+  "expected_total_with_recovery": [
+    17480,
+    19496
+  ],
+  "confirmation_condition_unchanged": true
+}

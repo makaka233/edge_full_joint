@@ -1,0 +1,1 @@
+{"physical_gs":0,"optimizer_steps":0,"reason":"Before formal execution: conservative confirmation-closed budget guard, complete historical key scan, metadata-only progress index to avoid repeated large-ledger parsing; no objective or hyperparameter change."}

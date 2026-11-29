@@ -1,0 +1,1 @@
+{"status": "stopped_by_user", "stopped_at": "2026-11-29T17:38:46+08:00", "reason": "User wall-clock budget exceeded; stop all training and physics, report existing evidence only", "pid": 32112, "automatic_restart": false, "confirmation_opened": false, "not_complete": true}

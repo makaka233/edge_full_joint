@@ -1,6 +1,6 @@
 # EXP091 任务平均时延预算下的长期时机学习
 
-实际状态：{'status': 'first registered shared world and engineering complete; remaining work not yet launched', 'at': '2026-11-29T11:45:20+08:00'}。更新时间：2026-11-29T11:48:26+08:00。只有完成的物理结果才进入下表。
+实际状态：{'status': 'blocked/error', 'error': "PermissionError(13, '拒绝访问。')", 'traceback': 'Traceback (most recent call last):\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 861, in main\n    if args.phase in (\'all\',\'pretrain\'):pretrain(contract)\n                                        ^^^^^^^^^^^^^^^^^^\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 454, in pretrain\n    grad_update(a,seed,\'shared\')\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_run.py", line 190, in grad_update\n    b[key]+=1;write(path,b)\n              ^^^^^^^^^^^^^\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp086_run.py", line 35, in write\n    old.write(path, value)\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp044_run.py", line 42, in write\n    atomic(path,lambda f:f.write(line(data)))\n  File "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\adaptive_storage.py", line 54, in atomic\n    os.replace(temp, path)\nPermissionError: [WinError 5] 拒绝访问。: \'runs\\\\results\\\\EXP091\\\\.gradient_budget.json.tmp\' -> \'runs\\\\results\\\\EXP091\\\\gradient_budget.json\'\n', 'at': '2026-11-29T12:32:23+08:00'}。更新时间：2026-11-29T12:32:23+08:00。只有完成的物理结果才进入下表。
 
 ## 七个研究问题
 
@@ -89,11 +89,65 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 }
 ```
 
+### sealed_scales.json
+
+```json
+{
+  "20261113": {
+    "C0": 43.483369522205756,
+    "P0": 52233.99844154184,
+    "A0": 1117.0163152395303,
+    "bA": -0.005985974123533528,
+    "mean_cost_C0": 0.005935367224416467,
+    "mean_P_P0": 0.005988023952095809,
+    "factual_count": 1002,
+    "shared_worlds": [
+      "shared_collect.20261113.00",
+      "shared_collect.20261113.01",
+      "shared_collect.20261113.02",
+      "shared_collect.20261113.03",
+      "shared_collect.20261113.04",
+      "shared_collect.20261113.05"
+    ],
+    "replay_hash": "fd4424e8a1895887be9ae022d399d20c3f59812d0cc839970631211be20ad15f"
+  },
+  "20261117": {
+    "C0": 44.429521943843184,
+    "P0": 57976.150585061616,
+    "A0": 1115.2106294912055,
+    "bA": -0.005985945681433128,
+    "mean_cost_C0": 0.005935857972526842,
+    "mean_P_P0": 0.005988023952095808,
+    "factual_count": 1002,
+    "shared_worlds": [
+      "shared_collect.20261117.00",
+      "shared_collect.20261117.01",
+      "shared_collect.20261117.02",
+      "shared_collect.20261117.03",
+      "shared_collect.20261117.04",
+      "shared_collect.20261117.05"
+    ],
+    "replay_hash": "1f9b68ae11c606be619374a5334769e31457d6e168cb69cb2fc593550d413784"
+  }
+}
+```
+
 ## 共享采集和闭环训练逐世界结果（不同世界不冒充连续学习收益）
 
 |case/臂|原Reward|任务/惩罚E2E|P99|总费|变化/R|截尾/drop/terminal/severe|CPU/有线峰值|
 |---|---|---|---|---|---|---|---|
 |shared_collect.20261113.00.shared|-7.04381425|0.684864635/0.684864635|1.20183847|44.395772|167/167|0/0/0/0|44.105472/9.759757|
+|shared_collect.20261113.01.shared|-6.17295911|0.591970066/0.591970066|1.01172042|43.922667|15/15|0/0/0/0|21.418621/6.560645|
+|shared_collect.20261113.02.shared|-7.07518875|0.687496345/0.687496345|1.33390535|43.216981|3/3|0/0/0/0|37.679085/9.795610|
+|shared_collect.20261113.03.shared|-6.69864941|0.647418382/0.647418382|1.53977740|43.004605|0/0|0/0/0/0|47.537099/7.418700|
+|shared_collect.20261113.04.shared|-6.43211240|0.626244623/0.626244623|1.21066323|43.747961|5/5|0/0/0/0|44.014790/6.639324|
+|shared_collect.20261113.05.shared|-6.47071591|0.636080716/0.636080716|1.25927083|42.612232|2/2|0/0/0/0|44.194743/7.501642|
+|shared_collect.20261117.00.shared|-6.14842102|0.606841057/0.606841057|1.07049347|45.399598|165/167|0/0/0/0|40.429871/6.705165|
+|shared_collect.20261117.01.shared|-6.26693201|0.605075080/0.605075080|0.97674877|44.361637|13/13|0/0/0/0|35.560553/6.586981|
+|shared_collect.20261117.02.shared|-6.74655463|0.659141499/0.659141499|1.12629100|44.788449|3/3|0/0/0/0|42.105052/12.492572|
+|shared_collect.20261117.03.shared|-6.70462240|0.661998245/0.661998245|1.13778486|43.277822|0/0|0/0/0/0|56.899418/13.859990|
+|shared_collect.20261117.04.shared|-6.81931629|0.660599290/0.660599290|1.19468134|44.595445|5/5|0/0/0/0|44.274231/8.537735|
+|shared_collect.20261117.05.shared|-7.14310471|0.691027660/0.691027660|1.19945243|44.154180|3/3|0/0/0/0|48.392720/10.577354|
 
 ## 实际评价（所有检查点，不以best代替F）
 
@@ -107,9 +161,9 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 
 分支两臂不是两个独立起点；命令年龄、世界覆盖和逐条索引曝光详见replay_coverage.json。共享行为不是在线动作约束。
 
-进度/估时：{'stage': 'completed shared_collect.20261113.00.shared', 'at': '2026-11-29T11:45:19+08:00', 'full_worlds_complete': 1, 'physical_gs_attempted': 180, 'physical_gs_complete': 180, 'formal_gradient_attempts': 0, 'remaining_formal_gradients': 13536, 'remaining_unique_physical_gs': [17292, 19308], 'seconds_per_gs_observed': 1.2252219505554724, 'estimated_finish_beijing': ['2026-11-29T16:27:48+08:00', '2026-11-29T22:45:53+08:00'], 'note': 'Conditional confirmation and snapshot/optimization/IO variation; not a guaranteed deadline'}
+进度/估时：{'stage': 'completed shared_collect.20261117.05.shared', 'at': '2026-11-29T12:32:08+08:00', 'full_worlds_complete': 12, 'physical_gs_attempted': 2160, 'physical_gs_complete': 2160, 'formal_gradient_attempts': 0, 'remaining_formal_gradients': 13536, 'remaining_unique_physical_gs': [15312, 17328], 'seconds_per_gs_observed': 1.233285283888849, 'estimated_finish_beijing': ['2026-11-29T16:43:55+08:00', '2026-11-29T22:29:49+08:00'], 'note': 'Conditional confirmation and snapshot/optimization/IO variation; not a guaranteed deadline'}
 
-实际物理尝试/完成=180/180GS，tail=8s，事件=1617920。含恢复尝试，不是单条连续1652天世界。
+实际物理尝试/完成=2160/2160GS，tail=96s，事件=14455263。含恢复尝试，不是单条连续1652天世界。
 
 ## 原始曲线与复现
 
@@ -117,4 +171,4 @@ q网络54→32→16 ReLU dueling；Q=q+h*b；gamma=1，target=u−b+(1−done)q_
 
 `python scripts/exp091_run.py --phase all` 支持同命令恢复；`--phase report`只重画图/报告。状态、完整checkpoint、账本与Replay在runs/results/EXP091；manifest记录文件哈希。
 
-源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '5998c322def23fff8582fe54fccd4199c283221a', 'dirty': True, 'tracked_dirty': True, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。
+源码基准=5174aca20f8b8e8b0a62214a775b4ad92afaca12；实际来源={'commit': '8d22cb241cf0ee264d855ee9ecc7fcbc01c678ce', 'dirty': True, 'tracked_dirty': True, 'python': '3.11.7', 'os': 'Windows-10-10.0.26200-SP0', 'torch': '2.11.0+cpu', 'numpy': '2.4.6'}。旧资产只读；不ZIP、不合并默认分支、不自动开始EXP092。模型/配置/物理身份不匹配会停止，不通过旧register绕过。

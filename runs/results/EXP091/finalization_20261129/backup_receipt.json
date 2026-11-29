@@ -1,0 +1,20 @@
+{
+  "status": "complete",
+  "at": "2026-11-29T23:08:30.185589+08:00",
+  "branch": "exp091-constrained-timing",
+  "report_and_artifact_commit": "09e3dcc64842c5cc0211b9bdfcdfc157e8cf7337",
+  "remote_verified_with": "git ls-remote origin refs/heads/exp091-constrained-timing",
+  "remote_sha": "09e3dcc64842c5cc0211b9bdfcdfc157e8cf7337",
+  "completion_finalizer_source_commit": "ef5290b97b459f31e278b2001d965f589cbbd688",
+  "new_physical_gs_during_finalization": 0,
+  "new_gradients_during_finalization": 0,
+  "confirmation_opened": false,
+  "files": {
+    "scripts/exp091_run.py": "69e7a6f78852f7c4986c450df5b2dc627d4de518000916752d04b0b7edb87aae",
+    "scripts/exp091_finalize.py": "d80d889b327c19e6a9dc4af92f0e5c5cd3a0a8e816a965bff42a63b4136c1710",
+    "research/EXP091/AI_RESEARCH_REVIEW.md": "eeb2b088319b9d5b0c6413cdb8e30726e5e9fddd253a749a256ea19602a59138",
+    "runs/results/EXP091/completion_audit.json": "c828086f8177c247fbeb281eb9c18a87e86478f62c5590c466eca7d97acef392",
+    "runs/results/EXP091/confirmation_decision.json": "10e021894aac3d2faedf7c51fcb70a49a47ca75c17651062096e45033d246651"
+  },
+  "backup_note": "Windows command-length failure resolved using NUL-delimited stdin pathspec. Full ledgers, simulation snapshots and D/S weights remain local; compact T checkpoints follow existing backup protocol."
+}

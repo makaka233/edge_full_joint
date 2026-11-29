@@ -1,0 +1,10 @@
+{
+  "paths": [
+    "runs/results/EXP036/proposed.seed20261113.train.jsonl",
+    "runs/results/EXP036/proposed.seed20261114.train.jsonl",
+    "runs/results/EXP036/proposed.seed20261115.train.jsonl",
+    "runs/results/EXP036/proposed.seed20261116.train.jsonl",
+    "runs/results/EXP036/proposed.seed20261117.train.jsonl"
+  ],
+  "reason": "scripts/exp037_run.py:audit consumes original EXP036 train rows; preserved for milestone regression."
+}

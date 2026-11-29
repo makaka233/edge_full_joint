@@ -1,0 +1,10 @@
+{
+  "supervisor_pid": 31096,
+  "worker_pid": 35008,
+  "started": "2026-11-29T18:56:25+08:00",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp091_guarded_restart.py"
+  ],
+  "reference_pid": 28576
+}

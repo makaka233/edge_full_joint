@@ -837,7 +837,10 @@ def backup():
             folder=ROOT/f'seed{seed}/{arm}'
             files.extend(folder.glob('*.json'));files.extend(folder/f'{l}.pt' for l in ('I','P','M','F') if (folder/f'{l}.pt').exists())
     files=[p for p in files if p.exists() and p.stat().st_size<10_000_000]
-    subprocess.run(['git','add','-f','--',*[p.as_posix() for p in files]],check=True)
+    # Feed paths through stdin: the complete evidence list exceeds Windows'
+    # CreateProcess command-line limit. NULs also preserve literal path names.
+    paths=b''.join(p.as_posix().encode('utf-8')+b'\0' for p in files)
+    subprocess.run(['git','add','-f','--pathspec-from-file=-','--pathspec-file-nul'],input=paths,check=True)
     changed=subprocess.run(['git','diff','--cached','--quiet']).returncode
     if changed:subprocess.run(['git','commit','-m','EXP091 archive finite constrained timing execution and evidence'],check=True)
     subprocess.run(['git','push','-u','origin','exp091-constrained-timing'],check=True)

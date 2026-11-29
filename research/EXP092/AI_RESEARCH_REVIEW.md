@@ -98,3 +98,9 @@ python scripts/exp092_runtime_audit.py --report-only
 旧大快照、账本和模型原位保留；执行版与报告扩展版源码分开记hash。Git提交/推送和最终总耗时见backup_receipt.json；不上传模型、不ZIP、不合并默认分支。
 
 **本轮有界诊断完成，根因尚未确定；没有恢复EXP091、应用lambda、打开confirmation或开始下一轮实验。**
+
+## 备份回执
+
+源码/证据提交：a6fb94ed265d26ed26d412db95f28ecce70de0bb；远程分支：exp092-runtime-audit。
+远程核对：True；含首次推送的实际总墙钟：16.60分钟。
+本回执随后随最终文档提交归档；没有启动额外物理或训练。

@@ -1,0 +1,16 @@
+{
+  "artifact_commit": "a6fb94ed265d26ed26d412db95f28ecce70de0bb",
+  "branch": "exp092-runtime-audit",
+  "remote_verified": true,
+  "verified_remote_commit": "a6fb94ed265d26ed26d412db95f28ecce70de0bb",
+  "at_beijing": "2026-11-29T18:16:27.486116+08:00",
+  "elapsed_through_initial_push_seconds": 995.9879879951477,
+  "diagnostic_pids_verified_exited": [
+    34828,
+    22592,
+    34096
+  ],
+  "new_training_started": false,
+  "confirmation_opened": false,
+  "backup_scope": "source, report, lightweight evidence only; no weights or large ledgers"
+}

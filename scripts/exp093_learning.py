@@ -55,7 +55,17 @@ def register():
         ds_quality='Both seeds: independent final last mean reward > initial and task E2E < initial; last task E2E <= .45s; no added censored/dropped/terminal/severe; retain all fixed/best/last evidence',
         source_dependencies=r.dependencies(),implementation={p:r.digest(p) for p in ['scripts/exp093_run.py','scripts/exp093_learning.py','scripts/exp093_timing.py','scripts/exp093_pipeline.py', 'research/EXP093/LEARNING_PROTOCOL.md']})
     dest=r.ROOT/'learning_plan.json'
-    if dest.exists():assert r.read(dest)==plan,'Frozen learning plan changed'
+    if dest.exists():
+        saved=r.read(dest)
+        if saved!=plan:
+            before={k:v for k,v in saved.items() if k!='implementation'}
+            after={k:v for k,v in plan.items() if k!='implementation'}
+            assert before==after,'Frozen scientific protocol/environment changed'
+            revisions=r.read(r.ROOT/'engineering_revisions.json')
+            assert any(v['original_implementation']==saved['implementation'] and v['executing_implementation']==plan['implementation'] for v in revisions),'Undeclared execution source change'
+            # Preserve algorithm/data/cache identity. Execution hashes and exact
+            # engineering diff are separately recorded, never represented as old code.
+        return saved
     else:r.write(dest,plan)
     return plan
 

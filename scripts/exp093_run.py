@@ -36,7 +36,14 @@ def now(): return datetime.now(timezone(timedelta(hours=8))).isoformat(timespec=
 def read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
 def write(p,v):
     p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
-    q=p.with_suffix(p.suffix+'.tmp');q.write_text(json.dumps(v,ensure_ascii=False,separators=(',',':'),allow_nan=False),encoding='utf-8');os.replace(q,p)
+    q=p.with_suffix(p.suffix+'.tmp');q.write_text(json.dumps(v,ensure_ascii=False,separators=(',',':'),allow_nan=False),encoding='utf-8')
+    # Windows readers may briefly hold the destination without FILE_SHARE_DELETE.
+    # Retry the SAME fully written content; never rerun physical work/updates.
+    for attempt in range(21):
+        try:os.replace(q,p);break
+        except PermissionError:
+            if attempt==20:raise
+            time.sleep(.05)
 def digest(p): return sha256(Path(p).read_bytes()).hexdigest()
 def fp(v): return sha256(json.dumps(v,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 def key(*v): return stable_seed('EXP093-v1',*v)

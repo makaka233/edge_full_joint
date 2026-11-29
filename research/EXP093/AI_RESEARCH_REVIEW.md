@@ -1,6 +1,6 @@
 # EXP093 最终目标、实际执行与尚未完成工作
 
-状态：**running: formal two-seed joint training pipeline; launch verified, no continuous manual polling**；更新时间 2026-11-30T00:52:19+08:00。
+状态：**paused by Windows progress-file sharing error; bounded I/O retry verified, consistent GS24 checkpoint ready to resume**；更新时间 2026-11-30T00:53:45+08:00。
 本轮使用新环境，正式学习收益只能来自同环境initial→last比较。校准成熟模型的结果不是新D/S学习成果。
 冻结环境：work060。D/S和T以各自实际证明文件为准。
 参数依据：[PARAMETER_BASIS.md](PARAMETER_BASIS.md)；总协议：[PROTOCOL.md](PROTOCOL.md)；条件学习：[LEARNING_PROTOCOL.md](LEARNING_PROTOCOL.md)。
@@ -21,7 +21,7 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 ## 原始校准证据与失败配置
 # EXP093 原始校准证据
 
-更新：2026-11-30T00:52:19+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
+更新：2026-11-30T00:53:45+08:00。已完成校准 18/18；本节只报告校准，正式学习状态见报告开头。
 这是新环境开发校准，不能称为新D/S已学会或T已通过。完整协议与参数依据见本目录。
 校准决策：{'at': '2026-11-30T00:51:17+08:00', 'complete_cases': 18, 'expected_cases': 18, 'ranking': [{'candidate': 'work060', 'normal': True, 'useful': [False, True], 'normal_distance': 0.04273910165972861, 'eligible': False}, {'candidate': 'work070', 'normal': True, 'useful': [False, False], 'normal_distance': 0.002779159042634205, 'eligible': False}, {'candidate': 'work080', 'normal': False, 'useful': [False, False], 'normal_distance': 0.052298822161378294, 'eligible': False}], 'selected': None, 'training_started': False}。预算累计：{'attempted_gs': 1080, 'completed_gs': 1080, 'tail_seconds_attempted': 288, 'events': 6622002, 'active_seconds': 885.2570079000143}。
 
@@ -56,7 +56,3 @@ T尚未完成：不能把固定周期/KEEP比较或预登记规则称作T已学�
 ![20261113.train.raw.png](../../../runs/results/EXP093/figures/20261113.train.raw.png)
 
 ![calibration.raw.png](../../../runs/results/EXP093/figures/calibration.raw.png)
-
-Launch: PID 29500; child 18120; 2026-11-30 00:51:14 UTC+8. Measured ETA: 04:04--05:41 UTC+8; 12h active hard limit.
-Execution source: [abfefe8](https://github.com/makaka233/edge_full_joint/commit/abfefe8eebbceeb6828e9bfcabfe92fbac09620b).
-Logs: runs/results/EXP093/formal.stdout.log, formal.stderr.log, logs/train.20261113.log, logs/train.20261117.log; status: learning_progress.json, physical_counts.json, formal_sessions.json.

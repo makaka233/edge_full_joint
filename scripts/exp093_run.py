@@ -141,21 +141,32 @@ def subset(rows,ledger,lo,hi):
     return m
 
 
-def calibration_worker(case_id):
+def calibration_worker(case_id, *, registered_case=None, frozen_model=None, formal=False):
     torch.set_num_threads(1)
-    contract=register();case=next(c for c in contract['cases'] if c['id']==case_id)
+    contract=register();case=registered_case or next(c for c in contract['cases'] if c['id']==case_id)
     spec=contract['config'];cand=next(c for c in spec['candidates'] if c['id']==case['candidate'])
-    destination=ROOT/f'calibration/{case_id}.json'
-    identity=fp(dict(contract=fp(contract),case=case))
+    destination=ROOT/f'{"diagnostic" if formal else "calibration"}/{case_id}.json'
+    identity=fp(dict(contract=fp(contract),case=case,model=None if frozen_model is None else hashes(frozen_model[1],frozen_model[2])))
+    # Preserve the original calibration identity already registered/executed.
+    if not formal:identity=fp(dict(contract=fp(contract),case=case))
     if destination.exists():assert read(destination)['identity']==identity;return
-    cfg,d,s,g=models(case['seed']);wh=hashes(d,s);cfg=replace(cfg,periods=12)
+    cfg,d,s,g=frozen_model or models(case['seed']);wh=hashes(d,s);cfg=replace(cfg,periods=12)
+    ticks={}
+    def begin(run,p,sim,tail=False):
+        if not formal:charge_start(run,p,tail);return
+        from scripts.exp093_learning import write_event
+        ticks[(run,p)]=time.perf_counter();write_event('diagnostic',run,p,'start',tail_seconds=8 if tail else 0)
+    def end(run,p,events):
+        if not formal:charge_end(events);return
+        from scripts.exp093_learning import write_event
+        write_event('diagnostic',run,p,'end',seconds=time.perf_counter()-ticks[(run,p)],events=events)
     diag={**spec['calibration'],'family':case['family']}
     e=world(case,cand,diag);holder={};started=time.perf_counter();event_open={}
     def boundary(env,sim,p,phase):
         if phase=='start':
-            charge_start(case_id+'.prefix',p);event_open[p]=sim.events if sim else 0
+            begin(case_id+'.prefix',p,sim);event_open[p]=sim.events if sim else 0
         else:
-            charge_end(sim.events-event_open[p]);holder['sim']=sim
+            end(case_id+'.prefix',p,sim.events-event_open[p]);holder['sim']=sim
     control=RolloutControl(environment_seed=case['population'],sample_d=False,epsilon=0,fixed_decoder_key=case['decoder'])
     with torch.no_grad():
         prefix=episode(cfg,e,d,s,g,case['scene'],'holdout',0,control=control,
@@ -170,11 +181,11 @@ def calibration_worker(case_id):
         matrices=[None]*36;matrices[12]=candidate if action else None;end_sim={};events={};pressures={}
         def cb(env,physical,p,phase):
             if phase=='start':
-                charge_start(f'{case_id}.{action}',p,tail=p==36);events[p]=physical.events
+                begin(f'{case_id}.{action}',p,physical,tail=p==36);events[p]=physical.events
                 demand=env.w.node_demand();work=demand.sum(0)[env.w.stage_service]*env.w.stages[:,0]
                 pressures[p]=dict(old=(work/(old_matrix@env.w.nodes[:,0])).tolist(),candidate=(work/(candidate@env.w.nodes[:,0])).tolist(),
                     rate=float(demand.sum()),work=float(demand.sum(0)@env.service_work),by_service=demand.sum(0).tolist())
-            else:charge_end(physical.events-events[p]);end_sim['sim']=physical
+            else:end(f'{case_id}.{action}',p,physical.events-events[p]);end_sim['sim']=physical
         with torch.no_grad():
             suffix=episode(replace(cfg,periods=36),ee,d,s,g,case['scene'],'holdout',0,
                 continuation=(12,ss),recorded_matrices=matrices,control=control,boundary=cb,profile=True,
@@ -260,7 +271,7 @@ def calibration_decision():
 def report():
     b=budget();results=[read(p) for p in sorted((ROOT/'calibration').glob('*.json'))]
     decision=read(ROOT/'calibration_decision.json') if (ROOT/'calibration_decision.json').exists() else None
-    lines=['# EXP093 实际研究状态','',f'更新：{now()}。当前已完成校准 {len(results)}/18；正式D/S与T尚未启动。',
+    lines=['# EXP093 原始校准证据','',f'更新：{now()}。已完成校准 {len(results)}/18；本节只报告校准，正式学习状态见报告开头。',
         '这是新环境开发校准，不能称为新D/S已学会或T已通过。完整协议与参数依据见本目录。',
         f'校准决策：{decision}。预算累计：{b["calibration"]}。','',
         '|配置/模型/场景|旧布局后48h E2E(s)|一次更新后 E2E(s)|改善(ms)|K/R相对差|资源费R-K|K/R截尾|',
@@ -275,10 +286,27 @@ def report():
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--phase',choices=['register','calibrate','worker','report'],default='register');parser.add_argument('--case')
+    parser=argparse.ArgumentParser();parser.add_argument('--phase',choices=['register','calibrate','worker','report','all','pause','learning_worker'],default='all');parser.add_argument('--case')
+    parser.add_argument('--job');parser.add_argument('--seed',type=int,default=0);parser.add_argument('--resume',action='store_true')
     args=parser.parse_args();torch.set_num_threads(1)
     if args.phase=='worker':calibration_worker(args.case);return
+    if args.phase=='pause':
+        (ROOT/'PAUSE_REQUESTED').write_text('User requested safe boundary pause at '+now(),encoding='utf-8');print('Pause requested; no unrelated process is stopped.');return
+    if args.phase=='learning_worker':
+        if args.job=='timing':
+            from scripts.exp093_timing import worker
+            worker()
+        else:
+            from scripts.exp093_learning import worker
+            worker(args.job,args.seed)
+        return
     with run_lock(RunFiles(ROOT,nested=True)):
+        if args.phase=='all':
+            from scripts import exp093_pipeline as pipeline
+            pipeline.prepare_resume(args.resume);pipeline.all_phases();return
+        if args.phase=='report' and (ROOT/'learning_plan.json').exists():
+            from scripts import exp093_pipeline as pipeline
+            pipeline.curves();pipeline.report(read(ROOT/'status.json')['status'] if (ROOT/'status.json').exists() else 'prepared');return
         try:
             c=register()
             if args.phase=='register':audit_static()

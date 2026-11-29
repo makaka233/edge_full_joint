@@ -1,0 +1,9 @@
+{
+  "fork": true,
+  "gc_disabled": false,
+  "actions": [
+    0,
+    0
+  ],
+  "purpose": "same state with one original fork; original state retained"
+}

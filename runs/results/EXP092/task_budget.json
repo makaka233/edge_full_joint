@@ -1,0 +1,74 @@
+{
+  "started_epoch": 1795946391.498128,
+  "started_beijing": "2026-11-29T17:59:51.498127+08:00",
+  "stop_new_work_epoch": 1795948791.498128,
+  "deadline_epoch": 1795949091.498128,
+  "max_child_seconds": 900,
+  "max_trials": 4,
+  "max_physical_gs": 48,
+  "max_trial_seconds": 180,
+  "max_trial_gs": 12,
+  "trials": [
+    {
+      "number": 1,
+      "spec": {
+        "fork": false,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "same saved state independent process baseline"
+      },
+      "status": "complete",
+      "charged_seconds": 6.091969200002495,
+      "charged_gs": 2,
+      "reserved_at": 1795946717.7463546,
+      "pid": 34828,
+      "exit_code": 0,
+      "attempted_gs": 2,
+      "completed_gs": 2
+    },
+    {
+      "number": 2,
+      "spec": {
+        "fork": true,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "same state with one original fork; original state retained"
+      },
+      "status": "complete",
+      "charged_seconds": 7.747865700017428,
+      "charged_gs": 2,
+      "reserved_at": 1795946723.906304,
+      "pid": 22592,
+      "exit_code": 0,
+      "attempted_gs": 2,
+      "completed_gs": 2
+    },
+    {
+      "number": 3,
+      "spec": {
+        "fork": false,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "repeat selected original setting to test variability"
+      },
+      "status": "complete",
+      "charged_seconds": 6.086703899985878,
+      "charged_gs": 2,
+      "reserved_at": 1795946731.702763,
+      "pid": 34096,
+      "exit_code": 0,
+      "attempted_gs": 2,
+      "completed_gs": 2
+    }
+  ],
+  "analysis_completed_epoch": 1795947337.7948434
+}

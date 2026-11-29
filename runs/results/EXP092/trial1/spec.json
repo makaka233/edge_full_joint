@@ -1,0 +1,9 @@
+{
+  "fork": false,
+  "gc_disabled": false,
+  "actions": [
+    0,
+    0
+  ],
+  "purpose": "same saved state independent process baseline"
+}

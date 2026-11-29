@@ -1,0 +1,63 @@
+{
+  "status": "design_only_NOT_EXECUTED",
+  "pair": 20261113,
+  "start": "B.P, 2048 updates, lambda=1",
+  "control": "Reuse development.20261113.00 explicitly as controller/development data, not independent validation",
+  "stages": [
+    {
+      "name": "verify assets and current frozen evaluation; propose one lambda change",
+      "gs": 0,
+      "updates": 0,
+      "minutes": [
+        3,
+        8
+      ]
+    },
+    {
+      "name": "one finite closed training world",
+      "gs": 168,
+      "updates": 160,
+      "minutes": [
+        20,
+        35
+      ]
+    },
+    {
+      "name": "one frozen post-update comparison",
+      "gs": 168,
+      "updates": 0,
+      "minutes": [
+        18,
+        35
+      ]
+    },
+    {
+      "name": "report/backup",
+      "gs": 0,
+      "updates": 0,
+      "minutes": [
+        4,
+        10
+      ]
+    }
+  ],
+  "total_gs": 336,
+  "tail_seconds": 16,
+  "updates": 160,
+  "new_factual": 167,
+  "update_remainder": 7,
+  "new_paired_gs": 0,
+  "estimate_minutes": [
+    45,
+    88
+  ],
+  "hard_total_minutes": 90,
+  "hard_world_minutes": 35,
+  "stop_new_work_minute": 80,
+  "reuse": [
+    "shared Replay/scales after identity checks",
+    "B.P/I/A.P and 2h/24h/KEEP/p13 frozen results"
+  ],
+  "limitation": "One pair, reused controller case; lambda plus extra training jointly change policy. Not isolated lambda causality, convergence or independent generalization.",
+  "basis": "Old closed world 24.56min; development 19.57min, not fastest short EXP092 speed; timeout can leave cycle incomplete"
+}

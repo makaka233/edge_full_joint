@@ -1,0 +1,1394 @@
+{
+  "runs\\results\\EXP091\\behavior_plan.json": [
+    8518,
+    1795923628907699700
+  ],
+  "runs\\results\\EXP091\\case_registry.json": [
+    7226,
+    1795923628906196000
+  ],
+  "runs\\results\\EXP091\\engineering.json": [
+    1047,
+    1795924104127252300
+  ],
+  "runs\\results\\EXP091\\engineering.restore.20261113.json": [
+    139,
+    1795923699029192000
+  ],
+  "runs\\results\\EXP091\\engineering.restore.20261117.json": [
+    139,
+    1795925050802435600
+  ],
+  "runs\\results\\EXP091\\engineering.restore.pt": [
+    319467,
+    1795923919873327900
+  ],
+  "runs\\results\\EXP091\\gradient_attempts.jsonl": [
+    1053432,
+    1795945057334972000
+  ],
+  "runs\\results\\EXP091\\gradient_budget.json": [
+    79,
+    1795945057329560300
+  ],
+  "runs\\results\\EXP091\\input_manifest.json": [
+    1241,
+    1795923629010117000
+  ],
+  "runs\\results\\EXP091\\launch.json": [
+    517,
+    1795924264150974300
+  ],
+  "runs\\results\\EXP091\\manifest.json": [
+    39061,
+    1795926749240129300
+  ],
+  "runs\\results\\EXP091\\physical_budget.json": [
+    51027,
+    1795945122865558300
+  ],
+  "runs\\results\\EXP091\\preflight_registration.json": [
+    27892,
+    1795923437644617500
+  ],
+  "runs\\results\\EXP091\\preflight_revision.json": [
+    259,
+    1795923616784245300
+  ],
+  "runs\\results\\EXP091\\progress.json": [
+    671,
+    1795945450487174800
+  ],
+  "runs\\results\\EXP091\\recovery_audit.json": [
+    725,
+    1795930186971138400
+  ],
+  "runs\\results\\EXP091\\replay_coverage.json": [
+    3,
+    1795923920211155800
+  ],
+  "runs\\results\\EXP091\\research_contract.json": [
+    27892,
+    1795923628903749900
+  ],
+  "runs\\results\\EXP091\\resume_launch.20261129_133152.json": [
+    1625,
+    1795930323507694400
+  ],
+  "runs\\results\\EXP091\\review_before_user_stop.md": [
+    10528,
+    1795945208066596300
+  ],
+  "runs\\results\\EXP091\\run.lock": [
+    1,
+    1795923412395513800
+  ],
+  "runs\\results\\EXP091\\runtime.json": [
+    6459,
+    1795923629104285000
+  ],
+  "runs\\results\\EXP091\\run_started.json": [
+    221,
+    1795923437908024600
+  ],
+  "runs\\results\\EXP091\\sealed_scales.json": [
+    951,
+    1795926729748443600
+  ],
+  "runs\\results\\EXP091\\status.json": [
+    275,
+    1795945208065411400
+  ],
+  "runs\\results\\EXP091\\STOPPED_BY_USER.json": [
+    275,
+    1795945208065959200
+  ],
+  "runs\\results\\EXP091\\stop_backup_paths.txt": [
+    15725,
+    1795945435515376000
+  ],
+  "runs\\results\\EXP091\\world_index.json": [
+    45263,
+    1795943526607094700
+  ],
+  "runs\\results\\EXP091\\compact\\closed_train.20261113.00.A.json": [
+    1536122,
+    1795940223337829700
+  ],
+  "runs\\results\\EXP091\\compact\\closed_train.20261113.00.B.json": [
+    1534314,
+    1795943526589850800
+  ],
+  "runs\\results\\EXP091\\compact\\closed_train.20261113.01.A.json": [
+    1595715,
+    1795942340799950400
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.24h.json": [
+    1506997,
+    1795932936083970400
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.2h.json": [
+    1556533,
+    1795931702459241300
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.A.I.json": [
+    1539353,
+    1795936610474098000
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.A.P.json": [
+    1544871,
+    1795937840638522100
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.B.P.json": [
+    1546123,
+    1795939064857634800
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.keep.json": [
+    1506084,
+    1795934174349822300
+  ],
+  "runs\\results\\EXP091\\compact\\development.20261113.00.p13.json": [
+    1503575,
+    1795935394308366900
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.00.shared.json": [
+    1592823,
+    1795923919643500800
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.01.shared.json": [
+    1490390,
+    1795924384875653100
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.02.shared.json": [
+    1515150,
+    1795924548583119500
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.03.shared.json": [
+    1517888,
+    1795924718508469900
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.04.shared.json": [
+    1500964,
+    1795924869248215500
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261113.05.shared.json": [
+    1518595,
+    1795925049791304000
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.00.shared.json": [
+    1558070,
+    1795925211121854700
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.01.shared.json": [
+    1505789,
+    1795925362593084700
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.02.shared.json": [
+    1524667,
+    1795925554960290900
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.03.shared.json": [
+    1528098,
+    1795925741370610600
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.04.shared.json": [
+    1533948,
+    1795925961158295100
+  ],
+  "runs\\results\\EXP091\\compact\\shared_collect.20261117.05.shared.json": [
+    1543764,
+    1795926728058125000
+  ],
+  "runs\\results\\EXP091\\evaluation\\development.20261113.00.B.I.alias.json": [
+    796,
+    1795936611548092900
+  ],
+  "runs\\results\\EXP091\\evaluation\\development.20261113.00.I.json": [
+    12245,
+    1795936611590113800
+  ],
+  "runs\\results\\EXP091\\evaluation\\development.20261113.00.P.json": [
+    12839,
+    1795939065119417900
+  ],
+  "runs\\results\\EXP091\\figures\\20261113.shared_raw.png": [
+    195528,
+    1795924106534494900
+  ],
+  "runs\\results\\EXP091\\figures\\stop_closed_raw.png": [
+    285237,
+    1795945412957946500
+  ],
+  "runs\\results\\EXP091\\figures\\stop_development_raw.png": [
+    500356,
+    1795945412812878300
+  ],
+  "runs\\results\\EXP091\\figures\\stop_saved_updates_raw.png": [
+    385152,
+    1795945413114189900
+  ],
+  "runs\\results\\EXP091\\flows\\closed_train.20261113.00.json": [
+    12149,
+    1795940214676609200
+  ],
+  "runs\\results\\EXP091\\flows\\closed_train.20261113.01.json": [
+    12149,
+    1795942327643764700
+  ],
+  "runs\\results\\EXP091\\flows\\development.20261113.00.json": [
+    12148,
+    1795931695166299700
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.00.json": [
+    12153,
+    1795923918021720100
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.01.json": [
+    12153,
+    1795924383827064500
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.02.json": [
+    12153,
+    1795924547269001400
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.03.json": [
+    12153,
+    1795924717129900100
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.04.json": [
+    12151,
+    1795924868052126400
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261113.05.json": [
+    12154,
+    1795925048381267600
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.00.json": [
+    12152,
+    1795925209981901800
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.01.json": [
+    12153,
+    1795925361491852300
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.02.json": [
+    12154,
+    1795925553503144300
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.03.json": [
+    12153,
+    1795925740070999900
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.04.json": [
+    12153,
+    1795925959435985500
+  ],
+  "runs\\results\\EXP091\\flows\\shared_collect.20261117.05.json": [
+    12151,
+    1795926717698924200
+  ],
+  "runs\\results\\EXP091\\ledgers\\closed_train.20261113.00.A.json": [
+    12388765,
+    1795940215664432500
+  ],
+  "runs\\results\\EXP091\\ledgers\\closed_train.20261113.00.B.json": [
+    12388175,
+    1795943518300104600
+  ],
+  "runs\\results\\EXP091\\ledgers\\closed_train.20261113.01.A.json": [
+    22330091,
+    1795942329369672200
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.24h.json": [
+    14551124,
+    1795932930032763900
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.2h.json": [
+    14553143,
+    1795931696201060100
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.A.I.json": [
+    14553885,
+    1795936603505783900
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.A.P.json": [
+    14552613,
+    1795937834670826300
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.B.P.json": [
+    14552391,
+    1795939058332345600
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.keep.json": [
+    14553993,
+    1795934167481607600
+  ],
+  "runs\\results\\EXP091\\ledgers\\development.20261113.00.p13.json": [
+    14555270,
+    1795935387429434000
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.00.shared.json": [
+    21991850,
+    1795923918283535100
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.01.shared.json": [
+    11429445,
+    1795924383967542600
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.02.shared.json": [
+    16255391,
+    1795924547460087400
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.03.shared.json": [
+    16437733,
+    1795924717326241500
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.04.shared.json": [
+    14102603,
+    1795924868218666900
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261113.05.shared.json": [
+    17745212,
+    1795925048589156000
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.00.shared.json": [
+    15040357,
+    1795925210155374900
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.01.shared.json": [
+    14469327,
+    1795925361667750600
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.02.shared.json": [
+    18237989,
+    1795925553725840700
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.03.shared.json": [
+    17407141,
+    1795925740287336400
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.04.shared.json": [
+    20811531,
+    1795925959701539100
+  ],
+  "runs\\results\\EXP091\\ledgers\\shared_collect.20261117.05.shared.json": [
+    22527801,
+    1795926719586267100
+  ],
+  "runs\\results\\EXP091\\logs\\all.20261129_115051.stderr.log": [
+    1326,
+    1795926850531263500
+  ],
+  "runs\\results\\EXP091\\logs\\all.20261129_115051.stdout.log": [
+    25839,
+    1795926850427145200
+  ],
+  "runs\\results\\EXP091\\logs\\resume.20261129_133152.stderr.log": [
+    0,
+    1795930313023810900
+  ],
+  "runs\\results\\EXP091\\logs\\resume.20261129_133152.stdout.log": [
+    10756,
+    1795944735977283100
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p121.0.json": [
+    43807,
+    1795939881944402500
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p121.1.json": [
+    44007,
+    1795939894007091200
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p25.0.json": [
+    44137,
+    1795939246956724100
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p25.1.json": [
+    44878,
+    1795939255330696900
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p73.0.json": [
+    43487,
+    1795939565813282900
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.A.p73.1.json": [
+    43896,
+    1795939574400805600
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p121.0.json": [
+    43809,
+    1795943181498450900
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p121.1.json": [
+    44003,
+    1795943194422514400
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p25.0.json": [
+    44236,
+    1795942545129252300
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p25.1.json": [
+    44959,
+    1795942553625365900
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p73.0.json": [
+    43483,
+    1795942860101058500
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.00.B.p73.1.json": [
+    43898,
+    1795942869290996300
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p121.0.json": [
+    44450,
+    1795941733469262200
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p121.1.json": [
+    44775,
+    1795941755445787500
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p25.0.json": [
+    44156,
+    1795940521343473100
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p25.1.json": [
+    44492,
+    1795940533786930500
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p73.0.json": [
+    44400,
+    1795941151298227400
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.A.p73.1.json": [
+    44550,
+    1795941167508117900
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p121.0.json": [
+    44385,
+    1795945015526876300
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p121.1.json": [
+    44767,
+    1795945037633349100
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p25.0.json": [
+    44405,
+    1795943824645454700
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p25.1.json": [
+    44647,
+    1795943837147487600
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p73.0.json": [
+    44161,
+    1795944454461955400
+  ],
+  "runs\\results\\EXP091\\pairs\\closed_train.20261113.01.B.p73.1.json": [
+    44558,
+    1795944470060725800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p121.0.json": [
+    45087,
+    1795923847232642700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p121.1.json": [
+    45280,
+    1795923850556411400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p13.0.json": [
+    44635,
+    1795923711652499300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p13.1.json": [
+    45025,
+    1795923713008265000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p157.0.json": [
+    45216,
+    1795923897081888600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p157.1.json": [
+    45580,
+    1795923901407733200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p25.0.json": [
+    44792,
+    1795923727899653900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p25.1.json": [
+    45277,
+    1795923729550675000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p49.0.json": [
+    44856,
+    1795923758693925300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p49.1.json": [
+    45211,
+    1795923760698344400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p85.0.json": [
+    44865,
+    1795923799850414200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.00.shared.p85.1.json": [
+    45167,
+    1795923802345900700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p121.0.json": [
+    43812,
+    1795924346676831800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p121.1.json": [
+    44364,
+    1795924348182290300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p13.0.json": [
+    43866,
+    1795924272247416000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p13.1.json": [
+    44270,
+    1795924272926779400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p157.0.json": [
+    43823,
+    1795924373433721500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p157.1.json": [
+    43959,
+    1795924375299731500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p25.0.json": [
+    43874,
+    1795924280877571000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p25.1.json": [
+    44305,
+    1795924281683623700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p49.0.json": [
+    44259,
+    1795924296820361100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p49.1.json": [
+    44235,
+    1795924297926155200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p85.0.json": [
+    43685,
+    1795924320087435100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.01.shared.p85.1.json": [
+    43929,
+    1795924321479132100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p121.0.json": [
+    44050,
+    1795924495440429900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p121.1.json": [
+    44309,
+    1795924497727618300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p13.0.json": [
+    44090,
+    1795924394813866200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p13.1.json": [
+    44269,
+    1795924395753433600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p157.0.json": [
+    43860,
+    1795924532670914200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p157.1.json": [
+    44255,
+    1795924535590532700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p25.0.json": [
+    44007,
+    1795924406861896000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p25.1.json": [
+    44527,
+    1795924407821929200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p49.0.json": [
+    44034,
+    1795924428198595700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p49.1.json": [
+    44370,
+    1795924429341885100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p85.0.json": [
+    43918,
+    1795924458839521400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.02.shared.p85.1.json": [
+    44154,
+    1795924460367131700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p121.0.json": [
+    44154,
+    1795924663767042200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p121.1.json": [
+    44554,
+    1795924666255347200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p13.0.json": [
+    44368,
+    1795924558021323300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p13.1.json": [
+    44391,
+    1795924558821571900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p157.0.json": [
+    44429,
+    1795924701912169800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p157.1.json": [
+    44489,
+    1795924704948346800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p25.0.json": [
+    44391,
+    1795924568634815500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p25.1.json": [
+    44561,
+    1795924569860896000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p49.0.json": [
+    44524,
+    1795924591660137800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p49.1.json": [
+    44802,
+    1795924593259627700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p85.0.json": [
+    44408,
+    1795924627163204000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.03.shared.p85.1.json": [
+    44730,
+    1795924629331811900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p121.0.json": [
+    44001,
+    1795924824827454600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p121.1.json": [
+    44272,
+    1795924827101517400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p13.0.json": [
+    44164,
+    1795924726244699200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p13.1.json": [
+    44330,
+    1795924727000216800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p157.0.json": [
+    43509,
+    1795924855567778800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p157.1.json": [
+    43844,
+    1795924858309381500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p25.0.json": [
+    44125,
+    1795924734916847500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p25.1.json": [
+    44283,
+    1795924735662749700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p49.0.json": [
+    44727,
+    1795924756024194500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p49.1.json": [
+    45195,
+    1795924757576821500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p85.0.json": [
+    44573,
+    1795924791198100100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.04.shared.p85.1.json": [
+    44874,
+    1795924793319659500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p121.0.json": [
+    44696,
+    1795924978738728800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p121.1.json": [
+    44760,
+    1795924981683153900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p13.0.json": [
+    43738,
+    1795924880350957200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p13.1.json": [
+    43979,
+    1795924881236927600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p157.0.json": [
+    44933,
+    1795925027710004000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p157.1.json": [
+    45254,
+    1795925031452485700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p25.0.json": [
+    43855,
+    1795924888488667800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p25.1.json": [
+    44287,
+    1795924889416122700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p49.0.json": [
+    44474,
+    1795924905567460100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p49.1.json": [
+    44409,
+    1795924906870562400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p85.0.json": [
+    44268,
+    1795924939304233300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261113.05.shared.p85.1.json": [
+    44216,
+    1795924941047631200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p121.0.json": [
+    44429,
+    1795925164363790800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p121.1.json": [
+    44850,
+    1795925167106877100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p13.0.json": [
+    44475,
+    1795925058701625100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p13.1.json": [
+    44873,
+    1795925060212657900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p157.0.json": [
+    43827,
+    1795925197291338000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p157.1.json": [
+    44283,
+    1795925200519795800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p25.0.json": [
+    44863,
+    1795925075415421700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p25.1.json": [
+    45125,
+    1795925076968822400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p49.0.json": [
+    44735,
+    1795925102701161400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p49.1.json": [
+    44882,
+    1795925104466140600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p85.0.json": [
+    44033,
+    1795925134313490700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.00.shared.p85.1.json": [
+    44414,
+    1795925136271022300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p121.0.json": [
+    43910,
+    1795925306198973100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p121.1.json": [
+    44229,
+    1795925308418163700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p13.0.json": [
+    44051,
+    1795925218894598700
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p13.1.json": [
+    44391,
+    1795925219574828400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p157.0.json": [
+    44409,
+    1795925345075898500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p157.1.json": [
+    44662,
+    1795925348254663900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p25.0.json": [
+    43764,
+    1795925227206808400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p25.1.json": [
+    43941,
+    1795925228053310400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p49.0.json": [
+    43442,
+    1795925243926756900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p49.1.json": [
+    44135,
+    1795925244910148600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p85.0.json": [
+    44189,
+    1795925271558039200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.01.shared.p85.1.json": [
+    44490,
+    1795925273200043100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p121.0.json": [
+    43980,
+    1795925507781964600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p121.1.json": [
+    44420,
+    1795925510742401800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p13.0.json": [
+    44430,
+    1795925375391707300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p13.1.json": [
+    44746,
+    1795925376534798900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p157.0.json": [
+    43523,
+    1795925540538100500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p157.1.json": [
+    43961,
+    1795925543676444600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p25.0.json": [
+    44549,
+    1795925390299760200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p25.1.json": [
+    44992,
+    1795925391779818300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p49.0.json": [
+    44530,
+    1795925418501006000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p49.1.json": [
+    44954,
+    1795925420406440400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p85.0.json": [
+    44800,
+    1795925463138737500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.02.shared.p85.1.json": [
+    45156,
+    1795925465566976600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p121.0.json": [
+    44640,
+    1795925666412109900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p121.1.json": [
+    44908,
+    1795925669402117300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p13.0.json": [
+    44547,
+    1795925565335411600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p13.1.json": [
+    44661,
+    1795925566341311100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p157.0.json": [
+    45361,
+    1795925718436483800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p157.1.json": [
+    45622,
+    1795925722800996100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p25.0.json": [
+    44551,
+    1795925577390933200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p25.1.json": [
+    44802,
+    1795925578531629400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p49.0.json": [
+    44587,
+    1795925601871482200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p49.1.json": [
+    44976,
+    1795925603696367400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p85.0.json": [
+    44212,
+    1795925634468516000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.03.shared.p85.1.json": [
+    44403,
+    1795925636585586100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p121.0.json": [
+    44255,
+    1795925898964259900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p121.1.json": [
+    44526,
+    1795925902321774800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p13.0.json": [
+    44375,
+    1795925755170107400
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p13.1.json": [
+    44613,
+    1795925756323338100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p157.0.json": [
+    43860,
+    1795925941815036600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p157.1.json": [
+    44244,
+    1795925945516407500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p25.0.json": [
+    44484,
+    1795925771258886900
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p25.1.json": [
+    44663,
+    1795925772703380200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p49.0.json": [
+    44603,
+    1795925803007578500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p49.1.json": [
+    44884,
+    1795925804799582100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p85.0.json": [
+    44273,
+    1795925848377851100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.04.shared.p85.1.json": [
+    44312,
+    1795925851007903800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p121.0.json": [
+    44863,
+    1795926507304249500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p121.1.json": [
+    45244,
+    1795926532259316200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p13.0.json": [
+    44752,
+    1795925975527588600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p13.1.json": [
+    45126,
+    1795925976978413500
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p157.0.json": [
+    44484,
+    1795926623271145200
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p157.1.json": [
+    44775,
+    1795926627474354300
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p25.0.json": [
+    44909,
+    1795925993114847000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p25.1.json": [
+    45195,
+    1795925994814573000
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p49.0.json": [
+    44573,
+    1795926026852322600
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p49.1.json": [
+    44937,
+    1795926028917630100
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p85.0.json": [
+    44832,
+    1795926075757799800
+  ],
+  "runs\\results\\EXP091\\pairs\\shared_collect.20261117.05.shared.p85.1.json": [
+    45150,
+    1795926096716017900
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\before.gradient_attempts.jsonl": [
+    34558,
+    1795930182616835000
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\before.gradient_budget.json": [
+    49,
+    1795930182616835000
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\before.physical_budget.json": [
+    34587,
+    1795930182616835000
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\before.status.json": [
+    1220,
+    1795930182615010000
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\engineering.json": [
+    127,
+    1795930186948666900
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\io_retries.jsonl": [
+    732,
+    1795944620025712100
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\pretrain.update256.original.pt": [
+    1853675,
+    1795930182615010000
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\reconstruction.resume.pt": [
+    1871275,
+    1795930186324624700
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\reconstruction_updates.jsonl": [
+    30686,
+    1795930186326006400
+  ],
+  "runs\\results\\EXP091\\recovery_20261129\\registration.json": [
+    893,
+    1795930182731646600
+  ],
+  "runs\\results\\EXP091\\seed20261113\\resume_latest.pt": [
+    6822387,
+    1795943530762854400
+  ],
+  "runs\\results\\EXP091\\seed20261113\\shared_replay.json": [
+    2903521,
+    1795930329918864600
+  ],
+  "runs\\results\\EXP091\\seed20261113\\A\\I.pt": [
+    25139,
+    1795926730337896200
+  ],
+  "runs\\results\\EXP091\\seed20261113\\A\\initial.json": [
+    545,
+    1795930330154790600
+  ],
+  "runs\\results\\EXP091\\seed20261113\\A\\P.pt": [
+    25139,
+    1795930393250554400
+  ],
+  "runs\\results\\EXP091\\seed20261113\\A\\pretrain.json": [
+    357,
+    1795930393408307100
+  ],
+  "runs\\results\\EXP091\\seed20261113\\A\\pretrain.resume.pt": [
+    2882731,
+    1795930393245064900
+  ],
+  "runs\\results\\EXP091\\seed20261113\\B\\I.pt": [
+    25139,
+    1795930393417208300
+  ],
+  "runs\\results\\EXP091\\seed20261113\\B\\initial.json": [
+    545,
+    1795930393413766600
+  ],
+  "runs\\results\\EXP091\\seed20261113\\B\\P.pt": [
+    25139,
+    1795930465064698700
+  ],
+  "runs\\results\\EXP091\\seed20261113\\B\\pretrain.json": [
+    357,
+    1795930465217897700
+  ],
+  "runs\\results\\EXP091\\seed20261113\\B\\pretrain.resume.pt": [
+    2882091,
+    1795930465059541800
+  ],
+  "runs\\results\\EXP091\\seed20261117\\resume_latest.pt": [
+    5467635,
+    1795930797194151200
+  ],
+  "runs\\results\\EXP091\\seed20261117\\shared_replay.json": [
+    2903134,
+    1795930330055597600
+  ],
+  "runs\\results\\EXP091\\seed20261117\\A\\I.pt": [
+    25139,
+    1795930465757265700
+  ],
+  "runs\\results\\EXP091\\seed20261117\\A\\initial.json": [
+    546,
+    1795930465752614000
+  ],
+  "runs\\results\\EXP091\\seed20261117\\A\\P.pt": [
+    25139,
+    1795930572119415300
+  ],
+  "runs\\results\\EXP091\\seed20261117\\A\\pretrain.json": [
+    358,
+    1795930572273194100
+  ],
+  "runs\\results\\EXP091\\seed20261117\\A\\pretrain.resume.pt": [
+    2882219,
+    1795930572107955200
+  ],
+  "runs\\results\\EXP091\\seed20261117\\B\\I.pt": [
+    25139,
+    1795930572281611200
+  ],
+  "runs\\results\\EXP091\\seed20261117\\B\\initial.json": [
+    546,
+    1795930572278189200
+  ],
+  "runs\\results\\EXP091\\seed20261117\\B\\P.pt": [
+    25139,
+    1795930795931358500
+  ],
+  "runs\\results\\EXP091\\seed20261117\\B\\pretrain.json": [
+    358,
+    1795930796256003300
+  ],
+  "runs\\results\\EXP091\\seed20261117\\B\\pretrain.resume.pt": [
+    2882219,
+    1795930795916488900
+  ],
+  "runs\\results\\EXP091\\states\\closed_train.20261113.00.A.pkl": [
+    20267129,
+    1795940222099557000
+  ],
+  "runs\\results\\EXP091\\states\\closed_train.20261113.00.B.pkl": [
+    20265257,
+    1795943525370545000
+  ],
+  "runs\\results\\EXP091\\states\\closed_train.20261113.01.A.pkl": [
+    29628080,
+    1795942339399288100
+  ],
+  "runs\\results\\EXP091\\states\\closed_train.20261113.01.B.pkl": [
+    21382264,
+    1795944992066661000
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.24h.pkl": [
+    19066683,
+    1795932934882987000
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.2h.pkl": [
+    19102660,
+    1795931701229685900
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.A.I.pkl": [
+    19105571,
+    1795936609220119400
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.A.P.pkl": [
+    19110349,
+    1795937839402164500
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.B.P.pkl": [
+    19110570,
+    1795939063671716200
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.keep.pkl": [
+    19064404,
+    1795934173064828600
+  ],
+  "runs\\results\\EXP091\\states\\development.20261113.00.p13.pkl": [
+    19064532,
+    1795935393022083700
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.00.shared.pkl": [
+    26068026,
+    1795923919398329100
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.01.shared.pkl": [
+    16264003,
+    1795924384690119900
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.02.shared.pkl": [
+    20650982,
+    1795924548373642200
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.03.shared.pkl": [
+    20821030,
+    1795924718301295100
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.04.shared.pkl": [
+    18687043,
+    1795924869067415600
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261113.05.shared.pkl": [
+    21977542,
+    1795925049585256400
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.00.shared.pkl": [
+    19748801,
+    1795925210918293400
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.01.shared.pkl": [
+    19003997,
+    1795925362403646100
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.02.shared.pkl": [
+    22467281,
+    1795925554753125200
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.03.shared.pkl": [
+    21721120,
+    1795925741162845900
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.04.shared.pkl": [
+    24790743,
+    1795925960940468700
+  ],
+  "runs\\results\\EXP091\\states\\shared_collect.20261117.05.shared.pkl": [
+    26348597,
+    1795926726750607500
+  ],
+  "runs\\results\\EXP091\\stop_analysis\\local_artifact_manifest.json": [
+    16176,
+    1795945414029570500
+  ],
+  "runs\\results\\EXP091\\stop_analysis\\partial_snapshot_rows.json": [
+    1838977,
+    1795945412624142000
+  ],
+  "runs\\results\\EXP091\\stop_analysis\\stopped_summary.json": [
+    53695,
+    1795945412577315700
+  ],
+  "runs\\results\\EXP091\\worlds\\closed_train.20261113.00.A.json": [
+    9962353,
+    1795940223122340500
+  ],
+  "runs\\results\\EXP091\\worlds\\closed_train.20261113.00.B.json": [
+    9962076,
+    1795943526402626300
+  ],
+  "runs\\results\\EXP091\\worlds\\closed_train.20261113.01.A.json": [
+    11949224,
+    1795942340630442200
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.24h.json": [
+    10329261,
+    1795932935878801700
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.2h.json": [
+    10379128,
+    1795931702286727700
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.A.I.json": [
+    10365580,
+    1795936610255857800
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.A.P.json": [
+    10368669,
+    1795937840447882300
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.B.P.json": [
+    10371306,
+    1795939064727067800
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.keep.json": [
+    10331190,
+    1795934174133772600
+  ],
+  "runs\\results\\EXP091\\worlds\\development.20261113.00.p13.json": [
+    10326252,
+    1795935394107809000
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.00.shared.json": [
+    11893261,
+    1795923919608807500
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.01.shared.json": [
+    9739687,
+    1795924384841539000
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.02.shared.json": [
+    10708426,
+    1795924548546449500
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.03.shared.json": [
+    10758576,
+    1795924718475226100
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.04.shared.json": [
+    10271855,
+    1795924869216810700
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261113.05.shared.json": [
+    10994001,
+    1795925049758893600
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.00.shared.json": [
+    10513009,
+    1795925211087240800
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.01.shared.json": [
+    10348235,
+    1795925362562088900
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.02.shared.json": [
+    11112063,
+    1795925554928424000
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.03.shared.json": [
+    10955763,
+    1795925741338015700
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.04.shared.json": [
+    11610121,
+    1795925961124042000
+  ],
+  "runs\\results\\EXP091\\worlds\\shared_collect.20261117.05.shared.json": [
+    11946928,
+    1795926727872577800
+  ]
+}

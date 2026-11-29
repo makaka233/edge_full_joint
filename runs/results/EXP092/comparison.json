@@ -1,0 +1,49 @@
+{
+  "semantic_hashes_equal": true,
+  "rows": [
+    {
+      "spec": {
+        "fork": false,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "same saved state independent process baseline"
+      },
+      "wall": 1.4961659999971744,
+      "cpu": 1.515625,
+      "gc": 0.0005192000535316765
+    },
+    {
+      "spec": {
+        "fork": true,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "same state with one original fork; original state retained"
+      },
+      "wall": 1.4793250000220723,
+      "cpu": 1.4375,
+      "gc": 0.0003815999370999634
+    },
+    {
+      "spec": {
+        "fork": false,
+        "gc_disabled": false,
+        "actions": [
+          0,
+          0
+        ],
+        "purpose": "repeat selected original setting to test variability"
+      },
+      "wall": 1.5129147999978159,
+      "cpu": 1.46875,
+      "gc": 0.0005853000329807401
+    }
+  ],
+  "correction_tested": false,
+  "gradient_updates": 0
+}

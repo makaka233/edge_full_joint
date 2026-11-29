@@ -1,0 +1,64 @@
+{
+  "registered_epoch": 1795946717.6229296,
+  "base": "1323c6c0fee295f8230ce72f38355377d052d536",
+  "files": {
+    "scripts/exp092_runtime_audit.py": {
+      "size": 11852,
+      "sha256": "46f91d543eaa1e2ce9cf0b7327781c1d74a2beaed1344bcdbb6a8acc7fc53025"
+    },
+    "research/EXP092/PROTOCOL.md": {
+      "size": 2555,
+      "sha256": "258f02d490060d83ed25ddd0824da8b641015d3bc36eca59cdf0cef2b69e45a8"
+    },
+    "scripts/exp091_run.py": {
+      "size": 64406,
+      "sha256": "d28fd4e88628e9fedf3d72b49f58ee3974790797de7a87ac2d57ee878bd8f7b8"
+    },
+    "scripts/exp091_resume.py": {
+      "size": 11461,
+      "sha256": "d2a7f05eea02c5f89be5ee1f755e7b9a94ebcbfd273cb6d9adfb41b157c9d659"
+    },
+    "scripts/exp088_run.py": {
+      "size": 49463,
+      "sha256": "af527213e2b7e90f552414ee2b0aeb9dbe7ef0a458ee698bb5dc5305d8b90c92"
+    },
+    "scripts/exp027_cases.py": {
+      "size": 15475,
+      "sha256": "66e53fd908884e6bd337121237965d7270c0eb6106cbf6a1af5d962d50ecedcc"
+    },
+    "edge_joint/adaptive_training.py": {
+      "size": 37561,
+      "sha256": "cd0bd49840fb0d7e63b22ad0bfb3fff620a2107de4bfd0b0ec7f1b831f78ddeb"
+    },
+    "edge_joint/adaptive_physics.py": {
+      "size": 5428,
+      "sha256": "65e2c933fd32b2ab05dd758386161fdee46aa0f1f7f27ea686112d94a0655fb7"
+    },
+    "edge_d/_engine/edge_rl/physics.py": {
+      "size": 27200,
+      "sha256": "687eda09ccbb036530c5995b32f39e30bd02199107f1bbad9bb25685e3b3bdeb"
+    },
+    "runs/results/EXP091/STOPPED_BY_USER.json": {
+      "size": 275,
+      "sha256": "885015d818590a5f82bc5703ac0951a95744cd5e380d012a6f31e9ffeb74ecf6"
+    },
+    "runs/results/EXP091/research_contract.json": {
+      "size": 27892,
+      "sha256": "2ded396300253731c986d43e0b2b13b4b8dc685df2043cdb0a21017410270bc7"
+    },
+    "runs/results/EXP091/states/closed_train.20261113.01.B.pkl": {
+      "size": 21382264,
+      "sha256": "811604c07087c06d9b89aafd744ffd8f90e10a74c22c4c85eb62e6b0c67ecc22"
+    },
+    "runs/results/EXP081/B/seed20261113/last.pt": {
+      "size": 94677,
+      "sha256": "2dc6c0bb30c67a4cdaa0a2a4c666000389f850401f0bdcb4fe732ed57b40ea6c"
+    },
+    "runs/results/EXP081/B/seed20261117/last.pt": {
+      "size": 94677,
+      "sha256": "1bc5e1328780588d7d471da6b2a6eb977873bb083bf03915a5fab0245d6dc6f8"
+    }
+  },
+  "gradients": 0,
+  "old_results_read_only": true
+}

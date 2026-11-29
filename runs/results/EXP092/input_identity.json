@@ -1,0 +1,12 @@
+{
+  "snapshot": "runs\\results\\EXP091\\states\\closed_train.20261113.01.B.pkl",
+  "sha256": "811604c07087c06d9b89aafd744ffd8f90e10a74c22c4c85eb62e6b0c67ecc22",
+  "actions": [
+    0,
+    0
+  ],
+  "start_period": 121,
+  "limitation": "Only saved GS120 state available; NOT an exact reproduction of historical GS85 opening",
+  "adapter_sha256": "46f91d543eaa1e2ce9cf0b7327781c1d74a2beaed1344bcdbb6a8acc7fc53025",
+  "base": "1323c6c0fee295f8230ce72f38355377d052d536"
+}

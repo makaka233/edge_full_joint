@@ -1,0 +1,41 @@
+{
+  "status": "bounded_audit_complete_root_cause_unresolved",
+  "at_beijing": "2026-11-29T18:15:37+08:00",
+  "task_elapsed_seconds": 946.2967154979706,
+  "child_seconds": 19.9265388000058,
+  "trials": 3,
+  "attempted_gs": 6,
+  "completed_gs": 6,
+  "timeouts": 0,
+  "events": 39759,
+  "s_decisions": 8427,
+  "tail_seconds": 0,
+  "gradients": {
+    "D": 0,
+    "S": 0,
+    "T": 0
+  },
+  "old_files": 348,
+  "old_metadata_changed": [],
+  "protected_sha256_checks": {
+    "runs/results/EXP091/STOPPED_BY_USER.json": true,
+    "runs/results/EXP091/research_contract.json": true,
+    "runs/results/EXP091/states/closed_train.20261113.01.B.pkl": true,
+    "runs/results/EXP081/B/seed20261113/last.pt": true,
+    "runs/results/EXP081/B/seed20261117/last.pt": true
+  },
+  "semantic_hashes_equal": true,
+  "production_fix": false,
+  "original_stop": {
+    "status": "stopped_by_user",
+    "stopped_at": "2026-11-29T17:38:46+08:00",
+    "reason": "User wall-clock budget exceeded; stop all training and physics, report existing evidence only",
+    "pid": 32112,
+    "automatic_restart": false,
+    "confirmation_opened": false,
+    "not_complete": true
+  },
+  "confirmation_opened": false,
+  "execution_adapter_sha256": "46f91d543eaa1e2ce9cf0b7327781c1d74a2beaed1344bcdbb6a8acc7fc53025",
+  "final_runner_sha256": "d7928bfa985436184dc9d4903c97dac51b10fd4dd7f01e38697f10a67f8989ca"
+}

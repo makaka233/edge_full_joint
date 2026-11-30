@@ -14,6 +14,7 @@ from scripts.exp090_run import statistics
 from edge_joint.adaptive_training import components,macro_state
 from edge_joint.joint_collection import proposal,advance
 from edge_joint.scratch_joint import Timing,Value,StageSink,returns_n
+from edge_joint.request_reward import request_reward,released_reward
 from edge_joint.adaptive_storage import publish,random_state,restore_random,run_lock
 from edge_d._engine.edge_rl.replay import SReplay
 
@@ -166,6 +167,9 @@ def update_batch(a,samples,next_state,sink,t_budget,plan,run,p):
         actor_loss=float(loss.detach()),value_loss=float(vl.detach()),actor_grad=float(dg),value_grad=float(vg),
         bootstrap=bootstrap,terminal=terminal,advantages=adv.tolist(),targets=targets.tolist(),old_values=old_values.tolist(),
         sample_periods=[s['p'] for s in samples],sample_actions=[s['action'] for s in samples]))
+    append(ROOT/'reward_updates.jsonl',dict(run=run,period=p,N_ref=plan.get('N_ref'),
+        rewards=[s['reward'] for s in samples],bootstrap=bootstrap,targets=targets.tolist(),
+        D_update=a.D_updates,V_update=a.V_updates))
     for _ in range(sink.budget):
         z=a.s.update(a.sreplay.sample(128,a.steps,a.srng))
         append(ROOT/'updates.jsonl',dict(run=run,period=p,role='S',update=a.s.updates,**z))
@@ -203,8 +207,16 @@ def episode_run(plan,c,a,run,train=False,policy=None):
         assert np.isclose(row['macro_state'][-1],(p-1)/H)
         if rows:physics.settle(e,rows[-1],cohorts[-1])
         cost=row['holding_cost']+row['switch_cost']
-        credit=-cost-(10*(rows[-1]['e2e_penalized'] or 0) if rows else 0)
-        if p==H:credit-=10*(row['e2e_penalized'] or 0)
+        if plan.get('reward_mode')=='request_sum':
+            released=([rows[-1]] if rows else [])+([row] if p==H else [])
+            credit,release_P,release_N=released_reward(cost,released,plan['N_ref'],sim.now)
+            row.update(reward_train=credit,reward_release_time=sim.now,N_ref=plan['N_ref'],
+                released_penalized_sum=release_P,released_requests=release_N,
+                released_cohorts=[v['period'] for v in released],
+                original_deadlines=[v['score_deadline'] for v in released])
+        else:
+            credit=-cost-(10*(rows[-1]['e2e_penalized'] or 0) if rows else 0)
+            if p==H:credit-=10*(row['e2e_penalized'] or 0)
         credits.append(credit)
         row.update(t_action=None if p==1 else act,q_values=q,t_epsilon=epsT,s_epsilon=epsS,explored=explored,
                    training_reward=credit,training_step=steps0+p if train else a.steps,updates=a.counts(),
@@ -221,9 +233,22 @@ def episode_run(plan,c,a,run,train=False,policy=None):
         if train and p%8==0:
             update_batch(a,samples,nxt,sink,t_budget,plan,run,p);samples=[];t_budget=0
         state=nxt
-    assert pending is None and np.isclose(sum(credits),sum(z['reward_raw'] for z in rows),atol=1e-7)
+    target_return=sum(z['reward_raw'] for z in rows)
+    if plan.get('reward_mode')=='request_sum':
+        target_return=request_reward(sum(sum(z['penalized_delays']) for z in rows),
+            sum(z['holding_cost']+z['switch_cost'] for z in rows),plan['N_ref'])
+        assert sorted(k for z in rows for k in z['released_cohorts'])==list(range(1,H+1))
+    assert pending is None and np.isclose(sum(credits),target_return,atol=1e-7,rtol=1e-10)
     assert max(z['conservation_error'] for z in rows)<1e-6 and max(z['capacity_error'] for z in rows)<1e-6
     ledger=attach_real_completions(rows,sim);metrics=statistics(rows,ledger,sim.active_requests)
+    if plan.get('reward_mode')=='request_sum':
+        for z in rows:
+            z.update(requests_arrived=z['requests'],penalized_delay_sum=float(sum(z['penalized_delays'])),
+                completed_delay_sum=z['true_completed_sum'],completed_count=z['true_completed'],
+                reward_raw_original=z['reward_raw'],reward_cohort=request_reward(sum(z['penalized_delays']),z['holding_cost']+z['switch_cost'],plan['N_ref']))
+        metrics.update(reward_train_sum=sum(credits),reward_raw_original_sum=metrics['reward_sum'],
+            N_ref=plan['N_ref'],reward_delay_component=-10*metrics['penalized_sum']/plan['N_ref'],
+            reward_cost_component=-metrics['total'])
     metrics['completion_rate']=metrics['completed']/metrics['requests']
     metrics['candidate_calls']=H;metrics['candidate_seconds']=sum(z['candidate_decode_seconds'] for z in rows)
     if not train:
@@ -241,7 +266,8 @@ def episode_run(plan,c,a,run,train=False,policy=None):
     compact={k:v for k,v in out.items() if k not in ('rows','ledger')}
     compact['rows']=[{k:v for k,v in z.items() if k not in ('completed_delays','penalized_delays','censored_requests')} for z in rows]
     r.write(ROOT/f'compact/{run}.json',compact)
-    print(r.now(),run,'G=',metrics['reward_sum'],'E2E=',metrics['task_e2e'],'seconds=',out['seconds'],flush=True)
+    print(r.now(),run,'G_original=',metrics['reward_sum'],'G_train=',metrics.get('reward_train_sum',metrics['reward_sum']),
+          'E2E=',metrics['task_e2e'],'seconds=',out['seconds'],flush=True)
     return out
 
 def audit(plan):
@@ -280,8 +306,9 @@ def job(plan,name):
         assert mark==i
         c=next(c for c in plan['cases'] if c['part']=='validation')
         z=episode_run(plan,c,a,f'validation.{i:02d}')
-        if a.best_reward is None or z['metrics']['reward_sum']>=a.best_reward:
-            a.best_reward=z['metrics']['reward_sum'];a.best_episode=i;a.save(plan,'best');a.save(plan)
+        selected_reward=z['metrics'][plan.get('selection_metric','reward_sum')]
+        if a.best_reward is None or selected_reward>=a.best_reward:
+            a.best_reward=selected_reward;a.best_episode=i;a.save(plan,'best');a.save(plan)
         return
     assert kind=='test';policy=rest[0]
     c=next(c for c in plan['cases'] if c['part']=='test' and c['index']==i)

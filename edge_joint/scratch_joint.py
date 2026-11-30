@@ -63,7 +63,8 @@ class Timing:
         norm=nn.utils.clip_grad_norm_(self.online.parameters(),5.,error_if_nonfinite=True)
         self.optimizer.step();self.updates+=1
         if self.updates%64==0:self.target.load_state_dict(self.online.state_dict())
-        return dict(loss=float(loss.detach()),gradient=float(norm),td_mae=float((q.detach()-target).abs().mean()),update=self.updates)
+        return dict(loss=float(loss.detach()),gradient=float(norm),td_mae=float((q.detach()-target).abs().mean()),update=self.updates,
+                    sampled_reward_mean=float(rewards.mean()),target_mean=float(target.mean()))
 
     def state(self):
         return dict(online=self.online.state_dict(),target=self.target.state_dict(),optimizer=self.optimizer.state_dict(),

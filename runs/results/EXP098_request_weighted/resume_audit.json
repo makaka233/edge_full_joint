@@ -1,0 +1,15 @@
+{
+  "d": true,
+  "v": true,
+  "s": true,
+  "dopt": true,
+  "vopt": true,
+  "meta": true,
+  "rng": true,
+  "srng": true,
+  "s_actions": true,
+  "T_models_optimizer_rng_counts": true,
+  "next_T_sample_indices_identical": true,
+  "S_replay_complete": true,
+  "T_replay_complete": true
+}

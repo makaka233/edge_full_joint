@@ -100,6 +100,9 @@ def report(plan):
     if len(vals)>1:
         f,l=vals[0]['metrics'],vals[-1]['metrics']
         text += ['',f"固定场景初始→末端：新回报变化{l['reward_train_sum']-f['reward_train_sum']:+.6f}，完成E2E变化{1000*(l['task_e2e']-f['task_e2e']):+.5f}ms，惩罚E2E变化{1000*(l['task_penalized']-f['task_penalized']):+.5f}ms，总费用变化{l['total']-f['total']:+.6f}。"]
+        text += [f"完成均值相对变化{100*(l['task_e2e']/f['task_e2e']-1):+.4f}%，总费相对变化{100*(l['total']/f['total']-1):+.4f}%。初末T的KEEP数为{f['keep']}→{l['keep']}，实际矩阵变化为{f['changes']}→{l['changes']}。"]
+        if f['keep']==l['keep']==0:
+            text += ['这两次无探索评价中T均为全REDEPLOY；不能将训练时探索产生的KEEP称为已经学会长期保持。时延改善与D/S/T共同更新相伴，但本短试没有单模块消融，不能分离其因果贡献。固定评价没有新增截尾或严重槽，也不能抹去训练中的失败。']
     text += ['', '### 可靠性、动作与费用分项', '',
         '|记录|完成/到达|截尾/丢弃/末端残留/严重槽|完成P99 ms|最差旧回报及环境步|BOOT/R/实际变化/no-op/KEEP|初始/持有/后续切换/总费|',
         '|---|---|---|---:|---|---|---|']
@@ -114,9 +117,14 @@ def report(plan):
     text += ['', '所有训练回合保留，回合间难度不同，不把训练均值的升降单独解释为学习。没有执行独立测试，故尚不能判定1%时延、逐场景可靠性、成本和KEEP目标通过。', '',
         '## 预算、运行与未完成事项','',
         f"旧版EXP098活动{plan['old_experiment_seconds']:.3f}秒，本修订活动{sessions.get('active_seconds',0):.3f}秒；共用一小时上限。旧版计算没有清零。当前状态：{sessions.get('status')}。物理尝试/完成{budget.get('attempted',0)}/{budget.get('completed',0)}步，尾部{budget.get('tail_seconds',0)}秒，事件{budget.get('events',0)}。",
+        f"沿原项目账本累计活动约{plan['prior_active_seconds']+sessions.get('active_seconds',0):.3f}秒，仍低于43200秒；本次以更严格的一小时累计短试限制为准。停止训练时按登记规则为下一完整回合、固定评价及归档保留余量，不要求用满预算。",
         '32回合完整计划、原定全部固定检查点和15条最终测试仍未完成；本次短试只提供工程和初步学习证据，不自动长期续训。有限终点的影响、原V结构与多智能体非平稳性仍存在，本修订没有同时修复这些问题。', '',
+        '## 当前研究判断', '',
+        '本次完成了实际训练目标修复、从零短试和同场景前后评价。回报与时延存在初步改善证据；只有3个训练回合和2个固定评价点，不能确认趋稳或长期收敛。T尚未展示日尺度保持，费用也没有同步下降，KEEP优化目标尚未达成。', '',
+        '原定性能基准和三场景独立测试未执行，最终1%任务要求仍未验收。下一步若获得新的长期预算，应沿当前已封存目标与恢复状态完成足量训练及原定评价，重点检查同场景回报/请求时延能否继续改善，以及全R是否持续；不能只凭本次时延下降就宣布系统目标成功。本次不启动续训、不换奖励权重或增加算法。', '',
         '## 一键命令与文件','',
         '`C:\\tool\\python\\python.exe scripts/exp098_request_weighted.py --phase all`：预算内运行/完整回合边界恢复；`--phase report`只生成本报告；`--phase check`仅核验。预算不会因重启清零。模型保存于新目录last.pt/best.pt，恢复要求本修订协议身份一致，不接受旧EXP098检查点。',
+        '本次training_stop.json已封存，重复all不会擅自开始长期续训。新的长期训练须先登记新的授权预算；不能删除停止记录或清零时间账本绕过限制。恢复核对模型、target、Adam、计数、随机状态和下一T采样索引，结果见resume_audit.json；只支持完整回合边界，不承诺中途无损恢复。',
         '代码/协议：REQUEST_WEIGHTED_PROTOCOL.md、protocol.json；原始请求和费用：episodes/*.json；轻量逐步记录：compact/*.json；D/V目标：reward_updates.jsonl；T及各梯度：updates.jsonl；初始化：initialization.json；实际源码：execution_manifest.json；模型与账本哈希：local_manifest.json。',
         f"实际执行源码提交：{execution_source.get('execution_commit','见execution_source.json')}；执行文件与该提交逐一SHA256对齐。execution_manifest中的source是封存前父提交，精确执行身份以文件指纹和execution_source.json记录的源码提交共同定位。后续报告展示补充不改变训练依赖。",
         f"归档提交：{receipt.get('commit','见完成后的backup_receipt.json')}。权重只保留本机，不制作ZIP。",'']

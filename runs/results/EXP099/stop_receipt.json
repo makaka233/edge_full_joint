@@ -1,0 +1,16 @@
+{
+  "status": "stopped_by_user",
+  "reason": "User requested stopping training and data-only failure archive",
+  "requested_at": "2026-12-01T00:39:15.8598193+08:00",
+  "no_processes_verified_at": "2026-12-01T00:41:12.0513658+08:00",
+  "terminated_supervisor_pid": 20384,
+  "terminated_child_pids": [
+    23172,
+    32212
+  ],
+  "training_steps_saved": 840,
+  "training_episodes_saved": 5,
+  "automatic_restart_authorized": false,
+  "new_physical_steps_for_summary": 0,
+  "new_gradients_for_summary": 0
+}

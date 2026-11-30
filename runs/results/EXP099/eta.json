@@ -1,0 +1,5 @@
+{
+  "status": "stopped_by_user",
+  "expected_finish": null,
+  "note": "No active experiment. Previous estimate preserved in eta_before_user_stop.json."
+}

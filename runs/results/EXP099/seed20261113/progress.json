@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-01T00:45:25.716735+08:00",
+  "status": "stopped_by_user",
+  "last_complete_training_episode": 5,
+  "last_complete_training_steps": 840,
+  "incomplete_job": "validation.05",
+  "last_completed_evaluation_step": 64
+}

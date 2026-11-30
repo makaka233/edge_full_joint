@@ -1,0 +1,6 @@
+{
+  "at": "2026-12-01T00:14:29.921877+08:00",
+  "source_commit": "a23cf1707dc0e11365c5dc318a53c8ef5c6fc79f",
+  "command": "C:/tool/python/python.exe -u scripts/exp099_run.py --phase all",
+  "deadline": "2026-12-01T08:00:00+08:00"
+}

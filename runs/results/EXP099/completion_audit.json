@@ -1,0 +1,25 @@
+{
+  "status": "stopped_by_user",
+  "experiment_complete": false,
+  "research_verdict": "failure_at_user_direction",
+  "formal_steps": 840,
+  "formal_updates": {
+    "D": 105,
+    "V": 105,
+    "S": 6720,
+    "T": 194
+  },
+  "completed_tests": 0,
+  "actual_physical": {
+    "attempted": 1145,
+    "completed": 1144,
+    "events": 7819457,
+    "tail_seconds": 48,
+    "gradient_attempts": {
+      "D": 114,
+      "V": 114,
+      "S": 7296,
+      "T": 196
+    }
+  }
+}

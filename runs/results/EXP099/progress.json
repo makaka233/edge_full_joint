@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-01T00:45:25.716735+08:00",
+  "status": "stopped_by_user",
+  "pid": null,
+  "job": null,
+  "elapsed_seconds": 2184.859819,
+  "stopped_at": "2026-12-01T00:39:15.8598193+08:00",
+  "formal_steps": 840,
+  "automatic_resume_authorized": false
+}

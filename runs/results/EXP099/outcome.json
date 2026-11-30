@@ -1,0 +1,40 @@
+{
+  "status": "stopped_by_user",
+  "research_verdict": "failure_at_user_direction",
+  "formal_steps": 840,
+  "formal_updates": {
+    "D": 105,
+    "V": 105,
+    "S": 6720,
+    "T": 194
+  },
+  "independent_evaluation_complete": false,
+  "latency_pass": null,
+  "reliability_pass": null,
+  "cost_pass": null,
+  "training_total": {
+    "requests": 452905,
+    "completed": 452905,
+    "task_completed_sum": 277083.3427360582,
+    "penalized_sum": 278752.64196650434,
+    "reward_train_sum": -5445.882607093032,
+    "reward_raw_original_sum": -5109.06104439013,
+    "censored": 748,
+    "dropped": 0,
+    "terminal": 0,
+    "severe": 9,
+    "initial": 0.238863675657998,
+    "holding": 87.9697388792094,
+    "switch": 18.62433767098504,
+    "total": 106.8329402258525,
+    "bootstrap": 5,
+    "keep": 269,
+    "redeploy": 566,
+    "changes": 566,
+    "noop": 0,
+    "candidate_calls": 840,
+    "candidate_seconds": 22.858899800106883,
+    "completed_e2e": 0.6117913088529785,
+    "penalized_e2e": 0.615477069068578
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "run": "smoke",
+  "partial_smoke": true,
+  "steps": 72,
+  "seconds": 45.640853699995205,
+  "initial_hashes": {
+    "D": "5cd8ea5ed5ed79a88781c54f09fbee08e51f77e71e3198e8be96ed87d21c0b19",
+    "S_online": "d95ac581717619262bf438370c288da4984a76d677151fbd5de4d8e6737bc367",
+    "S_target": "d95ac581717619262bf438370c288da4984a76d677151fbd5de4d8e6737bc367",
+    "V": "8536d52b0bd02036020f9401b72bdd9e2f77e5cabc22703bb3b60274c89e5057",
+    "T": "1b8d2932d5874c7e70ced55895e800c0340a5438f93f384c2050814bd2fdcfcd",
+    "T_target": "1b8d2932d5874c7e70ced55895e800c0340a5438f93f384c2050814bd2fdcfcd"
+  },
+  "final_hashes": {
+    "D": "a42d4b37e652b8cee32d1c306b76fc46e1f826171115307c00fb96a27493aa3a",
+    "S_online": "a180d74502b74c71f50125fd3b3c5771ed830553dd53333c0233c36b0ab4cb51",
+    "S_target": "ab25eefb5a74214e946762c4633ba9e5107c363ce6e68ab66a5db36077b59cba",
+    "V": "22d87fb95f99dd3e076ccd6717a739207a9f2af3ee97a0b5e73a66d52af39a23",
+    "T": "18c7b20849bae4625e15262f8a856aefc643043936d3d01a544bcebeef00e051",
+    "T_target": "1b8d2932d5874c7e70ced55895e800c0340a5438f93f384c2050814bd2fdcfcd"
+  },
+  "updates": {
+    "D": 9,
+    "V": 9,
+    "S": 576,
+    "T": 2
+  },
+  "next_macro_state": [
+    0.6863845586776733,
+    0.15750254690647125,
+    1.0,
+    0.0725349485874176,
+    0.23386618494987488,
+    0.061194341629743576,
+    0.5278114676475525,
+    0.007067365571856499,
+    0.0825892835855484,
+    0.9953274130821228,
+    0.959575355052948,
+    0.4285714328289032
+  ],
+  "pending_T": true,
+  "inflight": 13,
+  "physical_time": 1728.0,
+  "tail_seconds": 0,
+  "discarded": true
+}

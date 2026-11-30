@@ -1,0 +1,35 @@
+﻿{
+    "requested_at":  "2026-12-01T00:39:15.8598193+08:00",
+    "reason":  "User requested stop training and comprehensive summary",
+    "processes":  [
+                      {
+                          "ProcessId":  20384,
+                          "ParentProcessId":  33236,
+                          "CreationDate":  "\/Date(1796055269843)\/",
+                          "CommandLine":  "\"C:\\tool\\python\\python.exe\" -u scripts/exp099_run.py --phase all "
+                      },
+                      {
+                          "ProcessId":  23172,
+                          "ParentProcessId":  20384,
+                          "CreationDate":  "\/Date(1796056617425)\/",
+                          "CommandLine":  "C:\\tool\\python\\python.exe -u C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp099_run.py --phase job --seed 20261113 --job validation:5"
+                      }
+                  ],
+    "progress":  {
+                     "at":  "2026-12-01T00:39:13+08:00",
+                     "elapsed_seconds":  2182.470122,
+                     "remaining_seconds":  26446.529878,
+                     "deadline":  "2026-12-01T08:00:00+08:00",
+                     "status":  "running",
+                     "seed":  20261113,
+                     "job":  "validation:5",
+                     "pid":  23172,
+                     "log":  "runs\\results\\EXP099\\seed20261113\\logs\\validation.5.log"
+                 },
+    "worker_progress":  {
+                            "at":  "2026-12-01T00:39:11+08:00",
+                            "run":  "validation.05",
+                            "period":  65,
+                            "start":  true
+                        }
+}

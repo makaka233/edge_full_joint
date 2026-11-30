@@ -1,1 +1,1 @@
-{"attempted_gs":168,"completed_gs":168,"events":1331342,"tail_seconds":8,"gradients":334,"gradient_groups":{"smoke":334}}
+{"attempted_gs":1694,"completed_gs":1694,"events":12208372,"tail_seconds":80,"gradients":1670,"gradient_groups":{"smoke":334,"train.0":334,"train.1":334,"train.2":334,"train.3":334}}

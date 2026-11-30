@@ -1,0 +1,23 @@
+{
+  "status": "smoke_passed",
+  "actual": {
+    "fixed_lambda": {
+      "episodes": 0,
+      "steps": 0,
+      "T_updates": 0,
+      "lambda_last": 1.0
+    },
+    "adaptive_lambda": {
+      "episodes": 0,
+      "steps": 0,
+      "T_updates": 0,
+      "lambda_last": 1.0
+    }
+  },
+  "independent_test_complete": false,
+  "same_flow": null,
+  "results": {},
+  "criteria": {},
+  "formal_D_updates": 0,
+  "formal_S_updates": 0
+}

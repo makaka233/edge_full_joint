@@ -1,0 +1,10 @@
+{
+  "runs\\results\\EXP100\\models\\initial.pt": {
+    "bytes": 25587,
+    "sha256": "42676c8b6a6e319891454e7e9b93840034113ad442ae6b0e7f8001a2e5d8b82c"
+  },
+  "runs\\results\\EXP100\\models\\smoke_restore_discarded.pt": {
+    "bytes": 152363,
+    "sha256": "491dd9d7c4a018b3f64234fb7af6668c7178d42bcef39a5930042cd27a9a89c7"
+  }
+}

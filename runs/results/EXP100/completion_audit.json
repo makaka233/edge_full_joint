@@ -1,0 +1,30 @@
+{
+  "status": "smoke_passed",
+  "actual": {
+    "fixed_lambda": {
+      "episodes": 0,
+      "steps": 0,
+      "T_updates": 0,
+      "lambda_last": 1.0
+    },
+    "adaptive_lambda": {
+      "episodes": 0,
+      "steps": 0,
+      "T_updates": 0,
+      "lambda_last": 1.0
+    }
+  },
+  "test_complete": false,
+  "physical": {
+    "attempted": 80,
+    "completed": 80,
+    "events": 373057,
+    "tail_seconds_attempted": 8,
+    "tail_seconds_completed": 8,
+    "T_formal_updates": 0,
+    "T_engineering_updates": 36
+  },
+  "formal_D_updates": 0,
+  "formal_S_updates": 0,
+  "criteria": {}
+}

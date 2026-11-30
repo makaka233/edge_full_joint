@@ -2,7 +2,7 @@
 
 
 
-状态：**smoke complete; official random initial saved, formal training not yet started**；更新 2026-11-30T11:30:39+08:00。
+状态：**running: first formal world verified at GS32; updates occur after each full world; no continuous manual polling**；更新 2026-11-30T11:32:39+08:00。
 
 T正式训练：尚未完成；独立评价：尚未完成。
 
@@ -22,7 +22,7 @@ T采用54维有限时域DDQN、gamma=1、lambda=1，训练效用=-C/C0-P/P0，�
 
 每世界T参数冻结后采集167条事实经验，再334次更新；没有在线物理反事实择优，没有强制动作、最短保持或副本下限。每槽即使KEEP也生成一个候选。
 
-实际预算：{'attempted_gs': 168, 'completed_gs': 168, 'events': 1331342, 'tail_seconds': 8, 'gradients': 334, 'gradient_groups': {'smoke': 334}}；累计活动：{'active_seconds': 164.1315789000073, 'jobs': [{'job': 'smoke', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:27:54+08:00', 'reserved_seconds': 7020.0, 'elapsed_seconds': 164.1315789000073, 'pid': 8152, 'end': '2026-11-30T11:30:38+08:00', 'exit_code': 0, 'reason': None}]}。EXP093先前活动秒数：11814.620056900021。当前硬限制2016GS/2048梯度/2小时，且计入原12小时。
+实际预算：{'attempted_gs': 235, 'completed_gs': 234, 'events': 1708220, 'tail_seconds': 8, 'gradients': 334, 'gradient_groups': {'smoke': 334}}；累计活动：{'active_seconds': 174.42755469999975, 'jobs': [{'job': 'smoke', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:27:54+08:00', 'reserved_seconds': 7020.0, 'elapsed_seconds': 164.1315789000073, 'pid': 8152, 'end': '2026-11-30T11:30:38+08:00', 'exit_code': 0, 'reason': None}, {'job': 'train', 'seed': 0, 'status': 'running', 'at': '2026-11-30T11:31:47+08:00', 'reserved_seconds': 6845.5724453, 'elapsed_seconds': 50.04979740001727, 'pid': 33160}], 'includes_parent_overhead': True}。EXP093先前活动秒数：11814.620056900021。当前硬限制2016GS/2048梯度/2小时，且计入原12小时。
 
 正式学习证明：None。烟测使用独立世界，334次副本更新不计正式成果。
 
@@ -86,8 +86,17 @@ CU仍为合成有效算力，不能等同某款处理器GHz；RAM/SSD为每副�
 
 模型initial/last/resume_latest本地保存；完整账本worlds/、recovery.*.json；原始components/更新update_attempts.jsonl；预算budget.json、sessions.json；协议protocol.json、尺度scales.json；轻量证据compact/。
 
-当前源码提交：1537d769333e1057b9c997b0a85c7ae59bf5ab06。备份凭证backup_receipt.json；源EXP093及用户已有文件不覆盖。
+当前源码提交：c632d397840e1908b3274651f8f4a079a7b222e7。备份凭证backup_receipt.json；源EXP093及用户已有文件不覆盖。
 
 
 
 ![smoke](../../../runs/results/EXP094/figures/smoke.png)
+
+
+## Verified background launch
+
+PID 16364; child33160; started 2026-11-30 11:31:44 Beijing. Measured ETA 11:57--12:16, with 2h cumulative hard limit. One startup check verified formal world0 at32GS. Smoke168GS/334 updates passed; smoke state is not reused as official learning.
+
+Command: `python scripts/exp094_run.py --phase all`. Logs: `runs/results/EXP094/formal.stdout.log`, `formal.stderr.log`, `logs/train.0.log`; progress/budget: `progress.json`, `budget.json`, `sessions.json`.
+
+Source implementation commit:1537d76; smoke archive:c632d397840e1908b3274651f8f4a079a7b222e7. Exact54-field observable audit:observation_audit.json; finite centering check:arithmetic_check.json.

@@ -1,0 +1,32 @@
+{
+  "active_seconds": 1695.4448690999768,
+  "active_anchor": null,
+  "status": "stopped_by_user",
+  "at": "2026-11-30T21:09:37.393594+08:00",
+  "jobs": [
+    {
+      "job": "validation:0",
+      "pid": 36704,
+      "log": "runs\\results\\EXP098\\logs\\validation.0.log",
+      "exit_code": 0
+    },
+    {
+      "job": "train:0",
+      "pid": 36600,
+      "log": "runs\\results\\EXP098\\logs\\train.0.log",
+      "exit_code": 0
+    },
+    {
+      "job": "train:1",
+      "pid": 35328,
+      "log": "runs\\results\\EXP098\\logs\\train.1.log",
+      "exit_code": 0
+    }
+  ],
+  "reason": "User: stop all tasks; EXP098 design must be reconsidered",
+  "interrupted_job": {
+    "job": "train:2",
+    "pid": 8960,
+    "log": "runs\\results\\EXP098\\logs\\train.2.log"
+  }
+}

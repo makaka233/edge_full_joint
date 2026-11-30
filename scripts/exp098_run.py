@@ -301,7 +301,8 @@ def supervise(plan):
         if session.get('status')=='complete':return
         if session.get('status')=='implementation':
             session['active_seconds']=max(session['active_seconds'],(datetime.now().astimezone()-datetime.fromisoformat(START)).total_seconds())
-        base=session['active_seconds'];tick=time.perf_counter();limit=43200-plan['prior_active_seconds']
+        scope=r.read(ROOT/'scope_revision.json') if (ROOT/'scope_revision.json').exists() else {}
+        base=session['active_seconds'];tick=time.perf_counter();limit=min(43200-plan['prior_active_seconds'],scope.get('active_limit',43200))
         def account(status=None):
             session['active_seconds']=base+time.perf_counter()-tick;session['active_anchor']=r.now();session['at']=r.now()
             if status:session['status']=status
@@ -324,7 +325,7 @@ def supervise(plan):
         try:
             if not (ROOT/'physical_budget.json').exists():audit(plan)
             a=load(plan);n=a.episodes;del a
-            if n==0:run('validation:0')
+            if n in CHECKS:run(f'validation:{n}')
             if not (ROOT/'training_stop.json').exists():
                 for i in range(n,32):
                     account();left=limit-session['active_seconds']
@@ -333,7 +334,7 @@ def supervise(plan):
                     train_times=[r.read(f)['seconds'] for f in files if f.name.startswith('train.')]
                     eval_times=[r.read(f)['seconds'] for f in files if not f.name.startswith('train.')]
                     eval_est=max([180.]+eval_times);train_est=max([240.]+train_times[-4:])
-                    reserve=15*eval_est*1.25+600
+                    reserve=(0 if scope.get('defer_tests') else 15*eval_est*1.25)+240
                     next_cost=train_est*1.25+(eval_est*1.25 if i+1 in CHECKS else 0)
                     if left<reserve+next_cost:
                         r.write(ROOT/'training_stop.json',dict(reason='time budget only',completed_episodes=i,remaining=left,reserve=reserve,next_cost=next_cost,at=r.now()));break
@@ -347,9 +348,10 @@ def supervise(plan):
                         evaluation_reserve_seconds=reserve,method='measured episode durations with 25% margin')
                     r.write(ROOT/'estimate.json',estimate);print(json.dumps(estimate),flush=True)
                 else:r.write(ROOT/'training_stop.json',dict(reason='32 episodes complete',completed_episodes=32,at=r.now()))
-            for i in range(3):
-                for policy in POLICIES:run(f'test:{i}:{policy}')
-            account('evaluation_complete')
+            if not scope.get('defer_tests'):
+                for i in range(3):
+                    for policy in POLICIES:run(f'test:{i}:{policy}')
+            account('preliminary_complete' if scope.get('defer_tests') else 'evaluation_complete')
         except Exception:
             session['error']=traceback.format_exc();account('incomplete');print(session['error'],flush=True)
         finally:

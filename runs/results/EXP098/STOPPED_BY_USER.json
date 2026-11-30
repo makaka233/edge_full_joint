@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-30T21:09:37.393594+08:00",
+  "reason": "User: stop all tasks; EXP098 design must be reconsidered",
+  "progress": {
+    "at": "2026-11-30T21:09:13+08:00",
+    "run": "train.02",
+    "period": 168,
+    "start": false,
+    "seconds": 2.711391500022728,
+    "events": 4539,
+    "inflight": 0
+  },
+  "resume_authorized": false,
+  "all_project_processes_verified_stopped": true
+}

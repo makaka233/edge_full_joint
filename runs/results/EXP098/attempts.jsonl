@@ -1,0 +1,1344 @@
+{"at": "2026-11-30T20:50:08+08:00", "run": "validation.00", "period": 1, "start": true}
+{"at": "2026-11-30T20:50:09+08:00", "run": "validation.00", "period": 1, "start": false, "seconds": 0.5658958999556489, "events": 5250, "inflight": 10}
+{"at": "2026-11-30T20:50:09+08:00", "run": "validation.00", "period": 2, "start": true}
+{"at": "2026-11-30T20:50:09+08:00", "run": "validation.00", "period": 2, "start": false, "seconds": 0.49474799999734387, "events": 4300, "inflight": 12}
+{"at": "2026-11-30T20:50:09+08:00", "run": "validation.00", "period": 3, "start": true}
+{"at": "2026-11-30T20:50:10+08:00", "run": "validation.00", "period": 3, "start": false, "seconds": 0.5079819000093266, "events": 4502, "inflight": 4}
+{"at": "2026-11-30T20:50:10+08:00", "run": "validation.00", "period": 4, "start": true}
+{"at": "2026-11-30T20:50:10+08:00", "run": "validation.00", "period": 4, "start": false, "seconds": 0.4275171000044793, "events": 3907, "inflight": 8}
+{"at": "2026-11-30T20:50:11+08:00", "run": "validation.00", "period": 5, "start": true}
+{"at": "2026-11-30T20:50:11+08:00", "run": "validation.00", "period": 5, "start": false, "seconds": 0.500847099989187, "events": 4545, "inflight": 11}
+{"at": "2026-11-30T20:50:11+08:00", "run": "validation.00", "period": 6, "start": true}
+{"at": "2026-11-30T20:50:12+08:00", "run": "validation.00", "period": 6, "start": false, "seconds": 0.45918179996078834, "events": 4133, "inflight": 6}
+{"at": "2026-11-30T20:50:12+08:00", "run": "validation.00", "period": 7, "start": true}
+{"at": "2026-11-30T20:50:12+08:00", "run": "validation.00", "period": 7, "start": false, "seconds": 0.46943840000312775, "events": 4184, "inflight": 6}
+{"at": "2026-11-30T20:50:12+08:00", "run": "validation.00", "period": 8, "start": true}
+{"at": "2026-11-30T20:50:13+08:00", "run": "validation.00", "period": 8, "start": false, "seconds": 0.5227058000164106, "events": 4265, "inflight": 9}
+{"at": "2026-11-30T20:50:13+08:00", "run": "validation.00", "period": 9, "start": true}
+{"at": "2026-11-30T20:50:13+08:00", "run": "validation.00", "period": 9, "start": false, "seconds": 0.4949662000290118, "events": 4501, "inflight": 11}
+{"at": "2026-11-30T20:50:13+08:00", "run": "validation.00", "period": 10, "start": true}
+{"at": "2026-11-30T20:50:14+08:00", "run": "validation.00", "period": 10, "start": false, "seconds": 0.539559900003951, "events": 4984, "inflight": 9}
+{"at": "2026-11-30T20:50:14+08:00", "run": "validation.00", "period": 11, "start": true}
+{"at": "2026-11-30T20:50:14+08:00", "run": "validation.00", "period": 11, "start": false, "seconds": 0.5290634999983013, "events": 4759, "inflight": 3}
+{"at": "2026-11-30T20:50:14+08:00", "run": "validation.00", "period": 12, "start": true}
+{"at": "2026-11-30T20:50:15+08:00", "run": "validation.00", "period": 12, "start": false, "seconds": 0.45606579998275265, "events": 4173, "inflight": 3}
+{"at": "2026-11-30T20:50:15+08:00", "run": "validation.00", "period": 13, "start": true}
+{"at": "2026-11-30T20:50:15+08:00", "run": "validation.00", "period": 13, "start": false, "seconds": 0.5065616000210866, "events": 4365, "inflight": 9}
+{"at": "2026-11-30T20:50:15+08:00", "run": "validation.00", "period": 14, "start": true}
+{"at": "2026-11-30T20:50:16+08:00", "run": "validation.00", "period": 14, "start": false, "seconds": 0.5428639000165276, "events": 5053, "inflight": 3}
+{"at": "2026-11-30T20:50:16+08:00", "run": "validation.00", "period": 15, "start": true}
+{"at": "2026-11-30T20:50:17+08:00", "run": "validation.00", "period": 15, "start": false, "seconds": 0.49567840003874153, "events": 4272, "inflight": 12}
+{"at": "2026-11-30T20:50:17+08:00", "run": "validation.00", "period": 16, "start": true}
+{"at": "2026-11-30T20:50:17+08:00", "run": "validation.00", "period": 16, "start": false, "seconds": 0.441396199981682, "events": 4013, "inflight": 3}
+{"at": "2026-11-30T20:50:17+08:00", "run": "validation.00", "period": 17, "start": true}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 17, "start": false, "seconds": 0.38816850003786385, "events": 3553, "inflight": 16}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 18, "start": true}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 18, "start": false, "seconds": 0.3908166000037454, "events": 3597, "inflight": 0}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 19, "start": true}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 19, "start": false, "seconds": 0.43350320000899956, "events": 3753, "inflight": 6}
+{"at": "2026-11-30T20:50:18+08:00", "run": "validation.00", "period": 20, "start": true}
+{"at": "2026-11-30T20:50:19+08:00", "run": "validation.00", "period": 20, "start": false, "seconds": 0.4102548999944702, "events": 3353, "inflight": 9}
+{"at": "2026-11-30T20:50:19+08:00", "run": "validation.00", "period": 21, "start": true}
+{"at": "2026-11-30T20:50:19+08:00", "run": "validation.00", "period": 21, "start": false, "seconds": 0.4192481000209227, "events": 3900, "inflight": 11}
+{"at": "2026-11-30T20:50:19+08:00", "run": "validation.00", "period": 22, "start": true}
+{"at": "2026-11-30T20:50:20+08:00", "run": "validation.00", "period": 22, "start": false, "seconds": 0.48616040003253147, "events": 4355, "inflight": 3}
+{"at": "2026-11-30T20:50:20+08:00", "run": "validation.00", "period": 23, "start": true}
+{"at": "2026-11-30T20:50:20+08:00", "run": "validation.00", "period": 23, "start": false, "seconds": 0.4647184999776073, "events": 4294, "inflight": 5}
+{"at": "2026-11-30T20:50:20+08:00", "run": "validation.00", "period": 24, "start": true}
+{"at": "2026-11-30T20:50:21+08:00", "run": "validation.00", "period": 24, "start": false, "seconds": 0.5073733000317588, "events": 4722, "inflight": 10}
+{"at": "2026-11-30T20:50:21+08:00", "run": "validation.00", "period": 25, "start": true}
+{"at": "2026-11-30T20:50:22+08:00", "run": "validation.00", "period": 25, "start": false, "seconds": 0.5839653000002727, "events": 5434, "inflight": 8}
+{"at": "2026-11-30T20:50:22+08:00", "run": "validation.00", "period": 26, "start": true}
+{"at": "2026-11-30T20:50:22+08:00", "run": "validation.00", "period": 26, "start": false, "seconds": 0.5574461999931373, "events": 5092, "inflight": 8}
+{"at": "2026-11-30T20:50:22+08:00", "run": "validation.00", "period": 27, "start": true}
+{"at": "2026-11-30T20:50:23+08:00", "run": "validation.00", "period": 27, "start": false, "seconds": 0.5422021999838762, "events": 4853, "inflight": 6}
+{"at": "2026-11-30T20:50:23+08:00", "run": "validation.00", "period": 28, "start": true}
+{"at": "2026-11-30T20:50:23+08:00", "run": "validation.00", "period": 28, "start": false, "seconds": 0.5469900999451056, "events": 4788, "inflight": 8}
+{"at": "2026-11-30T20:50:23+08:00", "run": "validation.00", "period": 29, "start": true}
+{"at": "2026-11-30T20:50:24+08:00", "run": "validation.00", "period": 29, "start": false, "seconds": 0.5146087000030093, "events": 4562, "inflight": 8}
+{"at": "2026-11-30T20:50:24+08:00", "run": "validation.00", "period": 30, "start": true}
+{"at": "2026-11-30T20:50:25+08:00", "run": "validation.00", "period": 30, "start": false, "seconds": 0.5163432999979705, "events": 4639, "inflight": 7}
+{"at": "2026-11-30T20:50:25+08:00", "run": "validation.00", "period": 31, "start": true}
+{"at": "2026-11-30T20:50:25+08:00", "run": "validation.00", "period": 31, "start": false, "seconds": 0.5066551999771036, "events": 4613, "inflight": 8}
+{"at": "2026-11-30T20:50:25+08:00", "run": "validation.00", "period": 32, "start": true}
+{"at": "2026-11-30T20:50:26+08:00", "run": "validation.00", "period": 32, "start": false, "seconds": 0.517858500010334, "events": 4652, "inflight": 16}
+{"at": "2026-11-30T20:50:26+08:00", "run": "validation.00", "period": 33, "start": true}
+{"at": "2026-11-30T20:50:26+08:00", "run": "validation.00", "period": 33, "start": false, "seconds": 0.5456542000174522, "events": 5034, "inflight": 7}
+{"at": "2026-11-30T20:50:26+08:00", "run": "validation.00", "period": 34, "start": true}
+{"at": "2026-11-30T20:50:27+08:00", "run": "validation.00", "period": 34, "start": false, "seconds": 0.49800190003588796, "events": 4557, "inflight": 6}
+{"at": "2026-11-30T20:50:27+08:00", "run": "validation.00", "period": 35, "start": true}
+{"at": "2026-11-30T20:50:27+08:00", "run": "validation.00", "period": 35, "start": false, "seconds": 0.4808036000467837, "events": 4469, "inflight": 12}
+{"at": "2026-11-30T20:50:27+08:00", "run": "validation.00", "period": 36, "start": true}
+{"at": "2026-11-30T20:50:28+08:00", "run": "validation.00", "period": 36, "start": false, "seconds": 0.5040983000071719, "events": 4530, "inflight": 6}
+{"at": "2026-11-30T20:50:28+08:00", "run": "validation.00", "period": 37, "start": true}
+{"at": "2026-11-30T20:50:29+08:00", "run": "validation.00", "period": 37, "start": false, "seconds": 0.5151452000136487, "events": 4759, "inflight": 4}
+{"at": "2026-11-30T20:50:29+08:00", "run": "validation.00", "period": 38, "start": true}
+{"at": "2026-11-30T20:50:29+08:00", "run": "validation.00", "period": 38, "start": false, "seconds": 0.5242694999906234, "events": 5149, "inflight": 15}
+{"at": "2026-11-30T20:50:29+08:00", "run": "validation.00", "period": 39, "start": true}
+{"at": "2026-11-30T20:50:30+08:00", "run": "validation.00", "period": 39, "start": false, "seconds": 0.4952845000079833, "events": 4735, "inflight": 4}
+{"at": "2026-11-30T20:50:30+08:00", "run": "validation.00", "period": 40, "start": true}
+{"at": "2026-11-30T20:50:30+08:00", "run": "validation.00", "period": 40, "start": false, "seconds": 0.506627099995967, "events": 4948, "inflight": 7}
+{"at": "2026-11-30T20:50:30+08:00", "run": "validation.00", "period": 41, "start": true}
+{"at": "2026-11-30T20:50:31+08:00", "run": "validation.00", "period": 41, "start": false, "seconds": 0.4543241999926977, "events": 4267, "inflight": 8}
+{"at": "2026-11-30T20:50:31+08:00", "run": "validation.00", "period": 42, "start": true}
+{"at": "2026-11-30T20:50:31+08:00", "run": "validation.00", "period": 42, "start": false, "seconds": 0.43221870000706986, "events": 3844, "inflight": 7}
+{"at": "2026-11-30T20:50:31+08:00", "run": "validation.00", "period": 43, "start": true}
+{"at": "2026-11-30T20:50:32+08:00", "run": "validation.00", "period": 43, "start": false, "seconds": 0.4143908999976702, "events": 3630, "inflight": 9}
+{"at": "2026-11-30T20:50:32+08:00", "run": "validation.00", "period": 44, "start": true}
+{"at": "2026-11-30T20:50:32+08:00", "run": "validation.00", "period": 44, "start": false, "seconds": 0.45709869998972863, "events": 4096, "inflight": 3}
+{"at": "2026-11-30T20:50:32+08:00", "run": "validation.00", "period": 45, "start": true}
+{"at": "2026-11-30T20:50:33+08:00", "run": "validation.00", "period": 45, "start": false, "seconds": 0.5125826000003144, "events": 4717, "inflight": 2}
+{"at": "2026-11-30T20:50:33+08:00", "run": "validation.00", "period": 46, "start": true}
+{"at": "2026-11-30T20:50:33+08:00", "run": "validation.00", "period": 46, "start": false, "seconds": 0.5252630000468343, "events": 4894, "inflight": 7}
+{"at": "2026-11-30T20:50:33+08:00", "run": "validation.00", "period": 47, "start": true}
+{"at": "2026-11-30T20:50:34+08:00", "run": "validation.00", "period": 47, "start": false, "seconds": 0.5702353999949992, "events": 5153, "inflight": 19}
+{"at": "2026-11-30T20:50:34+08:00", "run": "validation.00", "period": 48, "start": true}
+{"at": "2026-11-30T20:50:34+08:00", "run": "validation.00", "period": 48, "start": false, "seconds": 0.5315355000202544, "events": 4927, "inflight": 4}
+{"at": "2026-11-30T20:50:35+08:00", "run": "validation.00", "period": 49, "start": true}
+{"at": "2026-11-30T20:50:35+08:00", "run": "validation.00", "period": 49, "start": false, "seconds": 0.4884314999799244, "events": 4764, "inflight": 8}
+{"at": "2026-11-30T20:50:35+08:00", "run": "validation.00", "period": 50, "start": true}
+{"at": "2026-11-30T20:50:36+08:00", "run": "validation.00", "period": 50, "start": false, "seconds": 0.5528716000262648, "events": 5036, "inflight": 7}
+{"at": "2026-11-30T20:50:36+08:00", "run": "validation.00", "period": 51, "start": true}
+{"at": "2026-11-30T20:50:36+08:00", "run": "validation.00", "period": 51, "start": false, "seconds": 0.4807404999737628, "events": 4383, "inflight": 8}
+{"at": "2026-11-30T20:50:36+08:00", "run": "validation.00", "period": 52, "start": true}
+{"at": "2026-11-30T20:50:37+08:00", "run": "validation.00", "period": 52, "start": false, "seconds": 0.5371689000166953, "events": 4824, "inflight": 7}
+{"at": "2026-11-30T20:50:37+08:00", "run": "validation.00", "period": 53, "start": true}
+{"at": "2026-11-30T20:50:37+08:00", "run": "validation.00", "period": 53, "start": false, "seconds": 0.508286299998872, "events": 4639, "inflight": 7}
+{"at": "2026-11-30T20:50:37+08:00", "run": "validation.00", "period": 54, "start": true}
+{"at": "2026-11-30T20:50:38+08:00", "run": "validation.00", "period": 54, "start": false, "seconds": 0.4711479000397958, "events": 4098, "inflight": 7}
+{"at": "2026-11-30T20:50:38+08:00", "run": "validation.00", "period": 55, "start": true}
+{"at": "2026-11-30T20:50:38+08:00", "run": "validation.00", "period": 55, "start": false, "seconds": 0.4304759000078775, "events": 3891, "inflight": 8}
+{"at": "2026-11-30T20:50:38+08:00", "run": "validation.00", "period": 56, "start": true}
+{"at": "2026-11-30T20:50:39+08:00", "run": "validation.00", "period": 56, "start": false, "seconds": 0.4183350999956019, "events": 3898, "inflight": 4}
+{"at": "2026-11-30T20:50:39+08:00", "run": "validation.00", "period": 57, "start": true}
+{"at": "2026-11-30T20:50:39+08:00", "run": "validation.00", "period": 57, "start": false, "seconds": 0.45841909997398034, "events": 4277, "inflight": 2}
+{"at": "2026-11-30T20:50:39+08:00", "run": "validation.00", "period": 58, "start": true}
+{"at": "2026-11-30T20:50:40+08:00", "run": "validation.00", "period": 58, "start": false, "seconds": 0.5085198000306264, "events": 4716, "inflight": 6}
+{"at": "2026-11-30T20:50:40+08:00", "run": "validation.00", "period": 59, "start": true}
+{"at": "2026-11-30T20:50:40+08:00", "run": "validation.00", "period": 59, "start": false, "seconds": 0.5231593999778852, "events": 4788, "inflight": 4}
+{"at": "2026-11-30T20:50:40+08:00", "run": "validation.00", "period": 60, "start": true}
+{"at": "2026-11-30T20:50:41+08:00", "run": "validation.00", "period": 60, "start": false, "seconds": 0.6049682999728248, "events": 5386, "inflight": 11}
+{"at": "2026-11-30T20:50:41+08:00", "run": "validation.00", "period": 61, "start": true}
+{"at": "2026-11-30T20:50:42+08:00", "run": "validation.00", "period": 61, "start": false, "seconds": 0.6405484999995679, "events": 5637, "inflight": 10}
+{"at": "2026-11-30T20:50:42+08:00", "run": "validation.00", "period": 62, "start": true}
+{"at": "2026-11-30T20:50:42+08:00", "run": "validation.00", "period": 62, "start": false, "seconds": 0.5879252000013366, "events": 5276, "inflight": 8}
+{"at": "2026-11-30T20:50:42+08:00", "run": "validation.00", "period": 63, "start": true}
+{"at": "2026-11-30T20:50:43+08:00", "run": "validation.00", "period": 63, "start": false, "seconds": 0.5881495000212453, "events": 5382, "inflight": 14}
+{"at": "2026-11-30T20:50:43+08:00", "run": "validation.00", "period": 64, "start": true}
+{"at": "2026-11-30T20:50:44+08:00", "run": "validation.00", "period": 64, "start": false, "seconds": 0.5542909000068903, "events": 4737, "inflight": 6}
+{"at": "2026-11-30T20:50:44+08:00", "run": "validation.00", "period": 65, "start": true}
+{"at": "2026-11-30T20:50:44+08:00", "run": "validation.00", "period": 65, "start": false, "seconds": 0.5336949999909848, "events": 4956, "inflight": 9}
+{"at": "2026-11-30T20:50:44+08:00", "run": "validation.00", "period": 66, "start": true}
+{"at": "2026-11-30T20:50:45+08:00", "run": "validation.00", "period": 66, "start": false, "seconds": 0.5236775000230409, "events": 4703, "inflight": 5}
+{"at": "2026-11-30T20:50:45+08:00", "run": "validation.00", "period": 67, "start": true}
+{"at": "2026-11-30T20:50:45+08:00", "run": "validation.00", "period": 67, "start": false, "seconds": 0.5232213999843225, "events": 4924, "inflight": 15}
+{"at": "2026-11-30T20:50:45+08:00", "run": "validation.00", "period": 68, "start": true}
+{"at": "2026-11-30T20:50:46+08:00", "run": "validation.00", "period": 68, "start": false, "seconds": 0.5574919999926351, "events": 5236, "inflight": 11}
+{"at": "2026-11-30T20:50:46+08:00", "run": "validation.00", "period": 69, "start": true}
+{"at": "2026-11-30T20:50:47+08:00", "run": "validation.00", "period": 69, "start": false, "seconds": 0.5570531999692321, "events": 5037, "inflight": 9}
+{"at": "2026-11-30T20:50:47+08:00", "run": "validation.00", "period": 70, "start": true}
+{"at": "2026-11-30T20:50:47+08:00", "run": "validation.00", "period": 70, "start": false, "seconds": 0.5335386000224389, "events": 5046, "inflight": 14}
+{"at": "2026-11-30T20:50:47+08:00", "run": "validation.00", "period": 71, "start": true}
+{"at": "2026-11-30T20:50:48+08:00", "run": "validation.00", "period": 71, "start": false, "seconds": 0.6397737999795936, "events": 5635, "inflight": 7}
+{"at": "2026-11-30T20:50:48+08:00", "run": "validation.00", "period": 72, "start": true}
+{"at": "2026-11-30T20:50:49+08:00", "run": "validation.00", "period": 72, "start": false, "seconds": 0.6982626000535674, "events": 6040, "inflight": 10}
+{"at": "2026-11-30T20:50:49+08:00", "run": "validation.00", "period": 73, "start": true}
+{"at": "2026-11-30T20:50:49+08:00", "run": "validation.00", "period": 73, "start": false, "seconds": 0.6574504000018351, "events": 5773, "inflight": 11}
+{"at": "2026-11-30T20:50:49+08:00", "run": "validation.00", "period": 74, "start": true}
+{"at": "2026-11-30T20:50:50+08:00", "run": "validation.00", "period": 74, "start": false, "seconds": 0.5811517999973148, "events": 5443, "inflight": 10}
+{"at": "2026-11-30T20:50:50+08:00", "run": "validation.00", "period": 75, "start": true}
+{"at": "2026-11-30T20:50:51+08:00", "run": "validation.00", "period": 75, "start": false, "seconds": 0.6272769000497647, "events": 5757, "inflight": 9}
+{"at": "2026-11-30T20:50:51+08:00", "run": "validation.00", "period": 76, "start": true}
+{"at": "2026-11-30T20:50:51+08:00", "run": "validation.00", "period": 76, "start": false, "seconds": 0.5541945000295527, "events": 5113, "inflight": 7}
+{"at": "2026-11-30T20:50:51+08:00", "run": "validation.00", "period": 77, "start": true}
+{"at": "2026-11-30T20:50:52+08:00", "run": "validation.00", "period": 77, "start": false, "seconds": 0.5669202999561094, "events": 4954, "inflight": 12}
+{"at": "2026-11-30T20:50:52+08:00", "run": "validation.00", "period": 78, "start": true}
+{"at": "2026-11-30T20:50:52+08:00", "run": "validation.00", "period": 78, "start": false, "seconds": 0.5025526999961585, "events": 4411, "inflight": 14}
+{"at": "2026-11-30T20:50:52+08:00", "run": "validation.00", "period": 79, "start": true}
+{"at": "2026-11-30T20:50:53+08:00", "run": "validation.00", "period": 79, "start": false, "seconds": 0.5025024000206031, "events": 4544, "inflight": 14}
+{"at": "2026-11-30T20:50:53+08:00", "run": "validation.00", "period": 80, "start": true}
+{"at": "2026-11-30T20:50:54+08:00", "run": "validation.00", "period": 80, "start": false, "seconds": 0.49300610000500455, "events": 4474, "inflight": 6}
+{"at": "2026-11-30T20:50:54+08:00", "run": "validation.00", "period": 81, "start": true}
+{"at": "2026-11-30T20:50:54+08:00", "run": "validation.00", "period": 81, "start": false, "seconds": 0.526149399986025, "events": 4821, "inflight": 9}
+{"at": "2026-11-30T20:50:54+08:00", "run": "validation.00", "period": 82, "start": true}
+{"at": "2026-11-30T20:50:55+08:00", "run": "validation.00", "period": 82, "start": false, "seconds": 0.6303792000398971, "events": 5683, "inflight": 2}
+{"at": "2026-11-30T20:50:55+08:00", "run": "validation.00", "period": 83, "start": true}
+{"at": "2026-11-30T20:50:55+08:00", "run": "validation.00", "period": 83, "start": false, "seconds": 0.6412817999953404, "events": 5666, "inflight": 3}
+{"at": "2026-11-30T20:50:56+08:00", "run": "validation.00", "period": 84, "start": true}
+{"at": "2026-11-30T20:50:56+08:00", "run": "validation.00", "period": 84, "start": false, "seconds": 0.6966576999984682, "events": 5912, "inflight": 15}
+{"at": "2026-11-30T20:50:56+08:00", "run": "validation.00", "period": 85, "start": true}
+{"at": "2026-11-30T20:50:57+08:00", "run": "validation.00", "period": 85, "start": false, "seconds": 0.7012631999677978, "events": 5831, "inflight": 11}
+{"at": "2026-11-30T20:50:57+08:00", "run": "validation.00", "period": 86, "start": true}
+{"at": "2026-11-30T20:50:58+08:00", "run": "validation.00", "period": 86, "start": false, "seconds": 0.6067752999952063, "events": 5195, "inflight": 5}
+{"at": "2026-11-30T20:50:58+08:00", "run": "validation.00", "period": 87, "start": true}
+{"at": "2026-11-30T20:50:58+08:00", "run": "validation.00", "period": 87, "start": false, "seconds": 0.6531903000432067, "events": 5392, "inflight": 6}
+{"at": "2026-11-30T20:50:58+08:00", "run": "validation.00", "period": 88, "start": true}
+{"at": "2026-11-30T20:50:59+08:00", "run": "validation.00", "period": 88, "start": false, "seconds": 0.4654642000095919, "events": 4196, "inflight": 9}
+{"at": "2026-11-30T20:50:59+08:00", "run": "validation.00", "period": 89, "start": true}
+{"at": "2026-11-30T20:50:59+08:00", "run": "validation.00", "period": 89, "start": false, "seconds": 0.47877020004671067, "events": 4347, "inflight": 8}
+{"at": "2026-11-30T20:50:59+08:00", "run": "validation.00", "period": 90, "start": true}
+{"at": "2026-11-30T20:51:00+08:00", "run": "validation.00", "period": 90, "start": false, "seconds": 0.45788429997628555, "events": 4210, "inflight": 3}
+{"at": "2026-11-30T20:51:00+08:00", "run": "validation.00", "period": 91, "start": true}
+{"at": "2026-11-30T20:51:00+08:00", "run": "validation.00", "period": 91, "start": false, "seconds": 0.4196088999742642, "events": 3768, "inflight": 4}
+{"at": "2026-11-30T20:51:00+08:00", "run": "validation.00", "period": 92, "start": true}
+{"at": "2026-11-30T20:51:01+08:00", "run": "validation.00", "period": 92, "start": false, "seconds": 0.4260694000404328, "events": 3835, "inflight": 7}
+{"at": "2026-11-30T20:51:01+08:00", "run": "validation.00", "period": 93, "start": true}
+{"at": "2026-11-30T20:51:01+08:00", "run": "validation.00", "period": 93, "start": false, "seconds": 0.49720179999712855, "events": 4515, "inflight": 7}
+{"at": "2026-11-30T20:51:01+08:00", "run": "validation.00", "period": 94, "start": true}
+{"at": "2026-11-30T20:51:02+08:00", "run": "validation.00", "period": 94, "start": false, "seconds": 0.5597833999781869, "events": 5448, "inflight": 9}
+{"at": "2026-11-30T20:51:02+08:00", "run": "validation.00", "period": 95, "start": true}
+{"at": "2026-11-30T20:51:03+08:00", "run": "validation.00", "period": 95, "start": false, "seconds": 0.5844466999988072, "events": 5549, "inflight": 11}
+{"at": "2026-11-30T20:51:03+08:00", "run": "validation.00", "period": 96, "start": true}
+{"at": "2026-11-30T20:51:03+08:00", "run": "validation.00", "period": 96, "start": false, "seconds": 0.5827722999965772, "events": 5139, "inflight": 7}
+{"at": "2026-11-30T20:51:03+08:00", "run": "validation.00", "period": 97, "start": true}
+{"at": "2026-11-30T20:51:04+08:00", "run": "validation.00", "period": 97, "start": false, "seconds": 0.6352147000143304, "events": 5658, "inflight": 9}
+{"at": "2026-11-30T20:51:04+08:00", "run": "validation.00", "period": 98, "start": true}
+{"at": "2026-11-30T20:51:05+08:00", "run": "validation.00", "period": 98, "start": false, "seconds": 0.6326774999615736, "events": 5266, "inflight": 12}
+{"at": "2026-11-30T20:51:05+08:00", "run": "validation.00", "period": 99, "start": true}
+{"at": "2026-11-30T20:51:05+08:00", "run": "validation.00", "period": 99, "start": false, "seconds": 0.5324961000005715, "events": 4964, "inflight": 7}
+{"at": "2026-11-30T20:51:05+08:00", "run": "validation.00", "period": 100, "start": true}
+{"at": "2026-11-30T20:51:06+08:00", "run": "validation.00", "period": 100, "start": false, "seconds": 0.5166824000189081, "events": 4754, "inflight": 6}
+{"at": "2026-11-30T20:51:06+08:00", "run": "validation.00", "period": 101, "start": true}
+{"at": "2026-11-30T20:51:06+08:00", "run": "validation.00", "period": 101, "start": false, "seconds": 0.5097932000062428, "events": 4556, "inflight": 10}
+{"at": "2026-11-30T20:51:06+08:00", "run": "validation.00", "period": 102, "start": true}
+{"at": "2026-11-30T20:51:07+08:00", "run": "validation.00", "period": 102, "start": false, "seconds": 0.504746199992951, "events": 4353, "inflight": 4}
+{"at": "2026-11-30T20:51:07+08:00", "run": "validation.00", "period": 103, "start": true}
+{"at": "2026-11-30T20:51:07+08:00", "run": "validation.00", "period": 103, "start": false, "seconds": 0.48326089995680377, "events": 4330, "inflight": 6}
+{"at": "2026-11-30T20:51:08+08:00", "run": "validation.00", "period": 104, "start": true}
+{"at": "2026-11-30T20:51:08+08:00", "run": "validation.00", "period": 104, "start": false, "seconds": 0.5877520000212826, "events": 4974, "inflight": 6}
+{"at": "2026-11-30T20:51:08+08:00", "run": "validation.00", "period": 105, "start": true}
+{"at": "2026-11-30T20:51:09+08:00", "run": "validation.00", "period": 105, "start": false, "seconds": 0.6143979000044055, "events": 5365, "inflight": 6}
+{"at": "2026-11-30T20:51:09+08:00", "run": "validation.00", "period": 106, "start": true}
+{"at": "2026-11-30T20:51:09+08:00", "run": "validation.00", "period": 106, "start": false, "seconds": 0.5864269000012428, "events": 5098, "inflight": 10}
+{"at": "2026-11-30T20:51:09+08:00", "run": "validation.00", "period": 107, "start": true}
+{"at": "2026-11-30T20:51:10+08:00", "run": "validation.00", "period": 107, "start": false, "seconds": 0.5632107999990694, "events": 5259, "inflight": 9}
+{"at": "2026-11-30T20:51:10+08:00", "run": "validation.00", "period": 108, "start": true}
+{"at": "2026-11-30T20:51:11+08:00", "run": "validation.00", "period": 108, "start": false, "seconds": 0.49293150001903996, "events": 4416, "inflight": 10}
+{"at": "2026-11-30T20:51:11+08:00", "run": "validation.00", "period": 109, "start": true}
+{"at": "2026-11-30T20:51:11+08:00", "run": "validation.00", "period": 109, "start": false, "seconds": 0.5599317000014707, "events": 4980, "inflight": 6}
+{"at": "2026-11-30T20:51:11+08:00", "run": "validation.00", "period": 110, "start": true}
+{"at": "2026-11-30T20:51:12+08:00", "run": "validation.00", "period": 110, "start": false, "seconds": 0.5448249999899417, "events": 4854, "inflight": 7}
+{"at": "2026-11-30T20:51:12+08:00", "run": "validation.00", "period": 111, "start": true}
+{"at": "2026-11-30T20:51:12+08:00", "run": "validation.00", "period": 111, "start": false, "seconds": 0.48095170001033694, "events": 4276, "inflight": 7}
+{"at": "2026-11-30T20:51:12+08:00", "run": "validation.00", "period": 112, "start": true}
+{"at": "2026-11-30T20:51:13+08:00", "run": "validation.00", "period": 112, "start": false, "seconds": 0.4568309999885969, "events": 3976, "inflight": 10}
+{"at": "2026-11-30T20:51:13+08:00", "run": "validation.00", "period": 113, "start": true}
+{"at": "2026-11-30T20:51:13+08:00", "run": "validation.00", "period": 113, "start": false, "seconds": 0.42175789998145774, "events": 3641, "inflight": 9}
+{"at": "2026-11-30T20:51:13+08:00", "run": "validation.00", "period": 114, "start": true}
+{"at": "2026-11-30T20:51:14+08:00", "run": "validation.00", "period": 114, "start": false, "seconds": 0.4184749000123702, "events": 3763, "inflight": 6}
+{"at": "2026-11-30T20:51:14+08:00", "run": "validation.00", "period": 115, "start": true}
+{"at": "2026-11-30T20:51:14+08:00", "run": "validation.00", "period": 115, "start": false, "seconds": 0.4336899999761954, "events": 3947, "inflight": 4}
+{"at": "2026-11-30T20:51:14+08:00", "run": "validation.00", "period": 116, "start": true}
+{"at": "2026-11-30T20:51:15+08:00", "run": "validation.00", "period": 116, "start": false, "seconds": 0.3559768999693915, "events": 3092, "inflight": 4}
+{"at": "2026-11-30T20:51:15+08:00", "run": "validation.00", "period": 117, "start": true}
+{"at": "2026-11-30T20:51:15+08:00", "run": "validation.00", "period": 117, "start": false, "seconds": 0.4368487999890931, "events": 3764, "inflight": 13}
+{"at": "2026-11-30T20:51:15+08:00", "run": "validation.00", "period": 118, "start": true}
+{"at": "2026-11-30T20:51:16+08:00", "run": "validation.00", "period": 118, "start": false, "seconds": 0.4559759999974631, "events": 4111, "inflight": 2}
+{"at": "2026-11-30T20:51:16+08:00", "run": "validation.00", "period": 119, "start": true}
+{"at": "2026-11-30T20:51:16+08:00", "run": "validation.00", "period": 119, "start": false, "seconds": 0.4896430000080727, "events": 4207, "inflight": 10}
+{"at": "2026-11-30T20:51:16+08:00", "run": "validation.00", "period": 120, "start": true}
+{"at": "2026-11-30T20:51:17+08:00", "run": "validation.00", "period": 120, "start": false, "seconds": 0.49084370001219213, "events": 4442, "inflight": 3}
+{"at": "2026-11-30T20:51:17+08:00", "run": "validation.00", "period": 121, "start": true}
+{"at": "2026-11-30T20:51:17+08:00", "run": "validation.00", "period": 121, "start": false, "seconds": 0.5125215000007302, "events": 4494, "inflight": 4}
+{"at": "2026-11-30T20:51:17+08:00", "run": "validation.00", "period": 122, "start": true}
+{"at": "2026-11-30T20:51:18+08:00", "run": "validation.00", "period": 122, "start": false, "seconds": 0.5534010999836028, "events": 4996, "inflight": 10}
+{"at": "2026-11-30T20:51:18+08:00", "run": "validation.00", "period": 123, "start": true}
+{"at": "2026-11-30T20:51:18+08:00", "run": "validation.00", "period": 123, "start": false, "seconds": 0.5171933000092395, "events": 4255, "inflight": 7}
+{"at": "2026-11-30T20:51:19+08:00", "run": "validation.00", "period": 124, "start": true}
+{"at": "2026-11-30T20:51:19+08:00", "run": "validation.00", "period": 124, "start": false, "seconds": 0.5088555999682285, "events": 4141, "inflight": 8}
+{"at": "2026-11-30T20:51:19+08:00", "run": "validation.00", "period": 125, "start": true}
+{"at": "2026-11-30T20:51:20+08:00", "run": "validation.00", "period": 125, "start": false, "seconds": 0.5071808000211604, "events": 4281, "inflight": 7}
+{"at": "2026-11-30T20:51:20+08:00", "run": "validation.00", "period": 126, "start": true}
+{"at": "2026-11-30T20:51:20+08:00", "run": "validation.00", "period": 126, "start": false, "seconds": 0.4574957999866456, "events": 4021, "inflight": 7}
+{"at": "2026-11-30T20:51:20+08:00", "run": "validation.00", "period": 127, "start": true}
+{"at": "2026-11-30T20:51:21+08:00", "run": "validation.00", "period": 127, "start": false, "seconds": 0.4340059999958612, "events": 3762, "inflight": 7}
+{"at": "2026-11-30T20:51:21+08:00", "run": "validation.00", "period": 128, "start": true}
+{"at": "2026-11-30T20:51:21+08:00", "run": "validation.00", "period": 128, "start": false, "seconds": 0.4427412000368349, "events": 3801, "inflight": 4}
+{"at": "2026-11-30T20:51:21+08:00", "run": "validation.00", "period": 129, "start": true}
+{"at": "2026-11-30T20:51:22+08:00", "run": "validation.00", "period": 129, "start": false, "seconds": 0.434214900014922, "events": 3865, "inflight": 5}
+{"at": "2026-11-30T20:51:22+08:00", "run": "validation.00", "period": 130, "start": true}
+{"at": "2026-11-30T20:51:22+08:00", "run": "validation.00", "period": 130, "start": false, "seconds": 0.4761314000352286, "events": 4275, "inflight": 4}
+{"at": "2026-11-30T20:51:22+08:00", "run": "validation.00", "period": 131, "start": true}
+{"at": "2026-11-30T20:51:23+08:00", "run": "validation.00", "period": 131, "start": false, "seconds": 0.5302101999986917, "events": 4775, "inflight": 11}
+{"at": "2026-11-30T20:51:23+08:00", "run": "validation.00", "period": 132, "start": true}
+{"at": "2026-11-30T20:51:23+08:00", "run": "validation.00", "period": 132, "start": false, "seconds": 0.5056026999955066, "events": 4476, "inflight": 8}
+{"at": "2026-11-30T20:51:23+08:00", "run": "validation.00", "period": 133, "start": true}
+{"at": "2026-11-30T20:51:24+08:00", "run": "validation.00", "period": 133, "start": false, "seconds": 0.5847360999905504, "events": 5061, "inflight": 9}
+{"at": "2026-11-30T20:51:24+08:00", "run": "validation.00", "period": 134, "start": true}
+{"at": "2026-11-30T20:51:24+08:00", "run": "validation.00", "period": 134, "start": false, "seconds": 0.5263426000019535, "events": 4451, "inflight": 8}
+{"at": "2026-11-30T20:51:24+08:00", "run": "validation.00", "period": 135, "start": true}
+{"at": "2026-11-30T20:51:25+08:00", "run": "validation.00", "period": 135, "start": false, "seconds": 0.5552680999971926, "events": 4898, "inflight": 8}
+{"at": "2026-11-30T20:51:25+08:00", "run": "validation.00", "period": 136, "start": true}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 136, "start": false, "seconds": 0.438419200014323, "events": 3632, "inflight": 6}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 137, "start": true}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 137, "start": false, "seconds": 0.3844672999694012, "events": 3235, "inflight": 7}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 138, "start": true}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 138, "start": false, "seconds": 0.37111010000808164, "events": 3125, "inflight": 5}
+{"at": "2026-11-30T20:51:26+08:00", "run": "validation.00", "period": 139, "start": true}
+{"at": "2026-11-30T20:51:27+08:00", "run": "validation.00", "period": 139, "start": false, "seconds": 0.4168434999883175, "events": 3462, "inflight": 2}
+{"at": "2026-11-30T20:51:27+08:00", "run": "validation.00", "period": 140, "start": true}
+{"at": "2026-11-30T20:51:27+08:00", "run": "validation.00", "period": 140, "start": false, "seconds": 0.368154100026004, "events": 3074, "inflight": 8}
+{"at": "2026-11-30T20:51:27+08:00", "run": "validation.00", "period": 141, "start": true}
+{"at": "2026-11-30T20:51:28+08:00", "run": "validation.00", "period": 141, "start": false, "seconds": 0.424310999980662, "events": 3641, "inflight": 7}
+{"at": "2026-11-30T20:51:28+08:00", "run": "validation.00", "period": 142, "start": true}
+{"at": "2026-11-30T20:51:28+08:00", "run": "validation.00", "period": 142, "start": false, "seconds": 0.4735556999803521, "events": 4023, "inflight": 4}
+{"at": "2026-11-30T20:51:28+08:00", "run": "validation.00", "period": 143, "start": true}
+{"at": "2026-11-30T20:51:29+08:00", "run": "validation.00", "period": 143, "start": false, "seconds": 0.4860289000207558, "events": 4051, "inflight": 6}
+{"at": "2026-11-30T20:51:29+08:00", "run": "validation.00", "period": 144, "start": true}
+{"at": "2026-11-30T20:51:29+08:00", "run": "validation.00", "period": 144, "start": false, "seconds": 0.461413899960462, "events": 4037, "inflight": 3}
+{"at": "2026-11-30T20:51:29+08:00", "run": "validation.00", "period": 145, "start": true}
+{"at": "2026-11-30T20:51:30+08:00", "run": "validation.00", "period": 145, "start": false, "seconds": 0.47750519996043295, "events": 4136, "inflight": 5}
+{"at": "2026-11-30T20:51:30+08:00", "run": "validation.00", "period": 146, "start": true}
+{"at": "2026-11-30T20:51:30+08:00", "run": "validation.00", "period": 146, "start": false, "seconds": 0.5313295000232756, "events": 4549, "inflight": 7}
+{"at": "2026-11-30T20:51:30+08:00", "run": "validation.00", "period": 147, "start": true}
+{"at": "2026-11-30T20:51:31+08:00", "run": "validation.00", "period": 147, "start": false, "seconds": 0.4529118000064045, "events": 4005, "inflight": 3}
+{"at": "2026-11-30T20:51:31+08:00", "run": "validation.00", "period": 148, "start": true}
+{"at": "2026-11-30T20:51:31+08:00", "run": "validation.00", "period": 148, "start": false, "seconds": 0.4272077999776229, "events": 3534, "inflight": 5}
+{"at": "2026-11-30T20:51:31+08:00", "run": "validation.00", "period": 149, "start": true}
+{"at": "2026-11-30T20:51:32+08:00", "run": "validation.00", "period": 149, "start": false, "seconds": 0.39349899999797344, "events": 3347, "inflight": 11}
+{"at": "2026-11-30T20:51:32+08:00", "run": "validation.00", "period": 150, "start": true}
+{"at": "2026-11-30T20:51:32+08:00", "run": "validation.00", "period": 150, "start": false, "seconds": 0.34646560001419857, "events": 2837, "inflight": 3}
+{"at": "2026-11-30T20:51:32+08:00", "run": "validation.00", "period": 151, "start": true}
+{"at": "2026-11-30T20:51:33+08:00", "run": "validation.00", "period": 151, "start": false, "seconds": 0.3039072999963537, "events": 2575, "inflight": 3}
+{"at": "2026-11-30T20:51:33+08:00", "run": "validation.00", "period": 152, "start": true}
+{"at": "2026-11-30T20:51:33+08:00", "run": "validation.00", "period": 152, "start": false, "seconds": 0.4190318000037223, "events": 3557, "inflight": 8}
+{"at": "2026-11-30T20:51:33+08:00", "run": "validation.00", "period": 153, "start": true}
+{"at": "2026-11-30T20:51:33+08:00", "run": "validation.00", "period": 153, "start": false, "seconds": 0.35198110004421324, "events": 2896, "inflight": 2}
+{"at": "2026-11-30T20:51:34+08:00", "run": "validation.00", "period": 154, "start": true}
+{"at": "2026-11-30T20:51:34+08:00", "run": "validation.00", "period": 154, "start": false, "seconds": 0.46236469998257235, "events": 3769, "inflight": 3}
+{"at": "2026-11-30T20:51:34+08:00", "run": "validation.00", "period": 155, "start": true}
+{"at": "2026-11-30T20:51:34+08:00", "run": "validation.00", "period": 155, "start": false, "seconds": 0.4176206999691203, "events": 3470, "inflight": 2}
+{"at": "2026-11-30T20:51:34+08:00", "run": "validation.00", "period": 156, "start": true}
+{"at": "2026-11-30T20:51:35+08:00", "run": "validation.00", "period": 156, "start": false, "seconds": 0.48362680000718683, "events": 4034, "inflight": 4}
+{"at": "2026-11-30T20:51:35+08:00", "run": "validation.00", "period": 157, "start": true}
+{"at": "2026-11-30T20:51:35+08:00", "run": "validation.00", "period": 157, "start": false, "seconds": 0.4586623999639414, "events": 3892, "inflight": 4}
+{"at": "2026-11-30T20:51:36+08:00", "run": "validation.00", "period": 158, "start": true}
+{"at": "2026-11-30T20:51:36+08:00", "run": "validation.00", "period": 158, "start": false, "seconds": 0.4705750999855809, "events": 4120, "inflight": 4}
+{"at": "2026-11-30T20:51:36+08:00", "run": "validation.00", "period": 159, "start": true}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 159, "start": false, "seconds": 0.46812759997555986, "events": 4075, "inflight": 5}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 160, "start": true}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 160, "start": false, "seconds": 0.41257909999694675, "events": 3734, "inflight": 6}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 161, "start": true}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 161, "start": false, "seconds": 0.40355689998250455, "events": 3515, "inflight": 11}
+{"at": "2026-11-30T20:51:37+08:00", "run": "validation.00", "period": 162, "start": true}
+{"at": "2026-11-30T20:51:38+08:00", "run": "validation.00", "period": 162, "start": false, "seconds": 0.3269084999919869, "events": 2934, "inflight": 7}
+{"at": "2026-11-30T20:51:38+08:00", "run": "validation.00", "period": 163, "start": true}
+{"at": "2026-11-30T20:51:38+08:00", "run": "validation.00", "period": 163, "start": false, "seconds": 0.3519184999749996, "events": 3047, "inflight": 6}
+{"at": "2026-11-30T20:51:38+08:00", "run": "validation.00", "period": 164, "start": true}
+{"at": "2026-11-30T20:51:39+08:00", "run": "validation.00", "period": 164, "start": false, "seconds": 0.37362049997318536, "events": 3377, "inflight": 8}
+{"at": "2026-11-30T20:51:39+08:00", "run": "validation.00", "period": 165, "start": true}
+{"at": "2026-11-30T20:51:39+08:00", "run": "validation.00", "period": 165, "start": false, "seconds": 0.4200778999947943, "events": 3759, "inflight": 7}
+{"at": "2026-11-30T20:51:39+08:00", "run": "validation.00", "period": 166, "start": true}
+{"at": "2026-11-30T20:51:40+08:00", "run": "validation.00", "period": 166, "start": false, "seconds": 0.4665825999691151, "events": 4260, "inflight": 10}
+{"at": "2026-11-30T20:51:40+08:00", "run": "validation.00", "period": 167, "start": true}
+{"at": "2026-11-30T20:51:40+08:00", "run": "validation.00", "period": 167, "start": false, "seconds": 0.4483325999462977, "events": 4033, "inflight": 5}
+{"at": "2026-11-30T20:51:40+08:00", "run": "validation.00", "period": 168, "start": true}
+{"at": "2026-11-30T20:51:41+08:00", "run": "validation.00", "period": 168, "start": false, "seconds": 0.5472455000272021, "events": 4862, "inflight": 0}
+{"at": "2026-11-30T20:51:48+08:00", "run": "train.00", "period": 1, "start": true}
+{"at": "2026-11-30T20:51:49+08:00", "run": "train.00", "period": 1, "start": false, "seconds": 0.5496859000413679, "events": 5184, "inflight": 4}
+{"at": "2026-11-30T20:51:49+08:00", "run": "train.00", "period": 2, "start": true}
+{"at": "2026-11-30T20:51:50+08:00", "run": "train.00", "period": 2, "start": false, "seconds": 0.5010879999608733, "events": 4923, "inflight": 6}
+{"at": "2026-11-30T20:51:50+08:00", "run": "train.00", "period": 3, "start": true}
+{"at": "2026-11-30T20:51:50+08:00", "run": "train.00", "period": 3, "start": false, "seconds": 0.4974211999797262, "events": 5092, "inflight": 9}
+{"at": "2026-11-30T20:51:50+08:00", "run": "train.00", "period": 4, "start": true}
+{"at": "2026-11-30T20:51:51+08:00", "run": "train.00", "period": 4, "start": false, "seconds": 0.6501305000274442, "events": 6313, "inflight": 7}
+{"at": "2026-11-30T20:51:51+08:00", "run": "train.00", "period": 5, "start": true}
+{"at": "2026-11-30T20:51:51+08:00", "run": "train.00", "period": 5, "start": false, "seconds": 0.6079267000313848, "events": 6041, "inflight": 6}
+{"at": "2026-11-30T20:51:52+08:00", "run": "train.00", "period": 6, "start": true}
+{"at": "2026-11-30T20:51:52+08:00", "run": "train.00", "period": 6, "start": false, "seconds": 0.6865336999762803, "events": 7278, "inflight": 17}
+{"at": "2026-11-30T20:51:52+08:00", "run": "train.00", "period": 7, "start": true}
+{"at": "2026-11-30T20:51:53+08:00", "run": "train.00", "period": 7, "start": false, "seconds": 0.6849329000106081, "events": 6894, "inflight": 10}
+{"at": "2026-11-30T20:51:53+08:00", "run": "train.00", "period": 8, "start": true}
+{"at": "2026-11-30T20:51:54+08:00", "run": "train.00", "period": 8, "start": false, "seconds": 0.7352163000032306, "events": 7434, "inflight": 10}
+{"at": "2026-11-30T20:51:54+08:00", "run": "train.00", "period": 9, "start": true}
+{"at": "2026-11-30T20:51:55+08:00", "run": "train.00", "period": 9, "start": false, "seconds": 0.6899181000189856, "events": 6992, "inflight": 19}
+{"at": "2026-11-30T20:51:55+08:00", "run": "train.00", "period": 10, "start": true}
+{"at": "2026-11-30T20:51:56+08:00", "run": "train.00", "period": 10, "start": false, "seconds": 0.7352509999764152, "events": 8015, "inflight": 9}
+{"at": "2026-11-30T20:51:56+08:00", "run": "train.00", "period": 11, "start": true}
+{"at": "2026-11-30T20:51:57+08:00", "run": "train.00", "period": 11, "start": false, "seconds": 0.6545049999840558, "events": 6675, "inflight": 9}
+{"at": "2026-11-30T20:51:57+08:00", "run": "train.00", "period": 12, "start": true}
+{"at": "2026-11-30T20:51:57+08:00", "run": "train.00", "period": 12, "start": false, "seconds": 0.7047223999979906, "events": 7800, "inflight": 13}
+{"at": "2026-11-30T20:51:57+08:00", "run": "train.00", "period": 13, "start": true}
+{"at": "2026-11-30T20:51:58+08:00", "run": "train.00", "period": 13, "start": false, "seconds": 0.7016316999797709, "events": 7520, "inflight": 14}
+{"at": "2026-11-30T20:51:58+08:00", "run": "train.00", "period": 14, "start": true}
+{"at": "2026-11-30T20:51:59+08:00", "run": "train.00", "period": 14, "start": false, "seconds": 0.6752270999713801, "events": 7381, "inflight": 12}
+{"at": "2026-11-30T20:51:59+08:00", "run": "train.00", "period": 15, "start": true}
+{"at": "2026-11-30T20:52:00+08:00", "run": "train.00", "period": 15, "start": false, "seconds": 0.6793930999701843, "events": 6944, "inflight": 17}
+{"at": "2026-11-30T20:52:00+08:00", "run": "train.00", "period": 16, "start": true}
+{"at": "2026-11-30T20:52:00+08:00", "run": "train.00", "period": 16, "start": false, "seconds": 0.7148408999782987, "events": 7606, "inflight": 11}
+{"at": "2026-11-30T20:52:01+08:00", "run": "train.00", "period": 17, "start": true}
+{"at": "2026-11-30T20:52:02+08:00", "run": "train.00", "period": 17, "start": false, "seconds": 0.71053690003464, "events": 7535, "inflight": 14}
+{"at": "2026-11-30T20:52:02+08:00", "run": "train.00", "period": 18, "start": true}
+{"at": "2026-11-30T20:52:03+08:00", "run": "train.00", "period": 18, "start": false, "seconds": 0.8613433000282384, "events": 9014, "inflight": 21}
+{"at": "2026-11-30T20:52:03+08:00", "run": "train.00", "period": 19, "start": true}
+{"at": "2026-11-30T20:52:04+08:00", "run": "train.00", "period": 19, "start": false, "seconds": 0.8232244999962859, "events": 8551, "inflight": 12}
+{"at": "2026-11-30T20:52:04+08:00", "run": "train.00", "period": 20, "start": true}
+{"at": "2026-11-30T20:52:04+08:00", "run": "train.00", "period": 20, "start": false, "seconds": 0.7308725999901071, "events": 7588, "inflight": 10}
+{"at": "2026-11-30T20:52:04+08:00", "run": "train.00", "period": 21, "start": true}
+{"at": "2026-11-30T20:52:05+08:00", "run": "train.00", "period": 21, "start": false, "seconds": 0.7715446000220254, "events": 8411, "inflight": 13}
+{"at": "2026-11-30T20:52:05+08:00", "run": "train.00", "period": 22, "start": true}
+{"at": "2026-11-30T20:52:06+08:00", "run": "train.00", "period": 22, "start": false, "seconds": 0.7263152000377886, "events": 7359, "inflight": 9}
+{"at": "2026-11-30T20:52:06+08:00", "run": "train.00", "period": 23, "start": true}
+{"at": "2026-11-30T20:52:07+08:00", "run": "train.00", "period": 23, "start": false, "seconds": 0.6489306999719702, "events": 6475, "inflight": 20}
+{"at": "2026-11-30T20:52:07+08:00", "run": "train.00", "period": 24, "start": true}
+{"at": "2026-11-30T20:52:07+08:00", "run": "train.00", "period": 24, "start": false, "seconds": 0.6881106000510044, "events": 7643, "inflight": 30}
+{"at": "2026-11-30T20:52:08+08:00", "run": "train.00", "period": 25, "start": true}
+{"at": "2026-11-30T20:52:09+08:00", "run": "train.00", "period": 25, "start": false, "seconds": 0.6789834999945015, "events": 7424, "inflight": 12}
+{"at": "2026-11-30T20:52:09+08:00", "run": "train.00", "period": 26, "start": true}
+{"at": "2026-11-30T20:52:09+08:00", "run": "train.00", "period": 26, "start": false, "seconds": 0.6695676000090316, "events": 7139, "inflight": 17}
+{"at": "2026-11-30T20:52:09+08:00", "run": "train.00", "period": 27, "start": true}
+{"at": "2026-11-30T20:52:10+08:00", "run": "train.00", "period": 27, "start": false, "seconds": 0.5733559000073001, "events": 6051, "inflight": 4}
+{"at": "2026-11-30T20:52:10+08:00", "run": "train.00", "period": 28, "start": true}
+{"at": "2026-11-30T20:52:11+08:00", "run": "train.00", "period": 28, "start": false, "seconds": 0.5758477000053972, "events": 6450, "inflight": 6}
+{"at": "2026-11-30T20:52:11+08:00", "run": "train.00", "period": 29, "start": true}
+{"at": "2026-11-30T20:52:11+08:00", "run": "train.00", "period": 29, "start": false, "seconds": 0.6666647999663837, "events": 6789, "inflight": 12}
+{"at": "2026-11-30T20:52:11+08:00", "run": "train.00", "period": 30, "start": true}
+{"at": "2026-11-30T20:52:12+08:00", "run": "train.00", "period": 30, "start": false, "seconds": 0.7255625000107102, "events": 7727, "inflight": 8}
+{"at": "2026-11-30T20:52:12+08:00", "run": "train.00", "period": 31, "start": true}
+{"at": "2026-11-30T20:52:13+08:00", "run": "train.00", "period": 31, "start": false, "seconds": 0.6291929999715649, "events": 6471, "inflight": 12}
+{"at": "2026-11-30T20:52:13+08:00", "run": "train.00", "period": 32, "start": true}
+{"at": "2026-11-30T20:52:14+08:00", "run": "train.00", "period": 32, "start": false, "seconds": 0.8028857000172138, "events": 8636, "inflight": 6}
+{"at": "2026-11-30T20:52:14+08:00", "run": "train.00", "period": 33, "start": true}
+{"at": "2026-11-30T20:52:15+08:00", "run": "train.00", "period": 33, "start": false, "seconds": 0.7570445999735966, "events": 9042, "inflight": 9}
+{"at": "2026-11-30T20:52:15+08:00", "run": "train.00", "period": 34, "start": true}
+{"at": "2026-11-30T20:52:16+08:00", "run": "train.00", "period": 34, "start": false, "seconds": 0.7591883999994025, "events": 8402, "inflight": 11}
+{"at": "2026-11-30T20:52:16+08:00", "run": "train.00", "period": 35, "start": true}
+{"at": "2026-11-30T20:52:17+08:00", "run": "train.00", "period": 35, "start": false, "seconds": 0.6940054000006057, "events": 6464, "inflight": 8}
+{"at": "2026-11-30T20:52:17+08:00", "run": "train.00", "period": 36, "start": true}
+{"at": "2026-11-30T20:52:17+08:00", "run": "train.00", "period": 36, "start": false, "seconds": 0.6254928999696858, "events": 6128, "inflight": 12}
+{"at": "2026-11-30T20:52:17+08:00", "run": "train.00", "period": 37, "start": true}
+{"at": "2026-11-30T20:52:18+08:00", "run": "train.00", "period": 37, "start": false, "seconds": 0.5942227999912575, "events": 6748, "inflight": 17}
+{"at": "2026-11-30T20:52:18+08:00", "run": "train.00", "period": 38, "start": true}
+{"at": "2026-11-30T20:52:19+08:00", "run": "train.00", "period": 38, "start": false, "seconds": 0.5739948999835178, "events": 5567, "inflight": 9}
+{"at": "2026-11-30T20:52:19+08:00", "run": "train.00", "period": 39, "start": true}
+{"at": "2026-11-30T20:52:19+08:00", "run": "train.00", "period": 39, "start": false, "seconds": 0.48905370000284165, "events": 5034, "inflight": 7}
+{"at": "2026-11-30T20:52:19+08:00", "run": "train.00", "period": 40, "start": true}
+{"at": "2026-11-30T20:52:20+08:00", "run": "train.00", "period": 40, "start": false, "seconds": 0.5467661000438966, "events": 5724, "inflight": 11}
+{"at": "2026-11-30T20:52:20+08:00", "run": "train.00", "period": 41, "start": true}
+{"at": "2026-11-30T20:52:21+08:00", "run": "train.00", "period": 41, "start": false, "seconds": 0.5280672999797389, "events": 5419, "inflight": 10}
+{"at": "2026-11-30T20:52:21+08:00", "run": "train.00", "period": 42, "start": true}
+{"at": "2026-11-30T20:52:22+08:00", "run": "train.00", "period": 42, "start": false, "seconds": 0.6701226999866776, "events": 6995, "inflight": 11}
+{"at": "2026-11-30T20:52:22+08:00", "run": "train.00", "period": 43, "start": true}
+{"at": "2026-11-30T20:52:22+08:00", "run": "train.00", "period": 43, "start": false, "seconds": 0.6922251000069082, "events": 7255, "inflight": 6}
+{"at": "2026-11-30T20:52:23+08:00", "run": "train.00", "period": 44, "start": true}
+{"at": "2026-11-30T20:52:23+08:00", "run": "train.00", "period": 44, "start": false, "seconds": 0.7445848999777809, "events": 8161, "inflight": 5}
+{"at": "2026-11-30T20:52:23+08:00", "run": "train.00", "period": 45, "start": true}
+{"at": "2026-11-30T20:52:24+08:00", "run": "train.00", "period": 45, "start": false, "seconds": 0.6674087999854237, "events": 6942, "inflight": 21}
+{"at": "2026-11-30T20:52:24+08:00", "run": "train.00", "period": 46, "start": true}
+{"at": "2026-11-30T20:52:25+08:00", "run": "train.00", "period": 46, "start": false, "seconds": 0.6225773000041954, "events": 6502, "inflight": 14}
+{"at": "2026-11-30T20:52:25+08:00", "run": "train.00", "period": 47, "start": true}
+{"at": "2026-11-30T20:52:25+08:00", "run": "train.00", "period": 47, "start": false, "seconds": 0.6369313999894075, "events": 6605, "inflight": 16}
+{"at": "2026-11-30T20:52:25+08:00", "run": "train.00", "period": 48, "start": true}
+{"at": "2026-11-30T20:52:26+08:00", "run": "train.00", "period": 48, "start": false, "seconds": 0.8289578999974765, "events": 8897, "inflight": 14}
+{"at": "2026-11-30T20:52:27+08:00", "run": "train.00", "period": 49, "start": true}
+{"at": "2026-11-30T20:52:31+08:00", "run": "train.00", "period": 49, "start": false, "seconds": 3.536448400001973, "events": 9856, "inflight": 24}
+{"at": "2026-11-30T20:52:31+08:00", "run": "train.00", "period": 50, "start": true}
+{"at": "2026-11-30T20:52:39+08:00", "run": "train.00", "period": 50, "start": false, "seconds": 8.531683700042777, "events": 10067, "inflight": 15}
+{"at": "2026-11-30T20:52:39+08:00", "run": "train.00", "period": 51, "start": true}
+{"at": "2026-11-30T20:52:48+08:00", "run": "train.00", "period": 51, "start": false, "seconds": 8.274669800011907, "events": 9251, "inflight": 20}
+{"at": "2026-11-30T20:52:48+08:00", "run": "train.00", "period": 52, "start": true}
+{"at": "2026-11-30T20:52:54+08:00", "run": "train.00", "period": 52, "start": false, "seconds": 5.841751299973112, "events": 9243, "inflight": 12}
+{"at": "2026-11-30T20:52:54+08:00", "run": "train.00", "period": 53, "start": true}
+{"at": "2026-11-30T20:52:55+08:00", "run": "train.00", "period": 53, "start": false, "seconds": 0.9306441000080667, "events": 10282, "inflight": 19}
+{"at": "2026-11-30T20:52:55+08:00", "run": "train.00", "period": 54, "start": true}
+{"at": "2026-11-30T20:52:56+08:00", "run": "train.00", "period": 54, "start": false, "seconds": 0.8855911999708042, "events": 9794, "inflight": 16}
+{"at": "2026-11-30T20:52:56+08:00", "run": "train.00", "period": 55, "start": true}
+{"at": "2026-11-30T20:52:57+08:00", "run": "train.00", "period": 55, "start": false, "seconds": 0.9019880999694578, "events": 10031, "inflight": 23}
+{"at": "2026-11-30T20:52:57+08:00", "run": "train.00", "period": 56, "start": true}
+{"at": "2026-11-30T20:52:58+08:00", "run": "train.00", "period": 56, "start": false, "seconds": 0.9607477000099607, "events": 10686, "inflight": 16}
+{"at": "2026-11-30T20:52:58+08:00", "run": "train.00", "period": 57, "start": true}
+{"at": "2026-11-30T20:53:00+08:00", "run": "train.00", "period": 57, "start": false, "seconds": 1.18607710005017, "events": 12864, "inflight": 28}
+{"at": "2026-11-30T20:53:00+08:00", "run": "train.00", "period": 58, "start": true}
+{"at": "2026-11-30T20:53:01+08:00", "run": "train.00", "period": 58, "start": false, "seconds": 0.9733426999882795, "events": 11109, "inflight": 28}
+{"at": "2026-11-30T20:53:01+08:00", "run": "train.00", "period": 59, "start": true}
+{"at": "2026-11-30T20:53:02+08:00", "run": "train.00", "period": 59, "start": false, "seconds": 0.9600704000331461, "events": 10521, "inflight": 17}
+{"at": "2026-11-30T20:53:02+08:00", "run": "train.00", "period": 60, "start": true}
+{"at": "2026-11-30T20:53:03+08:00", "run": "train.00", "period": 60, "start": false, "seconds": 0.8736607999890111, "events": 9860, "inflight": 18}
+{"at": "2026-11-30T20:53:03+08:00", "run": "train.00", "period": 61, "start": true}
+{"at": "2026-11-30T20:53:04+08:00", "run": "train.00", "period": 61, "start": false, "seconds": 0.946529200009536, "events": 9509, "inflight": 16}
+{"at": "2026-11-30T20:53:04+08:00", "run": "train.00", "period": 62, "start": true}
+{"at": "2026-11-30T20:53:05+08:00", "run": "train.00", "period": 62, "start": false, "seconds": 0.9965373000013642, "events": 10577, "inflight": 17}
+{"at": "2026-11-30T20:53:05+08:00", "run": "train.00", "period": 63, "start": true}
+{"at": "2026-11-30T20:53:06+08:00", "run": "train.00", "period": 63, "start": false, "seconds": 0.7857581999851391, "events": 8505, "inflight": 15}
+{"at": "2026-11-30T20:53:06+08:00", "run": "train.00", "period": 64, "start": true}
+{"at": "2026-11-30T20:53:06+08:00", "run": "train.00", "period": 64, "start": false, "seconds": 0.8265560999861918, "events": 9044, "inflight": 12}
+{"at": "2026-11-30T20:53:07+08:00", "run": "train.00", "period": 65, "start": true}
+{"at": "2026-11-30T20:53:08+08:00", "run": "train.00", "period": 65, "start": false, "seconds": 0.8272361000417732, "events": 9204, "inflight": 5}
+{"at": "2026-11-30T20:53:08+08:00", "run": "train.00", "period": 66, "start": true}
+{"at": "2026-11-30T20:53:09+08:00", "run": "train.00", "period": 66, "start": false, "seconds": 0.9650547999772243, "events": 10130, "inflight": 14}
+{"at": "2026-11-30T20:53:09+08:00", "run": "train.00", "period": 67, "start": true}
+{"at": "2026-11-30T20:53:10+08:00", "run": "train.00", "period": 67, "start": false, "seconds": 0.9805023999651894, "events": 10622, "inflight": 22}
+{"at": "2026-11-30T20:53:10+08:00", "run": "train.00", "period": 68, "start": true}
+{"at": "2026-11-30T20:53:11+08:00", "run": "train.00", "period": 68, "start": false, "seconds": 1.0705248999875039, "events": 11401, "inflight": 10}
+{"at": "2026-11-30T20:53:11+08:00", "run": "train.00", "period": 69, "start": true}
+{"at": "2026-11-30T20:53:12+08:00", "run": "train.00", "period": 69, "start": false, "seconds": 1.0557173999841325, "events": 11283, "inflight": 14}
+{"at": "2026-11-30T20:53:12+08:00", "run": "train.00", "period": 70, "start": true}
+{"at": "2026-11-30T20:53:13+08:00", "run": "train.00", "period": 70, "start": false, "seconds": 1.0875881999963894, "events": 11442, "inflight": 16}
+{"at": "2026-11-30T20:53:13+08:00", "run": "train.00", "period": 71, "start": true}
+{"at": "2026-11-30T20:53:14+08:00", "run": "train.00", "period": 71, "start": false, "seconds": 0.9415749000036158, "events": 10156, "inflight": 19}
+{"at": "2026-11-30T20:53:14+08:00", "run": "train.00", "period": 72, "start": true}
+{"at": "2026-11-30T20:53:15+08:00", "run": "train.00", "period": 72, "start": false, "seconds": 0.8080854000290856, "events": 8777, "inflight": 15}
+{"at": "2026-11-30T20:53:16+08:00", "run": "train.00", "period": 73, "start": true}
+{"at": "2026-11-30T20:53:17+08:00", "run": "train.00", "period": 73, "start": false, "seconds": 0.8551682999823242, "events": 9624, "inflight": 11}
+{"at": "2026-11-30T20:53:17+08:00", "run": "train.00", "period": 74, "start": true}
+{"at": "2026-11-30T20:53:18+08:00", "run": "train.00", "period": 74, "start": false, "seconds": 0.8737940000137314, "events": 8432, "inflight": 10}
+{"at": "2026-11-30T20:53:18+08:00", "run": "train.00", "period": 75, "start": true}
+{"at": "2026-11-30T20:53:19+08:00", "run": "train.00", "period": 75, "start": false, "seconds": 1.5426254000049084, "events": 7603, "inflight": 14}
+{"at": "2026-11-30T20:53:19+08:00", "run": "train.00", "period": 76, "start": true}
+{"at": "2026-11-30T20:53:23+08:00", "run": "train.00", "period": 76, "start": false, "seconds": 3.0566985000041313, "events": 7882, "inflight": 9}
+{"at": "2026-11-30T20:53:23+08:00", "run": "train.00", "period": 77, "start": true}
+{"at": "2026-11-30T20:53:24+08:00", "run": "train.00", "period": 77, "start": false, "seconds": 0.889282500022091, "events": 9083, "inflight": 22}
+{"at": "2026-11-30T20:53:24+08:00", "run": "train.00", "period": 78, "start": true}
+{"at": "2026-11-30T20:53:25+08:00", "run": "train.00", "period": 78, "start": false, "seconds": 0.938682800042443, "events": 9567, "inflight": 30}
+{"at": "2026-11-30T20:53:25+08:00", "run": "train.00", "period": 79, "start": true}
+{"at": "2026-11-30T20:53:27+08:00", "run": "train.00", "period": 79, "start": false, "seconds": 2.1158601000206545, "events": 8706, "inflight": 17}
+{"at": "2026-11-30T20:53:27+08:00", "run": "train.00", "period": 80, "start": true}
+{"at": "2026-11-30T20:53:28+08:00", "run": "train.00", "period": 80, "start": false, "seconds": 0.8861137999920174, "events": 9047, "inflight": 13}
+{"at": "2026-11-30T20:53:28+08:00", "run": "train.00", "period": 81, "start": true}
+{"at": "2026-11-30T20:53:29+08:00", "run": "train.00", "period": 81, "start": false, "seconds": 0.9246632000431418, "events": 9308, "inflight": 17}
+{"at": "2026-11-30T20:53:29+08:00", "run": "train.00", "period": 82, "start": true}
+{"at": "2026-11-30T20:53:30+08:00", "run": "train.00", "period": 82, "start": false, "seconds": 0.90322560002096, "events": 8851, "inflight": 15}
+{"at": "2026-11-30T20:53:30+08:00", "run": "train.00", "period": 83, "start": true}
+{"at": "2026-11-30T20:53:33+08:00", "run": "train.00", "period": 83, "start": false, "seconds": 2.3883287999778986, "events": 8363, "inflight": 19}
+{"at": "2026-11-30T20:53:33+08:00", "run": "train.00", "period": 84, "start": true}
+{"at": "2026-11-30T20:53:34+08:00", "run": "train.00", "period": 84, "start": false, "seconds": 0.8175231000059284, "events": 8787, "inflight": 17}
+{"at": "2026-11-30T20:53:34+08:00", "run": "train.00", "period": 85, "start": true}
+{"at": "2026-11-30T20:53:35+08:00", "run": "train.00", "period": 85, "start": false, "seconds": 0.7646051999763586, "events": 8069, "inflight": 13}
+{"at": "2026-11-30T20:53:35+08:00", "run": "train.00", "period": 86, "start": true}
+{"at": "2026-11-30T20:53:35+08:00", "run": "train.00", "period": 86, "start": false, "seconds": 0.7491715999785811, "events": 7937, "inflight": 21}
+{"at": "2026-11-30T20:53:35+08:00", "run": "train.00", "period": 87, "start": true}
+{"at": "2026-11-30T20:53:37+08:00", "run": "train.00", "period": 87, "start": false, "seconds": 1.8003820999874733, "events": 9453, "inflight": 25}
+{"at": "2026-11-30T20:53:37+08:00", "run": "train.00", "period": 88, "start": true}
+{"at": "2026-11-30T20:53:47+08:00", "run": "train.00", "period": 88, "start": false, "seconds": 9.182842699985486, "events": 8979, "inflight": 23}
+{"at": "2026-11-30T20:53:54+08:00", "run": "train.00", "period": 89, "start": true}
+{"at": "2026-11-30T20:54:05+08:00", "run": "train.00", "period": 89, "start": false, "seconds": 10.204951299994718, "events": 9075, "inflight": 23}
+{"at": "2026-11-30T20:54:05+08:00", "run": "train.00", "period": 90, "start": true}
+{"at": "2026-11-30T20:54:15+08:00", "run": "train.00", "period": 90, "start": false, "seconds": 10.536570299998857, "events": 10449, "inflight": 43}
+{"at": "2026-11-30T20:54:16+08:00", "run": "train.00", "period": 91, "start": true}
+{"at": "2026-11-30T20:54:26+08:00", "run": "train.00", "period": 91, "start": false, "seconds": 10.658114500052761, "events": 10374, "inflight": 18}
+{"at": "2026-11-30T20:54:27+08:00", "run": "train.00", "period": 92, "start": true}
+{"at": "2026-11-30T20:54:38+08:00", "run": "train.00", "period": 92, "start": false, "seconds": 10.991294499952346, "events": 11083, "inflight": 34}
+{"at": "2026-11-30T20:54:38+08:00", "run": "train.00", "period": 93, "start": true}
+{"at": "2026-11-30T20:54:49+08:00", "run": "train.00", "period": 93, "start": false, "seconds": 10.979926500003785, "events": 11101, "inflight": 25}
+{"at": "2026-11-30T20:54:49+08:00", "run": "train.00", "period": 94, "start": true}
+{"at": "2026-11-30T20:54:59+08:00", "run": "train.00", "period": 94, "start": false, "seconds": 10.346153900027275, "events": 9933, "inflight": 18}
+{"at": "2026-11-30T20:55:00+08:00", "run": "train.00", "period": 95, "start": true}
+{"at": "2026-11-30T20:55:10+08:00", "run": "train.00", "period": 95, "start": false, "seconds": 9.718416700023226, "events": 9695, "inflight": 10}
+{"at": "2026-11-30T20:55:10+08:00", "run": "train.00", "period": 96, "start": true}
+{"at": "2026-11-30T20:55:18+08:00", "run": "train.00", "period": 96, "start": false, "seconds": 8.339334600022994, "events": 8794, "inflight": 13}
+{"at": "2026-11-30T20:55:26+08:00", "run": "train.00", "period": 97, "start": true}
+{"at": "2026-11-30T20:55:34+08:00", "run": "train.00", "period": 97, "start": false, "seconds": 8.569810899964068, "events": 8896, "inflight": 15}
+{"at": "2026-11-30T20:55:34+08:00", "run": "train.00", "period": 98, "start": true}
+{"at": "2026-11-30T20:55:42+08:00", "run": "train.00", "period": 98, "start": false, "seconds": 7.446482400002424, "events": 8188, "inflight": 8}
+{"at": "2026-11-30T20:55:42+08:00", "run": "train.00", "period": 99, "start": true}
+{"at": "2026-11-30T20:55:50+08:00", "run": "train.00", "period": 99, "start": false, "seconds": 8.173728800029494, "events": 8589, "inflight": 13}
+{"at": "2026-11-30T20:55:50+08:00", "run": "train.00", "period": 100, "start": true}
+{"at": "2026-11-30T20:55:59+08:00", "run": "train.00", "period": 100, "start": false, "seconds": 8.620469499961473, "events": 9476, "inflight": 10}
+{"at": "2026-11-30T20:55:59+08:00", "run": "train.00", "period": 101, "start": true}
+{"at": "2026-11-30T20:56:08+08:00", "run": "train.00", "period": 101, "start": false, "seconds": 9.18338559998665, "events": 9936, "inflight": 16}
+{"at": "2026-11-30T20:56:09+08:00", "run": "train.00", "period": 102, "start": true}
+{"at": "2026-11-30T20:56:17+08:00", "run": "train.00", "period": 102, "start": false, "seconds": 8.482283899968024, "events": 8726, "inflight": 13}
+{"at": "2026-11-30T20:56:17+08:00", "run": "train.00", "period": 103, "start": true}
+{"at": "2026-11-30T20:56:27+08:00", "run": "train.00", "period": 103, "start": false, "seconds": 9.497278399998322, "events": 10444, "inflight": 7}
+{"at": "2026-11-30T20:56:27+08:00", "run": "train.00", "period": 104, "start": true}
+{"at": "2026-11-30T20:56:36+08:00", "run": "train.00", "period": 104, "start": false, "seconds": 9.054070100013632, "events": 9685, "inflight": 16}
+{"at": "2026-11-30T20:56:43+08:00", "run": "train.00", "period": 105, "start": true}
+{"at": "2026-11-30T20:56:53+08:00", "run": "train.00", "period": 105, "start": false, "seconds": 9.899499599996489, "events": 9940, "inflight": 14}
+{"at": "2026-11-30T20:56:54+08:00", "run": "train.00", "period": 106, "start": true}
+{"at": "2026-11-30T20:57:03+08:00", "run": "train.00", "period": 106, "start": false, "seconds": 9.133111600007396, "events": 9343, "inflight": 38}
+{"at": "2026-11-30T20:57:03+08:00", "run": "train.00", "period": 107, "start": true}
+{"at": "2026-11-30T20:57:12+08:00", "run": "train.00", "period": 107, "start": false, "seconds": 9.259115500026383, "events": 9567, "inflight": 14}
+{"at": "2026-11-30T20:57:12+08:00", "run": "train.00", "period": 108, "start": true}
+{"at": "2026-11-30T20:57:22+08:00", "run": "train.00", "period": 108, "start": false, "seconds": 9.8751467000111, "events": 10353, "inflight": 15}
+{"at": "2026-11-30T20:57:23+08:00", "run": "train.00", "period": 109, "start": true}
+{"at": "2026-11-30T20:57:32+08:00", "run": "train.00", "period": 109, "start": false, "seconds": 9.429639199981466, "events": 9594, "inflight": 18}
+{"at": "2026-11-30T20:57:32+08:00", "run": "train.00", "period": 110, "start": true}
+{"at": "2026-11-30T20:57:34+08:00", "run": "train.00", "period": 110, "start": false, "seconds": 1.5415940000093542, "events": 7549, "inflight": 22}
+{"at": "2026-11-30T20:57:34+08:00", "run": "train.00", "period": 111, "start": true}
+{"at": "2026-11-30T20:57:35+08:00", "run": "train.00", "period": 111, "start": false, "seconds": 0.7590655999956653, "events": 7859, "inflight": 13}
+{"at": "2026-11-30T20:57:35+08:00", "run": "train.00", "period": 112, "start": true}
+{"at": "2026-11-30T20:57:35+08:00", "run": "train.00", "period": 112, "start": false, "seconds": 0.7879987999913283, "events": 7978, "inflight": 10}
+{"at": "2026-11-30T20:57:36+08:00", "run": "train.00", "period": 113, "start": true}
+{"at": "2026-11-30T20:57:37+08:00", "run": "train.00", "period": 113, "start": false, "seconds": 0.727623599988874, "events": 7535, "inflight": 10}
+{"at": "2026-11-30T20:57:37+08:00", "run": "train.00", "period": 114, "start": true}
+{"at": "2026-11-30T20:57:38+08:00", "run": "train.00", "period": 114, "start": false, "seconds": 0.7948833999689668, "events": 7872, "inflight": 16}
+{"at": "2026-11-30T20:57:38+08:00", "run": "train.00", "period": 115, "start": true}
+{"at": "2026-11-30T20:57:39+08:00", "run": "train.00", "period": 115, "start": false, "seconds": 0.8530750999925658, "events": 8734, "inflight": 17}
+{"at": "2026-11-30T20:57:39+08:00", "run": "train.00", "period": 116, "start": true}
+{"at": "2026-11-30T20:57:40+08:00", "run": "train.00", "period": 116, "start": false, "seconds": 0.9428398999734782, "events": 9860, "inflight": 20}
+{"at": "2026-11-30T20:57:40+08:00", "run": "train.00", "period": 117, "start": true}
+{"at": "2026-11-30T20:57:41+08:00", "run": "train.00", "period": 117, "start": false, "seconds": 0.8580011999583803, "events": 9058, "inflight": 13}
+{"at": "2026-11-30T20:57:41+08:00", "run": "train.00", "period": 118, "start": true}
+{"at": "2026-11-30T20:57:42+08:00", "run": "train.00", "period": 118, "start": false, "seconds": 0.84398320002947, "events": 9562, "inflight": 24}
+{"at": "2026-11-30T20:57:42+08:00", "run": "train.00", "period": 119, "start": true}
+{"at": "2026-11-30T20:57:42+08:00", "run": "train.00", "period": 119, "start": false, "seconds": 0.7970033999881707, "events": 8611, "inflight": 19}
+{"at": "2026-11-30T20:57:42+08:00", "run": "train.00", "period": 120, "start": true}
+{"at": "2026-11-30T20:57:43+08:00", "run": "train.00", "period": 120, "start": false, "seconds": 0.6421842999989167, "events": 7196, "inflight": 60}
+{"at": "2026-11-30T20:57:44+08:00", "run": "train.00", "period": 121, "start": true}
+{"at": "2026-11-30T20:57:45+08:00", "run": "train.00", "period": 121, "start": false, "seconds": 0.6685059000155888, "events": 7262, "inflight": 106}
+{"at": "2026-11-30T20:57:45+08:00", "run": "train.00", "period": 122, "start": true}
+{"at": "2026-11-30T20:57:45+08:00", "run": "train.00", "period": 122, "start": false, "seconds": 0.6329753000172786, "events": 7016, "inflight": 74}
+{"at": "2026-11-30T20:57:45+08:00", "run": "train.00", "period": 123, "start": true}
+{"at": "2026-11-30T20:57:46+08:00", "run": "train.00", "period": 123, "start": false, "seconds": 0.6482834000489675, "events": 6845, "inflight": 7}
+{"at": "2026-11-30T20:57:46+08:00", "run": "train.00", "period": 124, "start": true}
+{"at": "2026-11-30T20:57:47+08:00", "run": "train.00", "period": 124, "start": false, "seconds": 0.6312923000077717, "events": 6437, "inflight": 15}
+{"at": "2026-11-30T20:57:47+08:00", "run": "train.00", "period": 125, "start": true}
+{"at": "2026-11-30T20:57:47+08:00", "run": "train.00", "period": 125, "start": false, "seconds": 0.668354100023862, "events": 5601, "inflight": 6}
+{"at": "2026-11-30T20:57:47+08:00", "run": "train.00", "period": 126, "start": true}
+{"at": "2026-11-30T20:57:48+08:00", "run": "train.00", "period": 126, "start": false, "seconds": 0.6020661999937147, "events": 6221, "inflight": 14}
+{"at": "2026-11-30T20:57:48+08:00", "run": "train.00", "period": 127, "start": true}
+{"at": "2026-11-30T20:57:49+08:00", "run": "train.00", "period": 127, "start": false, "seconds": 0.7017588000162505, "events": 7187, "inflight": 10}
+{"at": "2026-11-30T20:57:49+08:00", "run": "train.00", "period": 128, "start": true}
+{"at": "2026-11-30T20:57:50+08:00", "run": "train.00", "period": 128, "start": false, "seconds": 0.673047799966298, "events": 7040, "inflight": 26}
+{"at": "2026-11-30T20:57:50+08:00", "run": "train.00", "period": 129, "start": true}
+{"at": "2026-11-30T20:57:51+08:00", "run": "train.00", "period": 129, "start": false, "seconds": 0.7533739999635145, "events": 7573, "inflight": 15}
+{"at": "2026-11-30T20:57:51+08:00", "run": "train.00", "period": 130, "start": true}
+{"at": "2026-11-30T20:57:52+08:00", "run": "train.00", "period": 130, "start": false, "seconds": 0.7075639000395313, "events": 6982, "inflight": 22}
+{"at": "2026-11-30T20:57:52+08:00", "run": "train.00", "period": 131, "start": true}
+{"at": "2026-11-30T20:57:53+08:00", "run": "train.00", "period": 131, "start": false, "seconds": 0.7564769999589771, "events": 7133, "inflight": 13}
+{"at": "2026-11-30T20:57:53+08:00", "run": "train.00", "period": 132, "start": true}
+{"at": "2026-11-30T20:57:57+08:00", "run": "train.00", "period": 132, "start": false, "seconds": 3.8865821000072174, "events": 7434, "inflight": 10}
+{"at": "2026-11-30T20:57:57+08:00", "run": "train.00", "period": 133, "start": true}
+{"at": "2026-11-30T20:58:01+08:00", "run": "train.00", "period": 133, "start": false, "seconds": 4.671144599968102, "events": 7095, "inflight": 13}
+{"at": "2026-11-30T20:58:01+08:00", "run": "train.00", "period": 134, "start": true}
+{"at": "2026-11-30T20:58:02+08:00", "run": "train.00", "period": 134, "start": false, "seconds": 0.6239812000421807, "events": 6761, "inflight": 12}
+{"at": "2026-11-30T20:58:02+08:00", "run": "train.00", "period": 135, "start": true}
+{"at": "2026-11-30T20:58:03+08:00", "run": "train.00", "period": 135, "start": false, "seconds": 0.5966489000129513, "events": 6829, "inflight": 12}
+{"at": "2026-11-30T20:58:03+08:00", "run": "train.00", "period": 136, "start": true}
+{"at": "2026-11-30T20:58:03+08:00", "run": "train.00", "period": 136, "start": false, "seconds": 0.6146876999991946, "events": 6978, "inflight": 6}
+{"at": "2026-11-30T20:58:04+08:00", "run": "train.00", "period": 137, "start": true}
+{"at": "2026-11-30T20:58:05+08:00", "run": "train.00", "period": 137, "start": false, "seconds": 0.6255456000217237, "events": 7037, "inflight": 8}
+{"at": "2026-11-30T20:58:05+08:00", "run": "train.00", "period": 138, "start": true}
+{"at": "2026-11-30T20:58:06+08:00", "run": "train.00", "period": 138, "start": false, "seconds": 0.7315688999951817, "events": 8403, "inflight": 12}
+{"at": "2026-11-30T20:58:06+08:00", "run": "train.00", "period": 139, "start": true}
+{"at": "2026-11-30T20:58:06+08:00", "run": "train.00", "period": 139, "start": false, "seconds": 0.7255392000079155, "events": 7835, "inflight": 13}
+{"at": "2026-11-30T20:58:06+08:00", "run": "train.00", "period": 140, "start": true}
+{"at": "2026-11-30T20:58:07+08:00", "run": "train.00", "period": 140, "start": false, "seconds": 0.7855279999785125, "events": 8289, "inflight": 16}
+{"at": "2026-11-30T20:58:07+08:00", "run": "train.00", "period": 141, "start": true}
+{"at": "2026-11-30T20:58:08+08:00", "run": "train.00", "period": 141, "start": false, "seconds": 0.668923299992457, "events": 7374, "inflight": 9}
+{"at": "2026-11-30T20:58:08+08:00", "run": "train.00", "period": 142, "start": true}
+{"at": "2026-11-30T20:58:09+08:00", "run": "train.00", "period": 142, "start": false, "seconds": 0.639706899994053, "events": 6902, "inflight": 12}
+{"at": "2026-11-30T20:58:09+08:00", "run": "train.00", "period": 143, "start": true}
+{"at": "2026-11-30T20:58:09+08:00", "run": "train.00", "period": 143, "start": false, "seconds": 0.7406891999999061, "events": 8004, "inflight": 15}
+{"at": "2026-11-30T20:58:10+08:00", "run": "train.00", "period": 144, "start": true}
+{"at": "2026-11-30T20:58:10+08:00", "run": "train.00", "period": 144, "start": false, "seconds": 0.6431754999794066, "events": 7006, "inflight": 8}
+{"at": "2026-11-30T20:58:11+08:00", "run": "train.00", "period": 145, "start": true}
+{"at": "2026-11-30T20:58:12+08:00", "run": "train.00", "period": 145, "start": false, "seconds": 0.6358420000178739, "events": 6378, "inflight": 8}
+{"at": "2026-11-30T20:58:12+08:00", "run": "train.00", "period": 146, "start": true}
+{"at": "2026-11-30T20:58:12+08:00", "run": "train.00", "period": 146, "start": false, "seconds": 0.5800756000098772, "events": 6202, "inflight": 16}
+{"at": "2026-11-30T20:58:12+08:00", "run": "train.00", "period": 147, "start": true}
+{"at": "2026-11-30T20:58:13+08:00", "run": "train.00", "period": 147, "start": false, "seconds": 0.680751700012479, "events": 7616, "inflight": 10}
+{"at": "2026-11-30T20:58:13+08:00", "run": "train.00", "period": 148, "start": true}
+{"at": "2026-11-30T20:58:14+08:00", "run": "train.00", "period": 148, "start": false, "seconds": 0.6403762000263669, "events": 7080, "inflight": 16}
+{"at": "2026-11-30T20:58:14+08:00", "run": "train.00", "period": 149, "start": true}
+{"at": "2026-11-30T20:58:14+08:00", "run": "train.00", "period": 149, "start": false, "seconds": 0.6923674999852665, "events": 7440, "inflight": 8}
+{"at": "2026-11-30T20:58:14+08:00", "run": "train.00", "period": 150, "start": true}
+{"at": "2026-11-30T20:58:15+08:00", "run": "train.00", "period": 150, "start": false, "seconds": 0.7920088000246324, "events": 8837, "inflight": 13}
+{"at": "2026-11-30T20:58:15+08:00", "run": "train.00", "period": 151, "start": true}
+{"at": "2026-11-30T20:58:16+08:00", "run": "train.00", "period": 151, "start": false, "seconds": 0.7669607999850996, "events": 8565, "inflight": 8}
+{"at": "2026-11-30T20:58:16+08:00", "run": "train.00", "period": 152, "start": true}
+{"at": "2026-11-30T20:58:17+08:00", "run": "train.00", "period": 152, "start": false, "seconds": 0.8421977999969386, "events": 9307, "inflight": 20}
+{"at": "2026-11-30T20:58:18+08:00", "run": "train.00", "period": 153, "start": true}
+{"at": "2026-11-30T20:58:19+08:00", "run": "train.00", "period": 153, "start": false, "seconds": 0.7961060000234284, "events": 8698, "inflight": 19}
+{"at": "2026-11-30T20:58:19+08:00", "run": "train.00", "period": 154, "start": true}
+{"at": "2026-11-30T20:58:19+08:00", "run": "train.00", "period": 154, "start": false, "seconds": 0.8300804999889806, "events": 9158, "inflight": 15}
+{"at": "2026-11-30T20:58:20+08:00", "run": "train.00", "period": 155, "start": true}
+{"at": "2026-11-30T20:58:20+08:00", "run": "train.00", "period": 155, "start": false, "seconds": 0.7998268000083044, "events": 8670, "inflight": 14}
+{"at": "2026-11-30T20:58:20+08:00", "run": "train.00", "period": 156, "start": true}
+{"at": "2026-11-30T20:58:21+08:00", "run": "train.00", "period": 156, "start": false, "seconds": 0.7101914000231773, "events": 8058, "inflight": 14}
+{"at": "2026-11-30T20:58:21+08:00", "run": "train.00", "period": 157, "start": true}
+{"at": "2026-11-30T20:58:22+08:00", "run": "train.00", "period": 157, "start": false, "seconds": 0.6363230999559164, "events": 6758, "inflight": 11}
+{"at": "2026-11-30T20:58:22+08:00", "run": "train.00", "period": 158, "start": true}
+{"at": "2026-11-30T20:58:23+08:00", "run": "train.00", "period": 158, "start": false, "seconds": 0.6725031000096351, "events": 7389, "inflight": 9}
+{"at": "2026-11-30T20:58:23+08:00", "run": "train.00", "period": 159, "start": true}
+{"at": "2026-11-30T20:58:23+08:00", "run": "train.00", "period": 159, "start": false, "seconds": 0.6419818000285886, "events": 6839, "inflight": 14}
+{"at": "2026-11-30T20:58:23+08:00", "run": "train.00", "period": 160, "start": true}
+{"at": "2026-11-30T20:58:24+08:00", "run": "train.00", "period": 160, "start": false, "seconds": 0.660362399998121, "events": 7440, "inflight": 13}
+{"at": "2026-11-30T20:58:25+08:00", "run": "train.00", "period": 161, "start": true}
+{"at": "2026-11-30T20:58:26+08:00", "run": "train.00", "period": 161, "start": false, "seconds": 0.7410214999690652, "events": 8036, "inflight": 10}
+{"at": "2026-11-30T20:58:26+08:00", "run": "train.00", "period": 162, "start": true}
+{"at": "2026-11-30T20:58:26+08:00", "run": "train.00", "period": 162, "start": false, "seconds": 0.6993090999894775, "events": 7840, "inflight": 17}
+{"at": "2026-11-30T20:58:26+08:00", "run": "train.00", "period": 163, "start": true}
+{"at": "2026-11-30T20:58:27+08:00", "run": "train.00", "period": 163, "start": false, "seconds": 0.7018420999520458, "events": 7613, "inflight": 8}
+{"at": "2026-11-30T20:58:27+08:00", "run": "train.00", "period": 164, "start": true}
+{"at": "2026-11-30T20:58:28+08:00", "run": "train.00", "period": 164, "start": false, "seconds": 0.8243684999761172, "events": 8668, "inflight": 22}
+{"at": "2026-11-30T20:58:28+08:00", "run": "train.00", "period": 165, "start": true}
+{"at": "2026-11-30T20:58:29+08:00", "run": "train.00", "period": 165, "start": false, "seconds": 0.8512335999985225, "events": 8816, "inflight": 16}
+{"at": "2026-11-30T20:58:29+08:00", "run": "train.00", "period": 166, "start": true}
+{"at": "2026-11-30T20:58:30+08:00", "run": "train.00", "period": 166, "start": false, "seconds": 0.8512985999695957, "events": 9214, "inflight": 23}
+{"at": "2026-11-30T20:58:30+08:00", "run": "train.00", "period": 167, "start": true}
+{"at": "2026-11-30T20:58:31+08:00", "run": "train.00", "period": 167, "start": false, "seconds": 0.8550339000066742, "events": 9166, "inflight": 27}
+{"at": "2026-11-30T20:58:31+08:00", "run": "train.00", "period": 168, "start": true}
+{"at": "2026-11-30T20:58:33+08:00", "run": "train.00", "period": 168, "start": false, "seconds": 2.714665799983777, "events": 8959, "inflight": 0}
+{"at": "2026-11-30T20:59:16+08:00", "run": "train.01", "period": 1, "start": true}
+{"at": "2026-11-30T20:59:20+08:00", "run": "train.01", "period": 1, "start": false, "seconds": 3.7394292999524623, "events": 9077, "inflight": 11}
+{"at": "2026-11-30T20:59:20+08:00", "run": "train.01", "period": 2, "start": true}
+{"at": "2026-11-30T20:59:21+08:00", "run": "train.01", "period": 2, "start": false, "seconds": 0.9301624000072479, "events": 9338, "inflight": 17}
+{"at": "2026-11-30T20:59:21+08:00", "run": "train.01", "period": 3, "start": true}
+{"at": "2026-11-30T20:59:22+08:00", "run": "train.01", "period": 3, "start": false, "seconds": 0.8996170000173151, "events": 8980, "inflight": 12}
+{"at": "2026-11-30T20:59:22+08:00", "run": "train.01", "period": 4, "start": true}
+{"at": "2026-11-30T20:59:23+08:00", "run": "train.01", "period": 4, "start": false, "seconds": 0.8245065999799408, "events": 7849, "inflight": 14}
+{"at": "2026-11-30T20:59:23+08:00", "run": "train.01", "period": 5, "start": true}
+{"at": "2026-11-30T20:59:24+08:00", "run": "train.01", "period": 5, "start": false, "seconds": 0.8759694999898784, "events": 8051, "inflight": 40}
+{"at": "2026-11-30T20:59:24+08:00", "run": "train.01", "period": 6, "start": true}
+{"at": "2026-11-30T20:59:25+08:00", "run": "train.01", "period": 6, "start": false, "seconds": 0.8160203999723308, "events": 7261, "inflight": 9}
+{"at": "2026-11-30T20:59:25+08:00", "run": "train.01", "period": 7, "start": true}
+{"at": "2026-11-30T20:59:26+08:00", "run": "train.01", "period": 7, "start": false, "seconds": 0.906073699996341, "events": 8687, "inflight": 18}
+{"at": "2026-11-30T20:59:26+08:00", "run": "train.01", "period": 8, "start": true}
+{"at": "2026-11-30T20:59:27+08:00", "run": "train.01", "period": 8, "start": false, "seconds": 0.9228035999694839, "events": 8826, "inflight": 20}
+{"at": "2026-11-30T20:59:27+08:00", "run": "train.01", "period": 9, "start": true}
+{"at": "2026-11-30T20:59:28+08:00", "run": "train.01", "period": 9, "start": false, "seconds": 0.9208990999613889, "events": 8914, "inflight": 11}
+{"at": "2026-11-30T20:59:28+08:00", "run": "train.01", "period": 10, "start": true}
+{"at": "2026-11-30T20:59:29+08:00", "run": "train.01", "period": 10, "start": false, "seconds": 0.9000499999965541, "events": 8798, "inflight": 15}
+{"at": "2026-11-30T20:59:29+08:00", "run": "train.01", "period": 11, "start": true}
+{"at": "2026-11-30T20:59:30+08:00", "run": "train.01", "period": 11, "start": false, "seconds": 0.8985184999764897, "events": 9021, "inflight": 18}
+{"at": "2026-11-30T20:59:30+08:00", "run": "train.01", "period": 12, "start": true}
+{"at": "2026-11-30T20:59:39+08:00", "run": "train.01", "period": 12, "start": false, "seconds": 8.866935900005046, "events": 9464, "inflight": 18}
+{"at": "2026-11-30T20:59:39+08:00", "run": "train.01", "period": 13, "start": true}
+{"at": "2026-11-30T20:59:48+08:00", "run": "train.01", "period": 13, "start": false, "seconds": 8.742190000019036, "events": 8662, "inflight": 18}
+{"at": "2026-11-30T20:59:48+08:00", "run": "train.01", "period": 14, "start": true}
+{"at": "2026-11-30T20:59:56+08:00", "run": "train.01", "period": 14, "start": false, "seconds": 8.019380300014745, "events": 7877, "inflight": 15}
+{"at": "2026-11-30T20:59:56+08:00", "run": "train.01", "period": 15, "start": true}
+{"at": "2026-11-30T21:00:04+08:00", "run": "train.01", "period": 15, "start": false, "seconds": 7.952998299966566, "events": 7855, "inflight": 11}
+{"at": "2026-11-30T21:00:05+08:00", "run": "train.01", "period": 16, "start": true}
+{"at": "2026-11-30T21:00:11+08:00", "run": "train.01", "period": 16, "start": false, "seconds": 6.81621499999892, "events": 6726, "inflight": 14}
+{"at": "2026-11-30T21:00:19+08:00", "run": "train.01", "period": 17, "start": true}
+{"at": "2026-11-30T21:00:26+08:00", "run": "train.01", "period": 17, "start": false, "seconds": 7.374635299958754, "events": 7278, "inflight": 10}
+{"at": "2026-11-30T21:00:26+08:00", "run": "train.01", "period": 18, "start": true}
+{"at": "2026-11-30T21:00:34+08:00", "run": "train.01", "period": 18, "start": false, "seconds": 7.943048999994062, "events": 8017, "inflight": 7}
+{"at": "2026-11-30T21:00:34+08:00", "run": "train.01", "period": 19, "start": true}
+{"at": "2026-11-30T21:00:43+08:00", "run": "train.01", "period": 19, "start": false, "seconds": 9.092849000007845, "events": 8824, "inflight": 11}
+{"at": "2026-11-30T21:00:44+08:00", "run": "train.01", "period": 20, "start": true}
+{"at": "2026-11-30T21:00:54+08:00", "run": "train.01", "period": 20, "start": false, "seconds": 10.290732699970249, "events": 10570, "inflight": 17}
+{"at": "2026-11-30T21:00:54+08:00", "run": "train.01", "period": 21, "start": true}
+{"at": "2026-11-30T21:01:00+08:00", "run": "train.01", "period": 21, "start": false, "seconds": 5.558908400009386, "events": 10251, "inflight": 16}
+{"at": "2026-11-30T21:01:00+08:00", "run": "train.01", "period": 22, "start": true}
+{"at": "2026-11-30T21:01:01+08:00", "run": "train.01", "period": 22, "start": false, "seconds": 1.043839099991601, "events": 10897, "inflight": 20}
+{"at": "2026-11-30T21:01:01+08:00", "run": "train.01", "period": 23, "start": true}
+{"at": "2026-11-30T21:01:02+08:00", "run": "train.01", "period": 23, "start": false, "seconds": 0.9800821000244468, "events": 9826, "inflight": 20}
+{"at": "2026-11-30T21:01:02+08:00", "run": "train.01", "period": 24, "start": true}
+{"at": "2026-11-30T21:01:03+08:00", "run": "train.01", "period": 24, "start": false, "seconds": 0.9631178999552503, "events": 9518, "inflight": 12}
+{"at": "2026-11-30T21:01:04+08:00", "run": "train.01", "period": 25, "start": true}
+{"at": "2026-11-30T21:01:05+08:00", "run": "train.01", "period": 25, "start": false, "seconds": 1.063027800002601, "events": 10290, "inflight": 21}
+{"at": "2026-11-30T21:01:05+08:00", "run": "train.01", "period": 26, "start": true}
+{"at": "2026-11-30T21:01:08+08:00", "run": "train.01", "period": 26, "start": false, "seconds": 3.7314771999954246, "events": 8678, "inflight": 15}
+{"at": "2026-11-30T21:01:09+08:00", "run": "train.01", "period": 27, "start": true}
+{"at": "2026-11-30T21:01:17+08:00", "run": "train.01", "period": 27, "start": false, "seconds": 7.938255499990191, "events": 7238, "inflight": 22}
+{"at": "2026-11-30T21:01:17+08:00", "run": "train.01", "period": 28, "start": true}
+{"at": "2026-11-30T21:01:25+08:00", "run": "train.01", "period": 28, "start": false, "seconds": 8.420257100020535, "events": 7984, "inflight": 9}
+{"at": "2026-11-30T21:01:25+08:00", "run": "train.01", "period": 29, "start": true}
+{"at": "2026-11-30T21:01:33+08:00", "run": "train.01", "period": 29, "start": false, "seconds": 7.342960899986792, "events": 7075, "inflight": 20}
+{"at": "2026-11-30T21:01:33+08:00", "run": "train.01", "period": 30, "start": true}
+{"at": "2026-11-30T21:01:40+08:00", "run": "train.01", "period": 30, "start": false, "seconds": 6.946570600033738, "events": 6364, "inflight": 13}
+{"at": "2026-11-30T21:01:40+08:00", "run": "train.01", "period": 31, "start": true}
+{"at": "2026-11-30T21:01:48+08:00", "run": "train.01", "period": 31, "start": false, "seconds": 7.6421563000185415, "events": 7342, "inflight": 17}
+{"at": "2026-11-30T21:01:48+08:00", "run": "train.01", "period": 32, "start": true}
+{"at": "2026-11-30T21:01:57+08:00", "run": "train.01", "period": 32, "start": false, "seconds": 9.00214340002276, "events": 9093, "inflight": 12}
+{"at": "2026-11-30T21:02:04+08:00", "run": "train.01", "period": 33, "start": true}
+{"at": "2026-11-30T21:02:13+08:00", "run": "train.01", "period": 33, "start": false, "seconds": 8.901783399982378, "events": 8493, "inflight": 14}
+{"at": "2026-11-30T21:02:13+08:00", "run": "train.01", "period": 34, "start": true}
+{"at": "2026-11-30T21:02:23+08:00", "run": "train.01", "period": 34, "start": false, "seconds": 9.990499700012151, "events": 10120, "inflight": 12}
+{"at": "2026-11-30T21:02:24+08:00", "run": "train.01", "period": 35, "start": true}
+{"at": "2026-11-30T21:02:34+08:00", "run": "train.01", "period": 35, "start": false, "seconds": 10.355875300010666, "events": 10315, "inflight": 23}
+{"at": "2026-11-30T21:02:34+08:00", "run": "train.01", "period": 36, "start": true}
+{"at": "2026-11-30T21:02:42+08:00", "run": "train.01", "period": 36, "start": false, "seconds": 8.0552597999922, "events": 8506, "inflight": 8}
+{"at": "2026-11-30T21:02:42+08:00", "run": "train.01", "period": 37, "start": true}
+{"at": "2026-11-30T21:02:50+08:00", "run": "train.01", "period": 37, "start": false, "seconds": 7.065297599998303, "events": 7144, "inflight": 16}
+{"at": "2026-11-30T21:02:50+08:00", "run": "train.01", "period": 38, "start": true}
+{"at": "2026-11-30T21:02:55+08:00", "run": "train.01", "period": 38, "start": false, "seconds": 5.566841099993326, "events": 6249, "inflight": 13}
+{"at": "2026-11-30T21:02:56+08:00", "run": "train.01", "period": 39, "start": true}
+{"at": "2026-11-30T21:03:02+08:00", "run": "train.01", "period": 39, "start": false, "seconds": 6.406150399998296, "events": 6511, "inflight": 8}
+{"at": "2026-11-30T21:03:02+08:00", "run": "train.01", "period": 40, "start": true}
+{"at": "2026-11-30T21:03:08+08:00", "run": "train.01", "period": 40, "start": false, "seconds": 5.514809400017839, "events": 5800, "inflight": 10}
+{"at": "2026-11-30T21:03:13+08:00", "run": "train.01", "period": 41, "start": true}
+{"at": "2026-11-30T21:03:14+08:00", "run": "train.01", "period": 41, "start": false, "seconds": 0.5941885999636725, "events": 6292, "inflight": 10}
+{"at": "2026-11-30T21:03:14+08:00", "run": "train.01", "period": 42, "start": true}
+{"at": "2026-11-30T21:03:14+08:00", "run": "train.01", "period": 42, "start": false, "seconds": 0.5312687999685295, "events": 5864, "inflight": 4}
+{"at": "2026-11-30T21:03:15+08:00", "run": "train.01", "period": 43, "start": true}
+{"at": "2026-11-30T21:03:15+08:00", "run": "train.01", "period": 43, "start": false, "seconds": 0.515905299980659, "events": 5858, "inflight": 9}
+{"at": "2026-11-30T21:03:15+08:00", "run": "train.01", "period": 44, "start": true}
+{"at": "2026-11-30T21:03:16+08:00", "run": "train.01", "period": 44, "start": false, "seconds": 0.6642717000213452, "events": 7389, "inflight": 22}
+{"at": "2026-11-30T21:03:16+08:00", "run": "train.01", "period": 45, "start": true}
+{"at": "2026-11-30T21:03:17+08:00", "run": "train.01", "period": 45, "start": false, "seconds": 0.7917667999863625, "events": 8113, "inflight": 8}
+{"at": "2026-11-30T21:03:17+08:00", "run": "train.01", "period": 46, "start": true}
+{"at": "2026-11-30T21:03:23+08:00", "run": "train.01", "period": 46, "start": false, "seconds": 6.691255200013984, "events": 9001, "inflight": 11}
+{"at": "2026-11-30T21:03:24+08:00", "run": "train.01", "period": 47, "start": true}
+{"at": "2026-11-30T21:03:32+08:00", "run": "train.01", "period": 47, "start": false, "seconds": 7.92864830000326, "events": 8379, "inflight": 9}
+{"at": "2026-11-30T21:03:32+08:00", "run": "train.01", "period": 48, "start": true}
+{"at": "2026-11-30T21:03:40+08:00", "run": "train.01", "period": 48, "start": false, "seconds": 8.349652400007471, "events": 8508, "inflight": 15}
+{"at": "2026-11-30T21:03:47+08:00", "run": "train.01", "period": 49, "start": true}
+{"at": "2026-11-30T21:03:57+08:00", "run": "train.01", "period": 49, "start": false, "seconds": 9.924215300008655, "events": 8658, "inflight": 8}
+{"at": "2026-11-30T21:03:58+08:00", "run": "train.01", "period": 50, "start": true}
+{"at": "2026-11-30T21:04:04+08:00", "run": "train.01", "period": 50, "start": false, "seconds": 6.458290199982002, "events": 6257, "inflight": 7}
+{"at": "2026-11-30T21:04:04+08:00", "run": "train.01", "period": 51, "start": true}
+{"at": "2026-11-30T21:04:11+08:00", "run": "train.01", "period": 51, "start": false, "seconds": 6.687237599981017, "events": 7621, "inflight": 4}
+{"at": "2026-11-30T21:04:11+08:00", "run": "train.01", "period": 52, "start": true}
+{"at": "2026-11-30T21:04:18+08:00", "run": "train.01", "period": 52, "start": false, "seconds": 6.702216000005137, "events": 6751, "inflight": 5}
+{"at": "2026-11-30T21:04:18+08:00", "run": "train.01", "period": 53, "start": true}
+{"at": "2026-11-30T21:04:25+08:00", "run": "train.01", "period": 53, "start": false, "seconds": 6.645985900016967, "events": 6403, "inflight": 6}
+{"at": "2026-11-30T21:04:25+08:00", "run": "train.01", "period": 54, "start": true}
+{"at": "2026-11-30T21:04:26+08:00", "run": "train.01", "period": 54, "start": false, "seconds": 1.4420461999834515, "events": 5497, "inflight": 12}
+{"at": "2026-11-30T21:04:26+08:00", "run": "train.01", "period": 55, "start": true}
+{"at": "2026-11-30T21:04:27+08:00", "run": "train.01", "period": 55, "start": false, "seconds": 0.8251814999966882, "events": 6018, "inflight": 21}
+{"at": "2026-11-30T21:04:27+08:00", "run": "train.01", "period": 56, "start": true}
+{"at": "2026-11-30T21:04:33+08:00", "run": "train.01", "period": 56, "start": false, "seconds": 5.966702500008978, "events": 5692, "inflight": 17}
+{"at": "2026-11-30T21:04:36+08:00", "run": "train.01", "period": 57, "start": true}
+{"at": "2026-11-30T21:04:37+08:00", "run": "train.01", "period": 57, "start": false, "seconds": 0.5840007999795489, "events": 5180, "inflight": 16}
+{"at": "2026-11-30T21:04:37+08:00", "run": "train.01", "period": 58, "start": true}
+{"at": "2026-11-30T21:04:37+08:00", "run": "train.01", "period": 58, "start": false, "seconds": 0.731093599984888, "events": 6494, "inflight": 12}
+{"at": "2026-11-30T21:04:37+08:00", "run": "train.01", "period": 59, "start": true}
+{"at": "2026-11-30T21:04:38+08:00", "run": "train.01", "period": 59, "start": false, "seconds": 0.6955570999998599, "events": 7708, "inflight": 14}
+{"at": "2026-11-30T21:04:38+08:00", "run": "train.01", "period": 60, "start": true}
+{"at": "2026-11-30T21:04:39+08:00", "run": "train.01", "period": 60, "start": false, "seconds": 0.629503800009843, "events": 6680, "inflight": 7}
+{"at": "2026-11-30T21:04:39+08:00", "run": "train.01", "period": 61, "start": true}
+{"at": "2026-11-30T21:04:39+08:00", "run": "train.01", "period": 61, "start": false, "seconds": 0.5886544000240974, "events": 6523, "inflight": 5}
+{"at": "2026-11-30T21:04:39+08:00", "run": "train.01", "period": 62, "start": true}
+{"at": "2026-11-30T21:04:40+08:00", "run": "train.01", "period": 62, "start": false, "seconds": 0.5844220999861136, "events": 6349, "inflight": 7}
+{"at": "2026-11-30T21:04:40+08:00", "run": "train.01", "period": 63, "start": true}
+{"at": "2026-11-30T21:04:41+08:00", "run": "train.01", "period": 63, "start": false, "seconds": 0.5143334999447688, "events": 5434, "inflight": 11}
+{"at": "2026-11-30T21:04:41+08:00", "run": "train.01", "period": 64, "start": true}
+{"at": "2026-11-30T21:04:41+08:00", "run": "train.01", "period": 64, "start": false, "seconds": 0.49893649999285117, "events": 5220, "inflight": 7}
+{"at": "2026-11-30T21:04:42+08:00", "run": "train.01", "period": 65, "start": true}
+{"at": "2026-11-30T21:04:42+08:00", "run": "train.01", "period": 65, "start": false, "seconds": 0.5540938000194728, "events": 5161, "inflight": 3}
+{"at": "2026-11-30T21:04:43+08:00", "run": "train.01", "period": 66, "start": true}
+{"at": "2026-11-30T21:04:43+08:00", "run": "train.01", "period": 66, "start": false, "seconds": 0.5908835000009276, "events": 5453, "inflight": 6}
+{"at": "2026-11-30T21:04:43+08:00", "run": "train.01", "period": 67, "start": true}
+{"at": "2026-11-30T21:04:44+08:00", "run": "train.01", "period": 67, "start": false, "seconds": 0.6159794999985024, "events": 5553, "inflight": 10}
+{"at": "2026-11-30T21:04:44+08:00", "run": "train.01", "period": 68, "start": true}
+{"at": "2026-11-30T21:04:45+08:00", "run": "train.01", "period": 68, "start": false, "seconds": 0.671631500008516, "events": 6027, "inflight": 8}
+{"at": "2026-11-30T21:04:45+08:00", "run": "train.01", "period": 69, "start": true}
+{"at": "2026-11-30T21:04:45+08:00", "run": "train.01", "period": 69, "start": false, "seconds": 0.6833378999726847, "events": 6146, "inflight": 4}
+{"at": "2026-11-30T21:04:45+08:00", "run": "train.01", "period": 70, "start": true}
+{"at": "2026-11-30T21:04:46+08:00", "run": "train.01", "period": 70, "start": false, "seconds": 0.716675799980294, "events": 6337, "inflight": 7}
+{"at": "2026-11-30T21:04:46+08:00", "run": "train.01", "period": 71, "start": true}
+{"at": "2026-11-30T21:04:47+08:00", "run": "train.01", "period": 71, "start": false, "seconds": 0.6636765000293963, "events": 5674, "inflight": 8}
+{"at": "2026-11-30T21:04:47+08:00", "run": "train.01", "period": 72, "start": true}
+{"at": "2026-11-30T21:04:47+08:00", "run": "train.01", "period": 72, "start": false, "seconds": 0.602979100018274, "events": 5125, "inflight": 15}
+{"at": "2026-11-30T21:04:48+08:00", "run": "train.01", "period": 73, "start": true}
+{"at": "2026-11-30T21:04:49+08:00", "run": "train.01", "period": 73, "start": false, "seconds": 0.62332300003618, "events": 5254, "inflight": 4}
+{"at": "2026-11-30T21:04:49+08:00", "run": "train.01", "period": 74, "start": true}
+{"at": "2026-11-30T21:04:49+08:00", "run": "train.01", "period": 74, "start": false, "seconds": 0.49653720000060275, "events": 4351, "inflight": 7}
+{"at": "2026-11-30T21:04:50+08:00", "run": "train.01", "period": 75, "start": true}
+{"at": "2026-11-30T21:04:50+08:00", "run": "train.01", "period": 75, "start": false, "seconds": 0.4653018000535667, "events": 4865, "inflight": 7}
+{"at": "2026-11-30T21:04:50+08:00", "run": "train.01", "period": 76, "start": true}
+{"at": "2026-11-30T21:04:51+08:00", "run": "train.01", "period": 76, "start": false, "seconds": 0.45519160002004355, "events": 4581, "inflight": 8}
+{"at": "2026-11-30T21:04:51+08:00", "run": "train.01", "period": 77, "start": true}
+{"at": "2026-11-30T21:04:51+08:00", "run": "train.01", "period": 77, "start": false, "seconds": 0.46812799997860566, "events": 3931, "inflight": 3}
+{"at": "2026-11-30T21:04:51+08:00", "run": "train.01", "period": 78, "start": true}
+{"at": "2026-11-30T21:04:52+08:00", "run": "train.01", "period": 78, "start": false, "seconds": 0.4256683999556117, "events": 4565, "inflight": 7}
+{"at": "2026-11-30T21:04:52+08:00", "run": "train.01", "period": 79, "start": true}
+{"at": "2026-11-30T21:04:52+08:00", "run": "train.01", "period": 79, "start": false, "seconds": 0.5872923000133596, "events": 5813, "inflight": 3}
+{"at": "2026-11-30T21:04:52+08:00", "run": "train.01", "period": 80, "start": true}
+{"at": "2026-11-30T21:04:53+08:00", "run": "train.01", "period": 80, "start": false, "seconds": 0.5701836999505758, "events": 5057, "inflight": 6}
+{"at": "2026-11-30T21:04:54+08:00", "run": "train.01", "period": 81, "start": true}
+{"at": "2026-11-30T21:04:54+08:00", "run": "train.01", "period": 81, "start": false, "seconds": 0.5023483999539167, "events": 4964, "inflight": 7}
+{"at": "2026-11-30T21:04:54+08:00", "run": "train.01", "period": 82, "start": true}
+{"at": "2026-11-30T21:04:55+08:00", "run": "train.01", "period": 82, "start": false, "seconds": 0.480519600037951, "events": 5443, "inflight": 8}
+{"at": "2026-11-30T21:04:55+08:00", "run": "train.01", "period": 83, "start": true}
+{"at": "2026-11-30T21:04:55+08:00", "run": "train.01", "period": 83, "start": false, "seconds": 0.5345361999934539, "events": 5527, "inflight": 8}
+{"at": "2026-11-30T21:04:55+08:00", "run": "train.01", "period": 84, "start": true}
+{"at": "2026-11-30T21:04:56+08:00", "run": "train.01", "period": 84, "start": false, "seconds": 0.474473099980969, "events": 4789, "inflight": 11}
+{"at": "2026-11-30T21:04:56+08:00", "run": "train.01", "period": 85, "start": true}
+{"at": "2026-11-30T21:04:56+08:00", "run": "train.01", "period": 85, "start": false, "seconds": 0.46949240000685677, "events": 4675, "inflight": 9}
+{"at": "2026-11-30T21:04:56+08:00", "run": "train.01", "period": 86, "start": true}
+{"at": "2026-11-30T21:04:57+08:00", "run": "train.01", "period": 86, "start": false, "seconds": 0.5781897999695502, "events": 4248, "inflight": 5}
+{"at": "2026-11-30T21:04:57+08:00", "run": "train.01", "period": 87, "start": true}
+{"at": "2026-11-30T21:04:57+08:00", "run": "train.01", "period": 87, "start": false, "seconds": 0.41714149998733774, "events": 4269, "inflight": 5}
+{"at": "2026-11-30T21:04:57+08:00", "run": "train.01", "period": 88, "start": true}
+{"at": "2026-11-30T21:04:58+08:00", "run": "train.01", "period": 88, "start": false, "seconds": 0.42530989996157587, "events": 4015, "inflight": 4}
+{"at": "2026-11-30T21:04:59+08:00", "run": "train.01", "period": 89, "start": true}
+{"at": "2026-11-30T21:04:59+08:00", "run": "train.01", "period": 89, "start": false, "seconds": 0.40901449997909367, "events": 4184, "inflight": 3}
+{"at": "2026-11-30T21:04:59+08:00", "run": "train.01", "period": 90, "start": true}
+{"at": "2026-11-30T21:05:00+08:00", "run": "train.01", "period": 90, "start": false, "seconds": 0.46115909999934956, "events": 4229, "inflight": 7}
+{"at": "2026-11-30T21:05:00+08:00", "run": "train.01", "period": 91, "start": true}
+{"at": "2026-11-30T21:05:00+08:00", "run": "train.01", "period": 91, "start": false, "seconds": 0.5134397000074387, "events": 4728, "inflight": 5}
+{"at": "2026-11-30T21:05:00+08:00", "run": "train.01", "period": 92, "start": true}
+{"at": "2026-11-30T21:05:01+08:00", "run": "train.01", "period": 92, "start": false, "seconds": 0.7119658999727108, "events": 6430, "inflight": 7}
+{"at": "2026-11-30T21:05:01+08:00", "run": "train.01", "period": 93, "start": true}
+{"at": "2026-11-30T21:05:02+08:00", "run": "train.01", "period": 93, "start": false, "seconds": 0.8373130999971181, "events": 7740, "inflight": 10}
+{"at": "2026-11-30T21:05:02+08:00", "run": "train.01", "period": 94, "start": true}
+{"at": "2026-11-30T21:05:03+08:00", "run": "train.01", "period": 94, "start": false, "seconds": 0.8098741000285372, "events": 7464, "inflight": 13}
+{"at": "2026-11-30T21:05:03+08:00", "run": "train.01", "period": 95, "start": true}
+{"at": "2026-11-30T21:05:04+08:00", "run": "train.01", "period": 95, "start": false, "seconds": 0.8382310000015423, "events": 8566, "inflight": 13}
+{"at": "2026-11-30T21:05:04+08:00", "run": "train.01", "period": 96, "start": true}
+{"at": "2026-11-30T21:05:05+08:00", "run": "train.01", "period": 96, "start": false, "seconds": 0.785105700022541, "events": 7287, "inflight": 11}
+{"at": "2026-11-30T21:05:05+08:00", "run": "train.01", "period": 97, "start": true}
+{"at": "2026-11-30T21:05:06+08:00", "run": "train.01", "period": 97, "start": false, "seconds": 0.7445363000151701, "events": 7307, "inflight": 15}
+{"at": "2026-11-30T21:05:06+08:00", "run": "train.01", "period": 98, "start": true}
+{"at": "2026-11-30T21:05:07+08:00", "run": "train.01", "period": 98, "start": false, "seconds": 0.7202244000509381, "events": 6421, "inflight": 6}
+{"at": "2026-11-30T21:05:07+08:00", "run": "train.01", "period": 99, "start": true}
+{"at": "2026-11-30T21:05:08+08:00", "run": "train.01", "period": 99, "start": false, "seconds": 0.693815500009805, "events": 5554, "inflight": 14}
+{"at": "2026-11-30T21:05:08+08:00", "run": "train.01", "period": 100, "start": true}
+{"at": "2026-11-30T21:05:08+08:00", "run": "train.01", "period": 100, "start": false, "seconds": 0.7748671000008471, "events": 8010, "inflight": 16}
+{"at": "2026-11-30T21:05:09+08:00", "run": "train.01", "period": 101, "start": true}
+{"at": "2026-11-30T21:05:09+08:00", "run": "train.01", "period": 101, "start": false, "seconds": 0.6603858000016771, "events": 5691, "inflight": 10}
+{"at": "2026-11-30T21:05:09+08:00", "run": "train.01", "period": 102, "start": true}
+{"at": "2026-11-30T21:05:10+08:00", "run": "train.01", "period": 102, "start": false, "seconds": 0.7657693999935873, "events": 5939, "inflight": 23}
+{"at": "2026-11-30T21:05:10+08:00", "run": "train.01", "period": 103, "start": true}
+{"at": "2026-11-30T21:05:11+08:00", "run": "train.01", "period": 103, "start": false, "seconds": 0.7497217999771237, "events": 6851, "inflight": 4}
+{"at": "2026-11-30T21:05:11+08:00", "run": "train.01", "period": 104, "start": true}
+{"at": "2026-11-30T21:05:12+08:00", "run": "train.01", "period": 104, "start": false, "seconds": 0.6452848999761045, "events": 6048, "inflight": 9}
+{"at": "2026-11-30T21:05:12+08:00", "run": "train.01", "period": 105, "start": true}
+{"at": "2026-11-30T21:05:13+08:00", "run": "train.01", "period": 105, "start": false, "seconds": 0.7317967999842949, "events": 7216, "inflight": 21}
+{"at": "2026-11-30T21:05:13+08:00", "run": "train.01", "period": 106, "start": true}
+{"at": "2026-11-30T21:05:14+08:00", "run": "train.01", "period": 106, "start": false, "seconds": 0.7566695000277832, "events": 7218, "inflight": 14}
+{"at": "2026-11-30T21:05:14+08:00", "run": "train.01", "period": 107, "start": true}
+{"at": "2026-11-30T21:05:15+08:00", "run": "train.01", "period": 107, "start": false, "seconds": 0.7897674000123516, "events": 7791, "inflight": 6}
+{"at": "2026-11-30T21:05:15+08:00", "run": "train.01", "period": 108, "start": true}
+{"at": "2026-11-30T21:05:15+08:00", "run": "train.01", "period": 108, "start": false, "seconds": 0.6018951000296511, "events": 5632, "inflight": 9}
+{"at": "2026-11-30T21:05:15+08:00", "run": "train.01", "period": 109, "start": true}
+{"at": "2026-11-30T21:05:16+08:00", "run": "train.01", "period": 109, "start": false, "seconds": 0.56235869997181, "events": 5265, "inflight": 6}
+{"at": "2026-11-30T21:05:16+08:00", "run": "train.01", "period": 110, "start": true}
+{"at": "2026-11-30T21:05:17+08:00", "run": "train.01", "period": 110, "start": false, "seconds": 0.6550271000014618, "events": 5820, "inflight": 7}
+{"at": "2026-11-30T21:05:17+08:00", "run": "train.01", "period": 111, "start": true}
+{"at": "2026-11-30T21:05:17+08:00", "run": "train.01", "period": 111, "start": false, "seconds": 0.5801481999806128, "events": 5598, "inflight": 9}
+{"at": "2026-11-30T21:05:17+08:00", "run": "train.01", "period": 112, "start": true}
+{"at": "2026-11-30T21:05:18+08:00", "run": "train.01", "period": 112, "start": false, "seconds": 0.6060983999632299, "events": 5783, "inflight": 9}
+{"at": "2026-11-30T21:05:19+08:00", "run": "train.01", "period": 113, "start": true}
+{"at": "2026-11-30T21:05:19+08:00", "run": "train.01", "period": 113, "start": false, "seconds": 0.6021035000449046, "events": 5712, "inflight": 12}
+{"at": "2026-11-30T21:05:19+08:00", "run": "train.01", "period": 114, "start": true}
+{"at": "2026-11-30T21:05:20+08:00", "run": "train.01", "period": 114, "start": false, "seconds": 0.5547317999880761, "events": 5144, "inflight": 9}
+{"at": "2026-11-30T21:05:20+08:00", "run": "train.01", "period": 115, "start": true}
+{"at": "2026-11-30T21:05:21+08:00", "run": "train.01", "period": 115, "start": false, "seconds": 0.6828347999835387, "events": 6391, "inflight": 12}
+{"at": "2026-11-30T21:05:21+08:00", "run": "train.01", "period": 116, "start": true}
+{"at": "2026-11-30T21:05:22+08:00", "run": "train.01", "period": 116, "start": false, "seconds": 0.7457131000119261, "events": 6857, "inflight": 15}
+{"at": "2026-11-30T21:05:22+08:00", "run": "train.01", "period": 117, "start": true}
+{"at": "2026-11-30T21:05:22+08:00", "run": "train.01", "period": 117, "start": false, "seconds": 0.685605900012888, "events": 6551, "inflight": 9}
+{"at": "2026-11-30T21:05:22+08:00", "run": "train.01", "period": 118, "start": true}
+{"at": "2026-11-30T21:05:23+08:00", "run": "train.01", "period": 118, "start": false, "seconds": 0.6875075999996625, "events": 6752, "inflight": 9}
+{"at": "2026-11-30T21:05:23+08:00", "run": "train.01", "period": 119, "start": true}
+{"at": "2026-11-30T21:05:24+08:00", "run": "train.01", "period": 119, "start": false, "seconds": 0.6993383999797516, "events": 6512, "inflight": 4}
+{"at": "2026-11-30T21:05:24+08:00", "run": "train.01", "period": 120, "start": true}
+{"at": "2026-11-30T21:05:25+08:00", "run": "train.01", "period": 120, "start": false, "seconds": 0.629287599993404, "events": 5785, "inflight": 11}
+{"at": "2026-11-30T21:05:25+08:00", "run": "train.01", "period": 121, "start": true}
+{"at": "2026-11-30T21:05:26+08:00", "run": "train.01", "period": 121, "start": false, "seconds": 0.9741877000196837, "events": 10436, "inflight": 20}
+{"at": "2026-11-30T21:05:26+08:00", "run": "train.01", "period": 122, "start": true}
+{"at": "2026-11-30T21:05:27+08:00", "run": "train.01", "period": 122, "start": false, "seconds": 0.8665861999616027, "events": 8899, "inflight": 16}
+{"at": "2026-11-30T21:05:27+08:00", "run": "train.01", "period": 123, "start": true}
+{"at": "2026-11-30T21:05:28+08:00", "run": "train.01", "period": 123, "start": false, "seconds": 0.8371144999982789, "events": 8475, "inflight": 8}
+{"at": "2026-11-30T21:05:28+08:00", "run": "train.01", "period": 124, "start": true}
+{"at": "2026-11-30T21:05:29+08:00", "run": "train.01", "period": 124, "start": false, "seconds": 0.7275490000029095, "events": 7821, "inflight": 14}
+{"at": "2026-11-30T21:05:29+08:00", "run": "train.01", "period": 125, "start": true}
+{"at": "2026-11-30T21:05:30+08:00", "run": "train.01", "period": 125, "start": false, "seconds": 0.7300003999844193, "events": 7842, "inflight": 8}
+{"at": "2026-11-30T21:05:30+08:00", "run": "train.01", "period": 126, "start": true}
+{"at": "2026-11-30T21:05:31+08:00", "run": "train.01", "period": 126, "start": false, "seconds": 0.8062457999913022, "events": 8423, "inflight": 10}
+{"at": "2026-11-30T21:05:31+08:00", "run": "train.01", "period": 127, "start": true}
+{"at": "2026-11-30T21:05:31+08:00", "run": "train.01", "period": 127, "start": false, "seconds": 0.8972234999528155, "events": 9176, "inflight": 8}
+{"at": "2026-11-30T21:05:31+08:00", "run": "train.01", "period": 128, "start": true}
+{"at": "2026-11-30T21:05:33+08:00", "run": "train.01", "period": 128, "start": false, "seconds": 1.004013900004793, "events": 10337, "inflight": 10}
+{"at": "2026-11-30T21:05:33+08:00", "run": "train.01", "period": 129, "start": true}
+{"at": "2026-11-30T21:05:34+08:00", "run": "train.01", "period": 129, "start": false, "seconds": 1.0009073999826796, "events": 9375, "inflight": 13}
+{"at": "2026-11-30T21:05:34+08:00", "run": "train.01", "period": 130, "start": true}
+{"at": "2026-11-30T21:05:35+08:00", "run": "train.01", "period": 130, "start": false, "seconds": 0.9563435000018217, "events": 9955, "inflight": 18}
+{"at": "2026-11-30T21:05:35+08:00", "run": "train.01", "period": 131, "start": true}
+{"at": "2026-11-30T21:05:36+08:00", "run": "train.01", "period": 131, "start": false, "seconds": 0.9992395000299439, "events": 11128, "inflight": 17}
+{"at": "2026-11-30T21:05:36+08:00", "run": "train.01", "period": 132, "start": true}
+{"at": "2026-11-30T21:05:38+08:00", "run": "train.01", "period": 132, "start": false, "seconds": 1.044454999966547, "events": 10301, "inflight": 19}
+{"at": "2026-11-30T21:05:38+08:00", "run": "train.01", "period": 133, "start": true}
+{"at": "2026-11-30T21:05:39+08:00", "run": "train.01", "period": 133, "start": false, "seconds": 0.9463484999723732, "events": 9671, "inflight": 25}
+{"at": "2026-11-30T21:05:39+08:00", "run": "train.01", "period": 134, "start": true}
+{"at": "2026-11-30T21:05:40+08:00", "run": "train.01", "period": 134, "start": false, "seconds": 0.9134541999665089, "events": 9832, "inflight": 20}
+{"at": "2026-11-30T21:05:40+08:00", "run": "train.01", "period": 135, "start": true}
+{"at": "2026-11-30T21:05:40+08:00", "run": "train.01", "period": 135, "start": false, "seconds": 0.8678921000100672, "events": 9150, "inflight": 17}
+{"at": "2026-11-30T21:05:40+08:00", "run": "train.01", "period": 136, "start": true}
+{"at": "2026-11-30T21:05:41+08:00", "run": "train.01", "period": 136, "start": false, "seconds": 0.7800280000083148, "events": 8449, "inflight": 13}
+{"at": "2026-11-30T21:05:42+08:00", "run": "train.01", "period": 137, "start": true}
+{"at": "2026-11-30T21:05:43+08:00", "run": "train.01", "period": 137, "start": false, "seconds": 0.7891656000283547, "events": 8282, "inflight": 10}
+{"at": "2026-11-30T21:05:43+08:00", "run": "train.01", "period": 138, "start": true}
+{"at": "2026-11-30T21:05:44+08:00", "run": "train.01", "period": 138, "start": false, "seconds": 0.7889805000158958, "events": 8251, "inflight": 21}
+{"at": "2026-11-30T21:05:44+08:00", "run": "train.01", "period": 139, "start": true}
+{"at": "2026-11-30T21:05:44+08:00", "run": "train.01", "period": 139, "start": false, "seconds": 0.7466583999921568, "events": 7555, "inflight": 16}
+{"at": "2026-11-30T21:05:45+08:00", "run": "train.01", "period": 140, "start": true}
+{"at": "2026-11-30T21:05:45+08:00", "run": "train.01", "period": 140, "start": false, "seconds": 0.8936708999681287, "events": 8867, "inflight": 18}
+{"at": "2026-11-30T21:05:45+08:00", "run": "train.01", "period": 141, "start": true}
+{"at": "2026-11-30T21:05:47+08:00", "run": "train.01", "period": 141, "start": false, "seconds": 1.0016909999540076, "events": 10412, "inflight": 24}
+{"at": "2026-11-30T21:05:47+08:00", "run": "train.01", "period": 142, "start": true}
+{"at": "2026-11-30T21:05:48+08:00", "run": "train.01", "period": 142, "start": false, "seconds": 1.0201137000112794, "events": 10899, "inflight": 20}
+{"at": "2026-11-30T21:05:48+08:00", "run": "train.01", "period": 143, "start": true}
+{"at": "2026-11-30T21:05:49+08:00", "run": "train.01", "period": 143, "start": false, "seconds": 1.03019730001688, "events": 11440, "inflight": 22}
+{"at": "2026-11-30T21:05:49+08:00", "run": "train.01", "period": 144, "start": true}
+{"at": "2026-11-30T21:05:50+08:00", "run": "train.01", "period": 144, "start": false, "seconds": 1.0313742999569513, "events": 10357, "inflight": 15}
+{"at": "2026-11-30T21:05:51+08:00", "run": "train.01", "period": 145, "start": true}
+{"at": "2026-11-30T21:05:51+08:00", "run": "train.01", "period": 145, "start": false, "seconds": 0.7984024999896064, "events": 8178, "inflight": 10}
+{"at": "2026-11-30T21:05:51+08:00", "run": "train.01", "period": 146, "start": true}
+{"at": "2026-11-30T21:05:52+08:00", "run": "train.01", "period": 146, "start": false, "seconds": 0.8648568000062369, "events": 9265, "inflight": 15}
+{"at": "2026-11-30T21:05:52+08:00", "run": "train.01", "period": 147, "start": true}
+{"at": "2026-11-30T21:05:53+08:00", "run": "train.01", "period": 147, "start": false, "seconds": 0.9189575999625959, "events": 9750, "inflight": 17}
+{"at": "2026-11-30T21:05:53+08:00", "run": "train.01", "period": 148, "start": true}
+{"at": "2026-11-30T21:05:54+08:00", "run": "train.01", "period": 148, "start": false, "seconds": 0.8688660999760032, "events": 9225, "inflight": 9}
+{"at": "2026-11-30T21:05:54+08:00", "run": "train.01", "period": 149, "start": true}
+{"at": "2026-11-30T21:05:55+08:00", "run": "train.01", "period": 149, "start": false, "seconds": 0.8003965000389144, "events": 8336, "inflight": 9}
+{"at": "2026-11-30T21:05:55+08:00", "run": "train.01", "period": 150, "start": true}
+{"at": "2026-11-30T21:05:56+08:00", "run": "train.01", "period": 150, "start": false, "seconds": 0.731539900007192, "events": 7800, "inflight": 16}
+{"at": "2026-11-30T21:05:56+08:00", "run": "train.01", "period": 151, "start": true}
+{"at": "2026-11-30T21:05:57+08:00", "run": "train.01", "period": 151, "start": false, "seconds": 0.8954988999757916, "events": 9663, "inflight": 24}
+{"at": "2026-11-30T21:05:57+08:00", "run": "train.01", "period": 152, "start": true}
+{"at": "2026-11-30T21:05:58+08:00", "run": "train.01", "period": 152, "start": false, "seconds": 0.8895361000322737, "events": 9450, "inflight": 9}
+{"at": "2026-11-30T21:05:58+08:00", "run": "train.01", "period": 153, "start": true}
+{"at": "2026-11-30T21:06:00+08:00", "run": "train.01", "period": 153, "start": false, "seconds": 1.0291875000111759, "events": 11000, "inflight": 20}
+{"at": "2026-11-30T21:06:00+08:00", "run": "train.01", "period": 154, "start": true}
+{"at": "2026-11-30T21:06:01+08:00", "run": "train.01", "period": 154, "start": false, "seconds": 1.0897586999926716, "events": 12046, "inflight": 19}
+{"at": "2026-11-30T21:06:01+08:00", "run": "train.01", "period": 155, "start": true}
+{"at": "2026-11-30T21:06:02+08:00", "run": "train.01", "period": 155, "start": false, "seconds": 1.142822400026489, "events": 11994, "inflight": 31}
+{"at": "2026-11-30T21:06:02+08:00", "run": "train.01", "period": 156, "start": true}
+{"at": "2026-11-30T21:06:03+08:00", "run": "train.01", "period": 156, "start": false, "seconds": 0.9984197000158019, "events": 10794, "inflight": 21}
+{"at": "2026-11-30T21:06:03+08:00", "run": "train.01", "period": 157, "start": true}
+{"at": "2026-11-30T21:06:04+08:00", "run": "train.01", "period": 157, "start": false, "seconds": 0.842333399981726, "events": 8990, "inflight": 15}
+{"at": "2026-11-30T21:06:04+08:00", "run": "train.01", "period": 158, "start": true}
+{"at": "2026-11-30T21:06:05+08:00", "run": "train.01", "period": 158, "start": false, "seconds": 0.9733269999851473, "events": 10789, "inflight": 17}
+{"at": "2026-11-30T21:06:05+08:00", "run": "train.01", "period": 159, "start": true}
+{"at": "2026-11-30T21:06:06+08:00", "run": "train.01", "period": 159, "start": false, "seconds": 0.8874623999581672, "events": 9252, "inflight": 14}
+{"at": "2026-11-30T21:06:06+08:00", "run": "train.01", "period": 160, "start": true}
+{"at": "2026-11-30T21:06:07+08:00", "run": "train.01", "period": 160, "start": false, "seconds": 0.86763749999227, "events": 9098, "inflight": 16}
+{"at": "2026-11-30T21:06:08+08:00", "run": "train.01", "period": 161, "start": true}
+{"at": "2026-11-30T21:06:09+08:00", "run": "train.01", "period": 161, "start": false, "seconds": 0.96106239996152, "events": 8670, "inflight": 21}
+{"at": "2026-11-30T21:06:09+08:00", "run": "train.01", "period": 162, "start": true}
+{"at": "2026-11-30T21:06:10+08:00", "run": "train.01", "period": 162, "start": false, "seconds": 1.0080325999879278, "events": 9855, "inflight": 14}
+{"at": "2026-11-30T21:06:10+08:00", "run": "train.01", "period": 163, "start": true}
+{"at": "2026-11-30T21:06:11+08:00", "run": "train.01", "period": 163, "start": false, "seconds": 1.0036490999627858, "events": 9502, "inflight": 16}
+{"at": "2026-11-30T21:06:11+08:00", "run": "train.01", "period": 164, "start": true}
+{"at": "2026-11-30T21:06:12+08:00", "run": "train.01", "period": 164, "start": false, "seconds": 1.0315900999703445, "events": 9698, "inflight": 19}
+{"at": "2026-11-30T21:06:12+08:00", "run": "train.01", "period": 165, "start": true}
+{"at": "2026-11-30T21:06:13+08:00", "run": "train.01", "period": 165, "start": false, "seconds": 1.3268404999980703, "events": 10655, "inflight": 27}
+{"at": "2026-11-30T21:06:13+08:00", "run": "train.01", "period": 166, "start": true}
+{"at": "2026-11-30T21:06:14+08:00", "run": "train.01", "period": 166, "start": false, "seconds": 1.0840627999859862, "events": 10783, "inflight": 14}
+{"at": "2026-11-30T21:06:14+08:00", "run": "train.01", "period": 167, "start": true}
+{"at": "2026-11-30T21:06:15+08:00", "run": "train.01", "period": 167, "start": false, "seconds": 1.0475266000139527, "events": 10742, "inflight": 18}
+{"at": "2026-11-30T21:06:16+08:00", "run": "train.01", "period": 168, "start": true}
+{"at": "2026-11-30T21:06:17+08:00", "run": "train.01", "period": 168, "start": false, "seconds": 1.0410608999663964, "events": 10898, "inflight": 0}
+{"at": "2026-11-30T21:06:27+08:00", "run": "train.02", "period": 1, "start": true}
+{"at": "2026-11-30T21:06:27+08:00", "run": "train.02", "period": 1, "start": false, "seconds": 0.5130310000386089, "events": 4713, "inflight": 4}
+{"at": "2026-11-30T21:06:27+08:00", "run": "train.02", "period": 2, "start": true}
+{"at": "2026-11-30T21:06:28+08:00", "run": "train.02", "period": 2, "start": false, "seconds": 0.5851344999973662, "events": 5291, "inflight": 6}
+{"at": "2026-11-30T21:06:28+08:00", "run": "train.02", "period": 3, "start": true}
+{"at": "2026-11-30T21:06:28+08:00", "run": "train.02", "period": 3, "start": false, "seconds": 0.5564995000022464, "events": 5257, "inflight": 9}
+{"at": "2026-11-30T21:06:28+08:00", "run": "train.02", "period": 4, "start": true}
+{"at": "2026-11-30T21:06:29+08:00", "run": "train.02", "period": 4, "start": false, "seconds": 0.5778215000173077, "events": 5167, "inflight": 2}
+{"at": "2026-11-30T21:06:29+08:00", "run": "train.02", "period": 5, "start": true}
+{"at": "2026-11-30T21:06:30+08:00", "run": "train.02", "period": 5, "start": false, "seconds": 0.4726838000351563, "events": 4059, "inflight": 7}
+{"at": "2026-11-30T21:06:30+08:00", "run": "train.02", "period": 6, "start": true}
+{"at": "2026-11-30T21:06:30+08:00", "run": "train.02", "period": 6, "start": false, "seconds": 0.46567809995030984, "events": 4066, "inflight": 7}
+{"at": "2026-11-30T21:06:30+08:00", "run": "train.02", "period": 7, "start": true}
+{"at": "2026-11-30T21:06:31+08:00", "run": "train.02", "period": 7, "start": false, "seconds": 0.43628210003953427, "events": 3927, "inflight": 5}
+{"at": "2026-11-30T21:06:31+08:00", "run": "train.02", "period": 8, "start": true}
+{"at": "2026-11-30T21:06:31+08:00", "run": "train.02", "period": 8, "start": false, "seconds": 0.3911627000197768, "events": 4076, "inflight": 4}
+{"at": "2026-11-30T21:06:32+08:00", "run": "train.02", "period": 9, "start": true}
+{"at": "2026-11-30T21:06:32+08:00", "run": "train.02", "period": 9, "start": false, "seconds": 0.38622129999566823, "events": 3593, "inflight": 6}
+{"at": "2026-11-30T21:06:32+08:00", "run": "train.02", "period": 10, "start": true}
+{"at": "2026-11-30T21:06:33+08:00", "run": "train.02", "period": 10, "start": false, "seconds": 0.37448429997311905, "events": 3348, "inflight": 2}
+{"at": "2026-11-30T21:06:33+08:00", "run": "train.02", "period": 11, "start": true}
+{"at": "2026-11-30T21:06:33+08:00", "run": "train.02", "period": 11, "start": false, "seconds": 0.4032604999956675, "events": 3714, "inflight": 5}
+{"at": "2026-11-30T21:06:33+08:00", "run": "train.02", "period": 12, "start": true}
+{"at": "2026-11-30T21:06:33+08:00", "run": "train.02", "period": 12, "start": false, "seconds": 0.37111389997880906, "events": 3660, "inflight": 8}
+{"at": "2026-11-30T21:06:34+08:00", "run": "train.02", "period": 13, "start": true}
+{"at": "2026-11-30T21:06:34+08:00", "run": "train.02", "period": 13, "start": false, "seconds": 0.4277551000122912, "events": 4216, "inflight": 9}
+{"at": "2026-11-30T21:06:34+08:00", "run": "train.02", "period": 14, "start": true}
+{"at": "2026-11-30T21:06:35+08:00", "run": "train.02", "period": 14, "start": false, "seconds": 0.49461169994901866, "events": 4769, "inflight": 6}
+{"at": "2026-11-30T21:06:35+08:00", "run": "train.02", "period": 15, "start": true}
+{"at": "2026-11-30T21:06:35+08:00", "run": "train.02", "period": 15, "start": false, "seconds": 0.4481392999878153, "events": 4234, "inflight": 10}
+{"at": "2026-11-30T21:06:35+08:00", "run": "train.02", "period": 16, "start": true}
+{"at": "2026-11-30T21:06:36+08:00", "run": "train.02", "period": 16, "start": false, "seconds": 0.4930027999798767, "events": 4403, "inflight": 10}
+{"at": "2026-11-30T21:06:36+08:00", "run": "train.02", "period": 17, "start": true}
+{"at": "2026-11-30T21:06:37+08:00", "run": "train.02", "period": 17, "start": false, "seconds": 0.5151883999933489, "events": 5366, "inflight": 7}
+{"at": "2026-11-30T21:06:37+08:00", "run": "train.02", "period": 18, "start": true}
+{"at": "2026-11-30T21:06:37+08:00", "run": "train.02", "period": 18, "start": false, "seconds": 0.5062676000525244, "events": 5118, "inflight": 8}
+{"at": "2026-11-30T21:06:37+08:00", "run": "train.02", "period": 19, "start": true}
+{"at": "2026-11-30T21:06:38+08:00", "run": "train.02", "period": 19, "start": false, "seconds": 0.48583590000635013, "events": 4340, "inflight": 5}
+{"at": "2026-11-30T21:06:38+08:00", "run": "train.02", "period": 20, "start": true}
+{"at": "2026-11-30T21:06:38+08:00", "run": "train.02", "period": 20, "start": false, "seconds": 0.44413540000095963, "events": 4440, "inflight": 6}
+{"at": "2026-11-30T21:06:39+08:00", "run": "train.02", "period": 21, "start": true}
+{"at": "2026-11-30T21:06:39+08:00", "run": "train.02", "period": 21, "start": false, "seconds": 0.4720900999964215, "events": 4551, "inflight": 6}
+{"at": "2026-11-30T21:06:39+08:00", "run": "train.02", "period": 22, "start": true}
+{"at": "2026-11-30T21:06:40+08:00", "run": "train.02", "period": 22, "start": false, "seconds": 0.5033093999954872, "events": 4916, "inflight": 7}
+{"at": "2026-11-30T21:06:40+08:00", "run": "train.02", "period": 23, "start": true}
+{"at": "2026-11-30T21:06:40+08:00", "run": "train.02", "period": 23, "start": false, "seconds": 0.43907370005035773, "events": 4569, "inflight": 3}
+{"at": "2026-11-30T21:06:40+08:00", "run": "train.02", "period": 24, "start": true}
+{"at": "2026-11-30T21:06:41+08:00", "run": "train.02", "period": 24, "start": false, "seconds": 0.4704041999648325, "events": 4434, "inflight": 5}
+{"at": "2026-11-30T21:06:41+08:00", "run": "train.02", "period": 25, "start": true}
+{"at": "2026-11-30T21:06:42+08:00", "run": "train.02", "period": 25, "start": false, "seconds": 0.5125856000231579, "events": 4880, "inflight": 3}
+{"at": "2026-11-30T21:06:42+08:00", "run": "train.02", "period": 26, "start": true}
+{"at": "2026-11-30T21:06:43+08:00", "run": "train.02", "period": 26, "start": false, "seconds": 0.5403851000010036, "events": 4988, "inflight": 5}
+{"at": "2026-11-30T21:06:43+08:00", "run": "train.02", "period": 27, "start": true}
+{"at": "2026-11-30T21:06:43+08:00", "run": "train.02", "period": 27, "start": false, "seconds": 0.5387455999734811, "events": 5368, "inflight": 5}
+{"at": "2026-11-30T21:06:43+08:00", "run": "train.02", "period": 28, "start": true}
+{"at": "2026-11-30T21:06:44+08:00", "run": "train.02", "period": 28, "start": false, "seconds": 0.592856400005985, "events": 5043, "inflight": 9}
+{"at": "2026-11-30T21:06:44+08:00", "run": "train.02", "period": 29, "start": true}
+{"at": "2026-11-30T21:06:44+08:00", "run": "train.02", "period": 29, "start": false, "seconds": 0.5521068000234663, "events": 4500, "inflight": 5}
+{"at": "2026-11-30T21:06:44+08:00", "run": "train.02", "period": 30, "start": true}
+{"at": "2026-11-30T21:06:45+08:00", "run": "train.02", "period": 30, "start": false, "seconds": 0.46940729999914765, "events": 4131, "inflight": 9}
+{"at": "2026-11-30T21:06:45+08:00", "run": "train.02", "period": 31, "start": true}
+{"at": "2026-11-30T21:06:45+08:00", "run": "train.02", "period": 31, "start": false, "seconds": 0.42902440001489595, "events": 3754, "inflight": 9}
+{"at": "2026-11-30T21:06:45+08:00", "run": "train.02", "period": 32, "start": true}
+{"at": "2026-11-30T21:06:46+08:00", "run": "train.02", "period": 32, "start": false, "seconds": 0.6594649000326172, "events": 6253, "inflight": 10}
+{"at": "2026-11-30T21:06:47+08:00", "run": "train.02", "period": 33, "start": true}
+{"at": "2026-11-30T21:06:48+08:00", "run": "train.02", "period": 33, "start": false, "seconds": 0.5894470000057481, "events": 5763, "inflight": 11}
+{"at": "2026-11-30T21:06:48+08:00", "run": "train.02", "period": 34, "start": true}
+{"at": "2026-11-30T21:06:48+08:00", "run": "train.02", "period": 34, "start": false, "seconds": 0.7403281000442803, "events": 5994, "inflight": 7}
+{"at": "2026-11-30T21:06:48+08:00", "run": "train.02", "period": 35, "start": true}
+{"at": "2026-11-30T21:06:49+08:00", "run": "train.02", "period": 35, "start": false, "seconds": 0.6199301999877207, "events": 5593, "inflight": 9}
+{"at": "2026-11-30T21:06:49+08:00", "run": "train.02", "period": 36, "start": true}
+{"at": "2026-11-30T21:06:50+08:00", "run": "train.02", "period": 36, "start": false, "seconds": 0.6327962999930605, "events": 5723, "inflight": 8}
+{"at": "2026-11-30T21:06:50+08:00", "run": "train.02", "period": 37, "start": true}
+{"at": "2026-11-30T21:06:50+08:00", "run": "train.02", "period": 37, "start": false, "seconds": 0.7107034000218846, "events": 7503, "inflight": 8}
+{"at": "2026-11-30T21:06:50+08:00", "run": "train.02", "period": 38, "start": true}
+{"at": "2026-11-30T21:06:51+08:00", "run": "train.02", "period": 38, "start": false, "seconds": 0.7495096999919042, "events": 7145, "inflight": 13}
+{"at": "2026-11-30T21:06:51+08:00", "run": "train.02", "period": 39, "start": true}
+{"at": "2026-11-30T21:06:52+08:00", "run": "train.02", "period": 39, "start": false, "seconds": 0.9293862999766134, "events": 8310, "inflight": 12}
+{"at": "2026-11-30T21:06:52+08:00", "run": "train.02", "period": 40, "start": true}
+{"at": "2026-11-30T21:06:53+08:00", "run": "train.02", "period": 40, "start": false, "seconds": 1.0112235000124201, "events": 9199, "inflight": 14}
+{"at": "2026-11-30T21:06:54+08:00", "run": "train.02", "period": 41, "start": true}
+{"at": "2026-11-30T21:06:55+08:00", "run": "train.02", "period": 41, "start": false, "seconds": 0.8167659000027925, "events": 8001, "inflight": 15}
+{"at": "2026-11-30T21:06:55+08:00", "run": "train.02", "period": 42, "start": true}
+{"at": "2026-11-30T21:06:56+08:00", "run": "train.02", "period": 42, "start": false, "seconds": 0.7539013000205159, "events": 7262, "inflight": 19}
+{"at": "2026-11-30T21:06:56+08:00", "run": "train.02", "period": 43, "start": true}
+{"at": "2026-11-30T21:06:56+08:00", "run": "train.02", "period": 43, "start": false, "seconds": 0.6246878000092693, "events": 6318, "inflight": 9}
+{"at": "2026-11-30T21:06:56+08:00", "run": "train.02", "period": 44, "start": true}
+{"at": "2026-11-30T21:06:57+08:00", "run": "train.02", "period": 44, "start": false, "seconds": 0.4926442999858409, "events": 4676, "inflight": 13}
+{"at": "2026-11-30T21:06:57+08:00", "run": "train.02", "period": 45, "start": true}
+{"at": "2026-11-30T21:06:57+08:00", "run": "train.02", "period": 45, "start": false, "seconds": 0.5072380999918096, "events": 4778, "inflight": 7}
+{"at": "2026-11-30T21:06:58+08:00", "run": "train.02", "period": 46, "start": true}
+{"at": "2026-11-30T21:06:58+08:00", "run": "train.02", "period": 46, "start": false, "seconds": 0.535868400009349, "events": 4784, "inflight": 7}
+{"at": "2026-11-30T21:06:58+08:00", "run": "train.02", "period": 47, "start": true}
+{"at": "2026-11-30T21:06:59+08:00", "run": "train.02", "period": 47, "start": false, "seconds": 0.4885647000046447, "events": 4824, "inflight": 10}
+{"at": "2026-11-30T21:06:59+08:00", "run": "train.02", "period": 48, "start": true}
+{"at": "2026-11-30T21:06:59+08:00", "run": "train.02", "period": 48, "start": false, "seconds": 0.6184320999891497, "events": 6606, "inflight": 9}
+{"at": "2026-11-30T21:07:00+08:00", "run": "train.02", "period": 49, "start": true}
+{"at": "2026-11-30T21:07:01+08:00", "run": "train.02", "period": 49, "start": false, "seconds": 0.5841255999985151, "events": 5571, "inflight": 8}
+{"at": "2026-11-30T21:07:01+08:00", "run": "train.02", "period": 50, "start": true}
+{"at": "2026-11-30T21:07:01+08:00", "run": "train.02", "period": 50, "start": false, "seconds": 0.6370129000279121, "events": 6608, "inflight": 7}
+{"at": "2026-11-30T21:07:01+08:00", "run": "train.02", "period": 51, "start": true}
+{"at": "2026-11-30T21:07:02+08:00", "run": "train.02", "period": 51, "start": false, "seconds": 0.6921316999942064, "events": 7022, "inflight": 15}
+{"at": "2026-11-30T21:07:02+08:00", "run": "train.02", "period": 52, "start": true}
+{"at": "2026-11-30T21:07:03+08:00", "run": "train.02", "period": 52, "start": false, "seconds": 0.7422255999990739, "events": 7557, "inflight": 20}
+{"at": "2026-11-30T21:07:03+08:00", "run": "train.02", "period": 53, "start": true}
+{"at": "2026-11-30T21:07:04+08:00", "run": "train.02", "period": 53, "start": false, "seconds": 0.7250698999851011, "events": 7451, "inflight": 6}
+{"at": "2026-11-30T21:07:04+08:00", "run": "train.02", "period": 54, "start": true}
+{"at": "2026-11-30T21:07:04+08:00", "run": "train.02", "period": 54, "start": false, "seconds": 0.688106500019785, "events": 7248, "inflight": 13}
+{"at": "2026-11-30T21:07:05+08:00", "run": "train.02", "period": 55, "start": true}
+{"at": "2026-11-30T21:07:05+08:00", "run": "train.02", "period": 55, "start": false, "seconds": 0.7463530000532046, "events": 7321, "inflight": 17}
+{"at": "2026-11-30T21:07:05+08:00", "run": "train.02", "period": 56, "start": true}
+{"at": "2026-11-30T21:07:06+08:00", "run": "train.02", "period": 56, "start": false, "seconds": 0.5701623999630101, "events": 5491, "inflight": 9}
+{"at": "2026-11-30T21:07:07+08:00", "run": "train.02", "period": 57, "start": true}
+{"at": "2026-11-30T21:07:07+08:00", "run": "train.02", "period": 57, "start": false, "seconds": 0.6293187999981456, "events": 6832, "inflight": 10}
+{"at": "2026-11-30T21:07:07+08:00", "run": "train.02", "period": 58, "start": true}
+{"at": "2026-11-30T21:07:08+08:00", "run": "train.02", "period": 58, "start": false, "seconds": 0.5580806999932975, "events": 5541, "inflight": 8}
+{"at": "2026-11-30T21:07:08+08:00", "run": "train.02", "period": 59, "start": true}
+{"at": "2026-11-30T21:07:09+08:00", "run": "train.02", "period": 59, "start": false, "seconds": 0.6455335000064224, "events": 7515, "inflight": 13}
+{"at": "2026-11-30T21:07:09+08:00", "run": "train.02", "period": 60, "start": true}
+{"at": "2026-11-30T21:07:09+08:00", "run": "train.02", "period": 60, "start": false, "seconds": 0.7074879000429064, "events": 8109, "inflight": 24}
+{"at": "2026-11-30T21:07:09+08:00", "run": "train.02", "period": 61, "start": true}
+{"at": "2026-11-30T21:07:10+08:00", "run": "train.02", "period": 61, "start": false, "seconds": 0.7051490999874659, "events": 7049, "inflight": 17}
+{"at": "2026-11-30T21:07:10+08:00", "run": "train.02", "period": 62, "start": true}
+{"at": "2026-11-30T21:07:11+08:00", "run": "train.02", "period": 62, "start": false, "seconds": 0.8495944999740459, "events": 8208, "inflight": 25}
+{"at": "2026-11-30T21:07:11+08:00", "run": "train.02", "period": 63, "start": true}
+{"at": "2026-11-30T21:07:12+08:00", "run": "train.02", "period": 63, "start": false, "seconds": 0.8035611000377685, "events": 7882, "inflight": 32}
+{"at": "2026-11-30T21:07:12+08:00", "run": "train.02", "period": 64, "start": true}
+{"at": "2026-11-30T21:07:13+08:00", "run": "train.02", "period": 64, "start": false, "seconds": 0.8227440000046045, "events": 8789, "inflight": 20}
+{"at": "2026-11-30T21:07:13+08:00", "run": "train.02", "period": 65, "start": true}
+{"at": "2026-11-30T21:07:14+08:00", "run": "train.02", "period": 65, "start": false, "seconds": 0.825791500043124, "events": 8527, "inflight": 11}
+{"at": "2026-11-30T21:07:14+08:00", "run": "train.02", "period": 66, "start": true}
+{"at": "2026-11-30T21:07:15+08:00", "run": "train.02", "period": 66, "start": false, "seconds": 0.752915800025221, "events": 7698, "inflight": 9}
+{"at": "2026-11-30T21:07:15+08:00", "run": "train.02", "period": 67, "start": true}
+{"at": "2026-11-30T21:07:16+08:00", "run": "train.02", "period": 67, "start": false, "seconds": 0.6555501999682747, "events": 6209, "inflight": 9}
+{"at": "2026-11-30T21:07:16+08:00", "run": "train.02", "period": 68, "start": true}
+{"at": "2026-11-30T21:07:17+08:00", "run": "train.02", "period": 68, "start": false, "seconds": 0.6769204000011086, "events": 5346, "inflight": 5}
+{"at": "2026-11-30T21:07:17+08:00", "run": "train.02", "period": 69, "start": true}
+{"at": "2026-11-30T21:07:17+08:00", "run": "train.02", "period": 69, "start": false, "seconds": 0.5663888999843039, "events": 5678, "inflight": 5}
+{"at": "2026-11-30T21:07:17+08:00", "run": "train.02", "period": 70, "start": true}
+{"at": "2026-11-30T21:07:18+08:00", "run": "train.02", "period": 70, "start": false, "seconds": 0.5813447000109591, "events": 5921, "inflight": 10}
+{"at": "2026-11-30T21:07:18+08:00", "run": "train.02", "period": 71, "start": true}
+{"at": "2026-11-30T21:07:18+08:00", "run": "train.02", "period": 71, "start": false, "seconds": 0.5532301999628544, "events": 5413, "inflight": 14}
+{"at": "2026-11-30T21:07:18+08:00", "run": "train.02", "period": 72, "start": true}
+{"at": "2026-11-30T21:07:19+08:00", "run": "train.02", "period": 72, "start": false, "seconds": 0.6413006000220776, "events": 6254, "inflight": 13}
+{"at": "2026-11-30T21:07:20+08:00", "run": "train.02", "period": 73, "start": true}
+{"at": "2026-11-30T21:07:21+08:00", "run": "train.02", "period": 73, "start": false, "seconds": 0.8267098999931477, "events": 7553, "inflight": 18}
+{"at": "2026-11-30T21:07:21+08:00", "run": "train.02", "period": 74, "start": true}
+{"at": "2026-11-30T21:07:21+08:00", "run": "train.02", "period": 74, "start": false, "seconds": 0.6541252000024542, "events": 6391, "inflight": 12}
+{"at": "2026-11-30T21:07:21+08:00", "run": "train.02", "period": 75, "start": true}
+{"at": "2026-11-30T21:07:22+08:00", "run": "train.02", "period": 75, "start": false, "seconds": 0.6780970999971032, "events": 7237, "inflight": 19}
+{"at": "2026-11-30T21:07:22+08:00", "run": "train.02", "period": 76, "start": true}
+{"at": "2026-11-30T21:07:23+08:00", "run": "train.02", "period": 76, "start": false, "seconds": 0.6656163000152446, "events": 6890, "inflight": 19}
+{"at": "2026-11-30T21:07:23+08:00", "run": "train.02", "period": 77, "start": true}
+{"at": "2026-11-30T21:07:24+08:00", "run": "train.02", "period": 77, "start": false, "seconds": 0.670844100008253, "events": 6465, "inflight": 8}
+{"at": "2026-11-30T21:07:24+08:00", "run": "train.02", "period": 78, "start": true}
+{"at": "2026-11-30T21:07:24+08:00", "run": "train.02", "period": 78, "start": false, "seconds": 0.6197902000276372, "events": 6383, "inflight": 5}
+{"at": "2026-11-30T21:07:24+08:00", "run": "train.02", "period": 79, "start": true}
+{"at": "2026-11-30T21:07:25+08:00", "run": "train.02", "period": 79, "start": false, "seconds": 0.5451133999740705, "events": 5403, "inflight": 3}
+{"at": "2026-11-30T21:07:25+08:00", "run": "train.02", "period": 80, "start": true}
+{"at": "2026-11-30T21:07:25+08:00", "run": "train.02", "period": 80, "start": false, "seconds": 0.5382409999729134, "events": 5246, "inflight": 14}
+{"at": "2026-11-30T21:07:26+08:00", "run": "train.02", "period": 81, "start": true}
+{"at": "2026-11-30T21:07:27+08:00", "run": "train.02", "period": 81, "start": false, "seconds": 0.5275118999998085, "events": 5256, "inflight": 15}
+{"at": "2026-11-30T21:07:27+08:00", "run": "train.02", "period": 82, "start": true}
+{"at": "2026-11-30T21:07:27+08:00", "run": "train.02", "period": 82, "start": false, "seconds": 0.6118244000244886, "events": 5575, "inflight": 10}
+{"at": "2026-11-30T21:07:27+08:00", "run": "train.02", "period": 83, "start": true}
+{"at": "2026-11-30T21:07:28+08:00", "run": "train.02", "period": 83, "start": false, "seconds": 0.5773675999953412, "events": 5758, "inflight": 14}
+{"at": "2026-11-30T21:07:28+08:00", "run": "train.02", "period": 84, "start": true}
+{"at": "2026-11-30T21:07:29+08:00", "run": "train.02", "period": 84, "start": false, "seconds": 0.6398559999652207, "events": 5647, "inflight": 8}
+{"at": "2026-11-30T21:07:29+08:00", "run": "train.02", "period": 85, "start": true}
+{"at": "2026-11-30T21:07:30+08:00", "run": "train.02", "period": 85, "start": false, "seconds": 0.7537857000133954, "events": 6572, "inflight": 15}
+{"at": "2026-11-30T21:07:30+08:00", "run": "train.02", "period": 86, "start": true}
+{"at": "2026-11-30T21:07:31+08:00", "run": "train.02", "period": 86, "start": false, "seconds": 0.8694137000129558, "events": 7088, "inflight": 21}
+{"at": "2026-11-30T21:07:31+08:00", "run": "train.02", "period": 87, "start": true}
+{"at": "2026-11-30T21:07:31+08:00", "run": "train.02", "period": 87, "start": false, "seconds": 0.7671217999886721, "events": 6735, "inflight": 9}
+{"at": "2026-11-30T21:07:31+08:00", "run": "train.02", "period": 88, "start": true}
+{"at": "2026-11-30T21:07:32+08:00", "run": "train.02", "period": 88, "start": false, "seconds": 0.7568389000371099, "events": 7115, "inflight": 21}
+{"at": "2026-11-30T21:07:33+08:00", "run": "train.02", "period": 89, "start": true}
+{"at": "2026-11-30T21:07:34+08:00", "run": "train.02", "period": 89, "start": false, "seconds": 0.6428035999997519, "events": 6840, "inflight": 11}
+{"at": "2026-11-30T21:07:34+08:00", "run": "train.02", "period": 90, "start": true}
+{"at": "2026-11-30T21:07:34+08:00", "run": "train.02", "period": 90, "start": false, "seconds": 0.6615349000203423, "events": 6946, "inflight": 22}
+{"at": "2026-11-30T21:07:34+08:00", "run": "train.02", "period": 91, "start": true}
+{"at": "2026-11-30T21:07:35+08:00", "run": "train.02", "period": 91, "start": false, "seconds": 0.5248170000268146, "events": 5181, "inflight": 14}
+{"at": "2026-11-30T21:07:35+08:00", "run": "train.02", "period": 92, "start": true}
+{"at": "2026-11-30T21:07:36+08:00", "run": "train.02", "period": 92, "start": false, "seconds": 0.6076452000415884, "events": 6561, "inflight": 18}
+{"at": "2026-11-30T21:07:36+08:00", "run": "train.02", "period": 93, "start": true}
+{"at": "2026-11-30T21:07:36+08:00", "run": "train.02", "period": 93, "start": false, "seconds": 0.6779241999611259, "events": 7622, "inflight": 10}
+{"at": "2026-11-30T21:07:36+08:00", "run": "train.02", "period": 94, "start": true}
+{"at": "2026-11-30T21:07:37+08:00", "run": "train.02", "period": 94, "start": false, "seconds": 0.6430874000070617, "events": 6268, "inflight": 8}
+{"at": "2026-11-30T21:07:37+08:00", "run": "train.02", "period": 95, "start": true}
+{"at": "2026-11-30T21:07:38+08:00", "run": "train.02", "period": 95, "start": false, "seconds": 0.6846074999775738, "events": 7412, "inflight": 16}
+{"at": "2026-11-30T21:07:38+08:00", "run": "train.02", "period": 96, "start": true}
+{"at": "2026-11-30T21:07:39+08:00", "run": "train.02", "period": 96, "start": false, "seconds": 0.6899324000114575, "events": 7228, "inflight": 15}
+{"at": "2026-11-30T21:07:39+08:00", "run": "train.02", "period": 97, "start": true}
+{"at": "2026-11-30T21:07:40+08:00", "run": "train.02", "period": 97, "start": false, "seconds": 0.7185683000134304, "events": 7836, "inflight": 9}
+{"at": "2026-11-30T21:07:40+08:00", "run": "train.02", "period": 98, "start": true}
+{"at": "2026-11-30T21:07:41+08:00", "run": "train.02", "period": 98, "start": false, "seconds": 0.7164754000259563, "events": 7729, "inflight": 38}
+{"at": "2026-11-30T21:07:41+08:00", "run": "train.02", "period": 99, "start": true}
+{"at": "2026-11-30T21:07:42+08:00", "run": "train.02", "period": 99, "start": false, "seconds": 0.8408857000176795, "events": 9213, "inflight": 20}
+{"at": "2026-11-30T21:07:42+08:00", "run": "train.02", "period": 100, "start": true}
+{"at": "2026-11-30T21:07:43+08:00", "run": "train.02", "period": 100, "start": false, "seconds": 0.800318600027822, "events": 8290, "inflight": 15}
+{"at": "2026-11-30T21:07:43+08:00", "run": "train.02", "period": 101, "start": true}
+{"at": "2026-11-30T21:07:43+08:00", "run": "train.02", "period": 101, "start": false, "seconds": 0.7529681999585591, "events": 7149, "inflight": 11}
+{"at": "2026-11-30T21:07:43+08:00", "run": "train.02", "period": 102, "start": true}
+{"at": "2026-11-30T21:07:44+08:00", "run": "train.02", "period": 102, "start": false, "seconds": 0.6535977000021376, "events": 6596, "inflight": 13}
+{"at": "2026-11-30T21:07:44+08:00", "run": "train.02", "period": 103, "start": true}
+{"at": "2026-11-30T21:07:45+08:00", "run": "train.02", "period": 103, "start": false, "seconds": 0.6102639000164345, "events": 6144, "inflight": 15}
+{"at": "2026-11-30T21:07:45+08:00", "run": "train.02", "period": 104, "start": true}
+{"at": "2026-11-30T21:07:45+08:00", "run": "train.02", "period": 104, "start": false, "seconds": 0.6547274999902584, "events": 6671, "inflight": 14}
+{"at": "2026-11-30T21:07:46+08:00", "run": "train.02", "period": 105, "start": true}
+{"at": "2026-11-30T21:07:47+08:00", "run": "train.02", "period": 105, "start": false, "seconds": 0.6206414999905974, "events": 6176, "inflight": 13}
+{"at": "2026-11-30T21:07:47+08:00", "run": "train.02", "period": 106, "start": true}
+{"at": "2026-11-30T21:07:48+08:00", "run": "train.02", "period": 106, "start": false, "seconds": 0.6265890999929979, "events": 6388, "inflight": 11}
+{"at": "2026-11-30T21:07:48+08:00", "run": "train.02", "period": 107, "start": true}
+{"at": "2026-11-30T21:07:48+08:00", "run": "train.02", "period": 107, "start": false, "seconds": 0.7659790000179783, "events": 6568, "inflight": 15}
+{"at": "2026-11-30T21:07:48+08:00", "run": "train.02", "period": 108, "start": true}
+{"at": "2026-11-30T21:07:49+08:00", "run": "train.02", "period": 108, "start": false, "seconds": 0.6631414000294171, "events": 6753, "inflight": 9}
+{"at": "2026-11-30T21:07:49+08:00", "run": "train.02", "period": 109, "start": true}
+{"at": "2026-11-30T21:07:50+08:00", "run": "train.02", "period": 109, "start": false, "seconds": 0.6304447000147775, "events": 6800, "inflight": 10}
+{"at": "2026-11-30T21:07:50+08:00", "run": "train.02", "period": 110, "start": true}
+{"at": "2026-11-30T21:07:51+08:00", "run": "train.02", "period": 110, "start": false, "seconds": 0.7442123999935575, "events": 7410, "inflight": 13}
+{"at": "2026-11-30T21:07:51+08:00", "run": "train.02", "period": 111, "start": true}
+{"at": "2026-11-30T21:07:51+08:00", "run": "train.02", "period": 111, "start": false, "seconds": 0.6701867999508977, "events": 6727, "inflight": 8}
+{"at": "2026-11-30T21:07:51+08:00", "run": "train.02", "period": 112, "start": true}
+{"at": "2026-11-30T21:07:52+08:00", "run": "train.02", "period": 112, "start": false, "seconds": 0.713742199994158, "events": 7470, "inflight": 19}
+{"at": "2026-11-30T21:07:53+08:00", "run": "train.02", "period": 113, "start": true}
+{"at": "2026-11-30T21:07:56+08:00", "run": "train.02", "period": 113, "start": false, "seconds": 2.8546995999640785, "events": 7254, "inflight": 14}
+{"at": "2026-11-30T21:07:56+08:00", "run": "train.02", "period": 114, "start": true}
+{"at": "2026-11-30T21:08:03+08:00", "run": "train.02", "period": 114, "start": false, "seconds": 6.7671251000138, "events": 6531, "inflight": 15}
+{"at": "2026-11-30T21:08:03+08:00", "run": "train.02", "period": 115, "start": true}
+{"at": "2026-11-30T21:08:09+08:00", "run": "train.02", "period": 115, "start": false, "seconds": 5.704361200041603, "events": 5618, "inflight": 12}
+{"at": "2026-11-30T21:08:09+08:00", "run": "train.02", "period": 116, "start": true}
+{"at": "2026-11-30T21:08:15+08:00", "run": "train.02", "period": 116, "start": false, "seconds": 5.555860799970105, "events": 5054, "inflight": 14}
+{"at": "2026-11-30T21:08:15+08:00", "run": "train.02", "period": 117, "start": true}
+{"at": "2026-11-30T21:08:21+08:00", "run": "train.02", "period": 117, "start": false, "seconds": 5.762976699974388, "events": 5426, "inflight": 9}
+{"at": "2026-11-30T21:08:21+08:00", "run": "train.02", "period": 118, "start": true}
+{"at": "2026-11-30T21:08:27+08:00", "run": "train.02", "period": 118, "start": false, "seconds": 6.316195499966852, "events": 5798, "inflight": 13}
+{"at": "2026-11-30T21:08:27+08:00", "run": "train.02", "period": 119, "start": true}
+{"at": "2026-11-30T21:08:33+08:00", "run": "train.02", "period": 119, "start": false, "seconds": 5.868611000012606, "events": 6518, "inflight": 6}
+{"at": "2026-11-30T21:08:33+08:00", "run": "train.02", "period": 120, "start": true}
+{"at": "2026-11-30T21:08:34+08:00", "run": "train.02", "period": 120, "start": false, "seconds": 0.7279336000210606, "events": 6587, "inflight": 16}
+{"at": "2026-11-30T21:08:35+08:00", "run": "train.02", "period": 121, "start": true}
+{"at": "2026-11-30T21:08:36+08:00", "run": "train.02", "period": 121, "start": false, "seconds": 1.1479057999677025, "events": 6515, "inflight": 16}
+{"at": "2026-11-30T21:08:36+08:00", "run": "train.02", "period": 122, "start": true}
+{"at": "2026-11-30T21:08:37+08:00", "run": "train.02", "period": 122, "start": false, "seconds": 1.022848500055261, "events": 7018, "inflight": 11}
+{"at": "2026-11-30T21:08:37+08:00", "run": "train.02", "period": 123, "start": true}
+{"at": "2026-11-30T21:08:38+08:00", "run": "train.02", "period": 123, "start": false, "seconds": 0.744450300000608, "events": 7931, "inflight": 6}
+{"at": "2026-11-30T21:08:38+08:00", "run": "train.02", "period": 124, "start": true}
+{"at": "2026-11-30T21:08:39+08:00", "run": "train.02", "period": 124, "start": false, "seconds": 0.8869703999953344, "events": 8497, "inflight": 12}
+{"at": "2026-11-30T21:08:39+08:00", "run": "train.02", "period": 125, "start": true}
+{"at": "2026-11-30T21:08:40+08:00", "run": "train.02", "period": 125, "start": false, "seconds": 0.9147033999906853, "events": 8099, "inflight": 17}
+{"at": "2026-11-30T21:08:40+08:00", "run": "train.02", "period": 126, "start": true}
+{"at": "2026-11-30T21:08:41+08:00", "run": "train.02", "period": 126, "start": false, "seconds": 0.9385315999970771, "events": 8935, "inflight": 24}
+{"at": "2026-11-30T21:08:41+08:00", "run": "train.02", "period": 127, "start": true}
+{"at": "2026-11-30T21:08:42+08:00", "run": "train.02", "period": 127, "start": false, "seconds": 0.8660125000169501, "events": 7762, "inflight": 12}
+{"at": "2026-11-30T21:08:42+08:00", "run": "train.02", "period": 128, "start": true}
+{"at": "2026-11-30T21:08:42+08:00", "run": "train.02", "period": 128, "start": false, "seconds": 0.6828763999510556, "events": 6024, "inflight": 3}
+{"at": "2026-11-30T21:08:43+08:00", "run": "train.02", "period": 129, "start": true}
+{"at": "2026-11-30T21:08:44+08:00", "run": "train.02", "period": 129, "start": false, "seconds": 0.71030629996676, "events": 6305, "inflight": 11}
+{"at": "2026-11-30T21:08:44+08:00", "run": "train.02", "period": 130, "start": true}
+{"at": "2026-11-30T21:08:45+08:00", "run": "train.02", "period": 130, "start": false, "seconds": 0.7694414000143297, "events": 6834, "inflight": 16}
+{"at": "2026-11-30T21:08:45+08:00", "run": "train.02", "period": 131, "start": true}
+{"at": "2026-11-30T21:08:46+08:00", "run": "train.02", "period": 131, "start": false, "seconds": 0.7455768999643624, "events": 7113, "inflight": 18}
+{"at": "2026-11-30T21:08:46+08:00", "run": "train.02", "period": 132, "start": true}
+{"at": "2026-11-30T21:08:46+08:00", "run": "train.02", "period": 132, "start": false, "seconds": 0.697286400012672, "events": 6950, "inflight": 16}
+{"at": "2026-11-30T21:08:46+08:00", "run": "train.02", "period": 133, "start": true}
+{"at": "2026-11-30T21:08:47+08:00", "run": "train.02", "period": 133, "start": false, "seconds": 0.8100498000276275, "events": 8312, "inflight": 14}
+{"at": "2026-11-30T21:08:47+08:00", "run": "train.02", "period": 134, "start": true}
+{"at": "2026-11-30T21:08:48+08:00", "run": "train.02", "period": 134, "start": false, "seconds": 0.6094813999952748, "events": 6675, "inflight": 14}
+{"at": "2026-11-30T21:08:48+08:00", "run": "train.02", "period": 135, "start": true}
+{"at": "2026-11-30T21:08:49+08:00", "run": "train.02", "period": 135, "start": false, "seconds": 0.6391386000323109, "events": 6509, "inflight": 12}
+{"at": "2026-11-30T21:08:49+08:00", "run": "train.02", "period": 136, "start": true}
+{"at": "2026-11-30T21:08:49+08:00", "run": "train.02", "period": 136, "start": false, "seconds": 0.58451029995922, "events": 5373, "inflight": 11}
+{"at": "2026-11-30T21:08:50+08:00", "run": "train.02", "period": 137, "start": true}
+{"at": "2026-11-30T21:08:51+08:00", "run": "train.02", "period": 137, "start": false, "seconds": 0.6247137999744155, "events": 6546, "inflight": 12}
+{"at": "2026-11-30T21:08:51+08:00", "run": "train.02", "period": 138, "start": true}
+{"at": "2026-11-30T21:08:51+08:00", "run": "train.02", "period": 138, "start": false, "seconds": 0.5142614999786019, "events": 4369, "inflight": 3}
+{"at": "2026-11-30T21:08:51+08:00", "run": "train.02", "period": 139, "start": true}
+{"at": "2026-11-30T21:08:52+08:00", "run": "train.02", "period": 139, "start": false, "seconds": 0.47145610000006855, "events": 4062, "inflight": 8}
+{"at": "2026-11-30T21:08:52+08:00", "run": "train.02", "period": 140, "start": true}
+{"at": "2026-11-30T21:08:52+08:00", "run": "train.02", "period": 140, "start": false, "seconds": 0.4521503000287339, "events": 4552, "inflight": 6}
+{"at": "2026-11-30T21:08:52+08:00", "run": "train.02", "period": 141, "start": true}
+{"at": "2026-11-30T21:08:53+08:00", "run": "train.02", "period": 141, "start": false, "seconds": 0.4344011999783106, "events": 4323, "inflight": 6}
+{"at": "2026-11-30T21:08:53+08:00", "run": "train.02", "period": 142, "start": true}
+{"at": "2026-11-30T21:08:53+08:00", "run": "train.02", "period": 142, "start": false, "seconds": 0.42613050004001707, "events": 4378, "inflight": 12}
+{"at": "2026-11-30T21:08:53+08:00", "run": "train.02", "period": 143, "start": true}
+{"at": "2026-11-30T21:08:54+08:00", "run": "train.02", "period": 143, "start": false, "seconds": 0.43738560000201687, "events": 3969, "inflight": 8}
+{"at": "2026-11-30T21:08:54+08:00", "run": "train.02", "period": 144, "start": true}
+{"at": "2026-11-30T21:08:54+08:00", "run": "train.02", "period": 144, "start": false, "seconds": 0.45583270001225173, "events": 4309, "inflight": 7}
+{"at": "2026-11-30T21:08:55+08:00", "run": "train.02", "period": 145, "start": true}
+{"at": "2026-11-30T21:08:56+08:00", "run": "train.02", "period": 145, "start": false, "seconds": 0.47689659998286515, "events": 4473, "inflight": 6}
+{"at": "2026-11-30T21:08:56+08:00", "run": "train.02", "period": 146, "start": true}
+{"at": "2026-11-30T21:08:56+08:00", "run": "train.02", "period": 146, "start": false, "seconds": 0.47610250004800037, "events": 4719, "inflight": 10}
+{"at": "2026-11-30T21:08:56+08:00", "run": "train.02", "period": 147, "start": true}
+{"at": "2026-11-30T21:08:57+08:00", "run": "train.02", "period": 147, "start": false, "seconds": 0.6209146999754012, "events": 5900, "inflight": 10}
+{"at": "2026-11-30T21:08:57+08:00", "run": "train.02", "period": 148, "start": true}
+{"at": "2026-11-30T21:08:57+08:00", "run": "train.02", "period": 148, "start": false, "seconds": 0.5443073999485932, "events": 5336, "inflight": 5}
+{"at": "2026-11-30T21:08:57+08:00", "run": "train.02", "period": 149, "start": true}
+{"at": "2026-11-30T21:08:58+08:00", "run": "train.02", "period": 149, "start": false, "seconds": 0.5330123000312597, "events": 5120, "inflight": 8}
+{"at": "2026-11-30T21:08:58+08:00", "run": "train.02", "period": 150, "start": true}
+{"at": "2026-11-30T21:08:59+08:00", "run": "train.02", "period": 150, "start": false, "seconds": 0.5025777000118978, "events": 4726, "inflight": 9}
+{"at": "2026-11-30T21:08:59+08:00", "run": "train.02", "period": 151, "start": true}
+{"at": "2026-11-30T21:08:59+08:00", "run": "train.02", "period": 151, "start": false, "seconds": 0.41929370001889765, "events": 3782, "inflight": 7}
+{"at": "2026-11-30T21:08:59+08:00", "run": "train.02", "period": 152, "start": true}
+{"at": "2026-11-30T21:09:00+08:00", "run": "train.02", "period": 152, "start": false, "seconds": 0.4102917000418529, "events": 3657, "inflight": 4}
+{"at": "2026-11-30T21:09:00+08:00", "run": "train.02", "period": 153, "start": true}
+{"at": "2026-11-30T21:09:01+08:00", "run": "train.02", "period": 153, "start": false, "seconds": 0.36910000001080334, "events": 3509, "inflight": 3}
+{"at": "2026-11-30T21:09:01+08:00", "run": "train.02", "period": 154, "start": true}
+{"at": "2026-11-30T21:09:01+08:00", "run": "train.02", "period": 154, "start": false, "seconds": 0.37397680000867695, "events": 3154, "inflight": 0}
+{"at": "2026-11-30T21:09:01+08:00", "run": "train.02", "period": 155, "start": true}
+{"at": "2026-11-30T21:09:02+08:00", "run": "train.02", "period": 155, "start": false, "seconds": 0.4196515000076033, "events": 3999, "inflight": 11}
+{"at": "2026-11-30T21:09:02+08:00", "run": "train.02", "period": 156, "start": true}
+{"at": "2026-11-30T21:09:02+08:00", "run": "train.02", "period": 156, "start": false, "seconds": 0.6626245999941602, "events": 4754, "inflight": 8}
+{"at": "2026-11-30T21:09:02+08:00", "run": "train.02", "period": 157, "start": true}
+{"at": "2026-11-30T21:09:03+08:00", "run": "train.02", "period": 157, "start": false, "seconds": 0.5173224000027403, "events": 4788, "inflight": 11}
+{"at": "2026-11-30T21:09:03+08:00", "run": "train.02", "period": 158, "start": true}
+{"at": "2026-11-30T21:09:04+08:00", "run": "train.02", "period": 158, "start": false, "seconds": 0.5272327999700792, "events": 4918, "inflight": 6}
+{"at": "2026-11-30T21:09:04+08:00", "run": "train.02", "period": 159, "start": true}
+{"at": "2026-11-30T21:09:04+08:00", "run": "train.02", "period": 159, "start": false, "seconds": 0.6213989999960177, "events": 5712, "inflight": 6}
+{"at": "2026-11-30T21:09:04+08:00", "run": "train.02", "period": 160, "start": true}
+{"at": "2026-11-30T21:09:05+08:00", "run": "train.02", "period": 160, "start": false, "seconds": 0.6777038999716751, "events": 6264, "inflight": 10}
+{"at": "2026-11-30T21:09:06+08:00", "run": "train.02", "period": 161, "start": true}
+{"at": "2026-11-30T21:09:07+08:00", "run": "train.02", "period": 161, "start": false, "seconds": 0.6664981999783777, "events": 5886, "inflight": 10}
+{"at": "2026-11-30T21:09:07+08:00", "run": "train.02", "period": 162, "start": true}
+{"at": "2026-11-30T21:09:07+08:00", "run": "train.02", "period": 162, "start": false, "seconds": 0.6635840000235476, "events": 6254, "inflight": 4}
+{"at": "2026-11-30T21:09:07+08:00", "run": "train.02", "period": 163, "start": true}
+{"at": "2026-11-30T21:09:08+08:00", "run": "train.02", "period": 163, "start": false, "seconds": 0.6472885000403039, "events": 4636, "inflight": 5}
+{"at": "2026-11-30T21:09:08+08:00", "run": "train.02", "period": 164, "start": true}
+{"at": "2026-11-30T21:09:09+08:00", "run": "train.02", "period": 164, "start": false, "seconds": 0.5444430999923497, "events": 4811, "inflight": 7}
+{"at": "2026-11-30T21:09:09+08:00", "run": "train.02", "period": 165, "start": true}
+{"at": "2026-11-30T21:09:09+08:00", "run": "train.02", "period": 165, "start": false, "seconds": 0.5304724000161514, "events": 4735, "inflight": 8}
+{"at": "2026-11-30T21:09:09+08:00", "run": "train.02", "period": 166, "start": true}
+{"at": "2026-11-30T21:09:10+08:00", "run": "train.02", "period": 166, "start": false, "seconds": 0.4609552000183612, "events": 4383, "inflight": 5}
+{"at": "2026-11-30T21:09:10+08:00", "run": "train.02", "period": 167, "start": true}
+{"at": "2026-11-30T21:09:10+08:00", "run": "train.02", "period": 167, "start": false, "seconds": 0.5057831999729387, "events": 4556, "inflight": 12}
+{"at": "2026-11-30T21:09:10+08:00", "run": "train.02", "period": 168, "start": true}
+{"at": "2026-11-30T21:09:13+08:00", "run": "train.02", "period": 168, "start": false, "seconds": 2.711391500022728, "events": 4539, "inflight": 0}

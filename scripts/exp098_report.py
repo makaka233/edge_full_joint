@@ -105,8 +105,15 @@ def report(plan):
         '## 固定验证与学习证据','',table([(f"验证回合{v['training_steps']//168}",v['metrics']) for v in vals]),'']
     if vals:
         best=max(vals,key=lambda z:(z['metrics']['reward_sum'],z['training_steps']))
+        v0,vf=vals[0]['metrics'],vals[-1]['metrics'];recent=vals[-min(4,len(vals)):]
         first += [f"固定验证best位于训练回合{best['training_steps']//168}。best只按验证回报选择，不替换last测试。",
-            '趋稳判断必须同时考虑后段原始回合回报和同场景多次验证；回合难度不同，训练点的升降不能单独证明收敛。单个训练种子不支持跨初始化稳定性结论。','']
+            f"固定验证从初始点至最新点：回报{v0['reward_sum']:.5f}→{vf['reward_sum']:.5f}，变化{vf['reward_sum']-v0['reward_sum']:+.5f}；完成均值{v0['task_e2e']*1000:.5f}→{vf['task_e2e']*1000:.5f}ms。",
+            '最近固定验证回报依次为：'+ '、'.join(f"{z['metrics']['reward_sum']:.5f}" for z in recent)+'；完成均值依次为：'+ '、'.join(f"{z['metrics']['task_e2e']*1000:.5f}ms" for z in recent)+'。',
+            f"最近{len(recent)}个固定验证点的回报极差为{np.ptp([z['metrics']['reward_sum'] for z in recent]):.5f}，完成时延极差为{1000*np.ptp([z['metrics']['task_e2e'] for z in recent]):.5f}ms。",
+            '趋稳结论：以上为有限检查点的实测波动，不能仅凭末点或loss确认收敛。训练回合难度不同，训练点的升降也不能单独证明收敛。单个训练种子不支持跨初始化稳定性结论。','']
+    if trains:
+        latter=trains[len(trains)//2:];earlier=trains[:max(1,len(trains)//2)]
+        first += [f"训练前半段原回合回报均值{np.mean([z['metrics']['reward_sum'] for z in earlier]):.5f}，后半段{np.mean([z['metrics']['reward_sum'] for z in latter]):.5f}；后半段标准差{np.std([z['metrics']['reward_sum'] for z in latter]):.5f}。这是不同训练场景的描述，学习判断优先使用固定验证和独立测试。",'']
     first += ['## 独立测试逐场景结果','',table([(f"场景{i+1} / {NAMES[p]}",tests[f'test.{i}.{p}']['metrics']) for i in range(3) for p in POLICIES if f'test.{i}.{p}' in tests]),'',
         '## 三场景按真实任务分子分母汇总','',table([(NAMES[p],pooled[p]) for p in POLICIES if p in pooled]),'']
     if all_tests:
@@ -119,10 +126,11 @@ def report(plan):
         '|---|---|---|---:|---|---|---|']
     for k,z in tests.items():
         m=z['metrics'];hi=m['holding_intervals']
-        first.append(f"|{k}|{m['p95']*1000:.4f}/{m['p99']*1000:.4f}|{m['completed_p99']*1000:.4f}|{m['worst_reward']:.5f}|{m['cpu_end']:.5f}/{m['link_end']:.5f}|{json.dumps(hi,ensure_ascii=False)}|见同列原始区间记录|")
+        first.append(f"|{k}|{m['p95']*1000:.4f}/{m['p99']*1000:.4f}|{m['completed_p99']*1000:.4f}|{m['worst_reward']:.5f}|{m['cpu_end']:.5f}/{m['link_end']:.5f}|{hi['complete_hours']}|{hi['right_censored_hours']}h|")
     first += ['', '删失、drop、末端残留可能重叠，未相加。severe仍为reward_raw≤−20的槽数。完成任务均值包含实际晚完成，惩罚均值保留原cohort绝对截止。P99来自请求样本，不平均槽P99；所有原始负峰保留。R命令、实际矩阵变化、no-op分别统计；右删失段不是完整周期。', '',
         '## 执行预算与恢复','',f"本轮活动时间{session.get('active_seconds',0):.2f}秒；前序累计{plan['prior_active_seconds']:.2f}秒；总上限43200秒。",
         f"物理尝试{budget.get('attempted',0)}、完成{budget.get('completed',0)}环境步，事件{budget.get('events',0)}，有限尾部{budget.get('tail_seconds',0)}秒。计划9240步、尝试硬上限9576步。",
+        f"梯度尝试（失败批次保守预记）：{budget.get('gradient_attempts',{})}；成功模型累计更新以报告首部计数为准。",
         f"停止原因：{stop['reason'] if stop else session.get('status','尚未生成停止回执')}。支持完整回合边界恢复；中途失败不宣称无损恢复，未提交计算仍计尝试量。",
         f"运行错误：{session.get('error','无已记录运行错误')}。", '',
         '## 文件与复现','',

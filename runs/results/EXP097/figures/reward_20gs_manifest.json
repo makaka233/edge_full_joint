@@ -1,0 +1,55 @@
+{
+  "window": 20,
+  "method": "trailing arithmetic mean; full windows only",
+  "boundary": "reset at every independent world",
+  "inputs": [
+    {
+      "path": "runs/results/EXP097/compact/train.0.t_only.json",
+      "sha256": "a661e58aa44b75493a9e10d28aa8431c8bea9ef9a6954720d9c0910834f2dde9",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.1.t_only.json",
+      "sha256": "36bac5e2afd1ccdfdf8e36cc500224fb435d7620e35ea7fb7c3db251f94095af",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.2.t_only.json",
+      "sha256": "b1ba4240b81658f903509a3cf093f553727e692786cf5ada7fa23a3051b6ff09",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.3.t_only.json",
+      "sha256": "ff1cb2bcc47c34f1d28b63b7b5cfb0ead137eb65829eafa9d606adb2d394265a",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.0.joint.json",
+      "sha256": "d76fbb044531b125096bbf97bd6390951195647787c8362283fad8a60409911e",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.1.joint.json",
+      "sha256": "896bc70dc6d0360fa3358b4419a6a802f4de45e2e97b059fb69ce39b5246e0a7",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.2.joint.json",
+      "sha256": "d104c6c541972d1eeb09320b0ed3fa4b1ef5c5f02af3871d43995d465b27d993",
+      "raw_count": 168,
+      "mean_count": 149
+    },
+    {
+      "path": "runs/results/EXP097/compact/train.3.joint.json",
+      "sha256": "d6900a8d493421e2beeb5719008bba8555862a54645095adfecd8d7119c0fd1c",
+      "raw_count": 168,
+      "mean_count": 149
+    }
+  ]
+}

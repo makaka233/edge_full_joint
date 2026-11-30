@@ -38,7 +38,13 @@ def register():
         implementation={p:r.digest(p) for p in ('scripts/exp094_run.py','research/EXP094/PROTOCOL.md','scripts/exp088_run.py','scripts/exp093_timing.py','scripts/exp093_learning.py')},
         network_keys={k:r.key('T',k) for k in ('network','sampling','behavior')},prior_active_seconds=r.read(SOURCE/'formal_sessions.json')['active_seconds'],physical_limit=2016,gradient_limit=2048,active_limit=7200)
     dest=ROOT/'protocol.json'
-    if dest.exists():assert r.read(dest)==plan,'Frozen identity changed'
+    if dest.exists():
+        saved=r.read(dest)
+        if saved!=plan:
+            assert {k:v for k,v in saved.items() if k!='implementation'}=={k:v for k,v in plan.items() if k!='implementation'},'Frozen scientific identity changed'
+            repair=r.read(ROOT/'diagnostic_repair.json')
+            assert repair['original_implementation']==saved['implementation'] and repair['executing_implementation']==plan['implementation'],'Undeclared source change'
+        return saved
     else:r.write(dest,plan)
     return plan
 
@@ -244,7 +250,11 @@ def diagnostic(plan,seed):
             continuation=(12,sim),boundary=cb,profile=True,finalize=False,simulator_factory=r.ForkableMeasuredSimulator)[0]
         sim=h['sim'];snapshot=r.physical_state(e,sim);candidate=decode_placement(cfg,e,d(e).numpy(),c['decoder']).matrix
     source=r.read(SOURCE/f'diagnostic/{c["id"]}.json')['arms']['1']['rows']
-    r.old.same_flow(prefix,source[:14]);assert [z['active_matrix'] for z in prefix]==[z['active_matrix'] for z in source[:14]]
+    # A nonterminal last cohort has arrivals but no matured score yet. Count
+    # actual arrived requests for flow comparison only; do not release its
+    # delay credit early or change its original absolute deadline.
+    flow_prefix=[dict(z,requests=sum(z['start']<=q.arrival.time<z['end'] for q in sim.requests)) for z in prefix]
+    r.old.same_flow(flow_prefix,source[:14]);assert [z['active_matrix'] for z in prefix]==[z['active_matrix'] for z in source[:14]]
     arms={}
     for action in (0,1):
         ee,ss=fork(e,sim);assert r.physical_state(ee,ss)==snapshot
@@ -464,7 +474,7 @@ def all_phases(smoke_only=False):
         if smoke_only:status='smoke complete; official random initial saved, formal training not yet started';return
         estimate=r.read(ROOT/'estimate.json');remaining=min(7200-sessions()['active_seconds'],43200-plan['prior_active_seconds']-sessions()['active_seconds'])
         # Do not reapply a full-run estimate after partial completion.
-        remaining_gs=max(0,1796-budget()['completed_gs'])
+        remaining_gs=(0 if (ROOT/'training_proof.json').exists() else 672)+(0 if (ROOT/'outcome.json').exists() else 840)+sum(58 for seed in r.SEEDS if not (ROOT/f'recovery.{seed}.json').exists())
         projected=estimate['upper_seconds']*remaining_gs/1628
         if projected>remaining:raise RuntimeError(f'Measured remaining upper estimate {projected:.1f}s exceeds active allowance {remaining:.1f}s')
         r.write(ROOT/'eta.json',dict(at=r.now(),remaining_gs=remaining_gs,nominal_seconds=projected/1.75,upper_seconds=projected,

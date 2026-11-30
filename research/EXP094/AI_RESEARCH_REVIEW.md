@@ -2,7 +2,7 @@
 
 
 
-状态：**incomplete/stopped: RuntimeError('diagnostic failed/stopped; see runs\\results\\EXP094\\logs\\diagnostic.20261113.log; no automatic retry')**；更新 2026-11-30T11:55:46+08:00。
+状态：**complete: all registered stages executed; scientific success is reported separately**；更新 2026-11-30T12:04:20+08:00。
 
 T正式训练：已完成672GS/668事实转移/1336梯度更新；独立评价：已完成五组同流。
 
@@ -22,7 +22,7 @@ T采用54维有限时域DDQN、gamma=1、lambda=1，训练效用=-C/C0-P/P0，�
 
 每世界T参数冻结后采集167条事实经验，再334次更新；没有在线物理反事实择优，没有强制动作、最短保持或副本下限。每槽即使KEEP也生成一个候选。
 
-实际预算：{'attempted_gs': 1694, 'completed_gs': 1694, 'events': 12208372, 'tail_seconds': 80, 'gradients': 1670, 'gradient_groups': {'smoke': 334, 'train.0': 334, 'train.1': 334, 'train.2': 334, 'train.3': 334}}；累计活动：{'active_seconds': 1609.6212842999958, 'jobs': [{'job': 'smoke', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:27:54+08:00', 'reserved_seconds': 7020.0, 'elapsed_seconds': 164.1315789000073, 'pid': 8152, 'end': '2026-11-30T11:30:38+08:00', 'exit_code': 0, 'reason': None}, {'job': 'train', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:31:47+08:00', 'reserved_seconds': 6845.5724453, 'elapsed_seconds': 602.4711870000174, 'pid': 33160, 'end': '2026-11-30T11:41:49+08:00', 'exit_code': 0, 'reason': None}, {'job': 'evaluate', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:41:49+08:00', 'reserved_seconds': 6243.101258299983, 'elapsed_seconds': 816.6652434999996, 'pid': 35948, 'end': '2026-11-30T11:55:26+08:00', 'exit_code': 0, 'reason': None}, {'job': 'diagnostic', 'seed': 20261113, 'status': 'failed/stopped', 'at': '2026-11-30T11:55:26+08:00', 'reserved_seconds': 5426.436014799983, 'elapsed_seconds': 16.05729909997899, 'pid': 33692, 'end': '2026-11-30T11:55:42+08:00', 'exit_code': 1, 'reason': None}], 'includes_parent_overhead': True}。EXP093先前活动秒数：11814.620056900021。当前硬限制2016GS/2048梯度/2小时，且计入原12小时。
+实际预算：{'attempted_gs': 1810, 'completed_gs': 1810, 'events': 12890935, 'tail_seconds': 112, 'gradients': 1670, 'gradient_groups': {'smoke': 334, 'train.0': 334, 'train.1': 334, 'train.2': 334, 'train.3': 334}}；累计活动：{'active_seconds': 1735.372537999996, 'jobs': [{'job': 'smoke', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:27:54+08:00', 'reserved_seconds': 7020.0, 'elapsed_seconds': 164.1315789000073, 'pid': 8152, 'end': '2026-11-30T11:30:38+08:00', 'exit_code': 0, 'reason': None}, {'job': 'train', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:31:47+08:00', 'reserved_seconds': 6845.5724453, 'elapsed_seconds': 602.4711870000174, 'pid': 33160, 'end': '2026-11-30T11:41:49+08:00', 'exit_code': 0, 'reason': None}, {'job': 'evaluate', 'seed': 0, 'status': 'complete', 'at': '2026-11-30T11:41:49+08:00', 'reserved_seconds': 6243.101258299983, 'elapsed_seconds': 816.6652434999996, 'pid': 35948, 'end': '2026-11-30T11:55:26+08:00', 'exit_code': 0, 'reason': None}, {'job': 'diagnostic', 'seed': 20261113, 'status': 'failed/stopped', 'at': '2026-11-30T11:55:26+08:00', 'reserved_seconds': 5426.436014799983, 'elapsed_seconds': 16.05729909997899, 'pid': 33692, 'end': '2026-11-30T11:55:42+08:00', 'exit_code': 1, 'reason': None}, {'job': 'diagnostic', 'seed': 20261113, 'status': 'complete', 'at': '2026-11-30T12:02:34+08:00', 'reserved_seconds': 5386.734355699999, 'elapsed_seconds': 48.05159580000327, 'pid': 27216, 'end': '2026-11-30T12:03:22+08:00', 'exit_code': 0, 'reason': None}, {'job': 'diagnostic', 'seed': 20261117, 'status': 'complete', 'at': '2026-11-30T12:03:22+08:00', 'reserved_seconds': 5338.682759899995, 'elapsed_seconds': 54.055297899991274, 'pid': 30828, 'end': '2026-11-30T12:04:16+08:00', 'exit_code': 0, 'reason': None}], 'includes_parent_overhead': True}。EXP093先前活动秒数：11814.620056900021。当前硬限制2016GS/2048梯度/2小时，且计入原12小时。
 
 正式学习证明：{'complete': True, 'main_gs': 672, 'factual_transitions': 668, 'T_updates': 1336, 'D_updates': 0, 'S_updates': 0, 'DS_hashes': {'D': '115eca86eeae6335e4a7f0872e74a8f8e53ecd0ed99c0b4c7c222ca5f4a3ff44', 'S_online': 'dda4e3690ed5b694eabef33b310d58b47b958410aebca30028afe1ebeeb16b71', 'S_target': 'dda4e3690ed5b694eabef33b310d58b47b958410aebca30028afe1ebeeb16b71'}, 'regular_target_syncs': 20, 'initial_hash': 'f2ceffe5f143bbfc4290a175e0ebedb87cb5a76cf584ae7cd428cc8b3ef75dd0', 'last_hash': '61bcd519edf80440ea4f98c01708d3d7485d6e3492ee2db0aed1c65809c90c95', 'files': {'initial': '4f55ffa65bbc776ead603c656c901d4dae67ef51002d47beb1a9d243bfd3e091', 'last': 'e433ac4499823cf8f79d8036f91bfdd9743031fa0ca8b960df537e44d6c6679a', 'resume_latest': 'e433ac4499823cf8f79d8036f91bfdd9743031fa0ca8b960df537e44d6c6679a'}}。烟测使用独立世界，334次副本更新不计正式成果。
 
@@ -100,9 +100,197 @@ Seed17短扰动时p13重部署之后长期KEEP暴露严重风险；不能据此�
 
 ## p15恢复诊断：同状态一次干预后KEEP
 
-20261113：未完成。
+20261113: p15–36 KEEP/R完成E2E=0.360304/0.353820s，惩罚=0.360304/0.353820s，截尾=0/0，CPU终工作=7.048064/6.518921。第2阶段（index1）副本4→24；所有阶段列表：[6, 4, 7, 5, 6, 4, 5, 6, 7, 6, 6, 3, 5, 7, 5, 3, 3, 4, 20, 17, 14, 4, 8, 3, 3, 5, 3, 4]→[17, 24, 10, 7, 3, 3, 5, 5, 9, 5, 6, 5, 5, 7, 5, 3, 3, 4, 5, 4, 5, 5, 8, 1, 4, 8, 2, 3]。
 
-20261117：未完成。
+20261113/K 首个此后cohort均无截尾的槽：15；距p15起点至该槽窗口结束：24物理秒/2宏观小时。这是回顾性截尾恢复描述，不保证队列已清空。
+
+  p15: penalty=0.357975s，censor=0，CPU=6.029151，link=2.908481。
+
+  p16: penalty=0.355200s，censor=0，CPU=2.882827，link=0.000000。
+
+  p17: penalty=0.358522s，censor=0，CPU=2.469922，link=0.000000。
+
+  p18: penalty=0.360239s，censor=0，CPU=5.969679，link=2.112627。
+
+  p19: penalty=0.353767s，censor=0，CPU=2.749018，link=0.000000。
+
+  p20: penalty=0.355033s，censor=0，CPU=0.811639，link=1.874003。
+
+  p21: penalty=0.366731s，censor=0，CPU=4.941795，link=0.000000。
+
+  p22: penalty=0.361759s，censor=0，CPU=5.271921，link=0.000000。
+
+  p23: penalty=0.359565s，censor=0，CPU=4.559379，link=0.000000。
+
+  p24: penalty=0.364374s，censor=0，CPU=4.400365，link=3.622152。
+
+  p25: penalty=0.363770s，censor=0，CPU=4.647430，link=0.000000。
+
+  p26: penalty=0.362365s，censor=0，CPU=5.142718，link=0.000000。
+
+  p27: penalty=0.362555s，censor=0，CPU=8.601993，link=0.000000。
+
+  p28: penalty=0.360460s，censor=0，CPU=8.225712，link=0.000000。
+
+  p29: penalty=0.356684s，censor=0，CPU=1.767122，link=0.000000。
+
+  p30: penalty=0.360180s，censor=0，CPU=2.755421，link=0.000000。
+
+  p31: penalty=0.355497s，censor=0，CPU=4.416131，link=0.184769。
+
+  p32: penalty=0.356724s，censor=0，CPU=2.344668，link=5.859777。
+
+  p33: penalty=0.357417s，censor=0，CPU=4.594757，link=2.266948。
+
+  p34: penalty=0.367837s，censor=0，CPU=10.898911，link=0.000000。
+
+  p35: penalty=0.354629s，censor=0，CPU=3.056153，link=0.000000。
+
+  p36: penalty=0.369356s，censor=0，CPU=7.048064，link=3.247840。
+
+20261113/R 首个此后cohort均无截尾的槽：15；距p15起点至该槽窗口结束：24物理秒/2宏观小时。这是回顾性截尾恢复描述，不保证队列已清空。
+
+  p15: penalty=0.349092s，censor=0，CPU=5.244938，link=3.673406。
+
+  p16: penalty=0.349637s，censor=0，CPU=3.899636，link=0.000000。
+
+  p17: penalty=0.350143s，censor=0，CPU=3.733799，link=0.000000。
+
+  p18: penalty=0.349134s，censor=0，CPU=3.158530，link=2.094216。
+
+  p19: penalty=0.348472s，censor=0，CPU=2.086512，link=0.000000。
+
+  p20: penalty=0.351419s，censor=0，CPU=1.706579，link=1.874003。
+
+  p21: penalty=0.359307s，censor=0，CPU=3.057877，link=0.000000。
+
+  p22: penalty=0.357011s，censor=0，CPU=3.833150，link=1.713394。
+
+  p23: penalty=0.358591s，censor=0，CPU=3.431625，link=0.000000。
+
+  p24: penalty=0.357823s，censor=0，CPU=4.371422，link=3.402557。
+
+  p25: penalty=0.357105s，censor=0，CPU=6.016001，link=0.000000。
+
+  p26: penalty=0.351738s，censor=0，CPU=5.249655，link=0.000000。
+
+  p27: penalty=0.354672s，censor=0，CPU=5.806781，link=0.000000。
+
+  p28: penalty=0.351639s，censor=0，CPU=3.292985，link=2.325975。
+
+  p29: penalty=0.349707s，censor=0，CPU=2.534281，link=0.000000。
+
+  p30: penalty=0.352789s，censor=0，CPU=2.241112，link=0.000000。
+
+  p31: penalty=0.353183s，censor=0，CPU=1.982515，link=0.726350。
+
+  p32: penalty=0.351094s，censor=0，CPU=2.231127，link=3.165191。
+
+  p33: penalty=0.355340s，censor=0，CPU=6.698251，link=2.250601。
+
+  p34: penalty=0.357108s，censor=0，CPU=8.579127，link=0.000000。
+
+  p35: penalty=0.350846s，censor=0，CPU=3.327161，link=0.000000。
+
+  p36: penalty=0.363208s，censor=0，CPU=6.518921，link=3.247840。
+
+诊断只说明指定旧状态及KEEP续策下当前候选的恢复能力；不进入Replay，不是T提前预测扰动恢复的证据。
+
+20261117: p15–36 KEEP/R完成E2E=29.975880/0.350865s，惩罚=16.425505/0.350865s，截尾=5624/0，CPU终工作=941.080600/2.143941。第2阶段（index1）副本1→14；所有阶段列表：[2, 1, 6, 4, 1, 2, 7, 11, 10, 5, 3, 5, 1, 2, 1, 2, 1, 3, 11, 14, 12, 5, 4, 4, 2, 4, 3, 4]→[8, 14, 11, 4, 3, 2, 6, 5, 8, 6, 2, 6, 4, 8, 4, 2, 3, 1, 5, 5, 5, 5, 5, 4, 2, 8, 2, 3]。
+
+20261117/K 首个此后cohort均无截尾的槽：None；距p15起点至该槽窗口结束：N/A物理秒/N/A宏观小时。这是回顾性截尾恢复描述，不保证队列已清空。
+
+  p15: penalty=8.781125s，censor=162，CPU=252.693001，link=0.697985。
+
+  p16: penalty=15.731393s，censor=263，CPU=366.982482，link=1.554010。
+
+  p17: penalty=17.285095s，censor=285，CPU=440.619398，link=2.259928。
+
+  p18: penalty=17.469667s，censor=262，CPU=474.416910，link=0.000000。
+
+  p19: penalty=16.193660s，censor=212，CPU=417.408625，link=3.523753。
+
+  p20: penalty=17.187177s，censor=235，CPU=402.199726，link=2.789215。
+
+  p21: penalty=16.813697s，censor=245，CPU=410.044107，link=3.313454。
+
+  p22: penalty=17.533854s，censor=251，CPU=415.903163，link=2.880986。
+
+  p23: penalty=17.764833s，censor=310，CPU=532.329923，link=2.011914。
+
+  p24: penalty=16.526621s，censor=288，CPU=611.397950，link=0.000000。
+
+  p25: penalty=16.299948s，censor=297，CPU=699.179821，link=1.278734。
+
+  p26: penalty=16.657062s，censor=270，CPU=744.760886，link=3.485467。
+
+  p27: penalty=17.100053s，censor=249，CPU=758.703987，link=0.000000。
+
+  p28: penalty=16.865465s，censor=268，CPU=801.802401，link=1.827244。
+
+  p29: penalty=16.616346s，censor=270，CPU=849.730609，link=0.000000。
+
+  p30: penalty=17.288449s，censor=260，CPU=874.751870，link=0.986160。
+
+  p31: penalty=16.441453s，censor=216，CPU=832.379932，link=0.000000。
+
+  p32: penalty=16.931315s，censor=223，CPU=790.798858，link=11.990868。
+
+  p33: penalty=16.643941s，censor=208，CPU=741.339226，link=0.000000。
+
+  p34: penalty=17.856212s，censor=279，CPU=802.552590，link=0.000000。
+
+  p35: penalty=16.829261s，censor=272，CPU=850.987165，link=2.418777。
+
+  p36: penalty=17.910938s，censor=299，CPU=941.080600，link=7.215300。
+
+20261117/R 首个此后cohort均无截尾的槽：15；距p15起点至该槽窗口结束：24物理秒/2宏观小时。这是回顾性截尾恢复描述，不保证队列已清空。
+
+  p15: penalty=0.362605s，censor=0，CPU=10.201488，link=0.712188。
+
+  p16: penalty=0.354185s，censor=0，CPU=2.249171，link=0.000000。
+
+  p17: penalty=0.340033s，censor=0，CPU=3.846529，link=2.195134。
+
+  p18: penalty=0.358198s，censor=0，CPU=1.350840，link=0.233835。
+
+  p19: penalty=0.348341s，censor=0，CPU=4.154474，link=3.523753。
+
+  p20: penalty=0.344027s，censor=0，CPU=3.283738，link=2.789215。
+
+  p21: penalty=0.359478s，censor=0，CPU=2.358826，link=3.143863。
+
+  p22: penalty=0.337451s，censor=0，CPU=3.262464，link=1.684935。
+
+  p23: penalty=0.358032s，censor=0，CPU=3.295274，link=2.013255。
+
+  p24: penalty=0.354838s，censor=0，CPU=1.504133，link=0.000000。
+
+  p25: penalty=0.367002s，censor=0，CPU=6.850774，link=0.000000。
+
+  p26: penalty=0.359794s，censor=0，CPU=4.239397，link=0.000000。
+
+  p27: penalty=0.351939s，censor=0，CPU=2.466393，link=0.000000。
+
+  p28: penalty=0.345750s，censor=0，CPU=5.193032，link=1.827244。
+
+  p29: penalty=0.344390s，censor=0，CPU=0.920230，link=0.000000。
+
+  p30: penalty=0.333471s，censor=0，CPU=1.351633，link=0.000000。
+
+  p31: penalty=0.345517s，censor=0，CPU=1.307269，link=0.000000。
+
+  p32: penalty=0.344807s，censor=0，CPU=3.202063，link=8.872098。
+
+  p33: penalty=0.343774s，censor=0，CPU=0.030405，link=0.000000。
+
+  p34: penalty=0.344982s，censor=0，CPU=4.087565，link=0.000000。
+
+  p35: penalty=0.357547s，censor=0，CPU=3.732535，link=2.420396。
+
+  p36: penalty=0.348580s，censor=0，CPU=2.143941，link=4.708322。
+
+诊断只说明指定旧状态及KEEP续策下当前候选的恢复能力；不进入Replay，不是T提前预测扰动恢复的证据。
 
 
 
@@ -116,7 +304,15 @@ CU仍为合成有效算力，不能等同某款处理器GHz；RAM/SSD为每副�
 
 模型initial/last/resume_latest本地保存；完整账本worlds/、recovery.*.json；原始components/更新update_attempts.jsonl；预算budget.json、sessions.json；协议protocol.json、尺度scales.json；轻量证据compact/。
 
-当前源码提交：d7f468243da9a0ed92f0ca2c6ee6ad215710a489。备份凭证backup_receipt.json；源EXP093及用户已有文件不覆盖。
+当前源码提交：c12d3d53c6a328f5ae12b9772b749ad239982fa7。备份凭证backup_receipt.json；源EXP093及用户已有文件不覆盖。
+
+
+
+![recovery.20261113](../../../runs/results/EXP094/figures/recovery.20261113.png)
+
+
+
+![recovery.20261117](../../../runs/results/EXP094/figures/recovery.20261117.png)
 
 
 

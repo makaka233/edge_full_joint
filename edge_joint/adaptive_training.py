@@ -203,11 +203,19 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             control=RolloutControl(), period_updates=None, d_audit=None,
             simulator_factory=PeriodSimulator, boundary=None, profile=False,
             initial_deployment=None, continuation=None, timing_policy=None, observe_proposal=False,
-            d_settled_credit=False, finalize=True):
+            d_settled_credit=False, finalize=True, external_collection=None):
     """Run all business periods on one event queue."""
     started = time.perf_counter()
     online = split == 'train'
     collect = online and not cfg.freeze_ds and recorded_matrices is None
+    # EXP097: explicit, scoped recording under externally fixed weights/actions.
+    # This does not enable the legacy Actor/Gate update path or relax its guards.
+    if external_collection is not None:
+        if (not online or not cfg.freeze_ds or recorded_matrices is None or
+                period_updates is not None or timing_policy is not None or d_settled_credit):
+            raise ValueError('External collection requires fixed weights and recorded actions only')
+        if not callable(external_collection.prefix) or external_collection.gs_offset < 5040:
+            raise ValueError('Invalid external collection sink/dispatch clock')
     if not finalize and (collect or not cfg.freeze_ds):
         raise ValueError('Nonterminal physical segments require frozen D/S')
     if timing_policy is not None and (not cfg.freeze_ds or recorded_matrices is not None):
@@ -226,7 +234,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
     first_period = 0
     if continuation is not None:
         first_period, sim = continuation
-        if (collect or initial_deployment is not None or sim.collect or sim.env is not env
+        if (collect or initial_deployment is not None or sim.collect != (external_collection is not None) or sim.env is not env
                 or not 0 < first_period < cfg.periods or sim.now != first_period*cfg.period_seconds):
             raise ValueError('Invalid frozen rollout continuation')
     else:
@@ -376,8 +384,8 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         if profile:
             decode_seconds = time.perf_counter() - decode_tick
         if sim is None:
-            sim = simulator_factory(env, target, scheduler, index, s.version, collect and not getattr(cfg, 'freeze_s', False),
-                                  track_dispatch=period_updates is not None,
+            sim = simulator_factory(env, target, scheduler, index, s.version, external_collection is not None or (collect and not getattr(cfg, 'freeze_s', False)),
+                                  track_dispatch=period_updates is not None or external_collection is not None,
                                   observe_placement=observe)
             sim.trace_enabled = control.trace or control.trace_requests
             switch.update(status='bootstrap', switch_cost=switch_cost(env, old, sim.deployment))
@@ -386,6 +394,8 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         sim.version = s.version
         sim.window_index = i
         sim.collection_step = gs if online else 0
+        if external_collection is not None:
+            sim.collection_step = external_collection.gs_offset + period
         served = np.array([r.served for r in sim.resources])
         for r in sim.resources:
             r.peak_active = len(r.jobs)
@@ -477,6 +487,8 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             boundary(env, sim, period, 'end')
         credit.append((gate_logp, d_logp, value))
         if period < cfg.periods or not finalize:
+            if external_collection is not None:
+                external_collection.prefix(sim, external_collection.gs_offset+period, False)
             if period_updates is not None:
                 rows[-1]['s_boundary'] = period_updates.advance(sim.transitions, gs)
             env.w.advance()
@@ -494,9 +506,13 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
     before_drain = sim.decisions
     sim.run_until(end + env.tail)
     sim.verify()
+    if external_collection is not None:
+        external_collection.prefix(sim, external_collection.gs_offset+period, False)
     if period_updates is not None:
         rows[-1]['s_boundary'] = period_updates.advance(sim.transitions, gs)
     sim.end_replay()
+    if external_collection is not None:
+        external_collection.prefix(sim, external_collection.gs_offset+period, True)
     rows[-1].update(drain_decisions=sim.decisions-before_drain, episode_wall_seconds=time.perf_counter()-started,
                     residual_requests=sim.active_requests)
     if collect and not getattr(cfg, 'freeze_s', False) and (len(sim.transitions) != sim.decisions or

@@ -1,0 +1,1 @@
+{"real_source_records":2,"synthetic_sink_only":true,"physical_GS":0,"optimizer_steps":0,"fields_masks_dispatch_version_roundtrip":true,"source_replay_position":7768,"obs_shape":[32,24],"bytes_per_obs":3072,"free_disk_bytes":369125761024}

@@ -1,0 +1,7 @@
+﻿{
+    "pid":  3776,
+    "started":  "2026-12-01T01:17:31.4760759+08:00",
+    "command":  "C:\\tool\\python\\python.exe -u scripts/exp100_run.py --phase all",
+    "commit":  "ab3c96222fdb71671fd1a23ebeabc41979dfd723",
+    "deadline":  "2026-12-01T08:00:00+08:00"
+}

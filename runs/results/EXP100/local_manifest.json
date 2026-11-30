@@ -1,4 +1,36 @@
 {
+  "runs\\results\\EXP100\\models\\adaptive_lambda.checkpoint4.pt": {
+    "bytes": 1564203,
+    "sha256": "6d5a591424331d2ed6066d5098c9921532716bd9c72fab9aebb5a3e6154fc28e"
+  },
+  "runs\\results\\EXP100\\models\\adaptive_lambda.checkpoint8.pt": {
+    "bytes": 3186283,
+    "sha256": "b8983bbdbd7f2bce22995bfa11e02d12864954977b586881b0c7e63a02f60d45"
+  },
+  "runs\\results\\EXP100\\models\\adaptive_lambda.last.pt": {
+    "bytes": 3186283,
+    "sha256": "b8983bbdbd7f2bce22995bfa11e02d12864954977b586881b0c7e63a02f60d45"
+  },
+  "runs\\results\\EXP100\\models\\adaptive_lambda.resume_latest.pt": {
+    "bytes": 3186283,
+    "sha256": "b8983bbdbd7f2bce22995bfa11e02d12864954977b586881b0c7e63a02f60d45"
+  },
+  "runs\\results\\EXP100\\models\\fixed_lambda.checkpoint4.pt": {
+    "bytes": 1564203,
+    "sha256": "a1d89885ecb379fb1aacb5aa3725e487c6fec9c40f336258f38687f6d4eed428"
+  },
+  "runs\\results\\EXP100\\models\\fixed_lambda.checkpoint8.pt": {
+    "bytes": 3186283,
+    "sha256": "9f538fd435aae17b1bc6dedded90374ea9316e1e94475aabf311a0f2c84bff9e"
+  },
+  "runs\\results\\EXP100\\models\\fixed_lambda.last.pt": {
+    "bytes": 3186283,
+    "sha256": "9f538fd435aae17b1bc6dedded90374ea9316e1e94475aabf311a0f2c84bff9e"
+  },
+  "runs\\results\\EXP100\\models\\fixed_lambda.resume_latest.pt": {
+    "bytes": 3186283,
+    "sha256": "9f538fd435aae17b1bc6dedded90374ea9316e1e94475aabf311a0f2c84bff9e"
+  },
   "runs\\results\\EXP100\\models\\initial.pt": {
     "bytes": 25587,
     "sha256": "42676c8b6a6e319891454e7e9b93840034113ad442ae6b0e7f8001a2e5d8b82c"
@@ -6,5 +38,205 @@
   "runs\\results\\EXP100\\models\\smoke_restore_discarded.pt": {
     "bytes": 152363,
     "sha256": "491dd9d7c4a018b3f64234fb7af6668c7178d42bcef39a5930042cd27a9a89c7"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.24h.json": {
+    "bytes": 20451868,
+    "sha256": "1e2d0b95ded3a694b78512e95b04c261216c0826d60f8e6d445066114b89fbe3"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.2h.json": {
+    "bytes": 20497238,
+    "sha256": "13e182f1615e4481e460d212a01adfadfae53c356d4e305e246dede7483e5c72"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.adaptive_lambda.json": {
+    "bytes": 20467221,
+    "sha256": "e7d426d2881fd30f577fef5c3254ba72ed39cf06b13d2867f273c879fedef1d8"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.fixed_lambda.json": {
+    "bytes": 20467249,
+    "sha256": "39b12551ca5015a904f87595707b37e2c08b4ea96b6e80d9c1c252fbe26a1886"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.initial.json": {
+    "bytes": 20497210,
+    "sha256": "6a5461f2dc126c578805043ac8ae4982a0273b0877a4ef05c24a2ab6986645e7"
+  },
+  "runs\\results\\EXP100\\episodes\\test.00.keep.json": {
+    "bytes": 20692393,
+    "sha256": "46e5f7edc7927775fbd2e7c65fb6fc6b08cc000f492fff502067bc0590cfb362"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.24h.json": {
+    "bytes": 17976498,
+    "sha256": "25f006d40eecd4d0f66ed1ecb9d383d9c41a28c3ba9837f250ffe1007bd3b420"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.2h.json": {
+    "bytes": 18016715,
+    "sha256": "f53faf2ac6f609baef8961ee65c397cc7da699f3dba92b2ab8ecf14e38d35245"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.adaptive_lambda.json": {
+    "bytes": 18000166,
+    "sha256": "6c0887dc529b09208ac69c42546b3ef9182bf5dffea9f7654151ebe038beb53d"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.fixed_lambda.json": {
+    "bytes": 18000170,
+    "sha256": "670129afa90497998ff4ce9b25d08241f07b5ba2f70b48d24ef7416448dc4d17"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.initial.json": {
+    "bytes": 18016717,
+    "sha256": "e28d643cd614e33f9bff178986198c5b16b652e39e88c2445d460e913804fb3e"
+  },
+  "runs\\results\\EXP100\\episodes\\test.01.keep.json": {
+    "bytes": 17979355,
+    "sha256": "a9ff3d779e989500ecb448a6edda859920bf4a2c03ef869a35fdc39f45085183"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.24h.json": {
+    "bytes": 20760652,
+    "sha256": "af741275cb8b4b49ae457179fe005160846399bed24c39c5fee5e201c32e60d2"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.2h.json": {
+    "bytes": 20805144,
+    "sha256": "45d43cdbe1c419aef2640a4aad77878c270da4afbaf22e7ef56ed180ccac5c65"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.adaptive_lambda.json": {
+    "bytes": 20772700,
+    "sha256": "979f9d5d8882d4b07dd7f91e338f8f7d90730f4cd5a11efcaba10c33c8415169"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.fixed_lambda.json": {
+    "bytes": 20772696,
+    "sha256": "f3f8f4c4e35d8223cf39e98ffd6c429bc54b915e15b5e1b5718818fc2f4ec8df"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.initial.json": {
+    "bytes": 20805152,
+    "sha256": "690c0b72e6cd4057f5a4da7131d0dfb503efddc2207b4aff1f366e27a2ea83f9"
+  },
+  "runs\\results\\EXP100\\episodes\\test.02.keep.json": {
+    "bytes": 20738846,
+    "sha256": "2502490f52a1c604761729c99a6ad20a756750dc0f8b74e753288960a9425374"
+  },
+  "runs\\results\\EXP100\\episodes\\train.00.2h.json": {
+    "bytes": 17426863,
+    "sha256": "b98f0496f5b2ec8286a9a906995266a9b42467641ce8233625f7d98032ada729"
+  },
+  "runs\\results\\EXP100\\episodes\\train.00.adaptive_lambda.json": {
+    "bytes": 17426282,
+    "sha256": "2cb1dce2e996e9f574ebf9c47d55949413ff32035691037e25abf732f0d4d7d5"
+  },
+  "runs\\results\\EXP100\\episodes\\train.00.fixed_lambda.json": {
+    "bytes": 17426262,
+    "sha256": "3fd9436ae5b4ebd9e8ac614bc5ec055693c23bafc9fc0888c7845b0c3c4e2136"
+  },
+  "runs\\results\\EXP100\\episodes\\train.01.2h.json": {
+    "bytes": 19253276,
+    "sha256": "db53d11e349cf004424595aba951f13dfc1e868ca3485786186791d8143ffd8b"
+  },
+  "runs\\results\\EXP100\\episodes\\train.01.adaptive_lambda.json": {
+    "bytes": 19243726,
+    "sha256": "ffcadca3e5949ebda2278ce318c383bfe2fb37d6de32f9033d6f8e6706f3d185"
+  },
+  "runs\\results\\EXP100\\episodes\\train.01.fixed_lambda.json": {
+    "bytes": 19243772,
+    "sha256": "2d29a07765f085a0e31975cb034e1b50b05d1475f10581cbae1e0851db72c371"
+  },
+  "runs\\results\\EXP100\\episodes\\train.02.2h.json": {
+    "bytes": 20667198,
+    "sha256": "f815e58fe6e47567b69cc9e1c0d02639c9d884944469b264780263f751d9008a"
+  },
+  "runs\\results\\EXP100\\episodes\\train.02.adaptive_lambda.json": {
+    "bytes": 20661665,
+    "sha256": "cdf2e35e573b9a8f26aebf6f0d9793e3d3aa524fe7ae4b131a21393178399adf"
+  },
+  "runs\\results\\EXP100\\episodes\\train.02.fixed_lambda.json": {
+    "bytes": 20661600,
+    "sha256": "a691f73f10e0cca2d49fc7cecdf4efeff637cbd53a0833b2ac714f77cc90dddc"
+  },
+  "runs\\results\\EXP100\\episodes\\train.03.2h.json": {
+    "bytes": 21637288,
+    "sha256": "d8fc03bb024226aa6a581af439641e43d4d7c8da3fb4d2136b8a715da98c5bcf"
+  },
+  "runs\\results\\EXP100\\episodes\\train.03.adaptive_lambda.json": {
+    "bytes": 21622943,
+    "sha256": "98c9c405aaee62177991330e44b47d1c5f2a45b6b98c362ac30d54b61b4297f7"
+  },
+  "runs\\results\\EXP100\\episodes\\train.03.fixed_lambda.json": {
+    "bytes": 21622961,
+    "sha256": "57c514f0c09da1689977ec5ee618fd43785ec7988062090e904624b0af9db3c1"
+  },
+  "runs\\results\\EXP100\\episodes\\train.04.2h.json": {
+    "bytes": 18597607,
+    "sha256": "ad74254b1a8dd43b8e6ec69a48660fe08def25ea0c9eba7092e6fe98aa394eb7"
+  },
+  "runs\\results\\EXP100\\episodes\\train.04.adaptive_lambda.json": {
+    "bytes": 18591272,
+    "sha256": "7980ff8520694dce1a82de77b14f9f107c02650647fbcf18d7ea378734969a4b"
+  },
+  "runs\\results\\EXP100\\episodes\\train.04.fixed_lambda.json": {
+    "bytes": 18591250,
+    "sha256": "bf45b41ec74b1b17942ef77177562e9ad524b99c06439ebd377c8f9f1cc122c6"
+  },
+  "runs\\results\\EXP100\\episodes\\train.05.2h.json": {
+    "bytes": 19728200,
+    "sha256": "91d86843bc76b6f5a5db392485e7fb162c5a820e820e85bb6e12c9b08b8ed8fb"
+  },
+  "runs\\results\\EXP100\\episodes\\train.05.adaptive_lambda.json": {
+    "bytes": 19710961,
+    "sha256": "dcf9b52a7d3c24899142ab9d5684dc18ad7a6b0cb4ae241e95c33ca28f4f49e5"
+  },
+  "runs\\results\\EXP100\\episodes\\train.05.fixed_lambda.json": {
+    "bytes": 19710930,
+    "sha256": "e5188e981cc1f7ca4f923b00eb6fa7cb214c75b810a029dfbcbb922e40c83fff"
+  },
+  "runs\\results\\EXP100\\episodes\\train.06.2h.json": {
+    "bytes": 17391254,
+    "sha256": "f0987dc2ef49b8f6f22d3efd0d94aba82deca35df714f76c50e4df48f636958e"
+  },
+  "runs\\results\\EXP100\\episodes\\train.06.adaptive_lambda.json": {
+    "bytes": 17378978,
+    "sha256": "1e8191560cde50925f06cb147fe1bf972d605bc9aeed5fca530f41f9a3c71b69"
+  },
+  "runs\\results\\EXP100\\episodes\\train.06.fixed_lambda.json": {
+    "bytes": 17378983,
+    "sha256": "a81703f3d1a76c7bb27dd8deec0549ec0739cee642bd33ae262310a031d6b07d"
+  },
+  "runs\\results\\EXP100\\episodes\\train.07.2h.json": {
+    "bytes": 17958077,
+    "sha256": "0168caf14695a9a04a1706ee8780c7fe47132fc41097c000c537c050481abd9a"
+  },
+  "runs\\results\\EXP100\\episodes\\train.07.adaptive_lambda.json": {
+    "bytes": 17942759,
+    "sha256": "819ab6d21ccbee9307e0794a45be161a1ea334e122fc8c1d7f570c290b583553"
+  },
+  "runs\\results\\EXP100\\episodes\\train.07.fixed_lambda.json": {
+    "bytes": 17942744,
+    "sha256": "e13e65df2276d090a60ef8614019884848a0945cea5a22f90fcd8c2371031a52"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.24h.json": {
+    "bytes": 20932012,
+    "sha256": "1d67777d1e943f07acdc3c90b2a9aee537ac54f2eed3d0de3bbe51931f5c70f6"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.2h.json": {
+    "bytes": 20976118,
+    "sha256": "acb9bf0ad51e2564c313a4317151379a0cb416bb5d5e46953189942493d81e85"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.adaptive_lambda.4.json": {
+    "bytes": 20961550,
+    "sha256": "c17798e66fd3ad12bebc157de5f2d13fe650d8e0d88127567cfae3410f2b3af9"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.adaptive_lambda.8.json": {
+    "bytes": 20946498,
+    "sha256": "ef8a3dc5638795ae2f90494d676ce191549fb8209af822879cfc9913f5fe0a6b"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.fixed_lambda.4.json": {
+    "bytes": 20961563,
+    "sha256": "bedbe9f387937c169e145e07749f40db2128f368700448178bbcac7b8062f876"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.fixed_lambda.8.json": {
+    "bytes": 20946496,
+    "sha256": "af4e0ff8a0141ebc008aa8789c5002e3cc6c29fa5045b58cd0ad7f476ceeb1c0"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.initial.json": {
+    "bytes": 20976198,
+    "sha256": "1c55429f5c69522bff8baa326fb571722017806e92c736b79dceb85b237ecdb5"
+  },
+  "runs\\results\\EXP100\\episodes\\validation.00.keep.json": {
+    "bytes": 20925598,
+    "sha256": "098c2547d6c908d32d55288fab08df4b71b5f0fa4ee718a9564274c81f34a0c4"
   }
 }

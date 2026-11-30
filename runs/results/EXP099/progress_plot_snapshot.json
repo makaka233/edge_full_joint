@@ -1,0 +1,103 @@
+{
+  "at": "2026-12-01T00:34:21.672292+08:00",
+  "seeds": {
+    "seed20261113": {
+      "episodes": [
+        {
+          "run": "train.00",
+          "steps": 168,
+          "updates": {
+            "D": 21,
+            "V": 21,
+            "S": 1344,
+            "T": 26
+          },
+          "reward_train_sum": -1678.6046762230214,
+          "reward_raw_original_sum": -1362.4646531062328,
+          "task_e2e": 0.7937910231610386,
+          "task_penalized": 0.8049565718033982,
+          "censored": 651,
+          "severe": 5,
+          "keep": 113,
+          "redeploy": 54,
+          "changes": 54,
+          "total": 20.93269714078719,
+          "requests": 107518
+        },
+        {
+          "run": "train.01",
+          "steps": 336,
+          "updates": {
+            "D": 42,
+            "V": 42,
+            "S": 2688,
+            "T": 68
+          },
+          "reward_train_sum": -1054.3306917537755,
+          "reward_raw_original_sum": -1044.9383772946912,
+          "task_e2e": 0.6145728277685919,
+          "task_penalized": 0.6199642664943043,
+          "censored": 97,
+          "severe": 4,
+          "keep": 38,
+          "redeploy": 129,
+          "changes": 129,
+          "total": 21.81610124725412,
+          "requests": 86953
+        },
+        {
+          "run": "train.02",
+          "steps": 504,
+          "updates": {
+            "D": 63,
+            "V": 63,
+            "S": 4032,
+            "T": 110
+          },
+          "reward_train_sum": -1027.4580513224885,
+          "reward_raw_original_sum": -934.8284514303982,
+          "task_e2e": 0.5500693877335094,
+          "task_penalized": 0.5500693877335094,
+          "censored": 0,
+          "severe": 0,
+          "keep": 32,
+          "redeploy": 135,
+          "changes": 135,
+          "total": 20.373764186881008,
+          "requests": 95588
+        },
+        {
+          "run": "train.03",
+          "steps": 672,
+          "updates": {
+            "D": 84,
+            "V": 84,
+            "S": 5376,
+            "T": 152
+          },
+          "reward_train_sum": -618.5183259340114,
+          "reward_raw_original_sum": -822.1361684091312,
+          "task_e2e": 0.4868689706779655,
+          "task_penalized": 0.4868689706779655,
+          "censored": 0,
+          "severe": 0,
+          "keep": 35,
+          "redeploy": 132,
+          "changes": 132,
+          "total": 20.67192855147894,
+          "requests": 64111
+        }
+      ],
+      "source_hashes": {
+        "runs\\results\\EXP099\\seed20261113\\compact\\train.00.json": "aeb313924813a2bdbea24635a8a819117bbe3752d0ae8711fa982252cea99255",
+        "runs\\results\\EXP099\\seed20261113\\compact\\train.01.json": "6c325e70a2cfb32001d9437542312b8357fe900a31880945f0abfeb10226d346",
+        "runs\\results\\EXP099\\seed20261113\\compact\\train.02.json": "db7832d473774c30cc296cc27035402b1bcdb0d304f297feb17942ddc59ff51a",
+        "runs\\results\\EXP099\\seed20261113\\compact\\train.03.json": "ef468c60685fab81444966edcf1060297ecc0f75da2caa9155a4b4fb5e8b0bbb"
+      },
+      "validation_steps": [
+        0
+      ],
+      "figure": "runs\\results\\EXP099\\figures\\seed20261113.progress_reward_raw.png"
+    }
+  }
+}

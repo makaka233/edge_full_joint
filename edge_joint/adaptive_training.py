@@ -203,7 +203,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             control=RolloutControl(), period_updates=None, d_audit=None,
             simulator_factory=PeriodSimulator, boundary=None, profile=False,
             initial_deployment=None, continuation=None, timing_policy=None, observe_proposal=False,
-            d_settled_credit=False, finalize=True, external_collection=None):
+            d_settled_credit=False, finalize=True, external_collection=None, external_macro_context=None):
     """Run all business periods on one event queue."""
     started = time.perf_counter()
     online = split == 'train'
@@ -214,7 +214,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         if (not online or not cfg.freeze_ds or recorded_matrices is None or
                 period_updates is not None or timing_policy is not None or d_settled_credit):
             raise ValueError('External collection requires fixed weights and recorded actions only')
-        if not callable(external_collection.prefix) or external_collection.gs_offset < 5040:
+        if not callable(external_collection.prefix) or external_collection.gs_offset < 0:
             raise ValueError('Invalid external collection sink/dispatch clock')
     if not finalize and (collect or not cfg.freeze_ds):
         raise ValueError('Nonterminal physical segments require frozen D/S')
@@ -274,7 +274,11 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             boundary(env, sim, period, 'start')
         if profile:
             resource_tick = time.perf_counter()
-        x = macro_state(env, sim, demand, previous, i, cfg.periods)
+        if external_macro_context is None:
+            x = macro_state(env, sim, demand, previous, i, cfg.periods)
+        else:
+            x = macro_state(env, sim, demand, external_macro_context['previous'], i,
+                            external_macro_context['horizon'])
         capture = d_audit is not None or cfg.d_observation != 'original' or control.observe_period == period
         base = d.features(env) if capture else None
         live = capture_resources(env, sim) if capture else None

@@ -6,10 +6,10 @@ import torch
 from .adaptive_training import episode,RolloutControl,decode_placement,matrix_hex
 
 @torch.no_grad()
-def proposal(e,sim,ctx,p,c,model,*,training,noise_seed,features,compact48,slog):
+def proposal(e,sim,ctx,p,c,model,*,training,noise_seed,features,compact48,slog,saved_features=None):
     cfg,d,_,_=model;e.w.t=(p-1)*24
     if sim is not None:e.old=sim.deployment.copy();sim.refresh_pressure()
-    tick=time.perf_counter();f=d.features(e);mean=d.mean_from_features(f)
+    tick=time.perf_counter();f=d.features(e) if saved_features is None else saved_features;mean=d.mean_from_features(f)
     assert mean.shape==(92,)
     noise=torch.as_tensor(np.random.default_rng(noise_seed).normal(size=92),dtype=mean.dtype)
     z=mean.detach()+.5*noise if training else mean.detach()
@@ -30,16 +30,17 @@ def proposal(e,sim,ctx,p,c,model,*,training,noise_seed,features,compact48,slog):
         f=f.clone(),z=z.clone(),mean=mean.clone(),log_prob=float(torch.distributions.Normal(mean,.5).log_prob(z).sum()))
 
 @torch.no_grad()
-def advance(e,sim,ctx,p,c,model,prepared,action,*,training,sink,factory,settle):
+def advance(e,sim,ctx,p,c,model,prepared,action,*,training,sink,factory,settle,scheduler_epsilon=None,macro_context=None):
     cfg,d,s,g=model;old=sim.deployment.copy() if sim is not None else np.zeros((28,32),bool)
     first=0 if sim is None else len(sim.requests);holder=[];target=prepared['candidate'] if sim is None or action else None
     def boundary(env,physical,period,phase):
         if phase=='end':holder.append(physical)
     rows=episode(replace(cfg,periods=p,freeze_ds=True),e,d,s,g,c['scene'],c['split'],c['index']+1,
         recorded_matrices=[None]*(p-1)+[target],continuation=(p-1,sim) if sim is not None else None,
-        control=RolloutControl(environment_seed=c['population'],sample_d=False,epsilon=.05 if training else 0.,
+        control=RolloutControl(environment_seed=c['population'],sample_d=False,epsilon=(.05 if training else 0.) if scheduler_epsilon is None else scheduler_epsilon,
                               observe_period=1,fixed_decoder_key=c['decoder']),
-        boundary=boundary,profile=True,simulator_factory=factory,finalize=p==168,external_collection=sink if training else None)[0]
+        boundary=boundary,profile=True,simulator_factory=factory,finalize=p==168,external_collection=sink if training else None,
+        external_macro_context=macro_context)[0]
     assert len(rows)==1
     row=rows[0];physical=holder[0];cohort=physical.requests[first:]
     if p==168:settle(e,row,cohort)

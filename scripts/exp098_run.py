@@ -13,7 +13,7 @@ from scripts.exp093_learning import attach_real_completions
 from scripts.exp090_run import statistics
 from edge_joint.adaptive_training import components,macro_state
 from edge_joint.joint_collection import proposal,advance
-from edge_joint.scratch_joint import Timing,Value,StageSink,returns_n
+from edge_joint.scratch_joint import Timing,Value,MacroValue,StageSink,returns_n
 from edge_joint.request_reward import request_reward,released_reward
 from edge_joint.adaptive_storage import publish,random_state,restore_random,run_lock
 from edge_d._engine.edge_rl.replay import SReplay
@@ -29,7 +29,7 @@ def key(*a):return r.stable_seed('EXP098-v1',*a)
 def append(path,value):
     path.parent.mkdir(parents=True,exist_ok=True)
     with path.open('a',encoding='utf8') as f:f.write(json.dumps(value,ensure_ascii=False,allow_nan=False)+'\n')
-def cfg():return replace(r.settings(20261113),periods=H,gamma=1.,freeze_ds=True,d_lr=3e-4)
+def cfg(seed=20261113):return replace(r.settings(seed),periods=H,gamma=1.,freeze_ds=True,d_lr=3e-4)
 def fingerprint(d,s,v,t):
     return dict(**r.hashes(d,s),V=r.old.weights_digest(v.state_dict()),T=r.old.weights_digest(t.online.state_dict()),T_target=r.old.weights_digest(t.target.state_dict()))
 
@@ -78,14 +78,18 @@ def register():
 
 class Learner:
     def __init__(self,plan):
-        self.cfg=cfg();self.d,self.s,_,_,self.g,_=components(self.cfg)
+        self.cfg=cfg(plan.get('main_seed',20261113));self.d,self.s,_,_,self.g,_=components(self.cfg)
         self.d.requires_grad_(True);self.s.online.requires_grad_(True)
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=3e-4)
         # Determine the full, uncompressed feature size without advancing physics.
         e=r.world(plan['cases'][0],plan['candidate']);e.old=np.zeros((e.K,e.N),bool)
         f=self.d.features(e);self.v_inputs=f.numel()+12
-        with torch.random.fork_rng(devices=[]):
-            torch.manual_seed(plan['V_seed']);self.v=Value(self.v_inputs)
+        if plan.get('value_baseline')=='existing_macro':
+            self.v_inputs=12;self.v=MacroValue(self.g);self.d.value_input_macro=True
+        else:
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(plan['V_seed']);self.v=Value(self.v_inputs)
+        self.d_credit_offset=torch.zeros(8)
         self.vopt=torch.optim.Adam(self.v.parameters(),lr=1e-3)
         self.t=Timing(plan['T_seed']);self.sreplay=SReplay(25000,128)
         self.srng=np.random.default_rng(plan['S_sampling'])
@@ -100,12 +104,13 @@ class Learner:
     def state(self):
         return dict(d=self.d.state_dict(),s=self.s.state_dict(),gate=self.g.state_dict(),v=self.v.state_dict(),
             dopt=self.dopt.state_dict(),vopt=self.vopt.state_dict(),T=self.t.state(),sreplay=self.sreplay,
-            srng=self.srng.bit_generator.state,s_actions=self.s.actions,rng=random_state(),
+            srng=self.srng.bit_generator.state,s_actions=self.s.actions,rng=random_state(),d_credit_offset=self.d_credit_offset,
             meta={n:getattr(self,n) for n in ('steps','episodes','D_updates','V_updates','best_reward','best_episode','v_inputs')})
     def restore(self,z):
         for n in ('d','s','v','dopt','vopt'):getattr(self,n).load_state_dict(z[n])
         self.g.load_state_dict(z['gate']);self.t.restore(z['T']);self.sreplay=z['sreplay']
         self.srng.bit_generator.state=z['srng'];self.s.actions=z['s_actions']
+        self.d_credit_offset=z.get('d_credit_offset',torch.zeros(8))
         for n,v in z['meta'].items():setattr(self,n,v)
         restore_random(z['rng'])
     def save(self,plan,name='last'):
@@ -143,12 +148,14 @@ def state_before(e,sim,ctx,p,d):
     if sim is not None:e.old=sim.deployment.copy();sim.refresh_pressure()
     demand=e.w.node_demand();f=d.features(e).detach().clone()
     macro=macro_state(e,sim,demand,ctx['previous'],p-1,H)
-    x=torch.cat((f.flatten(),macro));assert torch.isfinite(x).all()
+    x=macro.clone() if getattr(d,'value_input_macro',False) else torch.cat((f.flatten(),macro))
+    assert torch.isfinite(x).all()
     assert np.isclose(float(macro[-1]),(p-1)/H)
     return dict(f=f,x=x,macro=macro,macro_time=e.w.macro_time)
 
 def update_batch(a,samples,next_state,sink,t_budget,plan,run,p):
     terminal=p==H
+    t_budget=min(t_budget,plan.get('timing_updates_per_batch',t_budget))
     with torch.no_grad():
         bootstrap=0. if terminal else float(a.v(next_state['x']))
         targets=returns_n([s['reward'] for s in samples],bootstrap)
@@ -159,14 +166,17 @@ def update_batch(a,samples,next_state,sink,t_budget,plan,run,p):
         mean=a.d.mean_from_features(s['state']['f'])
         assert torch.allclose(mean.detach(),s['mean'],atol=1e-6,rtol=1e-5)
         logs.append(torch.distributions.Normal(mean,.5).log_prob(s['z']).sum())
-    loss=-(torch.stack(logs)*adv).mean()
+    actor_adv=adv-a.d_credit_offset[:len(samples)] if plan.get('value_baseline')=='existing_macro' else adv
+    loss=-(torch.stack(logs)*actor_adv).mean()
     a.dopt.zero_grad();loss.backward();dg=torch.nn.utils.clip_grad_norm_(a.d.parameters(),5.,error_if_nonfinite=True);a.dopt.step();a.D_updates+=1
-    vl=((a.v(xs)-targets.detach())**2).mean()
+    vl=torch.nn.functional.smooth_l1_loss(a.v(xs),targets.detach()) if plan.get('value_baseline')=='existing_macro' else ((a.v(xs)-targets.detach())**2).mean()
     a.vopt.zero_grad();vl.backward();vg=torch.nn.utils.clip_grad_norm_(a.v.parameters(),5.,error_if_nonfinite=True);a.vopt.step();a.V_updates+=1
     append(ROOT/'updates.jsonl',dict(run=run,period=p,role='D/V',D_update=a.D_updates,V_update=a.V_updates,
         actor_loss=float(loss.detach()),value_loss=float(vl.detach()),actor_grad=float(dg),value_grad=float(vg),
         bootstrap=bootstrap,terminal=terminal,advantages=adv.tolist(),targets=targets.tolist(),old_values=old_values.tolist(),
+        actor_advantages=actor_adv.tolist(),baseline_offset=a.d_credit_offset.tolist(),
         sample_periods=[s['p'] for s in samples],sample_actions=[s['action'] for s in samples]))
+    if plan.get('value_baseline')=='existing_macro':a.d_credit_offset[:len(samples)].lerp_(adv,1/16)
     append(ROOT/'reward_updates.jsonl',dict(run=run,period=p,N_ref=plan.get('N_ref'),
         rewards=[s['reward'] for s in samples],bootstrap=bootstrap,targets=targets.tolist(),
         D_update=a.D_updates,V_update=a.V_updates))
@@ -177,7 +187,8 @@ def update_batch(a,samples,next_state,sink,t_budget,plan,run,p):
     for _ in range(t_budget):append(ROOT/'updates.jsonl',dict(run=run,period=p,role='T',**a.t.update()))
     sink.budget=0
 
-def episode_run(plan,c,a,run,train=False,policy=None):
+def episode_run(plan,c,a,run,train=False,policy=None,stop_after=None):
+    evaluation_rng=random_state() if not train else None
     dest=ROOT/f'episodes/{run}.json'
     identity=r.fp(dict(plan=r.fp(plan),case=c,weights=a.hashes(),train=train,policy=policy,steps=a.steps))
     if dest.exists() and not train:
@@ -188,14 +199,14 @@ def episode_run(plan,c,a,run,train=False,policy=None):
     sink=StageSink(a.sreplay,a.steps) if train else None
     state=state_before(e,sim,ctx,1,a.d)
     steps0=a.steps;counts0=a.counts();actions0=a.s.actions
-    for p in range(1,H+1):
+    for p in range(1,min(H,stop_after or H)+1):
         prepared=proposal(e,sim,ctx,p,c,a.model(),training=train,noise_seed=r.stable_seed(c['d_noise'],p),
             features=physics.features,compact48=physics.compact48,slog=physics.slog,saved_features=state['f'])
         assert e.w.macro_time==state['macro_time']
         obs=None if p==1 else [*prepared['x'],(169-p)/167]
         if pending is not None:
             t_budget+=a.t.add(*pending[:3],obs,False,pending[3]);pending=None
-        rate=min(1,a.steps/2688) if train else 1
+        rate=min(1,a.steps/plan.get('exploration_steps',2688)) if train else 1
         epsT=.5-.45*rate if train else 0.;epsS=.25-.20*rate if train else 0.
         act,q,explored=(1,None,False) if p==1 else a.t.act(obs,epsT)
         if p>1 and policy:act=int(policy=='2h' or policy=='24h' and (p-1)%12==0)
@@ -233,6 +244,12 @@ def episode_run(plan,c,a,run,train=False,policy=None):
         if train and p%8==0:
             update_batch(a,samples,nxt,sink,t_budget,plan,run,p);samples=[];t_budget=0
         state=nxt
+    if stop_after is not None and stop_after<H:
+        assert stop_after%8==0 and train and pending is not None
+        return dict(run=run,partial_smoke=True,steps=stop_after,seconds=time.perf_counter()-start,
+            initial_hashes=before,final_hashes=a.hashes(),updates=a.counts(),
+            next_macro_state=state['macro'].tolist(),pending_T=True,inflight=sim.active_requests,
+            physical_time=sim.now,rows=rows,tail_seconds=0)
     target_return=sum(z['reward_raw'] for z in rows)
     if plan.get('reward_mode')=='request_sum':
         target_return=request_reward(sum(sum(z['penalized_delays']) for z in rows),
@@ -254,6 +271,7 @@ def episode_run(plan,c,a,run,train=False,policy=None):
     if not train:
         assert a.hashes()==before and a.counts()==counts0
         a.s.actions=actions0
+        restore_random(evaluation_rng)
     else:
         assert a.D_updates-counts0['D']==21 and a.V_updates-counts0['V']==21
         assert sink.closed+sink.excluded==sim.decisions
@@ -317,7 +335,7 @@ def job(plan,name):
         if not REFERENCE.exists() or r.digest(REFERENCE)!=REFERENCE_SHA:
             r.write(ROOT/f'missing_reference.{i}.json',dict(path=str(REFERENCE),expected=REFERENCE_SHA));return
         z=torch.load(REFERENCE,map_location='cpu',weights_only=False);a.d.load_state_dict(z['d']);a.s.load_state_dict(z['s']);a.s.actions=z['s_actions']
-    fixed='24h' if policy=='last_24h' else '2h' if policy in ('last_2h','original_2h') else None
+    fixed='keep' if policy=='last_keep' else '24h' if policy=='last_24h' else '2h' if policy in ('last_2h','original_2h') else None
     episode_run(plan,c,a,f'test.{i}.{policy}',policy=fixed)
 
 def supervise(plan):

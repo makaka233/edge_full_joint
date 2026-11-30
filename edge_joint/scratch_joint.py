@@ -24,6 +24,17 @@ class Value(nn.Module):
     def forward(self,x): return self.net(x).squeeze(-1)
 
 
+class MacroValue(nn.Module):
+    """Reuse the existing Gate value path; the unused policy head is not trained."""
+    def __init__(self, gate):
+        super().__init__()
+        self.hidden=gate.hidden
+        self.value=gate.value
+        self.requires_grad_(True)
+
+    def forward(self,x):return self.value(self.hidden(x)).squeeze(-1)
+
+
 class Timing:
     def __init__(self, seed):
         with torch.random.fork_rng(devices=[]):

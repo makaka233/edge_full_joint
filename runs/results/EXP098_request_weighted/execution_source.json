@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-30T21:48:33.431229+08:00",
+  "execution_commit": "e1c2987d216456c29eba0b85c97caf7d27421128",
+  "branch": "exp098-request-weighted-reward",
+  "command": "C:\\tool\\python\\python.exe scripts/exp098_request_weighted.py --phase all",
+  "committed_execution_files_match": {
+    "scripts/exp098_run.py": true,
+    "scripts/exp098_request_weighted.py": true,
+    "edge_joint/request_reward.py": true,
+    "edge_joint/scratch_joint.py": true
+  },
+  "report_only_edits": true,
+  "implementation_started": "2026-11-30T21:32:11+08:00",
+  "hard_stop": "2026-11-30T22:03:55.555131+08:00"
+}

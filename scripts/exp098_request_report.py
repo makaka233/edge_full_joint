@@ -17,6 +17,26 @@ def report(plan):
     updates=trains[-1]['updates_after'] if trains else dict(D=0,V=0,S=0,T=0)
     initial=r.read(ROOT/'initialization.json') if (ROOT/'initialization.json').exists() else {}
     receipt=r.read(ROOT/'backup_receipt.json') if (ROOT/'backup_receipt.json').exists() else {}
+    learning_audit=r.read(ROOT/'learning_state_audit.json') if (ROOT/'learning_state_audit.json').exists() else {}
+    execution_source=r.read(ROOT/'execution_source.json') if (ROOT/'execution_source.json').exists() else {}
+    arithmetic=[]
+    for v in rows:
+        m=v['metrics'];rr=v['rows']
+        p_total=sum(x['penalized_delay_sum'] for x in rr)
+        n_total=sum(x['requests_arrived'] for x in rr)
+        c_total=sum(x['holding_cost']+x['switch_cost'] for x in rr)
+        released=[i for x in rr for i in x['released_cohorts']]
+        error=sum(x['reward_train'] for x in rr)+10*p_total/plan['N_ref']+c_total
+        arithmetic.append(dict(run=v['run'],requests=n_total,penalized_sum=p_total,
+            reward_identity_error=error,cohorts_once=sorted(released)==list(range(1,169)),
+            release_after_deadline=all(max(x['original_deadlines'],default=0)<=x['reward_release_time']+1e-8 for x in rr),
+            statistics_match=bool(np.isclose(p_total,m['penalized_sum']) and n_total==m['requests']),
+            validation_weights_unchanged=None if v['train'] else v['initial_hashes']==v['final_hashes']))
+    old_manifest=r.read(ROOT/'old_experiment_manifest.json')
+    old_unchanged={p:Path(p).exists() and r.digest(p)==z['sha256'] for p,z in old_manifest['files'].items()}
+    validation_same_flow=len({v['trace_hash'] for v in vals})<=1
+    r.write(ROOT/'reward_reconciliation.json',dict(episodes=arithmetic,old_evidence_unchanged=old_unchanged,
+        validation_same_flow=validation_same_flow))
     learned=None
     if len(vals)>1:
         first,last=vals[0]['metrics'],vals[-1]['metrics']
@@ -25,7 +45,9 @@ def report(plan):
         completed_training_episodes=len(trains),formal_updates=updates,engineering_discarded_updates=3 if checks else 0,
         physics=budget,sessions=sessions,validation_points=[v['training_steps'] for v in vals],
         tests_executed=0,tests_deferred_by_user=True,full_training_complete=len(trains)==32,
-        fixed_validation_reward_and_delay_improved=learned,final_task_passed=None,N_ref=plan['N_ref'])
+        fixed_validation_reward_and_delay_improved=learned,final_task_passed=None,N_ref=plan['N_ref'],
+        old_evidence_unchanged=all(old_unchanged.values()),validation_same_flow=validation_same_flow,
+        max_reward_identity_error=max([abs(x['reward_identity_error']) for x in arithmetic],default=0))
     r.write(ROOT/'completion_audit.json',audit)
     plt.rcParams.update({'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False})
     for group,name,title in [(trains,'training','原始训练回合曲线'),(vals,'validation','固定场景评价曲线')]:
@@ -52,11 +74,24 @@ def report(plan):
         '## 身份与旧成果保护','',
         '旧实验分支exp098-joint-from-scratch已归档停止记录和两回合compact，修订分支exp098-request-weighted-reward。旧目录runs/results/EXP098只读；新目录runs/results/EXP098_request_weighted。旧模型、优化器和Replay未用于初始化修订版。',
         f"初始化证明：所有计数{initial.get('counts')}，优化器状态数量{initial.get('optimizer_states')}。D/S/T/V从登记随机种子重建，目标网络复制新在线网络；保留原固定资源先验。", '',
+        f"旧last/best、更新日志及停止标记SHA256复核全部不变：{all(old_unchanged.values())}。固定评价请求流指纹一致：{validation_same_flow}；每次评价还核对模型参数和更新计数前后不变。新训练的模型变化记录于各回合initial_hashes/final_hashes。", '',
+        '## 环境与实际学习配置', '',
+        'work060保持32节点、28服务阶段、3500用户及原资源/业务参数、Finish-PF与链路竞争。每步24秒代表2小时需求时段；168步回合表示14天宏观需求抽象，真正末尾仅加8秒结算，不等于逐秒模拟现实14天全部请求。', '',
+        '|模块|训练方法与固定配置|', '|---|---|',
+        '|D|92维Gaussian输出、合法解码；标准差0.5；每8步一次n步Actor–Critic更新，Adam 3e-4，梯度裁剪5|',
+        '|V|动作前D特征17024维加12维运行信息，17036→64→32→1；每8步一次MSE更新，Adam 1e-3，梯度裁剪5|',
+        '|S|原带动作掩码的Dueling Double DQN及资源先验；batch 128、回放25000、经验年龄128步；每步至多8次更新，在批末执行|',
+        '|T|54→32→16的二动作Dueling Double DQN；Adam 3e-4、batch 64、回放20000、Huber、梯度裁剪5，每64次更新同步target|',
+        '|D/T折扣与结算|gamma=1；真正终止bootstrap为0，普通批次继续bootstrap；没有C0/P0/lambda/b0变换|',
+        '|探索|按原5376训练步计划的前一半线性衰减：S 0.25→0.05，T 0.50→0.05；本次短试不加速衰减，评价为0|', '',
+        '每批网络在采集8步时保持固定，之后更新D/V/S/T；KEEP时实际观察到的候选也参与D更新。T的next_obs来自下一步真实候选，未完成请求及其经验跨批次保留。配置中的内层freeze_ds=True只关闭旧物理入口自带更新，外层确实执行上述梯度更新，不能将该字段解释成此次D/S冻结。S仍优化原局部阶段奖励，并非与D/T逐条数值相同。', '',
+        f"随机种子：D/S={plan['main_seed']}，T={plan['T_seed']}，V={plan['V_seed']}，S回放采样={plan['S_sampling']}。参数数目：{initial.get('parameters')}。训练/固定评价/测试采用EXP098-request-weighted-v1独立随机键；本次未打开测试请求流。", '',
         '## 截止、因果释放与原始字段','',
         '原cohort截止为到达槽末+8秒，小于24秒普通窗口。第一步只释放费用；中间步释放上一cohort的惩罚总和；真正末步加上末cohort。奖励函数拒绝score_deadline大于当前物理时刻的数据。每回合核对各cohort恰好释放一次及Σreward_train=−10ΣP/N_ref−ΣC。非终止8步边界V bootstrap不清零，不清队列。', '',
         '`requests_arrived/penalized_delay_sum`属于本步到达cohort；`completed_delay_sum/completed_count`是回合末按真实完成记录统计的该到达cohort，不用于提前在线观察。`reward_raw_original`是旧环境回报；`reward_cohort`是按到达归属的新目标；`reward_train`是实际D/V/T因果释放奖励；`reward_release_time`为实际释放时刻，另有原截止及释放cohort编号。旧评分截尾不因晚完成而删除。', '',
         '## 轻量测试','',
         'A：100×0.8+900×0.4=440秒，1000请求均值0.44秒；B：费用与新回报逐项核对；C：原截止前完成和晚完成并存，拒绝未来评分、保留截尾；D：真实actor/V/T优化器步使用新标量，参数发生变化，测试副本全部丢弃；E：合法矩阵及同矩阵零切换费，新奖励差包含原切换费且无动作附加常数。结果见checks.json。', '',
+        f"正式学习状态复核：T经验{learning_audit.get('T_replay','待回合保存')}条，经验reward与实际因果奖励最大误差{learning_audit.get('T_reward_max_error','待核对')}；next_obs与下一步真实候选观察最大误差{learning_audit.get('T_real_next_observation_max_error','待核对')}。D/V批次使用新奖励：{learning_audit.get('D_V_batches_use_new_reward','待核对')}；恢复后的模型哈希一致：{learning_audit.get('checkpoint_restore_hashes_match','待核对')}。该复核仅读取保存状态，不执行额外梯度或物理。", '',
         '## 实测回合与固定评价','',
         '|记录|训练步|新回报|旧回报|完成E2E ms|惩罚E2E ms|请求数|删失/严重槽|变化/KEEP|holding/switch/total|',
         '|---|---:|---:|---:|---:|---:|---:|---|---|---|']
@@ -65,6 +100,17 @@ def report(plan):
     if len(vals)>1:
         f,l=vals[0]['metrics'],vals[-1]['metrics']
         text += ['',f"固定场景初始→末端：新回报变化{l['reward_train_sum']-f['reward_train_sum']:+.6f}，完成E2E变化{1000*(l['task_e2e']-f['task_e2e']):+.5f}ms，惩罚E2E变化{1000*(l['task_penalized']-f['task_penalized']):+.5f}ms，总费用变化{l['total']-f['total']:+.6f}。"]
+    text += ['', '### 可靠性、动作与费用分项', '',
+        '|记录|完成/到达|截尾/丢弃/末端残留/严重槽|完成P99 ms|最差旧回报及环境步|BOOT/R/实际变化/no-op/KEEP|初始/持有/后续切换/总费|',
+        '|---|---|---|---:|---|---|---|']
+    for v in rows:
+        m=v['metrics']
+        text.append(f"|{v['run']}|{m['completed']}/{m['requests']}|{m['censored']}/{m['dropped']}/{m['terminal']}/{m['severe']}|{m['completed_p99']*1000:.5f}|{m['worst_reward']:.6f} / {m['worst_period']}|{m['bootstrap']}/{m['redeploy']}/{m['changes']}/{m['noop']}/{m['keep']}|{m['initial']:.6f}/{m['holding']:.6f}/{m['switch']:.6f}/{m['total']:.6f}|")
+    text += ['', '截尾与真实晚完成可能同时出现，不能相加成独立失败总数；严重槽仍按旧reward_raw≤−20定义。费用为资源代理，不含候选推理时间。']
+    for v in vals:
+        m=v['metrics'];h=m['holding_intervals']
+        text.append(f"{v['run']}：完整保持段{h['complete_count']}段，均值{h['mean']}小时、最长{h['maximum']}小时，≥24小时{h['ge24']}段；末段右删失{h['right_censored_hours']}小时。候选调用{m['candidate_calls']}次、累计解码{m['candidate_seconds']:.3f}秒。KEEP不减少本实现中的候选调用。")
+    text += ['', f"回合奖励恒等式最大绝对误差{audit['max_reward_identity_error']:.3e}；到达请求数/惩罚分子、每批原截止和唯一信用释放复核见reward_reconciliation.json。"]
     text += ['', '所有训练回合保留，回合间难度不同，不把训练均值的升降单独解释为学习。没有执行独立测试，故尚不能判定1%时延、逐场景可靠性、成本和KEEP目标通过。', '',
         '## 预算、运行与未完成事项','',
         f"旧版EXP098活动{plan['old_experiment_seconds']:.3f}秒，本修订活动{sessions.get('active_seconds',0):.3f}秒；共用一小时上限。旧版计算没有清零。当前状态：{sessions.get('status')}。物理尝试/完成{budget.get('attempted',0)}/{budget.get('completed',0)}步，尾部{budget.get('tail_seconds',0)}秒，事件{budget.get('events',0)}。",
@@ -72,8 +118,10 @@ def report(plan):
         '## 一键命令与文件','',
         '`C:\\tool\\python\\python.exe scripts/exp098_request_weighted.py --phase all`：预算内运行/完整回合边界恢复；`--phase report`只生成本报告；`--phase check`仅核验。预算不会因重启清零。模型保存于新目录last.pt/best.pt，恢复要求本修订协议身份一致，不接受旧EXP098检查点。',
         '代码/协议：REQUEST_WEIGHTED_PROTOCOL.md、protocol.json；原始请求和费用：episodes/*.json；轻量逐步记录：compact/*.json；D/V目标：reward_updates.jsonl；T及各梯度：updates.jsonl；初始化：initialization.json；实际源码：execution_manifest.json；模型与账本哈希：local_manifest.json。',
+        f"实际执行源码提交：{execution_source.get('execution_commit','见execution_source.json')}；执行文件与该提交逐一SHA256对齐。execution_manifest中的source是封存前父提交，精确执行身份以文件指纹和execution_source.json记录的源码提交共同定位。后续报告展示补充不改变训练依赖。",
         f"归档提交：{receipt.get('commit','见完成后的backup_receipt.json')}。权重只保留本机，不制作ZIP。",'']
     for name in ('training','validation'):
         if (figures/f'{name}.png').exists():text.append(f'![{name}](../../runs/results/EXP098_request_weighted/figures/{name}.png)')
     (DOC/'AI_RESEARCH_REVIEW_REQUEST_WEIGHTED.md').write_text('\n'.join(text)+'\n',encoding='utf8')
+    (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(text)+'\n',encoding='utf8')
     r.write(ROOT/'local_manifest.json',{str(p):dict(bytes=p.stat().st_size,sha256=r.digest(p)) for p in [* (ROOT/'episodes').glob('*.json'),ROOT/'last.pt',ROOT/'best.pt'] if p.exists()})

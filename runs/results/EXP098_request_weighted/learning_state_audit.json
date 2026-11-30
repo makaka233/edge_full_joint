@@ -1,0 +1,38 @@
+{
+  "episodes": 3,
+  "steps": 504,
+  "updates": {
+    "D": 63,
+    "V": 63,
+    "S": 4032,
+    "T": 876
+  },
+  "new_T_decisions": 501,
+  "T_replay": 501,
+  "S_replay": 25000,
+  "T_reward_max_error": 0.0,
+  "T_real_next_observation_max_error": 0.0,
+  "D_V_batches_use_new_reward": true,
+  "D_V_batch_count": 63,
+  "terminal_T_count": 3,
+  "gradient_log_counts": {
+    "D/V": 63,
+    "S": 4032,
+    "T": 876
+  },
+  "checkpoint_restore_hashes_match": true,
+  "optimizer_state_sizes": [
+    8,
+    6,
+    12,
+    8
+  ],
+  "final_parameter_hashes": {
+    "D": "9c7427389720c08b5ba99bc293c66f298cea50cfdbe80a924a4a74c1b4598e58",
+    "S_online": "6f9d735b65b0850822fbe4dcdb0ffb054c901229600accb47baceb85eed93d82",
+    "S_target": "9ea8a81a1410da23193da91254a0883e82c8b03e57d0dda7d1d3fc17c09bba02",
+    "V": "34118532174db10106d57ba605f3944681e82bd8ac272ec2a381847c0446f6a6",
+    "T": "6a21cfaeffac04bcf4096daf6f0631548743764b449a995c91b970ede59f6bc8",
+    "T_target": "4a05313766a31ba799cdc210e6bb78326b64d65ef4a94ee1dc92740521daa75c"
+  }
+}

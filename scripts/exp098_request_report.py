@@ -12,6 +12,9 @@ def report(plan):
     rows=[r.read(p) for p in sorted((ROOT/'compact').glob('*.json'))]
     trains=[v for v in rows if v['train']];vals=[v for v in rows if not v['train']]
     sessions=r.read(ROOT/'sessions.json') if (ROOT/'sessions.json').exists() else dict(status='implementation',active_seconds=0)
+    final_receipt=r.read(ROOT/'final_receipt.json') if (ROOT/'final_receipt.json').exists() else {}
+    if final_receipt:
+        sessions=dict(sessions,active_seconds=final_receipt['measured_revision_seconds'],at=final_receipt['at'])
     budget=r.read(ROOT/'physical_budget.json') if (ROOT/'physical_budget.json').exists() else {}
     checks=r.read(ROOT/'checks.json') if (ROOT/'checks.json').exists() else {}
     updates=trains[-1]['updates_after'] if trains else dict(D=0,V=0,S=0,T=0)
@@ -131,6 +134,8 @@ def report(plan):
         f"归档提交：{receipt.get('commit','见完成后的backup_receipt.json')}。权重只保留本机，不制作ZIP。",'']
     if archive_note:
         text += [archive_note['description'], '']
+    if final_receipt:
+        text += [f"最终回执final_receipt.json：截至{final_receipt['at']}，旧实验加本修订实测累计{final_receipt['measured_combined_short_trial_seconds']:.3f}秒；另保守预留60秒用于本回执的最终出版，计账上界{final_receipt['accounted_combined_upper_seconds']:.3f}秒，低于3600秒。实际5个完整回合的采集/评价耗时合计{final_receipt['physical_episode_wall_seconds']:.3f}秒；其余为实现、核验与归档，不能只报告物理耗时。", '']
     for name in ('training','validation'):
         if (figures/f'{name}.png').exists():text.append(f'![{name}](../../runs/results/EXP098_request_weighted/figures/{name}.png)')
     (DOC/'AI_RESEARCH_REVIEW_REQUEST_WEIGHTED.md').write_text('\n'.join(text)+'\n',encoding='utf8')

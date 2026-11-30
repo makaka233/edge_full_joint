@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-30T21:56:57.907739+08:00",
+  "status": "short_trial_complete_full_32_episode_plan_incomplete",
+  "archived_results_commit": "3e5e756bdc494f55baed45b201734a0ad95f252a",
+  "measured_revision_seconds": 1486.907739,
+  "old_experiment_seconds": 1695.4448690999768,
+  "measured_combined_short_trial_seconds": 3182.352608099977,
+  "archive_reserve_seconds": 60,
+  "accounted_combined_upper_seconds": 3242.352608099977,
+  "physical_attempted": 840,
+  "physical_completed": 840,
+  "training_steps": 504,
+  "validation_steps": 336,
+  "tests": 0,
+  "formal_updates": {
+    "D": 63,
+    "V": 63,
+    "S": 4032,
+    "T": 876
+  },
+  "physical_episode_wall_seconds": 662.275323000038,
+  "no_training_processes": true,
+  "weights_uploaded": false,
+  "full_ledgers_local_current_git_tree": false
+}

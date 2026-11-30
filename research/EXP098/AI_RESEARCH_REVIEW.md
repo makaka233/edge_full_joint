@@ -85,8 +85,8 @@ validation.03：完整保持段154段，均值2.168831168831169小时、最长6�
 
 ## 预算、运行与未完成事项
 
-旧版EXP098活动1695.445秒，本修订活动1433.205秒；共用一小时上限。旧版计算没有清零。当前状态：short_trial_complete_full_plan_incomplete。物理尝试/完成840/840步，尾部40秒，事件5481321。
-沿原项目账本累计活动约30834.348秒，仍低于43200秒；本次以更严格的一小时累计短试限制为准。停止训练时按登记规则为下一完整回合、固定评价及归档保留余量，不要求用满预算。
+旧版EXP098活动1695.445秒，本修订活动1486.908秒；共用一小时上限。旧版计算没有清零。当前状态：short_trial_complete_full_plan_incomplete。物理尝试/完成840/840步，尾部40秒，事件5481321。
+沿原项目账本累计活动约30888.050秒，仍低于43200秒；本次以更严格的一小时累计短试限制为准。停止训练时按登记规则为下一完整回合、固定评价及归档保留余量，不要求用满预算。
 32回合完整计划、原定全部固定检查点和15条最终测试仍未完成；本次短试只提供工程和初步学习证据，不自动长期续训。有限终点的影响、原V结构与多智能体非平稳性仍存在，本修订没有同时修复这些问题。
 
 ## 当前研究判断
@@ -104,6 +104,8 @@ validation.03：完整保持段154段，均值2.168831168831169小时、最长6�
 归档提交：6ad240b88281477f6d62c762683f8784bf82e4f9。权重只保留本机，不制作ZIP。
 
 Archive correction: commit 3eee023 unintentionally included five complete request-ledger JSON files through a Git pathspec. The follow-up removes them from the current branch tree with git rm --cached; local files and hashes remain. The published historical commit is preserved; no model weights were uploaded.
+
+最终回执final_receipt.json：截至2026-11-30T21:56:57.907739+08:00，旧实验加本修订实测累计3182.353秒；另保守预留60秒用于本回执的最终出版，计账上界3242.353秒，低于3600秒。实际5个完整回合的采集/评价耗时合计662.275秒；其余为实现、核验与归档，不能只报告物理耗时。
 
 ![training](../../runs/results/EXP098_request_weighted/figures/training.png)
 ![validation](../../runs/results/EXP098_request_weighted/figures/validation.png)

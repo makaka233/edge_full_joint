@@ -85,8 +85,8 @@ validation.03：完整保持段154段，均值2.168831168831169小时、最长6�
 
 ## 预算、运行与未完成事项
 
-旧版EXP098活动1695.445秒，本修订活动1307.594秒；共用一小时上限。旧版计算没有清零。当前状态：short_trial_complete_full_plan_incomplete。物理尝试/完成840/840步，尾部40秒，事件5481321。
-沿原项目账本累计活动约30708.736秒，仍低于43200秒；本次以更严格的一小时累计短试限制为准。停止训练时按登记规则为下一完整回合、固定评价及归档保留余量，不要求用满预算。
+旧版EXP098活动1695.445秒，本修订活动1433.205秒；共用一小时上限。旧版计算没有清零。当前状态：short_trial_complete_full_plan_incomplete。物理尝试/完成840/840步，尾部40秒，事件5481321。
+沿原项目账本累计活动约30834.348秒，仍低于43200秒；本次以更严格的一小时累计短试限制为准。停止训练时按登记规则为下一完整回合、固定评价及归档保留余量，不要求用满预算。
 32回合完整计划、原定全部固定检查点和15条最终测试仍未完成；本次短试只提供工程和初步学习证据，不自动长期续训。有限终点的影响、原V结构与多智能体非平稳性仍存在，本修订没有同时修复这些问题。
 
 ## 当前研究判断
@@ -102,6 +102,8 @@ validation.03：完整保持段154段，均值2.168831168831169小时、最长6�
 代码/协议：REQUEST_WEIGHTED_PROTOCOL.md、protocol.json；原始请求和费用：episodes/*.json；轻量逐步记录：compact/*.json；D/V目标：reward_updates.jsonl；T及各梯度：updates.jsonl；初始化：initialization.json；实际源码：execution_manifest.json；模型与账本哈希：local_manifest.json。
 实际执行源码提交：e1c2987d216456c29eba0b85c97caf7d27421128；执行文件与该提交逐一SHA256对齐。execution_manifest中的source是封存前父提交，精确执行身份以文件指纹和execution_source.json记录的源码提交共同定位。后续报告展示补充不改变训练依赖。
 归档提交：6ad240b88281477f6d62c762683f8784bf82e4f9。权重只保留本机，不制作ZIP。
+
+Archive correction: commit 3eee023 unintentionally included five complete request-ledger JSON files through a Git pathspec. The follow-up removes them from the current branch tree with git rm --cached; local files and hashes remain. The published historical commit is preserved; no model weights were uploaded.
 
 ![training](../../runs/results/EXP098_request_weighted/figures/training.png)
 ![validation](../../runs/results/EXP098_request_weighted/figures/validation.png)

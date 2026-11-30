@@ -19,6 +19,7 @@ def report(plan):
     receipt=r.read(ROOT/'backup_receipt.json') if (ROOT/'backup_receipt.json').exists() else {}
     learning_audit=r.read(ROOT/'learning_state_audit.json') if (ROOT/'learning_state_audit.json').exists() else {}
     execution_source=r.read(ROOT/'execution_source.json') if (ROOT/'execution_source.json').exists() else {}
+    archive_note=r.read(ROOT/'archive_note.json') if (ROOT/'archive_note.json').exists() else {}
     arithmetic=[]
     for v in rows:
         m=v['metrics'];rr=v['rows']
@@ -128,6 +129,8 @@ def report(plan):
         '代码/协议：REQUEST_WEIGHTED_PROTOCOL.md、protocol.json；原始请求和费用：episodes/*.json；轻量逐步记录：compact/*.json；D/V目标：reward_updates.jsonl；T及各梯度：updates.jsonl；初始化：initialization.json；实际源码：execution_manifest.json；模型与账本哈希：local_manifest.json。',
         f"实际执行源码提交：{execution_source.get('execution_commit','见execution_source.json')}；执行文件与该提交逐一SHA256对齐。execution_manifest中的source是封存前父提交，精确执行身份以文件指纹和execution_source.json记录的源码提交共同定位。后续报告展示补充不改变训练依赖。",
         f"归档提交：{receipt.get('commit','见完成后的backup_receipt.json')}。权重只保留本机，不制作ZIP。",'']
+    if archive_note:
+        text += [archive_note['description'], '']
     for name in ('training','validation'):
         if (figures/f'{name}.png').exists():text.append(f'![{name}](../../runs/results/EXP098_request_weighted/figures/{name}.png)')
     (DOC/'AI_RESEARCH_REVIEW_REQUEST_WEIGHTED.md').write_text('\n'.join(text)+'\n',encoding='utf8')

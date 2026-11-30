@@ -1,0 +1,12 @@
+{
+  "commit_with_full_ledgers": "3eee023",
+  "files": [
+    "runs\\results\\EXP098_request_weighted\\episodes\\train.00.json",
+    "runs\\results\\EXP098_request_weighted\\episodes\\train.01.json",
+    "runs\\results\\EXP098_request_weighted\\episodes\\train.02.json",
+    "runs\\results\\EXP098_request_weighted\\episodes\\validation.00.json",
+    "runs\\results\\EXP098_request_weighted\\episodes\\validation.03.json"
+  ],
+  "bytes": 91884418,
+  "description": "Archive correction: commit 3eee023 unintentionally included five complete request-ledger JSON files through a Git pathspec. The follow-up removes them from the current branch tree with git rm --cached; local files and hashes remain. The published historical commit is preserved; no model weights were uploaded."
+}

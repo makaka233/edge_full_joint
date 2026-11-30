@@ -53,6 +53,19 @@ class RolloutControl:
     arrival_innovation: int | None = None
 
 
+@dataclass(frozen=True)
+class ExternalCollection:
+    """Explicit clocks for one externally selected, continuously collected step.
+
+    This opt-in interface leaves all historical episode callers unchanged.
+    The caller owns candidate sampling, timing decisions and optimizer boundaries.
+    """
+    global_step: int
+    horizon: int
+    previous_demand: object = None
+    recorded_before: int = 0
+
+
 class PeriodUpdates:
     """Move the original DDQN budget through completed transition prefixes."""
 
@@ -203,12 +216,16 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             control=RolloutControl(), period_updates=None, d_audit=None,
             simulator_factory=PeriodSimulator, boundary=None, profile=False,
             initial_deployment=None, continuation=None, timing_policy=None, observe_proposal=False,
-            d_settled_credit=False, finalize=True):
+            d_settled_credit=False, finalize=True, external_collection=None):
     """Run all business periods on one event queue."""
     started = time.perf_counter()
     online = split == 'train'
-    collect = online and not cfg.freeze_ds and recorded_matrices is None
-    if not finalize and (collect or not cfg.freeze_ds):
+    external = external_collection is not None
+    collect = online and not cfg.freeze_ds and (recorded_matrices is None or external)
+    if external and (not collect or recorded_matrices is None or timing_policy is not None
+                     or external_collection.global_step < 1 or cfg.periods > external_collection.horizon):
+        raise ValueError('Invalid external continuous collection contract')
+    if not finalize and (collect or not cfg.freeze_ds) and not external:
         raise ValueError('Nonterminal physical segments require frozen D/S')
     if timing_policy is not None and (not cfg.freeze_ds or recorded_matrices is not None):
         raise ValueError('External timing decisions require frozen D/S and no recorded matrices')
@@ -226,12 +243,16 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
     first_period = 0
     if continuation is not None:
         first_period, sim = continuation
-        if (collect or initial_deployment is not None or sim.collect or sim.env is not env
+        if ((collect or sim.collect) and not external or initial_deployment is not None or sim.env is not env
                 or not 0 < first_period < cfg.periods or sim.now != first_period*cfg.period_seconds):
             raise ValueError('Invalid frozen rollout continuation')
     else:
         env.w.t = 0.
         env.old = np.zeros((env.K, env.N), dtype=bool)
+    if external:
+        if cfg.periods-first_period != 1:
+            raise ValueError('External collection consumes exactly one ordinary step')
+        previous = external_collection.previous_demand
     rows, cohort, credit = [], [], []
     traffic_seed = cfg.seed if control.environment_seed is None else control.environment_seed
     decoder_seed = traffic_seed if control.decoder_seed is None else control.decoder_seed
@@ -255,7 +276,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             settled = 0. if not cohort else known_cohort_reward(
                 cohort[-1], start, env.cost['delay_weight'], rows[-1]['holding_cost'], rows[-1]['switch_cost'])/cfg.gamma
         period = i + 1
-        gs = (index - 1) * cfg.periods + period if online else None
+        gs = external_collection.global_step if external else ((index - 1) * cfg.periods + period if online else None)
         if control.loads and control.loads[i] is not None:
             env.w.scale *= control.loads[i] / load_scale(env)
         demand = env.w.node_demand()
@@ -266,7 +287,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             boundary(env, sim, period, 'start')
         if profile:
             resource_tick = time.perf_counter()
-        x = macro_state(env, sim, demand, previous, i, cfg.periods)
+        x = macro_state(env, sim, demand, previous, i, external_collection.horizon if external else cfg.periods)
         capture = d_audit is not None or cfg.d_observation != 'original' or control.observe_period == period
         base = d.features(env) if capture else None
         live = capture_resources(env, sim) if capture else None
@@ -335,7 +356,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         if getattr(cfg, 'fixed_decoder_field', False):
             decode_key = stable_seed('EXP086', decoder_seed, split, scene, 'decoder-field')
         if control.fixed_decoder_key is not None:
-            if not cfg.freeze_ds:
+            if not cfg.freeze_ds and not external:
                 raise ValueError('A fixed decoder field is only enabled for frozen research rollouts')
             decode_key = control.fixed_decoder_key
         if profile:
@@ -377,7 +398,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             decode_seconds = time.perf_counter() - decode_tick
         if sim is None:
             sim = simulator_factory(env, target, scheduler, index, s.version, collect and not getattr(cfg, 'freeze_s', False),
-                                  track_dispatch=period_updates is not None,
+                                  track_dispatch=period_updates is not None or external,
                                   observe_placement=observe)
             sim.trace_enabled = control.trace or control.trace_requests
             switch.update(status='bootstrap', switch_cost=switch_cost(env, old, sim.deployment))
@@ -499,7 +520,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
     sim.end_replay()
     rows[-1].update(drain_decisions=sim.decisions-before_drain, episode_wall_seconds=time.perf_counter()-started,
                     residual_requests=sim.active_requests)
-    if collect and not getattr(cfg, 'freeze_s', False) and (len(sim.transitions) != sim.decisions or
+    if collect and not getattr(cfg, 'freeze_s', False) and ((len(sim.transitions)+(external_collection.recorded_before if external else 0)) != sim.decisions or
                     len({(r.request_id, r.stage_index) for r in sim.transitions}) != len(sim.transitions)):
         raise AssertionError('Continuous DDQN transition ledger does not reconcile')
     for row, requests in zip(rows, cohort, strict=True):
@@ -562,7 +583,7 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
-           d_settled_offset=None):
+           d_settled_offset=None, return_targets=None):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
@@ -572,7 +593,9 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
         s_start, target_start = parameters(s.online), parameters(s.target)
     else:
         s_start, target_start = period_updates.online_start, period_updates.target_start
-    returns = credit_targets(ledger, cfg.gamma)
+    returns = credit_targets(ledger, cfg.gamma) if return_targets is None else return_targets.detach()
+    if returns.shape != (len(ledger),) or not torch.isfinite(returns).all():
+        raise ValueError('Invalid externally settled return targets')
     values = torch.stack([v for _, _, v in credit])
     advantages = returns - values.detach()
     if cfg.d_advantage_calibration != (d_credit_offset is not None):

@@ -112,12 +112,12 @@ D/S基础阶段固定验证在0/210/420/630回合；T在0/4/8回合；每轮交�
 
 代码起点 `96b9ae523df4875da729225879f05036af591563`；独立分支 `exp105-complete-alternating-learning`。完整账本与模型位于runs/results/EXP105/episodes和models，只留本机；轻量证据、图和报告推送GitHub。
 
+[已推送研究提交 804352cb03eabb6d85cec4ece6a6153b8748436e](https://github.com/makaka233/edge_full_joint/commit/804352cb03eabb6d85cec4ece6a6153b8748436e)。
+
+![fixed_deployment_cost](../../runs/results/EXP105/figures/fixed_deployment_cost.png)
+
 ![fixed_evaluation](../../runs/results/EXP105/figures/fixed_evaluation.png)
 
+![fixed_evaluation_raw](../../runs/results/EXP105/figures/fixed_evaluation_raw.png)
+
 ![training_raw](../../runs/results/EXP105/figures/training_raw.png)
-
-
-![fixed_evaluation_raw.png](../../runs/results/EXP105/figures/fixed_evaluation_raw.png)
-
-
-![fixed_deployment_cost.png](../../runs/results/EXP105/figures/fixed_deployment_cost.png)

@@ -96,6 +96,17 @@ D-only评价已经完成168步及8秒tail，随后完整学习状态断言失败
     run.write(ROOT/'local_manifest.json', manifest)
     run.write(ROOT/'progress.json', dict(status='completed_diagnosis_with_recording_gap', pid=None, at=run.now().isoformat()))
     generate(p)
+    report_path = DOC/'AI_RESEARCH_REVIEW.md'
+    report = report_path.read_text(encoding='utf8').replace(
+        '执行状态：completed_diagnosis_with_recording_gap。',
+        '执行状态：受控训练与评价完成，D-only评价存在已披露的记录缺口；算法修复未执行。')
+    backup_path = ROOT/'backup_receipt.json'
+    if backup_path.exists():
+        backup = run.read(backup_path)
+        report += '\n## GitHub归档凭据\n\n'
+        report += f"独立分支：`{run.BRANCH}`。已推送结果提交：[{backup['commit']}](https://github.com/makaka233/edge_full_joint/commit/{backup['commit']})。\n"
+        report += '该提交包含源码、协议、受控结果及原始图；后续仅补齐归档回执，不追加物理或梯度。模型权重与完整大账本留在本机。\n'
+    report_path.write_text(report, encoding='utf8')
     final = run.read(ROOT/'completion_audit.json')
     final.update(experiment_finished=True, repair_performed=False, no_further_physics=True,
                  recording_gap=recovery['missing'], reporting_failure_recovered=True,

@@ -1,6 +1,6 @@
 # EXP103：成熟D/S更新退化定位
 
-执行状态：completed_diagnosis_with_recording_gap。仅D-only明显退化，S-only稳定：在本次相同初态、需求和训练预算下，D及其基线的更新足以引起退化；S更新不是出现该退化的必要条件。下一步集中核验D的8步bootstrap、价值估计和优势偏置，不能仅凭这一归因断言具体算法错误。
+执行状态：受控训练与评价完成，D-only评价存在已披露的记录缺口；算法修复未执行。仅D-only明显退化，S-only稳定：在本次相同初态、需求和训练预算下，D及其基线的更新足以引起退化；S更新不是出现该退化的必要条件。下一步集中核验D的8步bootstrap、价值估计和优势偏置，不能仅凭这一归因断言具体算法错误。
 
 本轮固定2h，不研究T、不改Reward/网络/物理。直接恢复EXP102核验的完整初始状态，训练需求与评价需求均精确复用；EXP102-A和成熟初始的评价不重复物理运行。D-only只更新D和原小型价值基线；S-only只更新S。训练环境始终train=True，保留Gaussian探索、S探索及跨批次连续队列。
 
@@ -74,3 +74,8 @@ D-only评价已经完成168步及8秒tail，随后完整学习状态断言失败
 ![evaluation_raw.png](../../runs/results/EXP103/figures/evaluation_raw.png)
 
 ![training_raw.png](../../runs/results/EXP103/figures/training_raw.png)
+
+## GitHub归档凭据
+
+独立分支：`exp103-mature-update-isolation`。已推送结果提交：[189c05e8b8556358026832bc57dfbd3b1a6f0e24](https://github.com/makaka233/edge_full_joint/commit/189c05e8b8556358026832bc57dfbd3b1a6f0e24)。
+该提交包含源码、协议、受控结果及原始图；后续仅补齐归档回执，不追加物理或梯度。模型权重与完整大账本留在本机。

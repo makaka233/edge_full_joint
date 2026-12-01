@@ -1,0 +1,1 @@
+{"status":"completed_stopped_after_A","at":"2026-12-01T16:51:02.009668+08:00","budget":{"attempted":344,"completed":344,"events":2180121,"tail_attempted":184,"tail_completed":184,"D":21,"baseline":21,"S":1344,"T":0,"engineering_D":1,"engineering_baseline":1,"engineering_S":64,"engineering_T":0},"elapsed_since_registration":410.537433,"large_training_started":false}

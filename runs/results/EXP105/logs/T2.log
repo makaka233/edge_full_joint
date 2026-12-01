@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp105_run.py", line 195, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp105_run.py", line 190, in main
+    elif a.phase=='worker':worker(p,a.job)
+                           ^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp105_run.py", line 99, in worker
+    z=e.long_episode(L,case(p,'T_train',0 if name=='T1' else 1),'train.'+name,True)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp105_common.py", line 96, in long_episode
+    z=timing.run_episode(self.plan,c,L.t,(replace(L.cfg,freeze_ds=True),L.d,L.s,L.gate),train,name,policy,stop_after)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp100_run.py", line 192, in run_episode
+    append(ROOT/'prefix'/f'{run}.jsonl',dict(period=period,previous_scored=rows[-2],credit=asdict(t)))
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp105_common.py", line 87, in append_checked
+    raise SafetyStop('Settled cohort safety condition; unfinished physical state not relabeled terminal')
+scripts.exp105_common.SafetyStop: Settled cohort safety condition; unfinished physical state not relabeled terminal

@@ -1,0 +1,1 @@
+2026-12-01T15:22:07.723806+08:00 eval.0.initial.T counts {'episodes': 0, 'steps': 5040, 'D': 630, 'baseline': 630, 'S': 40320, 'T': 2546, 'T_decisions': 1336, 'S_replay': 25000, 'T_replay': 1336} E2E 0.3876534666664376 seconds 143.0425324000007

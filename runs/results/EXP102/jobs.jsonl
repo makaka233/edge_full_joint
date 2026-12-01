@@ -1,0 +1,11 @@
+{"job":"smoke","seconds":2.172892900000079,"exit_code":0}
+{"job":"eval.0.initial.2h","seconds":147.55070139999953,"exit_code":0}
+{"job":"eval.0.initial.T","seconds":147.4841563000009,"exit_code":0}
+{"job":"train.1.A.2h","seconds":159.06455529999948,"exit_code":0}
+{"job":"train.1.B.T","seconds":159.97970410000016,"exit_code":0}
+{"job":"train.1.C.T","seconds":160.89669969999886,"exit_code":0}
+{"job":"eval.1.A.2h","seconds":143.5840259000015,"exit_code":0}
+{"job":"eval.1.B.2h","seconds":144.71397549999892,"exit_code":0}
+{"job":"eval.1.B.T","seconds":145.54706380000061,"exit_code":0}
+{"job":"eval.1.C.2h","seconds":144.69574439999997,"exit_code":0}
+{"job":"eval.1.C.T","seconds":144.50074739999945,"exit_code":0}

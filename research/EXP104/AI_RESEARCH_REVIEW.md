@@ -53,6 +53,8 @@ D生成合法28×32部署矩阵，S逐请求逐阶段调度，T选择KEEP/REDEPL
 
 阶段A已否定当前进入阶段B的条件，因此本轮未实现或启动完整从零交替长训入口。现有短回合训练及T入口均可恢复，但不能把它们称为已经验证的可持续联合流程。
 
+已推送提交：[4f40e1d1a5b912b1e2193230afa296d1b8f30357](https://github.com/makaka233/edge_full_joint/commit/4f40e1d1a5b912b1e2193230afa296d1b8f30357)。
+
 ![A_training_raw.png](../../runs/results/EXP104/figures/A_training_raw.png)
 
 ![evaluation_raw.png](../../runs/results/EXP104/figures/evaluation_raw.png)

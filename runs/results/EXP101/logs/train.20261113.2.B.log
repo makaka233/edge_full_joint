@@ -1,0 +1,1 @@
+2026-12-01T13:56:27.716232+08:00 train.20261113.2.B counts {'episodes': 3, 'steps': 504, 'D': 63, 'baseline': 63, 'S': 4032, 'T': 872, 'T_decisions': 501, 'S_replay': 25000, 'T_replay': 501} E2E 0.42984861972719796 seconds 143.31709130000036

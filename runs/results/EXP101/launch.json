@@ -1,0 +1,8 @@
+﻿{
+    "commit":  "cae7429d46c7628139769fc6e97875f932dd8429",
+    "started":  "2026-12-01T12:56:28.1204162+08:00",
+    "monitoring":  "launch check only",
+    "pid":  30624,
+    "command":  "C:\\tool\\python\\python.exe -u scripts/exp101_run.py --phase all",
+    "initial_eta_beijing":  "2026-12-01 14:30–16:30; estimate only, random-model backlog may extend"
+}

@@ -1,0 +1,1 @@
+2026-12-01T14:03:21.466218+08:00 validation.20261113.3.B_T counts {'episodes': 3, 'steps': 504, 'D': 63, 'baseline': 63, 'S': 4032, 'T': 872, 'T_decisions': 501, 'S_replay': 25000, 'T_replay': 501} E2E 0.5596831368796114 seconds 128.45940659999997

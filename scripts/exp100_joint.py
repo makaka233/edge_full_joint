@@ -136,8 +136,8 @@ def emitter(run,engineering=False):
         elif kind=='update':
             append(ROOT/'updates'/f'{run}.jsonl',z)
             b=counts();prefix='engineering_' if engineering else 'formal_'
-            for k,v in [('D',1),('S',z['S_updates']),('T',z['T_updates'])]:b[prefix+k]+=v
-            if not engineering:b['formal_baseline']+=1
+            for k,v in [('D',z.get('D_updates',1)),('S',z['S_updates']),('T',z['T_updates'])]:b[prefix+k]+=v
+            if not engineering:b['formal_baseline']+=z.get('baseline_updates',1)
             write(ROOT/'physical_budget.json',b)
     return emit
 

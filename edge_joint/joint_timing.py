@@ -101,7 +101,7 @@ def prepare(learners,e,sim,ctx,p,c,train):
 
 
 def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True,
-                audit_candidate_gradients=False,freeze_t_replay=False):
+                audit_candidate_gradients=False,freeze_t_replay=False,learn_d=True,learn_s=True):
     """One 168-step episode; stop_after is ONLY the discarded nonterminal smoke."""
     tick=time.perf_counter();start_hash=L.hashes();start_counts=L.counts();start_step=L.steps
     e=r.world(c,plan['candidate']);ctx=timing.context();sim=None;rows=[];cohorts=[]
@@ -190,25 +190,29 @@ def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True,
                     with torch.no_grad():bootstrap=float(L.gate(at.macro_state(e,sim,e.w.node_demand(),ctx['previous'],p,H))[1])
                 returns=bootstrap_returns(batch_rewards,gamma,bootstrap)
                 before=L.hashes()
-                changes=at.update(L.cfg,L.d,L.s,L.dopt,L.sreplay,L.gate,L.gopt,batch_rows,batch_credit,[],
-                    L.d_updates+1,L.d_updates,period_updates=SimpleNamespace(online_start=at.parameters(L.s.online),
-                       target_start=at.parameters(L.s.target),cursor=0,metrics=[],budget=0),
-                    d_credit_offset=L.offset,return_targets=returns,audit_candidate_gradients=audit_candidate_gradients)
-                L.d_updates+=1;L.value_updates+=1
-                count_s=8*len(batch_rows) if len(L.sreplay)>=L.cfg.s_batch else 0
+                changes=dict(frozen=True)
+                if learn_d:
+                    changes=at.update(L.cfg,L.d,L.s,L.dopt,L.sreplay,L.gate,L.gopt,batch_rows,batch_credit,[],
+                        L.d_updates+1,L.d_updates,period_updates=SimpleNamespace(online_start=at.parameters(L.s.online),
+                           target_start=at.parameters(L.s.target),cursor=0,metrics=[],budget=0),
+                        d_credit_offset=L.offset,return_targets=returns,audit_candidate_gradients=audit_candidate_gradients)
+                    L.d_updates+=1;L.value_updates+=1
+                count_s=8*len(batch_rows) if learn_s and len(L.sreplay)>=L.cfg.s_batch else 0
                 sm=[]
                 for _ in range(count_s):sm.append(L.s.update(L.sreplay.sample(L.cfg.s_batch,gs,L.srng)))
                 if count_s:L.s.version+=1
                 count_t=min(16,2*t_new) if learn_t and len(L.t.replay)>=64 else 0
                 for _ in range(count_t):emit('T_update',L.t.update())
                 t_new=0
-                detail=dict(period=p,global_step=gs,D=changes,bootstrap=bootstrap,terminated=p==H,
+                detail=dict(period=p,global_step=gs,D=changes,D_updates=int(learn_d),baseline_updates=int(learn_d),bootstrap=bootstrap,terminated=p==H,
                     return_targets=returns.tolist(),rewards=batch_rewards.copy(),S_updates=count_s,T_updates=count_t,
                     S_loss=float(np.mean([z['s_loss'] for z in sm])) if sm else None,counts=L.counts(),
                     before=before,after=L.hashes(),KEEP_candidates=sum(z['action']=='KEEP' for z in batch_rows),
                     candidate_count=len(batch_rows),T_pending=t_pending is not None,
                     queues_preserved=True,physical_time=sim.now)
-                assert detail['after']['D']!=before['D'] and detail['after']['baseline']!=before['baseline']
+                if learn_d:assert detail['after']['D']!=before['D'] and detail['after']['baseline']!=before['baseline']
+                else:assert detail['after']['D']==before['D'] and detail['after']['baseline']==before['baseline']
+                if not learn_s:assert detail['after']['S_online']==before['S_online'] and detail['after']['S_target']==before['S_target']
                 updates.append(detail);emit('update',detail)
                 batch_rows=[];batch_credit=[];batch_rewards=[]
     if stop_after:

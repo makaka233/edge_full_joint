@@ -1,0 +1,8 @@
+{"job":"smoke","seconds":2.335781499999939,"exit_code":0}
+{"job":"train.D_only","seconds":151.0550048999994,"exit_code":0}
+{"job":"eval.D_only","seconds":146.23627399999896,"exit_code":1}
+{"job":"smoke","seconds":2.389633099999628,"exit_code":0}
+{"job":"train.D_only","seconds":2.6093664999989414,"exit_code":0}
+{"job":"eval.D_only","seconds":2.4980670000004466,"exit_code":0}
+{"job":"train.S_only","seconds":159.38154890000078,"exit_code":0}
+{"job":"eval.S_only","seconds":144.81700589999855,"exit_code":0}

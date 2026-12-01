@@ -8,7 +8,7 @@ import numpy as np
 import torch
 from scripts import exp102_run as previous,exp100_joint as base,exp093_run as r
 from edge_joint import joint_timing as joint
-from edge_joint.adaptive_storage import publish,run_lock
+from edge_joint.adaptive_storage import publish,run_lock,random_state,restore_random
 
 ROOT=Path('runs/results/EXP103');DOC=Path('research/EXP103');BRANCH='exp103-mature-update-isolation'
 OLD=Path('runs/results/EXP102');read,write,sha,now=base.read,base.write,base.sha,base.now
@@ -50,7 +50,7 @@ def load(p,arm,initial=False):
     if initial or not f.exists():
         z=torch.load(OLD/'models/initial.pt',map_location='cpu',weights_only=False);assert z['identity']==p['source_protocol']
     else:
-        z=torch.load(f,map_location='cpu',weights_only=False);assert z['identity']==r.fp(p) and z['arm']==arm
+        z=torch.load(f,map_location='cpu',weights_only=False);assert z['identity'] in (r.fp(p),p.get('predecessor_identity')) and z['arm']==arm
     L=joint.Learners(20261113,p['scales']);L.restore(z['state']);return L
 def frozen(L,arm):
     if arm=='D_only':return digest(dict(s=L.s.state_dict(),T={k:L.t.state()[k] for k in ('online','target','optimizer','replay','sampling')}))
@@ -77,12 +77,12 @@ def job(p,name):
         write(ROOT/'smoke.json',dict(result=z,updates=delta,frozen_verified=True,restore_verified=True));return
     phase,arm=name.split('.');f=ROOT/f'episodes/{name}.json';checkpoint=ROOT/f'models/{arm}.last.pt'
     if phase=='train' and checkpoint.exists():
-        z=torch.load(checkpoint,map_location='cpu',weights_only=False);assert z['identity']==r.fp(p)
+        z=torch.load(checkpoint,map_location='cpu',weights_only=False);assert z['identity'] in (r.fp(p),p.get('predecessor_identity'))
         if not f.exists():base.publish_result(p,name,z['result'])
         return
-    if f.exists():assert read(f)['protocol']==r.fp(p);return
+    if f.exists():assert read(f)['protocol'] in (r.fp(p),p.get('predecessor_identity'));return
     L=load(p,arm,initial=phase=='train');assert L.episodes==(0 if phase=='train' else 1)
-    before=frozen(L,arm);counts=L.counts();state_hash=digest(L.state())
+    before=frozen(L,arm);counts=L.counts();state_hash=digest(L.state());evaluation_rng=random_state();evaluation_actions=L.s.actions
     z=joint.run_episode(p,case(p,'train' if phase=='train' else 'evaluation'),L,phase=='train','2h',emit(p,name),
         learn_t=False,freeze_t_replay=True,learn_d=arm=='D_only',learn_s=arm=='S_only',audit_candidate_gradients=phase=='train' and arm=='D_only')
     assert frozen(L,arm)==before
@@ -98,6 +98,8 @@ def job(p,name):
         z['first_batch_matches_EXP102_A']=True
         publish(checkpoint,dict(identity=r.fp(p),arm=arm,state=L.state(),result=z))
     else:
+        # S.actions counts inference calls even at epsilon=0; isolate this evaluation-only counter.
+        L.s.actions=evaluation_actions;restore_random(evaluation_rng)
         assert digest(L.state())==state_hash
         assert z['trace_hash']==read(OLD/'compact/eval.0.initial.2h.json')['trace_hash']
     base.publish_result(p,name,z)

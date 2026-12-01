@@ -1,0 +1,13 @@
+{"job":"original","seconds":5.747887899997295,"exit_code":1}
+{"job":"original","seconds":78.88199859999804,"exit_code":0}
+{"job":"repeat","seconds":20.990454700000555,"exit_code":0}
+{"job":"pair.K","seconds":17.0706829999981,"exit_code":0}
+{"job":"pair.R","seconds":17.173230699998385,"exit_code":0}
+{"job":"control.2h","seconds":56.7805535999978,"exit_code":0}
+{"job":"control.frozen","seconds":56.00200240000049,"exit_code":0}
+{"job":"decision","seconds":3.9310112000021036,"exit_code":0}
+{"job":"original_full","seconds":146.56439060000048,"exit_code":0}
+{"job":"repair","seconds":202.78057610000178,"exit_code":0}
+{"job":"test.original","seconds":122.30888469999991,"exit_code":0}
+{"job":"test.repair","seconds":123.49248599999919,"exit_code":0}
+{"job":"test.2h","seconds":122.23224000000118,"exit_code":0}

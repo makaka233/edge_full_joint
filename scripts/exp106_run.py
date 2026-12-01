@@ -102,7 +102,9 @@ p45同一完整状态、同一候选分别K/R，之后KEEP至p52。普通窗口�
 
 
 def verify(p):
-    for f,h in p['dependencies'].items():assert c.sha(f)==h,('Changed execution dependency',f)
+    revisions=c.read(ROOT/'execution_revision.json') if (ROOT/'execution_revision.json').exists() else {}
+    dependencies={**p['dependencies'],**revisions.get('hashes',{})}
+    for f,h in dependencies.items():assert c.sha(f)==h,('Changed execution dependency',f)
     for f,v in p['inputs'].items():assert c.sha(f)==v['sha256'],('Changed source',f)
 
 

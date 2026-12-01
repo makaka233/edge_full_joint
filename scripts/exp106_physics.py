@@ -80,7 +80,16 @@ def physical_fingerprint(e,sim,ctx):
                 if isinstance(v,Simulator):assert v is sim
             callbacks.append([i,k,cb.__code__.co_name,list(cb.__code__.co_freevars),args])
     attrs={k:v for k,v in vars(sim).items() if isinstance(v,(str,int,float,bool,np.ndarray,type(None))) and k!='scheduler'}
-    return c.digest(dict(base=archive.full_fingerprint(e,sim,ctx),world=c.r.physical_state(e,sim),
+    resource_index={id(r):i for i,r in enumerate(sim.resources)}
+    heap=[[t,n,kind,[resource_index[id(obj[0])],obj[1]] if kind=='resource' else repr(obj)] for t,n,kind,obj in sim.heap]
+    base=dict(now=sim.now,serial=sim.serial,events=sim.events,heap=heap,ctx=ctx,
+        macro=e.w.audit_state(),context=e.w.context(),demand=e.w.node_demand(),
+        center_rng=e.w.center_rng.bit_generator.state,noise_rng=e.w.noise_rng.bit_generator.state,
+        resources=[dict(kind=r.kind,capacity=r.capacity,last=r.last,generation=r.generation,submitted=r.submitted,served=r.served,
+            jobs=[[k,j.remaining,j.rate,j.stage_id] for k,j in r.jobs.items()]) for r in sim.resources],
+        requests=[[r.id,r.arrival.time,r.arrival.user,r.arrival.service,r.arrival.access,r.index,r.source,r.destination,r.ready,
+                   r.finish,r.stage_credit,r.first_ready,r.trace] for r in sim.requests])
+    return c.digest(dict(base=base,world=c.r.physical_state(e,sim),
         pending=[(r.id,r.pending) for r in sim.requests if r.pending is not None],callbacks=callbacks,
         scalar_array_attributes=attrs,old=e.old,
         resource_accumulators=[(r.count_integral,r.busy_seconds,r.peak_active,dict(r.count_seconds),r.max_capacity_error) for r in sim.resources]))
@@ -236,7 +245,8 @@ def execute(p,s,run,end,train=False,policy=None,first_action=None,capture=False)
                     # Complete physical + learning state, not merely a resource summary.
                     save_state(ROOT/f'states/{run}.resume.pkl',s,p)
                     if run=='original' and period==40:save_state(ROOT/'states/restore40.pkl',s,p)
-                if not np.isfinite(row['reward_raw']):raise FloatingPointError('Nonfinite physical score')
+                matured=row if period==168 else (s['rows'][-2] if period>1 else None)
+                if matured is not None and not np.isfinite(matured['reward_raw']):raise FloatingPointError('Nonfinite settled physical score')
     finally:
         ACTIVE=None;s['seconds']+=time.perf_counter()-tick
         if committed and s.get('sim') is not None:

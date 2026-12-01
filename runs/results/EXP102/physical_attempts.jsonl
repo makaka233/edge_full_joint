@@ -1,0 +1,16 @@
+{"at":"2026-12-01T15:14:47.818931+08:00","run":"smoke","kind":"physical_start","period":1,"global_step":5041,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:48.439993+08:00","run":"smoke","kind":"physical_end","period":1,"global_step":5041,"train":true,"tail":0,"events":5892,"seconds":0.5977247999999236,"inflight":3}
+{"at":"2026-12-01T15:14:48.478375+08:00","run":"smoke","kind":"physical_start","period":2,"global_step":5042,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:49.105512+08:00","run":"smoke","kind":"physical_end","period":2,"global_step":5042,"train":true,"tail":0,"events":5625,"seconds":0.5976152000002912,"inflight":4}
+{"at":"2026-12-01T15:14:49.151199+08:00","run":"smoke","kind":"physical_start","period":3,"global_step":5043,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:49.729434+08:00","run":"smoke","kind":"physical_end","period":3,"global_step":5043,"train":true,"tail":0,"events":5515,"seconds":0.5700543000002654,"inflight":1}
+{"at":"2026-12-01T15:14:49.755681+08:00","run":"smoke","kind":"physical_start","period":4,"global_step":5044,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:50.315187+08:00","run":"smoke","kind":"physical_end","period":4,"global_step":5044,"train":true,"tail":0,"events":4595,"seconds":0.5370892000009917,"inflight":7}
+{"at":"2026-12-01T15:14:50.354202+08:00","run":"smoke","kind":"physical_start","period":5,"global_step":5045,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:50.971917+08:00","run":"smoke","kind":"physical_end","period":5,"global_step":5045,"train":true,"tail":0,"events":5389,"seconds":0.6030108999984805,"inflight":9}
+{"at":"2026-12-01T15:14:50.999475+08:00","run":"smoke","kind":"physical_start","period":6,"global_step":5046,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:51.645259+08:00","run":"smoke","kind":"physical_end","period":6,"global_step":5046,"train":true,"tail":0,"events":5689,"seconds":0.6278170000005048,"inflight":7}
+{"at":"2026-12-01T15:14:51.682300+08:00","run":"smoke","kind":"physical_start","period":7,"global_step":5047,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:52.395960+08:00","run":"smoke","kind":"physical_end","period":7,"global_step":5047,"train":true,"tail":0,"events":6487,"seconds":0.68681640000068,"inflight":13}
+{"at":"2026-12-01T15:14:52.435619+08:00","run":"smoke","kind":"physical_start","period":8,"global_step":5048,"train":true,"tail":0}
+{"at":"2026-12-01T15:14:53.194043+08:00","run":"smoke","kind":"physical_end","period":8,"global_step":5048,"train":true,"tail":0,"events":6571,"seconds":0.7399084000007861,"inflight":11}

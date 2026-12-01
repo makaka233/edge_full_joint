@@ -583,7 +583,7 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
-           d_settled_offset=None, return_targets=None):
+           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
@@ -617,6 +617,27 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
                   if logp is not None]
     d_terms = [-logp * adv * weight for (_, logp, _), adv, weight in zip(credit, actor_advantages, discounts)
                if logp is not None]
+    candidate_audit = None
+    if audit_candidate_gradients:
+        # Read-only gradient decomposition; retain the same graph for the real update.
+        groups = {}
+        params = [p for p in d.parameters() if p.requires_grad]
+        for label in ('BOOT', 'KEEP', 'REDEPLOY'):
+            indices = [i for i, row in enumerate(ledger) if
+                       ('BOOT' if row.get('t_action') is None else 'REDEPLOY' if row['t_action'] else 'KEEP') == label]
+            terms = [-credit[i][1]*actor_advantages[i]*discounts[i]/len(ledger) for i in indices if credit[i][1] is not None]
+            loss = torch.stack(terms).sum() if terms else None
+            grads = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True) if terms else [None]*len(params)
+            vector = torch.cat([(torch.zeros_like(p) if g is None else g).detach().flatten() for p,g in zip(params,grads)])
+            groups[label] = dict(count=len(indices), indices=indices,
+                advantages=[float(actor_advantages[i]) for i in indices],
+                returns=[float(returns[i]) for i in indices], values=[float(values[i].detach()) for i in indices],
+                loss=float(loss.detach()) if terms else 0., gradient_norm=float(vector.norm()), vector=vector)
+        total = sum(g['vector'] for g in groups.values())
+        for g in groups.values():
+            g['gradient_dot_total']=float(torch.dot(g.pop('vector'),total))
+        candidate_audit=dict(groups=groups,total_unclipped_norm=float(total.norm()),
+                             semantics='actual loss terms divided by batch length; gradients before common clip; not counterfactual benefit')
     critic = torch.nn.functional.smooth_l1_loss(values, returns)
     gate_loss = critic + (torch.stack(gate_terms).sum() / len(ledger) if gate_terms else 0.)
     gate_opt.zero_grad(set_to_none=True)
@@ -625,6 +646,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
     gate_opt.step()
     d_grad = None
     d_extra = {}
+    if candidate_audit is not None:d_extra['candidate_gradient_audit']=candidate_audit
     if d_terms:
         opt.zero_grad(set_to_none=True)
         (torch.stack(d_terms).sum() / len(ledger)).backward()

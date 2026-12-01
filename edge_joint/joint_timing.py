@@ -100,7 +100,8 @@ def prepare(learners,e,sim,ctx,p,c,train):
                 latent=draw.tolist(),mean=mean.detach().tolist(),macro=x.tolist(),seconds=seconds)
 
 
-def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True):
+def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True,
+                audit_candidate_gradients=False,freeze_t_replay=False):
     """One 168-step episode; stop_after is ONLY the discarded nonterminal smoke."""
     tick=time.perf_counter();start_hash=L.hashes();start_counts=L.counts();start_step=L.steps
     e=r.world(c,plan['candidate']);ctx=timing.context();sim=None;rows=[];cohorts=[]
@@ -110,7 +111,7 @@ def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True):
         prepared=prepare(L,e,sim,ctx,p,c,train)
         if t_pending is not None:
             t_pending.next_obs=prepared['obs'];t_raw.append(t_pending)
-            if train:L.t.add([t_pending]);L.t.factual_clock+=1;t_new+=1
+            if train and not freeze_t_replay:L.t.add([t_pending]);L.t.factual_clock+=1;t_new+=1
             t_pending=None
         epsilon=L.t.epsilon() if train else 0.
         action,q,explored=(1,None,False) if p==1 else L.t.act(prepared['obs'],epsilon)
@@ -174,7 +175,7 @@ def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True):
                        credit_available_micro=sim.now)
             if p==H:
                 t_raw.append(t_pending)
-                if train:L.t.add([t_pending]);L.t.factual_clock+=1;t_new+=1
+                if train and not freeze_t_replay:L.t.add([t_pending]);L.t.factual_clock+=1;t_new+=1
                 t_pending=None
         else:row.update(T_utility=None,released_P=0.,released_N=0,released_cohorts=[],credit_available_micro=sim.now)
         emit('step',dict(period=p,row={k:v for k,v in row.items() if k not in ('cpu','wired','wireless')},
@@ -192,7 +193,7 @@ def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True):
                 changes=at.update(L.cfg,L.d,L.s,L.dopt,L.sreplay,L.gate,L.gopt,batch_rows,batch_credit,[],
                     L.d_updates+1,L.d_updates,period_updates=SimpleNamespace(online_start=at.parameters(L.s.online),
                        target_start=at.parameters(L.s.target),cursor=0,metrics=[],budget=0),
-                    d_credit_offset=L.offset,return_targets=returns)
+                    d_credit_offset=L.offset,return_targets=returns,audit_candidate_gradients=audit_candidate_gradients)
                 L.d_updates+=1;L.value_updates+=1
                 count_s=8*len(batch_rows) if len(L.sreplay)>=L.cfg.s_batch else 0
                 sm=[]

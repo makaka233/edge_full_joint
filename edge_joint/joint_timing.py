@@ -100,7 +100,7 @@ def prepare(learners,e,sim,ctx,p,c,train):
                 latent=draw.tolist(),mean=mean.detach().tolist(),macro=x.tolist(),seconds=seconds)
 
 
-def run_episode(plan,c,L,train,policy,emit,stop_after=None):
+def run_episode(plan,c,L,train,policy,emit,stop_after=None,learn_t=True):
     """One 168-step episode; stop_after is ONLY the discarded nonterminal smoke."""
     tick=time.perf_counter();start_hash=L.hashes();start_counts=L.counts();start_step=L.steps
     e=r.world(c,plan['candidate']);ctx=timing.context();sim=None;rows=[];cohorts=[]
@@ -198,7 +198,7 @@ def run_episode(plan,c,L,train,policy,emit,stop_after=None):
                 sm=[]
                 for _ in range(count_s):sm.append(L.s.update(L.sreplay.sample(L.cfg.s_batch,gs,L.srng)))
                 if count_s:L.s.version+=1
-                count_t=min(16,2*t_new) if len(L.t.replay)>=64 else 0
+                count_t=min(16,2*t_new) if learn_t and len(L.t.replay)>=64 else 0
                 for _ in range(count_t):emit('T_update',L.t.update())
                 t_new=0
                 detail=dict(period=p,global_step=gs,D=changes,bootstrap=bootstrap,terminated=p==H,

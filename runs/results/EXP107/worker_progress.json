@@ -1,1 +1,1 @@
-{"at":"2026-12-01T19:15:40.503878+08:00","seed":20261113,"root":"runs\\results\\EXP107\\smoke","run":"T.partial","period":72,"start":false,"tail":0,"seconds":0.86972820000301,"events":8228,"inflight":19}
+{"at":"2026-12-02T01:38:45.610101+08:00","seed":20261117,"root":"runs\\results\\EXP107\\seed20261117","run":"reference.DST100","period":168,"start":false,"tail":8,"seconds":0.764189699999406,"events":6551,"inflight":0}

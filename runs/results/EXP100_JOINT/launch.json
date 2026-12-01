@@ -1,0 +1,8 @@
+﻿{
+    "pid":  34800,
+    "started":  "2026-12-01T04:27:12.6511361+08:00",
+    "command":  "C:\\tool\\python\\python.exe -u scripts/exp100_joint.py --phase all",
+    "commit":  "dff8a41a3e2330a7ec6be90c590a2a43dd79ae0b",
+    "wall_clock_limit":  null,
+    "assistant_monitoring":  "startup check only; no continuing polling"
+}

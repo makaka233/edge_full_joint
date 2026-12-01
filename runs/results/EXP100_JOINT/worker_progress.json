@@ -1,1 +1,1 @@
-{"at":"2026-12-01T04:26:17.944911+08:00","run":"validation.20261113.00.initial","kind":"physical_start","period":165,"global_step":165,"train":false,"tail":0}
+{"at":"2026-12-01T09:11:38.202730+08:00","run":"test.20261117.02.EXP093_2h","kind":"physical_end","period":168,"global_step":5208,"train":false,"tail":8,"events":4414,"seconds":0.6093861000263132,"inflight":0}

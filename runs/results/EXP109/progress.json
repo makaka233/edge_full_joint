@@ -1,0 +1,1 @@
+{"status":"stopped_insufficient_coverage","pid":null,"budget":{"attempted":504,"completed":504,"events":3111669,"tail_attempted":24,"tail_completed":24,"D":0,"baseline":0,"S":0,"T":0,"engineering_D":0,"engineering_baseline":0,"engineering_S":0,"engineering_T":3},"at":"2026-12-02T11:06:09.207126+08:00"}

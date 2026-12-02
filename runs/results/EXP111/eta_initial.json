@@ -1,0 +1,8 @@
+{
+  "completed": 55,
+  "elapsed_seconds": 53.64713,
+  "seconds_per_GS": 0.9754023636363636,
+  "low": "2026-12-02T15:18:20.797344+08:00",
+  "high": "2026-12-02T16:01:07.560406+08:00",
+  "note": "Initial real Seed17 throughput, worst planned prefix; queue and snapshot overhead may change. Supervisor revises after every complete job."
+}

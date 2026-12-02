@@ -1,0 +1,7 @@
+{
+  "rule": "descriptive only: max old stage pressure>1 and max candidate pressure<1",
+  "unique_risk_states": 0,
+  "risk_states": [],
+  "draws": 0,
+  "all_current_states": 167
+}

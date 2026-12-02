@@ -1,0 +1,32 @@
+{
+  "period": 19,
+  "node_index_zero_based": 26,
+  "stage_index_zero_based": 1,
+  "stage_display": "service stage 2 (zero-based index 1)",
+  "old_nodes": [
+    26
+  ],
+  "candidate_nodes": [
+    5,
+    14,
+    20,
+    26
+  ],
+  "stage_offered_work_per_second": 15.182992802892544,
+  "node_capacity": 12.836629774311326,
+  "node_dispatch_stage_counts": [
+    [
+      1,
+      26,
+      226
+    ],
+    [
+      12,
+      26,
+      1
+    ]
+  ],
+  "cpu_remaining": 76.77023563226763,
+  "cpu_total_remaining": 80.45073733479661,
+  "interpretation": "Old layout limits stage 2 to node 26. The stage offered work rate exceeds that node capacity. Candidate adds eligible nodes; actual effect is checked by same-state intervention."
+}

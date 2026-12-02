@@ -1,0 +1,13 @@
+{"job":"failure.A","seconds":144.45676479999997,"exit_code":0}
+{"job":"failure.B","seconds":147.06384420000006,"exit_code":0}
+{"job":"failure.C","seconds":151.7565959000001,"exit_code":0}
+{"job":"failure.best2h","seconds":148.57698609999989,"exit_code":0}
+{"job":"diagnostic.A","seconds":122.92262380000011,"exit_code":0}
+{"job":"diagnostic.B","seconds":126.53739489999998,"exit_code":0}
+{"job":"diagnostic.C","seconds":129.27907660000005,"exit_code":0}
+{"job":"diagnostic.D","seconds":133.03422139999998,"exit_code":0}
+{"job":"diagnostic.2h","seconds":127.46815919999995,"exit_code":0}
+{"job":"opening","seconds":26.17894359999991,"exit_code":0}
+{"job":"pair.K","seconds":24.47764159999997,"exit_code":0}
+{"job":"pair.R","seconds":24.338642499999878,"exit_code":0}
+{"job":"decision","seconds":5.858346099999835,"exit_code":0}

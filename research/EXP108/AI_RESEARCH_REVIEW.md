@@ -174,3 +174,7 @@ C:\tool\python\python.exe scripts/exp108_run.py --phase report
 statistics_audit.json从完整请求账本重算分子、分母与P99，检查所有策略同流、零梯度、资源守恒及源文件未变。published_compact保留所有已评分环境步的曲线与动作数据；local_manifest.json记录完整本地账本、原compact和物理快照定位及SHA256。原EXP107末物理状态完整恢复证据另见source_physical_restore.json。
 
 EXP093、EXP100和EXP107输入未修改，SHA清单见protocol.json。模型和大账本留本机，轻量图与证据随本分支推送。两个诊断场景及一次物理开口只能支持本轮有界机制判断。
+
+## GitHub归档
+
+结果提交 [3e25d93d3fdc6149d389f8a61eb76ffc4b9b9335](https://github.com/makaka233/edge_full_joint/commit/3e25d93d3fdc6149d389f8a61eb76ffc4b9b9335) 已推送至 `exp108-seed13-reliability-repair`，远端SHA核验一致。备份回执随补充归档提交保存；模型权重、完整请求账本和物理快照留本机。

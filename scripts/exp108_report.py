@@ -181,5 +181,9 @@ def report(p):
         'statistics_audit.json从完整请求账本重算分子、分母与P99，检查所有策略同流、零梯度、资源守恒及源文件未变。published_compact保留所有已评分环境步的曲线与动作数据；local_manifest.json记录完整本地账本、原compact和物理快照定位及SHA256。原EXP107末物理状态完整恢复证据另见source_physical_restore.json。', '',
         'EXP093、EXP100和EXP107输入未修改，SHA清单见protocol.json。模型和大账本留本机，轻量图与证据随本分支推送。两个诊断场景及一次物理开口只能支持本轮有界机制判断。']
     DOC.mkdir(parents=True,exist_ok=True)
+    if (ROOT/'backup_receipt.json').exists():
+        backup=c.read(ROOT/'backup_receipt.json')
+        lines += ['', '## GitHub归档', '',
+            f'结果提交 [{backup["result_commit"]}]({backup["url"]}) 已推送至 `{backup["branch"]}`，远端SHA核验一致。备份回执随补充归档提交保存；模型权重、完整请求账本和物理快照留本机。']
     (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
     c.write(ROOT/'summary.json',dict(final=final,budget=budget,metrics={name:z['metrics'] for name,z in results.items()},diagnostic_complete=decision is not None))

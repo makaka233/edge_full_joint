@@ -1,1 +1,1 @@
-{"at":"2026-12-02T17:18:45.655948+08:00","seed":20261113,"root":"runs\\results\\EXP112\\recovery_check","run":"resume.B","period":73,"start":false,"tail":0,"seconds":0.6953809000006004,"events":5453,"inflight":5}
+{"at":"2026-12-03T01:36:09.762076+08:00","seed":20261113,"root":"runs\\results\\EXP112\\seed20261113","run":"test.1.keep","period":168,"start":false,"tail":8,"seconds":3.500094999999419,"events":10012,"inflight":7206}

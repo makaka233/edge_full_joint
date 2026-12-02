@@ -1,0 +1,8 @@
+{
+  "measured_completed_GS": 85,
+  "elapsed_seconds": 66.94823,
+  "initial_seconds_per_GS": 0.7876262352941176,
+  "low": "2026-12-02T12:08:21.052990+08:00",
+  "high": "2026-12-02T12:32:19.453712+08:00",
+  "note": "Initial observed replay throughput incl startup. Model loading, paired snapshots, optimizer checkpointing and queues may change this; supervisor updates after complete jobs."
+}

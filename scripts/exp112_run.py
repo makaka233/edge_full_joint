@@ -54,7 +54,7 @@ def register():
     inputs['runs/results/EXP107/protocol.json']=dict(sha256=c.sha('runs/results/EXP107/protocol.json'),purpose='frozen checkpoint identity')
     deps=c.r.dependencies()
     for path in ['scripts/exp112_run.py','scripts/exp112_engine.py','scripts/exp112_checks.py','scripts/exp112_report.py',
-                 'edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','configs/exp112_lifecycle.json',
+                 'edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','scripts/exp112_figures.py','configs/exp112_lifecycle.json',
                  'scripts/exp107_engine.py','edge_joint/versioned_timing.py','scripts/exp105_common.py',
                  'scripts/exp106_physics.py','scripts/exp104_run.py','scripts/exp100_run.py','scripts/exp088_run.py']:
         deps[path]=c.sha(path)
@@ -78,13 +78,15 @@ def register():
         selection='best validation original Reward, ties later; never substitute for last',
         recovery='DS atomic8-step boundary; T complete physical+pending+model at8-step and requested pause; uncommitted attempts remain charged; no automatic retries',
         authority='engineering/smoke/frozen references now; formal two-seed train/resume ONLY on user local launch',
-        planned_tail_seconds=8*(2*(672+10+10+20)+8+1+3),
+        planned_tail_seconds=8*(2*(672+10+10+20)+8+1),
         registered=c.now().isoformat(),threads=1,python=sys.version,torch=torch.__version__)
     c.write(f,p)
     from scripts.exp112_report import protocol_doc
     protocol_doc(p);return p
 
 def references(p):
+    if (ROOT/'reference_complete.json').exists():
+        assert c.read(ROOT/'reference_complete.json')['complete'];return
     root=ROOT/'references';eng=e.Engine(root,p)
     for seed in SEEDS:
         src=Path(f'runs/results/EXP107/seed{seed}/models/last.pt')
@@ -104,13 +106,19 @@ def references(p):
     c.write(ROOT/'reference_complete.json',dict(complete=True,gs=1344,at=c.now().isoformat()))
 
 def run(p,resume=False):
-    verify(p);assert c.read(ROOT/'preparation.json')['complete'],'Complete preparation first'
+    verify(p);prepared=c.read(ROOT/'preparation.json');assert prepared['complete'],'Complete preparation first'
+    assert prepared['protocol']==c.r.fp(p),'Preparation identity mismatch'
     if (ROOT/'stopped.json').exists():
         assert resume and c.read(ROOT/'stopped.json')['status']=='paused','No automatic retry after errors or safety stop'
     if resume:(ROOT/'PAUSE_REQUESTED').unlink(missing_ok=True)
     with run_lock(ROOT):
         tick=time.perf_counter();status='incomplete';(ROOT/'logs').mkdir(exist_ok=True)
-        c.write(ROOT/'formal_started.json',dict(at=c.now().isoformat(),pid=os.getpid(),user_launch=True))
+        commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        c.write(ROOT/'formal_started.json',dict(at=c.now().isoformat(),pid=os.getpid(),user_launch=True,commit=commit,protocol=c.r.fp(p)))
+        q=c.read(ROOT/'smoke/result.json');remaining=max(0,p['planned_all_gs']-e.Engine(ROOT/'accounting',p).budget()['completed'])
+        rate=(q['DS_seconds']/8*10752+q['T_seconds']/72*13440)/24192
+        eta=dict(low=(c.now()+timedelta(seconds=remaining*rate*.8)).isoformat(),high=(c.now()+timedelta(seconds=remaining*rate*1.8)).isoformat(),remaining_gs=remaining)
+        c.write(ROOT/'startup_eta.json',eta);print('Beijing estimated completion:',eta['low'],'to',eta['high'],flush=True)
         try:
             for seed in SEEDS:
                 if (ROOT/f'seed{seed}/completion.json').exists():continue
@@ -139,15 +147,18 @@ def main():
     from scripts.exp112_report import report,backup
     if a.phase=='prepare':
         from scripts.exp112_checks import checks
-        with run_lock(ROOT):c.write(ROOT/'zero_checks.json',checks(p))
+        tick=time.perf_counter()
+        with run_lock(ROOT):c.write(ROOT/'zero_checks.json',dict(**checks(p),seconds=time.perf_counter()-tick))
         report(p);print('Zero-GS checks complete. Next --phase smoke. No formal training started.')
     elif a.phase=='smoke':
+        if (ROOT/'preparation.json').exists() and c.read(ROOT/'preparation.json').get('protocol')==c.r.fp(p):
+            print('Preparation already verified; no duplicate physical run.');return
         from scripts.exp112_checks import physical_checks
         tick=time.perf_counter();status='incomplete'
         try:
             with run_lock(ROOT):
                 assert c.read(ROOT/'zero_checks.json')['passed'];smoke(p);physical_checks(p);references(p)
-                c.write(ROOT/'preparation.json',dict(complete=True,formal_started=False,at=c.now().isoformat()))
+                c.write(ROOT/'preparation.json',dict(complete=True,formal_started=False,at=c.now().isoformat(),protocol=c.r.fp(p)))
                 status='complete'
         finally:
             e.physical.append(ROOT/'sessions.jsonl',dict(kind='engineering',seconds=time.perf_counter()-tick,status=status,at=c.now().isoformat()))
@@ -170,6 +181,7 @@ def main():
 def case(p,seed,part,i=0):return next(x for x in p['cases'] if x['seed']==seed and x['part']==part and x['index']==i)
 
 def verify(p):
+    assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()==p['branch'],'Run from the registered branch'
     for f,h in p['dependencies'].items():assert c.sha(f)==h,'Execution code changed: '+f
     for f,z in p['inputs'].items():assert c.sha(f)==z['sha256'],'Source changed: '+f
 

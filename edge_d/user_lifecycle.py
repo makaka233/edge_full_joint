@@ -14,6 +14,7 @@ class UserPlan:
         self.records=records;self.config=deepcopy(config);self.seed=int(seed);self.mode=mode
         self.regions=np.asarray(regions,int);self.horizon=config['plan_periods']
         self.uid=[int(r['uid']) for r in records]
+        assert all(isinstance(r['uid'],int) and 0<=r['uid']<2**63 for r in records),'User IDs must fit the existing signed64 trace contract'
         self.identity=hashlib.sha256(json.dumps(dict(records=records,config=config,seed=seed,mode=mode,regions=list(map(int,regions))),sort_keys=True,separators=(',',':')).encode()).hexdigest()
         assert len(set(self.uid))==len(self.uid)
         self.access=np.asarray([r['access'] for r in records],int)

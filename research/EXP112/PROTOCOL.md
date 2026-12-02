@@ -39,3 +39,7 @@ D原Reward=-10×period_mean惩罚时延−费用，gamma=.99；S原阶段DDQN；
 DS只支持真实8步边界提交；T保存完整物理队列、环境、pending信用、下一实际候选和学习状态，可在请求暂停时恢复。未提交异常前缀保留并计账，不伪称任意断电无损，不自动重做梯度。预算文件与协议共同校验，不能换目录清零。
 
 在项目根目录执行 C:\tool\python\python.exe scripts/exp112_run.py --phase prepare，然后 --phase smoke。工程完成后等待用户运行 --phase train；--phase pause 请求安全暂停，--phase resume 仅接受明确暂停状态，--phase report 重建报告，--phase backup 仅归档轻量证据。正式训练完成自动报告与GitHub备份，权重/计划全表/完整请求账本/物理快照留本机。
+
+已更正预算中的tail纯算术：正常计划11464物理秒；三个8步检查前缀没有tail。
+
+已执行烟测与冻结参考源码提交：`9314ea7df03cd785515a607dda2495e8bd3e938b`；协议原件为preparation_revisions/002/protocol.json。随后只完善恢复账本保护、观测日志、图表与入口，不改变动作、Reward、物理流或优化器规则。新增2GS用于保存状态的真实下一步恢复一致性，不加入正式训练。

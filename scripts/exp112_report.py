@@ -6,6 +6,9 @@ from scripts import exp112_engine as e
 from scripts.exp107_report import offset
 c=e.c;ROOT=e.ROOT;DOC=Path('research/EXP112')
 
+def metric(value,scale=1,digits=4):
+    return '???' if value is None or not np.isfinite(value) else f'{value*scale:.{digits}f}'
+
 def protocol_doc(p):
     DOC.mkdir(parents=True,exist_ok=True)
     text='''# EXP112 预登记协议
@@ -50,52 +53,15 @@ DS只支持真实8步边界提交；T保存完整物理队列、环境、pending
 
 在项目根目录执行 C:\\tool\\python\\python.exe scripts/exp112_run.py --phase prepare，然后 --phase smoke。工程完成后等待用户运行 --phase train；--phase pause 请求安全暂停，--phase resume 仅接受明确暂停状态，--phase report 重建报告，--phase backup 仅归档轻量证据。正式训练完成自动报告与GitHub备份，权重/计划全表/完整请求账本/物理快照留本机。
 '''
+    text+='\n已更正预算中的tail纯算术：正常计划11464物理秒；三个8步检查前缀没有tail。\n'
+    if p.get('preparation_execution_commit'):
+        text+=f"\n已执行烟测与冻结参考源码提交：`{p['preparation_execution_commit']}`；协议原件为preparation_revisions/002/protocol.json。随后只完善恢复账本保护、观测日志、图表与入口，不改变动作、Reward、物理流或优化器规则。新增2GS用于保存状态的真实下一步恢复一致性，不加入正式训练。\n"
     (DOC/'PROTOCOL.md').write_text(text,encoding='utf8')
 
 def curves(root):
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    plt.rcParams.update({'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False})
-    zs=[c.read(f) for f in sorted((root/'compact').glob('*.json'))]
-    if not zs:return []
-    target=root/'figures';target.mkdir(exist_ok=True)
-    train=sorted([z for z in zs if z.get('train') or z.get('stage')=='DS'],key=lambda z:offset(z['run']))
-    groups=[('training_raw',train)] if train else []
-    groups.extend((z['run'],[z]) for z in zs if z not in train)
-    for name,episodes in groups:
-        if not episodes:continue
-        fig,ax=plt.subplots(8,1,figsize=(14,19),sharex=True)
-        for z in episodes:
-            rows=z['rows'];base=offset(z['run']) if name=='training_raw' else 0
-            xs=[base+r['period'] for r in rows];color='tab:blue' if z.get('stage')=='DS' else 'tab:orange'
-            data=[[r['reward_raw'] for r in rows],[1000*r.get('e2e_completed',np.nan) if r.get('e2e_completed') is not None else np.nan for r in rows],
-                  [r.get('lifecycle',{}).get('active_users',np.nan) for r in rows],
-                  [r.get('demand_rate',np.nan) for r in rows], [r.get('offered_cpu_load',np.nan) for r in rows],
-                  [r.get('t_action',1) for r in rows], [r['backlog_out'] for r in rows],
-                  [r['holding_cost']+r['switch_cost'] for r in rows]]
-            for a,ys in zip(ax,data):a.plot(xs,ys,'.-',ms=1,lw=.5,color=color)
-            ax[1].plot(xs,[1000*r['e2e_penalized'] for r in rows],lw=.6,color='tab:red',label='惩罚')
-            for i in range(4):ax[2].plot(xs,[r.get('lifecycle',{}).get('region_users',[np.nan]*4)[i] for r in rows],lw=.5)
-            ax[3].plot(xs,[r['requests']/24 for r in rows],lw=.5,color='tab:green')
-            ax[5].scatter(xs,[int(r['active_matrix']!=r['old_matrix']) for r in rows],s=2,color='black')
-            ax[7].plot(xs,[r['switch_cost'] for r in rows],lw=.5,color='tab:green')
-        for a,label in zip(ax,['原始环境Reward','完成/惩罚E2E ms','全网与4区域活跃人数','理论/实际请求每秒','提供CPU负载','T动作/实际矩阵变化','窗口末积压请求','holding+switch / switch']):
-            a.set_ylabel(label);a.grid(alpha=.2)
-        ax[0].set_title(name+'：全部原始点；独立回合断线；蓝色D/S、橙色T/评价')
-        ax[-1].set_xlabel('训练GS或回合环境步；每步24物理秒代表2宏观小时，E2E为真实请求时延')
-        fig.tight_layout();fig.savefig(target/(name+'.png'),dpi=120);plt.close(fig)
-    vals=sorted([z for z in zs if z['run'].startswith('val.')],key=lambda z:offset(z['run']))
-    if vals:
-        fig,ax=plt.subplots(3,1,figsize=(12,9),sharex=True)
-        for policy in ('2h',None):
-            vs=[z for z in vals if z.get('policy')==policy];xs=[offset(z['run']) for z in vs]
-            for a,k,scale in zip(ax,['reward_sum','task_e2e','task_penalized'],[1,1000,1000]):
-                a.plot(xs,[z['metrics'][k]*scale for z in vs],'.-',label=policy or '自主T');a.legend();a.grid(alpha=.2)
-        for a,label in zip(ax,['固定评价Reward','请求加权完成E2E ms','请求加权惩罚E2E ms']):a.set_ylabel(label)
-        ax[-1].set_xlabel('累计训练GS；同一用户计划与外生请求流；每次168步+8秒tail')
-        fig.tight_layout();fig.savefig(target/'fixed_validation.png',dpi=130);plt.close(fig)
-    return zs
+    from scripts.exp112_figures import curves as render
+    return render(root,c)
+
 
 def report(p):
     protocol_doc(p);DOC.mkdir(parents=True,exist_ok=True)
@@ -120,7 +86,7 @@ def report(p):
         f=ROOT/name
         if f.exists():
             z=c.read(f);lines+=['',f'`{f}`：'+json_summary(z)]
-    outcomes={}
+    outcomes={};aggregate_results={}
     for root in [ROOT/'smoke',ROOT/'references',*[ROOT/f'seed{s}' for s in p['seeds']]]:
         zs=curves(root)
         if not zs:continue
@@ -129,7 +95,7 @@ def report(p):
             '|---|---:|---:|---:|---:|---:|---|---|---|']
         chosen=[z for z in zs if not z['run'].startswith(('DS.base.','DS.alt.','T.base.','T.alt.'))]
         for z in chosen:
-            m=z['metrics'];lines.append(f"|{z['run']}|{m['requests']}/{m['completed']}|{m['task_e2e']*1000:.4f}|{m['task_penalized']*1000:.4f}|{m['p99']*1000:.3f}/{m['completed_p99']*1000:.3f}|{m['reward_sum']:.5f}|{m['censored']}/{m['dropped']}/{m['terminal']}/{m['severe']}|{m['changes']}/{m['redeploy']}/{m['keep']}/{m['noop']}|{m['initial']:.5f}/{m['holding']:.5f}/{m['switch']:.5f}/{m['total']:.5f}|")
+            m=z['metrics'];lines.append(f"|{z['run']}|{m['requests']}/{m['completed']}|{metric(m['task_e2e'],1000)}|{metric(m['task_penalized'],1000)}|{metric(m['p99'],1000,3)}/{metric(m['completed_p99'],1000,3)}|{m['reward_sum']:.5f}|{m['censored']}/{m['dropped']}/{m['terminal']}/{m['severe']}|{m['changes']}/{m['redeploy']}/{m['keep']}/{m['noop']}|{m['initial']:.5f}/{m['holding']:.5f}/{m['switch']:.5f}/{m['total']:.5f}|")
         lines+=['',f"全部逐点图与源统计位于 `{root}/figures/`、`{root}/compact/`，完整请求账本位于 `{root}/episodes/`。图不平滑、不删点、不裁负峰，回合重置断线。"]
         if root.name.startswith('seed'):
             if (root/'completion.json').exists():lines+=['',json_summary(c.read(root/'completion.json'))]
@@ -142,7 +108,27 @@ def report(p):
             if len(res)==4:
                 agg={label:c.summarize_evaluation([tests[f'test.{i}.{label}'] for i in range(4)]) for label in ('initial','last','2h','24h','keep')}
                 c.write(root/'test_aggregate.json',agg);lines+=['',f"四场景按请求重新汇总：initial完成{agg['initial']['task_e2e']*1000:.4f}ms，last {agg['last']['task_e2e']*1000:.4f}ms，2h {agg['2h']['task_e2e']*1000:.4f}ms。各场景可靠性以表中结果为准。"]
-    c.write(ROOT/'outcome.json',dict(engineering=ready,research_complete=all((ROOT/f'seed{s}/completion.json').exists() for s in p['seeds']),per_seed=outcomes))
+                accepted=c.acceptance(agg['last'],agg['2h']);accepted['per_case_reliability']=all(a['checks']['reliability'] for a in res)
+                accepted['passed']=accepted['passed'] and accepted['per_case_reliability']
+                learned={k:agg['last'][k]<agg['initial'][k] for k in ('task_e2e','task_penalized')};learned['reward']=agg['last']['reward_sum']>agg['initial']['reward_sum']
+                aggregate_results[root.name]=dict(acceptance=accepted,learning=learned)
+                lines+=['',f"该种子总体任务验收：{'通过' if accepted['passed'] else '未通过'}；相对随机起点Reward是否改善：{learned['reward']}，完成/惩罚E2E是否下降：{learned['task_e2e']}/{learned['task_penalized']}。这与严格的长期收敛证明不同。"]
+    finished=all((ROOT/f'seed{s}/completion.json').exists() for s in p['seeds'])
+    c.write(ROOT/'outcome.json',dict(engineering=ready,research_complete=finished,per_seed=outcomes,aggregate_results=aggregate_results))
+    lines+=['','## 部署保持与准备阶段失败记录','',
+        '完整保持段与结束时右删失段分开计算，不能把命令次数当作矩阵变化次数，也不能把部署次数降幅当作资源费用降幅。total是原资源费用代理，不含D候选推理。每次判断仍生成一个候选。']
+    for root in [ROOT/'references',*[ROOT/f'seed{s}' for s in p['seeds']]]:
+        for f in sorted((root/'compact').glob('*.json')):
+            z=c.read(f)
+            if root.name!='references' and not z['run'].startswith('test.'):continue
+            m=z['metrics'];h=m['holding_intervals']
+            lines.append(f"- {root.name}/{z['run']}：完整段{h['complete_count']}，均值{metric(h['mean'],1,2)}h，中位数{metric(h['median'],1,2)}h，最长{h['maximum']}h，≥24h段{h['ge24']}；末尾右删失{h['right_censored_hours']}h。最差原Reward={m['worst_reward']:.6f}（p{m['worst_period']}），候选调用{m.get('candidate_calls','未单列')}，解码耗时{m.get('candidate_seconds',0):.3f}s。")
+    lines+=['','第一版新用户ID超出原有signed64哈希接口，首个物理尝试报错：1GS尝试、0梯度；原协议、源码、初始模型和错误日志均保留。修正为32位计划键左移31位加注册顺序；修复前后初始化参数指纹完全相同，没有换种子。该失败不从预算删除。',
+        '实际烟测和8条参考使用代码提交 `9314ea7df03cd785515a607dda2495e8bd3e938b`。报告/恢复保护完善后的零GS和2GS恢复验证另计。原smoke学习状态仅用于工程验证，正式两个种子重新随机初始化。',
+        ('研究结果：两个种子正式执行已完成；学习和任务验收分别见逐种子表与outcome.json，不能用完成训练步数代替研究成功。' if finished else '研究结果：正式双种子训练尚未完整完成，当前不能宣布新系统学习、收敛或最终KEEP验收成功。未运行项明确保留。'),
+        '旧模型增长场景曾出现严重负峰，说明历史模型的动态用户泛化并非自动成立；这不证明网络整体容量不足，也不能通过改负载隐藏。']
+    recovery=ROOT/'recovery_check.json'
+    if recovery.exists():lines+=['',f"最终恢复核验：{json_summary(c.read(recovery))}；详细指纹与账本保护结果见 `{recovery}`。"]
     lines+=['','## 当前结论与复现','',
         '只有两种子实际训练、固定评价和四场景测试完成后，才能判断学习改善、趋稳和用户规模泛化。单次烟测梯度变化仅证明链路接通。旧模型参考只检查新环境兼容及风险，不能代替新模型训练。即使完成全部步数，也不能预先宣布收敛。',
         '稳定、增长、下降、区域波动来自预登记计划；高负载失败不得通过限流、加算力或强制部署隐藏。不同请求规模仍可能主导T总惩罚梯度，需用实际分层指标判断。当前只为计划新增状态，不声称其充分表达所有未来业务。',
@@ -166,17 +152,34 @@ def json_summary(z):
     keys=('complete','passed','physical_gs','additional_gs','wall_seconds','counts','exited_users_pending_requests','those_finished_later','models_optimizer_replay_rng_roundtrip','full_physics_fingerprint_roundtrip','next_batch_exact')
     return '；'.join(f'{k}={z[k]}' for k in keys if k in z)
 
-def backup(p):
-    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report')]]
-    files=[Path(f) for f in sources]+list(DOC.glob('*.md'))
+def backup(p,publish=True):
+    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check')]]
+    files=[Path(f) for f in sources]+[DOC/n for n in ('AI_RESEARCH_REVIEW.md','PROTOCOL.md','ENGINEERING_AUDIT.md')]
+    # Closed whitelist rooted at EXP112, not a recursive repository/file-size collector.
+    names=('protocol.json','zero_checks.json','physical_budget.json','physical_checks.json','preparation.json','reference_complete.json',
+        'outcome.json','sessions.jsonl','uid_repair_audit.json','recovery_check.json','completion_receipt.json','formal_started.json',
+        'startup_eta.json','progress.json','stopped.json','worker_progress.json','engineering.log','engineering.v2.log','source_identity.json',
+        'reference_recalculation.json','gradient_attempts.jsonl','attempts.jsonl')
+    files.extend(ROOT/n for n in names if (ROOT/n).exists())
+    roots=[ROOT/n for n in ('smoke','physical_checks','references','seed20261113','seed20261117')]
+    for folder in roots:
+        for pattern in ('compact/*.json','figures/*.png','updates/*.jsonl'):
+            files.extend(folder.glob(pattern))
+        for name in ('result.json','initialization.json','completion.json','DS_admission.json','sealed_scales.json','DS_versions.json','test_aggregate.json','risk.jsonl'):
+            if (folder/name).exists():files.append(folder/name)
+    files.extend(ROOT/'preparation_revisions'/v/'protocol.json' for v in ('001','002','003'))
     manifest={}
-    for f in ROOT.rglob('*'):
-        if not f.is_file():continue
-        if f.suffix in ('.pt','.pkl') or any(k in f.parts for k in ('episodes','plans','prefix','states')):
-            manifest[str(f)]=dict(bytes=f.stat().st_size,sha256=c.sha(f));continue
-        if f.name=='backup_receipt.json':continue
-        if f.suffix in ('.json','.jsonl','.png','.log') and f.stat().st_size<30_000_000:files.append(f)
+    for folder in roots+[ROOT/'smoke.failed.001',ROOT/'recovery_check']:
+        for sub in ('models','episodes','states','prefix'):
+            for f in (folder/sub).glob('*'):
+                if f.is_file():manifest[str(f)]=dict(bytes=f.stat().st_size,sha256=c.sha(f))
+    for f in (ROOT/'plans/v2').glob('*.json'):manifest[str(f)]=dict(bytes=f.stat().st_size,sha256=c.sha(f))
     c.write(ROOT/'local_manifest.json',manifest);files.append(ROOT/'local_manifest.json')
+    files=sorted(set(files));assert all(f.exists() and f.stat().st_size<30_000_000 for f in files)
+    assert not any(f.suffix in ('.pt','.pkl') or any(k in f.parts for k in ('models','states','episodes','plans','prefix')) for f in files)
+    c.write(ROOT/'publication_manifest.json',[dict(path=f.as_posix(),bytes=f.stat().st_size,sha256=c.sha(f)) for f in files])
+    files.append(ROOT/'publication_manifest.json')
+    if not publish:return files
     def git(*args):return subprocess.check_output(['git',*args],text=True,encoding='utf8',stderr=subprocess.STDOUT).strip()
     try:
         assert git('branch','--show-current')==p['branch']

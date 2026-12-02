@@ -102,6 +102,11 @@ class Agent:
             y=u-b+(~done).float()*value
         aq=self.online(x);q=aq.gather(1,action[:,None]).squeeze(1)
         loss=F.smooth_l1_loss(q,y,beta=1.)
+        # Optional training-only auxiliary objective; absent for all historical agents.
+        auxiliary_log={}
+        if hasattr(self,'auxiliary_objective'):
+            extra,auxiliary_log=self.auxiliary_objective()
+            loss=loss+extra
         self.optimizer.zero_grad();loss.backward()
         grad=nn.utils.clip_grad_norm_(self.online.parameters(),5.,error_if_nonfinite=True)
         self.optimizer.step();self.updates+=1
@@ -117,6 +122,7 @@ class Agent:
             Q_keep=float((qa[:,0]+h*b).mean()),Q_redeploy=float((qa[:,1]+h*b).mean()),
             delta_q=float((qa[:,1]-qa[:,0]).mean()),sampled_pair_transitions=sum(t.pair_id is not None for t in batch),
             regular_syncs=self.regular_syncs,boundary_syncs=self.boundary_syncs)
+        log.update(auxiliary_log)
         self.logs.append(log);return log
 
     def block_sync(self,new_lambda=None):

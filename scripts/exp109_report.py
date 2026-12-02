@@ -5,6 +5,64 @@ from scripts import exp109_run as e
 c=e.c;ROOT=e.ROOT;DOC=e.DOC
 
 
+def evidence(p,results):
+    coverage={}
+    for i in range(3):
+        records=e.physics.rows_read(ROOT/f'coverage/collect.{i}.jsonl')
+        records=list({r['period']:r for r in records}.values())
+        z=results.get(f'collect.{i}')
+        coverage[str(i)]=dict(decisions=len(records),risk_states=sum(r['risk'] for r in records),
+            selected=sum(r['selected'] for r in records),max_old_pressure=max((r['old_pressure'] for r in records),default=None),
+            selected_periods=[r['period'] for r in records if r['selected']],
+            demand_changes=sum(r['drift']>.1 for r in records),
+            factual_actions={} if not z else {a:sum(r['action']==a for r in z['rows']) for a in ('KEEP','REDEPLOY')})
+    c.write(ROOT/'coverage_summary.json',coverage)
+    portable=ROOT/'published_compact';portable.mkdir(exist_ok=True)
+    audited={}
+    fields=('period','start','end','score_deadline','requests','reward_raw','e2e_penalized','true_completed','true_completed_sum',
+        'holding_cost','switch_cost','t_action','q_centered','action','old_matrix','active_matrix','candidate_matrix',
+        'demand_rate','demand_by_service','hot_service','backlog_in','backlog_out','censored','released_P','released_N',
+        'released_cohorts','credit_available_micro','utility_train','timing_observation','stage_replicas','candidate_decode_seconds')
+    for name,z in results.items():
+        m=z['metrics'];rows=z['rows'];ledger=z['ledger']
+        complete=[q['finish']-q['arrival'] for q in ledger if q['finish'] is not None]
+        penalties=[v for row in rows for v in row['penalized_delays']]
+        assert len(ledger)==m['requests']==len(penalties) and len(complete)==m['completed']
+        assert np.isclose(sum(complete),m['task_completed_sum']) and np.isclose(sum(penalties),m['penalized_sum'])
+        assert np.isclose(np.quantile(penalties,.99),m['p99'])
+        assert np.isclose(np.quantile(complete,.99),m['completed_p99'])
+        assert z['new_T_updates']==0 and z['T_initial']==z['T_final']
+        slim=[]
+        for row in rows:
+            v={k:row[k] for k in fields if k in row}
+            v['P']=sum(row['penalized_delays']);v['cpu_work']=[q['work_pending'] for q in row['cpu']]
+            v['link_work']=sum(q['work_pending'] for q in row['wired'])
+            v['actual_change']=row['action']!='BOOTSTRAP' and row['old_matrix']!=row['active_matrix']
+            v['old_pressure_max']=max(row['timing_audit']['pressure_old']) if row['timing_audit'] else None
+            v['candidate_pressure_max']=max(row['timing_audit']['pressure_new']) if row['timing_audit'] else None
+            slim.append(v)
+        c.write(portable/f'{name}.json',dict(case=z['case'],metrics=m,rows=slim,trace=z['trace_hash'],T=z['T_final']))
+        audited[name]=dict(requests=m['requests'],requests_recomputed=True,P99_request_level=True,frozen=True,trace=z['trace_hash'])
+    for i in range(2):
+        group=[z for n,z in results.items() if n.startswith(f'test.{i}.')]
+        if group:assert len({z['trace_hash'] for z in group})==1
+    control=e.physics.rows_read(ROOT/'updates/control.jsonl');ranking=e.physics.rows_read(ROOT/'updates/ranking.jsonl')
+    comparison=dict(control_updates=len(control),ranking_updates=len(ranking),identical_indices=None)
+    if control and ranking:
+        assert len(control)==len(ranking)==1002
+        assert all(a['indices']==b['indices'] and a['content_hash']==b['content_hash'] for a,b in zip(control,ranking))
+        comparison.update(identical_indices=True,index_sequence_hash=c.r.fp([x['indices'] for x in control]),
+            control_source_versions=list(control[-1]['sampled_versions']),ranking_source_versions=list(ranking[-1]['sampled_versions']))
+    e.verify(p)
+    c.write(ROOT/'statistics_audit.json',dict(trajectories=audited,same_flow_checked=True,training=comparison,source_unchanged=True))
+    files={}
+    for directory in ('episodes','states','models'):
+        for file in (ROOT/directory).glob('*'):
+            if file.is_file():files[str(file)]=dict(bytes=file.stat().st_size,sha256=c.sha(file))
+    c.write(ROOT/'local_manifest.json',dict(files=files,large_files_local_only=True))
+    return coverage,comparison
+
+
 def aggregate(group):
     n=sum(z['metrics']['requests'] for z in group);done=sum(z['metrics']['completed'] for z in group)
     return dict(task_e2e=sum(z['metrics']['task_completed_sum'] for z in group)/done,
@@ -32,17 +90,19 @@ def figures(results,labels):
     for prefix,title in [('collect.','真实训练数据采集（冻结采集策略，不是更新收敛曲线）'),('test.0.','独立场景0'),('test.1.','独立场景1'),('regression.','旧故障场景回归')]:
         group={n:z for n,z in results.items() if n.startswith(prefix)}
         if not group:continue
-        fig,axes=plt.subplots(5,1,figsize=(14,12),sharex=True,layout='constrained')
+        fig,axes=plt.subplots(6,1,figsize=(14,14),sharex=True,layout='constrained')
         for name,z in group.items():
             rows=z['rows'];offset=int(name.split('.')[1])*168 if prefix=='collect.' else 0
             x=[r['period']+offset for r in rows]
-            for ax,v in zip(axes,[[r['reward_raw'] for r in rows],[r['e2e_penalized']*1000 for r in rows],
+            for ax,v in zip(axes,[[r['reward_raw'] for r in rows],
+                [r['true_completed_sum']/r['true_completed']*1000 if r['true_completed'] else np.nan for r in rows],
+                [r['e2e_penalized']*1000 for r in rows],
                 [r['demand_rate'] for r in rows],[sum(q['work_pending'] for q in r['cpu']) for r in rows],
                 [np.nan if r['period']==1 else r['t_action'] for r in rows]]):
                 ax.plot(x,v,'.-',lw=.7,ms=1.5,label=name);ax.grid(alpha=.2)
             if prefix=='collect.':
                 for ax in axes:ax.axvline(offset+.5,color='gray',ls=':',lw=.6)
-        for ax,label in zip(axes,['原始Reward','到达批次惩罚E2E/ms','需求强度/请求每秒','CPU剩余工作','T动作 0 KEEP / 1 R']):ax.set_ylabel(label)
+        for ax,label in zip(axes,['原始Reward','到达批次真实完成E2E/ms','到达批次惩罚E2E/ms','需求强度/请求每秒','CPU剩余工作','T动作 0 KEEP / 1 R']):ax.set_ylabel(label)
         axes[0].legend();axes[0].set_title('EXP109 '+title)
         axes[-1].set_xlabel('环境步；每步24秒代表窗口=2宏观小时，完整168步末8秒tail；回合边界断线')
         fig.savefig(folder/(prefix.rstrip('.')+'.png'),dpi=140);plt.close(fig)
@@ -60,9 +120,14 @@ def figures(results,labels):
 def report(p):
     results={f.stem:c.read(f) for f in (ROOT/'episodes').glob('*.json') if not f.stem.startswith('pair.')}
     labels=c.read(ROOT/'labels.json')['pairs'] if (ROOT/'labels.json').exists() else []
+    coverage,update_audit=evidence(p,results)
     figures(results,labels)
     budget=e.prior.Engine(ROOT,p,ROOT).budget();progress=c.read(ROOT/'progress.json') if (ROOT/'progress.json').exists() else {}
     status=progress.get('status','running');complete=all(f'test.{i}.{a}' in results for i in range(2) for a in p['evaluation']['test_arms'])
+    stop_text={
+        'stopped_insufficient_coverage':'三个预登记训练场景已执行，但没有达到“至少两个回合各提供自然风险状态”的条件。因此未运行配对分支、正式参数更新或独立评价；本轮未取得训练修复，不能称为研究成功。',
+        'stopped_no_physical_support':'预登记风险状态已经完成物理对照，但没有提供至少一个REDEPLOY正收益标签；按协议停止。本轮未进行正式参数更新或独立评价。',
+        'incomplete':'执行发生异常，已完成物理量和错误记录保留。本轮未完成研究要求，禁止把部分结果视为验收。'}
     outcomes={}
     if complete:
         base=[results[f'test.{i}.2h'] for i in range(2)]
@@ -73,7 +138,7 @@ def report(p):
         f'当前执行状态：`{status}`。生成时间：{c.now().isoformat()}。', '',
         '## 结论','',
         ('已完成真实训练与两个新独立场景评价。修改方案主验收'+('通过。' if outcomes['ranking']['passed'] else '未通过。') if complete else
-         '尚未获得完整训练修复及独立验收证据；已完成量见下表。若自然风险覆盖不足，按协议停止，不能把工程实现当作修复成功。'),'',
+         stop_text.get(status,'当前执行尚未结束，不能给出完整修复验收结论。')),'',
         '目标是在请求时延与可靠性得到维持时，由T自主保持或提交D生成的唯一候选，减少部署变化和资源成本。本轮冻结EXP107 Seed13最终D/S，保留work060、32节点、28阶段、3500用户、原Reward、Finish-PF与链路分配。每步24秒代表窗口对应2宏观小时，168步末仅8秒tail。', '',
         '## 观测与身份核验','',
         f'源完整检查点：`{e.SOURCE}/models/last.pt`，SHA256 `{audit["source_sha"]}`。D/S、target、价值基线、优化器及Replay均按原EXP107协议恢复。T历史3214次更新、1670条Replay完整继承，两训练臂独立复制。', '',
@@ -86,6 +151,13 @@ def report(p):
         '## 已执行量','',
         f'物理尝试/完成：{budget["attempted"]}/{budget["completed"]}GS；上限2200。tail尝试/完成：{budget["tail_attempted"]}/{budget["tail_completed"]}秒。正式T新增更新：{budget["T"]}；丢弃副本工程更新：{budget["engineering_T"]}；D/S新增：{budget["D"]}/{budget["S"]}。', '',
         '计划物理量：采集504，配对最多72，两个新场景四策略1344，原故障回归168，共最多2088GS，112GS仅必要恢复。零GS测试确认alpha=0与原DDQN一次更新的网络、target、Adam和索引逐项一致，排序梯度方向正确，完整T状态可恢复。', '',
+        '工程测试的3次更新使用可丢弃副本和算术标签，参数未进入正式模型或Replay；不能计为真实物理训练成果。', '',
+        '## 自然状态覆盖', '',
+        '|训练回合|观察决策数|风险状态|选中开口|旧压力最大值|需求变化>10%次数|',
+        '|---|---:|---:|---:|---:|---:|']
+    for i,v in coverage.items():
+        lines.append(f'|{i}|{v["decisions"]}|{v["risk_states"]}|{v["selected"]}|{v["max_old_pressure"]}|{v["demand_changes"]}|')
+    lines += ['',
         '## 完整评价与采集结果','',
         '|轨迹|完成/惩罚E2E ms|原Reward和|P99 ms|到达/完成|截尾/drop/终点/严重|实际变化/R/KEEP|初始/holding/switch/总费|',
         '|---|---|---:|---:|---|---|---|---|']
@@ -103,4 +175,13 @@ def report(p):
         '```powershell','C:\\tool\\python\\python.exe scripts/exp109_run.py --phase all','C:\\tool\\python\\python.exe scripts/exp109_run.py --phase resume','C:\\tool\\python\\python.exe scripts/exp109_run.py --phase report','```','',
         'resume校验协议、源模型及源码身份，不重置预算。采集保存完整物理边界；梯度每16次原子提交，未提交的已执行梯度不默默重做。完整评价按回合缓存恢复，未完整回合的重放仍须重新计账。']
     for f in sorted((ROOT/'figures').glob('*.png')):lines += ['',f'![{f.stem}](../../{f.as_posix()})']
+    lines += ['', '## 本轮边界与结束决定', '',
+        '没有更换需求种子、降低风险门槛或扩展算法。风险覆盖不足只说明本轮预登记采集没有提供足够训练证据，不证明排序辅助损失无效；如果完成评价仍失败，也不通过继续调权重寻找有利结果。本轮到此停止，后续改变采集设计或训练规则需要新的授权。', '',
+        '源码预登记提交为86d1d3b，结果归档提交及远端核验见runs/results/EXP109/backup_receipt.json。完整本地文件哈希见local_manifest.json，原始统计与同流、更新索引核验见statistics_audit.json。']
     DOC.mkdir(exist_ok=True,parents=True);(DOC/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
+    if status!='running':
+        assert budget['attempted']<=2200 and budget['D']==budget['S']==0
+        c.write(ROOT/'completion_receipt.json',dict(status=status,at=c.now().isoformat(),budget=budget,
+            formal_training_complete=budget['T']==2004,independent_evaluation_complete=complete,
+            research_passed=complete and outcomes['ranking']['passed'],source_unchanged=True,
+            next_action='none; no automatic search or additional experiment'))

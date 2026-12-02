@@ -7,7 +7,7 @@ from scripts.exp107_report import offset
 c=e.c;ROOT=e.ROOT;DOC=Path('research/EXP112')
 
 def metric(value,scale=1,digits=4):
-    return '???' if value is None or not np.isfinite(value) else f'{value*scale:.{digits}f}'
+    return '未定义' if value is None or not np.isfinite(value) else f'{value*scale:.{digits}f}'
 
 def protocol_doc(p):
     DOC.mkdir(parents=True,exist_ok=True)

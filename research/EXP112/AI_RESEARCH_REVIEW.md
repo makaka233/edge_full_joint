@@ -1,6 +1,6 @@
 # EXP112 动态终端用户生命周期与分阶段D/S/T训练
 
-生成时间（北京时间）：2026-12-02T17:23:33.845618+08:00。基准提交 `44e7ce18b9c914e74e7875c7988f491401fceba7`；分支 `exp112-dynamic-user-lifecycle`。
+生成时间（北京时间）：2026-12-02T17:31:06.021275+08:00。基准提交 `44e7ce18b9c914e74e7875c7988f491401fceba7`；分支 `exp112-dynamic-user-lifecycle`。
 
 **工程准备：完成。正式训练：未启动，等待用户本地运行。工程核验不能替代收敛或独立研究验收。**
 
@@ -88,3 +88,5 @@ C:\tool\python\python.exe scripts/exp112_run.py --phase report
 已登记运行活动墙钟合计：1532.414秒（每次kind分列在sessions.jsonl，不包含未登记人工开发时段）。
 
 烟测估算正式24192GS约5.41小时，初步范围4.33—9.75小时；随机模型积压可能延长，正式启动后按实测修订北京时间ETA。
+
+最近归档回执：`runs\results\EXP112\backup_receipt.json`；提交 `3e7a6bc5417aa06fd408495237b7329098b8d29e`。

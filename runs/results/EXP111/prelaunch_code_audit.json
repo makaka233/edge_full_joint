@@ -1,0 +1,6 @@
+{
+  "old_sha": "dfd3ea156d29ba1628ef94eaf3744f970b743ff7903019626086234ed19387f6",
+  "new_sha": "3a5488a0cf04af5bf5f085ce2440c7839fc981b7bf71e220883e838ceae5bbf0",
+  "physical_executed": 0,
+  "reason": "Correct seed field in shared engine accounting and factual-data provenance; no scientific rule change; assert unchanged Seed13 full D/S learning state across imported arms"
+}

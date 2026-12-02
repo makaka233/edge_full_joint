@@ -138,6 +138,8 @@ def observation(e,sim,ctx,p,c,model):
     phase=e.w.macro_time/86400*2*np.pi
     x=np.r_[compact48(raw),np.sin(phase),np.cos(phase),slog(stats)].astype(np.float32)
     if x.shape!=(53,) or not np.isfinite(x).all():raise ValueError('Invalid timing observation')
+    if getattr(d,'plan_feature_dim',0):
+        x=np.r_[x,e.w.user_plan.summary(e.w.plan_period)].astype(np.float32)
     audit.update(previous_cohort_total=stats[0],previous_cohort_unfinished=stats[1],
         previous_cohort_completed_delay_sum=stats[2],previous_cohort_absent=not prior,
         deployment_age_seconds=(p-ctx['changed'])*7200,command_age_seconds=(p-ctx['executed'])*7200)

@@ -478,6 +478,9 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                             removed_resources=((old & ~sim.deployment).T @ env.spec).sum(0).tolist())
         if log_dispatch:
             rows[-1].update(s_updates_at_decision=s.updates, s_dispatch_counts=dispatch_counts.copy())
+        if hasattr(env.w, 'lifecycle_audit'):
+            rows[-1]['lifecycle'] = env.w.lifecycle_audit()
+            rows[-1]['arriving_users'] = [[a.user,a.access,a.service,a.time] for a in arrivals]
         if observation is not None:
             rows[-1]['placement_observation'] = observation
         if d_audit is not None:
@@ -500,7 +503,19 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         if period < cfg.periods or not finalize:
             if period_updates is not None:
                 rows[-1]['s_boundary'] = period_updates.advance(sim.transitions, gs)
+            if hasattr(env.w, 'lifecycle_audit'):
+                # Audit only: population boundaries must not mutate existing physical jobs.
+                nxt_ids={env.w.user_plan.uid[u] for u in env.w.user_plan.active[env.w.plan_period]}
+                pending_exit=[r.id for r in sim.requests if r.finish is None and r.arrival.user not in nxt_ids]
+                state_before=([(r.id,r.index,r.destination,r.finish) for r in sim.requests if r.finish is None],
+                              [(r.outstanding(),len(r.jobs)) for r in sim.resources],sim.deployment.copy())
             env.w.advance()
+            if hasattr(env.w, 'lifecycle_audit'):
+                assert state_before[0]==[(r.id,r.index,r.destination,r.finish) for r in sim.requests if r.finish is None]
+                assert state_before[1]==[(r.outstanding(),len(r.jobs)) for r in sim.resources]
+                assert np.array_equal(state_before[2],sim.deployment)
+                rows[-1]['lifecycle_boundary']=dict(exited_user_pending_ids=pending_exit,physical_state_preserved=True,
+                    next_active_users=int(env.w.user_counts.sum()))
             env.w.t = end
         previous = demand
     if not finalize:

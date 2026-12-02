@@ -223,7 +223,7 @@ def execute(p,s,run,end,train=False,policy=None,first_action=None,capture=False)
                     released=[s['rows'][-2]]+([row] if period==168 else [])
                     assert all(sim.now>=v['score_deadline'] for v in released)
                     P=sum(sum(v['penalized_delays']) for v in released);N=sum(v['requests'] for v in released);audit=prepared['audit']
-                    tr=Transition(obs,action,[*nxt['x'],(168-period)/167] if nxt else [0.]*54,period==168,period,169-period,
+                    tr=Transition(obs,action,[*nxt['x'],(168-period)/167] if nxt else [0.]*len(obs),period==168,period,169-period,
                         row['holding_cost']+row['switch_cost'],P,N,sum(v['delay_cost'] for v in released),case['id'],'factual',
                         audit['deployment_age_seconds']/3600,audit['command_age_seconds']/3600,a.decisions if train else period-1,
                         observation_available_micro=(period-1)*24,credit_available_micro=sim.now)

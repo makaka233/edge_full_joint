@@ -80,6 +80,8 @@ def run_parallel(p,arms,resume):
                 if (root/'completion.json').exists():continue
                 f=root/'stopped.json'
                 if f.exists():assert e.read(f)['status']=='paused','Unresolved worker failure; audited recovery required'
+                (root/'logs').mkdir(parents=True,exist_ok=True)
+                assert (root/'physical_budget.json').is_file(),'Worker ledger must exist before any child starts'
                 tasks.append((arm,seed,root))
         (ROOT/'PAUSE_REQUESTED').unlink(missing_ok=True)
         for arm,seed,root in tasks:
@@ -93,10 +95,16 @@ def run_parallel(p,arms,resume):
             protocol=e.c.r.fp(p),revision_sha=e.sha(REV/'revision.json'),starting_budget=start_budget,workers=len(tasks),
             source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()))
         env=os.environ.copy();env.update(OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1')
-        for arm,seed,root in tasks:
-            log=(root/'logs'/f'parallel.{sid}.log').open('a',encoding='utf8');handles.append(log)
-            proc=subprocess.Popen([sys.executable,'-u','scripts/exp115_train.py','--phase','worker','--arm',arm,'--seed',str(seed)],stdout=log,stderr=subprocess.STDOUT,env=env)
-            live[f'{arm}.{seed}']=dict(proc=proc,root=root)
+        try:
+            for arm,seed,root in tasks:
+                log=(root/'logs'/f'parallel.{sid}.log').open('a',encoding='utf8');handles.append(log)
+                proc=subprocess.Popen([sys.executable,'-u','scripts/exp115_train.py','--phase','worker','--arm',arm,'--seed',str(seed)],stdout=log,stderr=subprocess.STDOUT,env=env)
+                live[f'{arm}.{seed}']=dict(proc=proc,root=root)
+        except Exception:
+            failures.append('process_launch')
+            atomic_json(ROOT/f'parallel/launch_error.{sid}.json',dict(trace=traceback.format_exc(),at=e.now().isoformat()))
+            atomic_json(ROOT/'PAUSE_REQUESTED',dict(reason='partial process launch failure',at=e.now().isoformat()))
+            for v in live.values():atomic_json(v['root']/'PAUSE_REQUESTED',dict(at=e.now().isoformat()))
         atomic_json(ROOT/'process.json',dict(supervisor=os.getpid(),mode='four_independent_processes',
             workers={k:v['proc'].pid for k,v in live.items()},at=started.isoformat()))
         print('Beijing',started.isoformat(),'independent workers',{k:v['proc'].pid for k,v in live.items()},flush=True)

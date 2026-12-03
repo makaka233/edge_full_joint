@@ -26,12 +26,12 @@ D沿用共享结构Gaussian与原合法解码；S沿用原DDQN、阶段奖励及
 
 |方案|种子|训练GS|完整|D更新|S更新|T更新|固定评价学习改善|
 |---|---|---|---|---|---|---|---|
-|分阶段服务冗余部署与动态任务调度（D/S/T）|20261113|0|False|0|0|不适用|None|
+|分阶段服务冗余部署与动态任务调度（D/S/T）|20261113|2440|False|305|19520|0|None|
 |分阶段服务冗余部署与动态任务调度（D/S/T）|20261117|0|False|0|0|不适用|None|
 |完整服务聚合部署与动态任务调度（D/S，固定2h）|20261113|0|False|0|0|不适用|None|
 |完整服务聚合部署与动态任务调度（D/S，固定2h）|20261117|0|False|0|0|不适用|None|
 
-物理尝试112、完成112；tail尝试/完成32/32秒；正式D/S/T更新0/0/0。计划45808GS，硬上限46400GS；所有失败尝试保留，不清零预算。
+物理尝试3560、完成3560；tail尝试/完成2520/2520秒；正式D/S/T更新305/19520/0。计划45808GS，硬上限46400GS；所有失败尝试保留，不清零预算。
 
 ## 完整固定评价与独立测试数据
 
@@ -39,6 +39,12 @@ D沿用共享结构Gaussian与原合法解码；S沿用原DDQN、阶段奖励及
 
 |评价|训练GS|原Reward总和|完成/惩罚ms|P99ms|截尾/丢弃/严重/残留|完成/到达|变化/R命令/KEEP|初始/持有/切换/总费用|
 |---|---|---|---|---|---|---|---|---|
+|test.0.initial|0|-10779.752|57799.149/6769.746|40595.512|12665/0/89/612|63732/64344|0/0/167|0.005/1.784/0.000/1.789|
+|test.1.initial|0|-10486.586|109251.126/7270.797|40825.288|23996/0/117/1097|112066/113163|0/0/167|0.007/2.354/0.000/2.361|
+|test.2.initial|0|-5892.506|31396.097/3611.398|39525.718|6288/0/45/67|63496/63563|0/0/167|0.005/1.737/0.000/1.742|
+|test.3.initial|0|-875.080|527.410/527.410|1771.822|0/0/0/0|59670/59670|0/0/167|0.005/1.520/0.000/1.524|
+|val.DS.0|0|-887.434|543.208/543.208|1327.055|0/0/0/0|107717/107717|162/167/0|0.008/2.262/0.082/2.351|
+|val.init.T|0|-19049.305|103515.827/12479.223|41355.588|41642/0/128/0|107717/107717|0/0/167|0.008/2.553/0.000/2.561|
 
 ### 分阶段服务冗余部署与动态任务调度（D/S/T） Seed20261117
 
@@ -64,6 +70,18 @@ D沿用共享结构Gaussian与原合法解码；S沿用原DDQN、阶段奖励及
 
 ## 原始图与后续接手
 
+![multi_20261113_training](../../runs/results/EXP115/figures/multi_20261113_training.png)
+
+![multi_20261113_validation](../../runs/results/EXP115/figures/multi_20261113_validation.png)
+
+![multi_20261113_test0](../../runs/results/EXP115/figures/multi_20261113_test0.png)
+
+![multi_20261113_test1](../../runs/results/EXP115/figures/multi_20261113_test1.png)
+
+![multi_20261113_test2](../../runs/results/EXP115/figures/multi_20261113_test2.png)
+
+![multi_20261113_test3](../../runs/results/EXP115/figures/multi_20261113_test3.png)
+
 ![smoke_multi_training](../../runs/results/EXP115/figures/smoke_multi_training.png)
 
 ![smoke_mono_training](../../runs/results/EXP115/figures/smoke_mono_training.png)
@@ -78,11 +96,6 @@ D沿用共享结构Gaussian与原合法解码；S沿用原DDQN、阶段奖励及
 
 当前阶段不据测试改Reward、环境、种子或更新预算。最终若学习/可靠性验收失败，报告失败并保留原始证据，不自动启动下一实验。
 
-报告生成时间：2026-12-03T21:31:01.261771+08:00。
+报告生成时间：2026-12-03T23:09:02.261176+08:00。
 
-
-## 正式启动回执
-
-启动北京时间：2026-12-03T21:31:53.314690+08:00。本次正式执行源码提交：f71e42c3d687d6666b962952244e2a126c677a7b。初始预计结束区间：2026-12-04T04:34:13.396573+08:00 至 2026-12-04T13:37:13.501850+08:00。这是实测烟测外推，后续以progress.json的正式速度更新为准。
-
-正式流程已启动，依次执行Seed13分阶段、Seed13聚合、Seed17分阶段、Seed17聚合及登记评价。当前尚未完成全部训练，不能判断学习效果。后台进程自动保存、评价、生成报告及归档，遇到工程错误停止而不自动重试。全部烟测权重与正式随机初始化隔离。
+GitHub归档凭据：{"commit": "f71e42c3d687d6666b962952244e2a126c677a7b", "branch": "exp115-matched-service-training", "pushed": true, "stdout": "branch 'exp115-matched-service-training' set up to track 'origin/exp115-matched-service-training'.\n", "stderr": "remote: \nremote: Create a pull request for 'exp115-matched-service-training' on GitHub by visiting:        \nremote:      https://github.com/makaka233/edge_full_joint/pull/new/exp115-matched-service-training        \nremote: \nTo https://github.com/makaka233/edge_full_joint.git\n * [new branch]      exp115-matched-service-training -> exp115-matched-service-training\n", "at": "2026-12-03T21:31:09.389455+08:00"}

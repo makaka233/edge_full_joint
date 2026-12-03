@@ -1,1 +1,1 @@
-{"at":"2026-12-03T21:29:08.370299+08:00","seed":20261113,"root":"runs\\results\\EXP115\\smoke\\mono","run":"eval.8","period":8,"start":false,"tail":8,"events":3803,"seconds":0.3711712000076659}
+{"at":"2026-12-03T23:08:19.634959+08:00","seed":20261113,"root":"runs\\results\\EXP115\\multi\\seed20261113","run":"DS.base.304","period":8,"start":false,"tail":8,"events":5086,"seconds":8.1342971999984}

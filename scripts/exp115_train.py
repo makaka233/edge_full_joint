@@ -82,13 +82,25 @@ def register():
 
 def verify(p):
     assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()==p['branch']
-    for f,h in p['dependencies'].items():assert e.sha(f)==h,'Execution identity changed: '+f
+    revision=ROOT/'parallel_revision/revision.json'
+    amended={}
+    if revision.exists():
+        rev=e.read(revision);assert rev['original_protocol_sha256']==e.sha(ROOT/'protocol.json')
+        assert set(rev['changed_sources'])=={'edge_joint/matched_service.py','scripts/exp115_train.py','scripts/exp115_report.py'}
+        for f,record in rev['changed_sources'].items():
+            assert record['before']==p['dependencies'][f]==e.sha(ROOT/'parallel_revision/before'/f)
+            amended[f]=record['after']
+        for f,h in rev['added_sources'].items():assert e.sha(f)==h,f
+    for f,h in p['dependencies'].items():assert e.sha(f)==amended.get(f,h),'Execution identity changed: '+f
     assert e.sha('runs/results/EXP114/resource_tables.json')==p['resource_table_sha']
 
 def getcase(p,seed,part,i=0):return next(cs for cs in p['cases'] if cs['seed']==seed and cs['part']==part and cs['index']==i)
 
 def worker(p,seed,arm):
-    verify(p);e.install(arm);root=ROOT/arm/f'seed{seed}';eng=e.Engine(root,p)
+    verify(p);e.install(arm,seed);root=ROOT/arm/f'seed{seed}';eng=e.Engine(root,p)
+    if e.WORKER_ROOT is not None:
+        from scripts.exp115_parallel import worker_lock
+        worker_lock(root)
     if (root/'completion.json').exists():return
     if (root/'models/last.pt').exists():L,meta=eng.load('last')
     else:
@@ -99,9 +111,11 @@ def worker(p,seed,arm):
     def commit(name):
         done.add(name);eng.save(L,'last',done=sorted(done),best=best,training_gs=trained)
         e.write(root/'transaction.json',dict(job=name,committed=True,at=e.now().isoformat()))
-        b=eng.budget();rate=(time.perf_counter()-tick)/max(1,b['completed']-start);left=max(0,p['planned_all_gs']-b['completed'])
+        b=eng.budget();rate=(time.perf_counter()-tick)/max(1,b['completed']-start)
+        from scripts.exp115_parallel import allocation
+        left=max(0,(allocation(p,arm) if e.WORKER_ROOT is not None else p['planned_all_gs'])-b['completed'])
         eta=dict(seconds_per_gs=rate,remaining_gs=left,low=(e.now()+timedelta(seconds=left*rate*.8+60)).isoformat(),high=(e.now()+timedelta(seconds=left*rate*1.5+300)).isoformat())
-        e.write(ROOT/'progress.json',dict(status='running',arm=arm,seed=seed,last_committed=name,training_gs=trained,counts=L.counts(),budget=b,eta=eta,last_checkpoint=str(root/'models/last.pt'),at=e.now().isoformat()))
+        e.write((root if e.WORKER_ROOT is not None else ROOT)/'progress.json',dict(status='running',arm=arm,seed=seed,last_committed=name,training_gs=trained,counts=L.counts(),budget=b,eta=eta,last_checkpoint=str(root/'models/last.pt'),at=e.now().isoformat()))
         if not name.startswith('DS.') or L.d_updates%21==0:print(e.now().isoformat(),arm,seed,name,L.counts(),'Beijing ETA',eta,flush=True)
     pending=root/'models/pending.pt'
     if pending.exists():
@@ -114,8 +128,9 @@ def worker(p,seed,arm):
         prev=e.read(root/'transaction.json') if (root/'transaction.json').exists() else {}
         if prev.get('job')==name and not prev.get('committed'):
             active=root/'states/current.json'
-            assert (not training and eng.cached(name)) or (name.startswith('T.') and active.exists() and e.read(active)['job']==name),'Uncommitted attempt: audit required; no automatic repetition'
-        e.write(root/'transaction.json',dict(job=name,committed=False,at=e.now().isoformat()))
+            untouched=prev.get('budget_at_start')==eng.budget()
+            assert untouched or (not training and eng.cached(name)) or (name.startswith('T.') and active.exists() and e.read(active)['job']==name),'Uncommitted attempt: audit required; no automatic repetition'
+        e.write(root/'transaction.json',dict(job=name,committed=False,budget_at_start=eng.budget(),at=e.now().isoformat()))
     def evaluate(name,cs,policy=None,model=None,select=False):
         nonlocal best
         if name in done:return
@@ -197,7 +212,12 @@ def run(p,arms,resume=False):
 def main():
     torch.set_num_threads(1);ap=argparse.ArgumentParser();ap.add_argument('--phase',required=True,choices=['prepare','preflight','smoke','train','resume','pause','worker','report','backup'])
     ap.add_argument('--arm',choices=['both',*ARMS],default='both');ap.add_argument('--seed',type=int,choices=SEEDS);a=ap.parse_args()
-    if a.phase=='pause':e.write(ROOT/'PAUSE_REQUESTED',dict(at=e.now().isoformat()));return
+    if a.phase=='pause':
+        e.write(ROOT/'PAUSE_REQUESTED',dict(at=e.now().isoformat()))
+        if (ROOT/'parallel_revision/revision.json').exists():
+            for seed in SEEDS:
+                for arm in ARMS:e.write(ROOT/arm/f'seed{seed}/PAUSE_REQUESTED',dict(at=e.now().isoformat()))
+        return
     p=register();verify(p)
     if a.phase=='prepare':
         from scripts.exp115_report import protocol_doc
@@ -208,11 +228,15 @@ def main():
     elif a.phase=='smoke':
         from scripts.exp115_checks import smoke
         with run_lock(ROOT):smoke(p)
-    elif a.phase in ('train','resume'):run(p,ARMS if a.arm=='both' else (a.arm,),a.phase=='resume')
+    elif a.phase in ('train','resume'):
+        if (ROOT/'parallel_revision/revision.json').exists():
+            from scripts.exp115_parallel import run_parallel
+            run_parallel(p,ARMS if a.arm=='both' else (a.arm,),a.phase=='resume')
+        else:run(p,ARMS if a.arm=='both' else (a.arm,),a.phase=='resume')
     elif a.phase=='worker':
         try:worker(p,a.seed,a.arm)
         except Exception as ex:
-            e.write(ROOT/'stopped.json',dict(status='paused' if isinstance(ex,e.old112.Paused) else 'error',arm=a.arm,seed=a.seed,error=str(ex),trace=traceback.format_exc(),at=e.now().isoformat()));raise
+            e.write((e.WORKER_ROOT or ROOT)/'stopped.json',dict(status='paused' if isinstance(ex,e.old112.Paused) else 'error',arm=a.arm,seed=a.seed,error=str(ex),trace=traceback.format_exc(),at=e.now().isoformat()));raise
     else:
         from scripts.exp115_report import report,backup
         report(p)

@@ -20,7 +20,7 @@ from edge_d._engine.edge_rl.agents import SchedulingAgent as OriginalS
 from comparison.monolithic_service.environment import MeasuredMonolithicSimulator,MONO_COLUMNS,aggregate
 from scripts import exp112_checkpoint_io as io
 
-ROOT=Path('runs/results/EXP115');ARM='multi'
+ROOT=Path('runs/results/EXP115');ARM='multi';WORKER_ROOT=None
 read,write,sha,digest,now=c.read,c.write,c.sha,c.digest,c.now
 key=lambda *x:c.r.stable_seed('EXP115-v1',*x)
 
@@ -30,6 +30,11 @@ class PairedDemand(LifecycleDemandWorld):
         return super().arrivals(start,end,np.random.default_rng(key(self.traffic_key,self.plan_period,'traffic')))
 
 def world(case,candidate,diagnostic=None):
+    from scripts.exp115_parallel import plan_guard
+    with plan_guard(case['lifecycle']['plan_seed']):
+        return _world(case,candidate,diagnostic)
+
+def _world(case,candidate,diagnostic=None):
     env=old112.original_world(case,candidate,diagnostic);spec=case['lifecycle']
     path=ROOT/f"plans/{spec['plan_seed']}.json";cfg=read('configs/exp112_lifecycle.json')
     if path.exists():plan=UserPlan.load(path)
@@ -105,11 +110,14 @@ class MonoSimulator(MeasuredMonolithicSimulator):
     def __init__(self,*args,**kw):super().__init__(*args,**kw);self.owners={}
     snapshot=c.r.ForkableMeasuredSimulator.snapshot
 
-def install(arm):
-    global ARM
+def install(arm,seed=None):
+    global ARM,WORKER_ROOT,write
     assert arm in ('multi','mono');ARM=arm
-    old112.ROOT=ROOT;old107.random_learners=Learners;c.r.world=world
-    io.LOG=ROOT/'checkpoint_io.jsonl'
+    WORKER_ROOT=ROOT/arm/f'seed{seed}' if seed is not None and (ROOT/'parallel_revision/revision.json').exists() else None
+    from scripts.exp115_parallel import atomic_json
+    write=c.write=atomic_json
+    old112.ROOT=WORKER_ROOT or ROOT;old107.random_learners=Learners;c.r.world=world
+    io.LOG=(WORKER_ROOT or ROOT)/'checkpoint_io.jsonl'
 
 def annotate(engine,L,z,name,train):
     engine.annotate(z,name)
@@ -132,7 +140,12 @@ def annotate(engine,L,z,name,train):
     return z
 
 class Engine(old112.Engine):
-    def __init__(self,root,p):super().__init__(root,p,ROOT)
+    def __init__(self,root,p):super().__init__(root,p,WORKER_ROOT or ROOT)
+    def charge(self,p,name,period,start,tail=0,**more):
+        if start and WORKER_ROOT is not None:
+            from scripts.exp115_parallel import allocation
+            assert self.budget()['attempted']<allocation(p,ARM),'Worker physical allocation exhausted; no automatic retries'
+        return super().charge(p,name,period,start,tail,**more)
     def cached(self,name):
         z=super().cached(name)
         return None if z is not None and z.get('complete_episode') is False else z
@@ -144,7 +157,7 @@ class Engine(old112.Engine):
         L=Learners(z['seed'],z['state'].get('t',{}).get('meta',{}).get('scales'));L.restore(z['state'])
         assert digest(L.state())==digest(z['state']);return L,z
     def ds_episode(self,L,case,name,engineering=False,train=True):
-        if (ROOT/'PAUSE_REQUESTED').exists():raise old112.Paused('Safe episode boundary')
+        if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise old112.Paused('Safe episode boundary')
         assert not self.cached(name),'Complete result must be restored via pending checkpoint'
         cfg=replace(L.cfg,periods=case['slots'],freeze_ds=not train)
         assert not train or cfg.periods==8
@@ -193,7 +206,7 @@ class Engine(old112.Engine):
             try:
                 s=old112.physical.load_state(self.root/'states/current.pkl',self.plan)
                 from edge_joint.lifecycle_recovery import assert_no_uncommitted_work
-                assert_no_uncommitted_work(s,ROOT)
+                assert_no_uncommitted_work(s,self.broot)
             finally:restore_random(rng)
         z=super().long_episode(L,case,name,train,policy,stop_after,engineering)
         actual=self.resumed_learners if train else L

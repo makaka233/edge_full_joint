@@ -49,6 +49,8 @@ C:\\tool\\python\\python.exe scripts/exp115_train.py --phase resume --arm both
 C:\\tool\\python\\python.exe scripts/exp115_train.py --phase report
 ```
 '''
+    amendment=DOC/'PARALLEL_EXECUTION.md'
+    if amendment.exists():text+='\n\n'+amendment.read_text(encoding='utf8')
     (DOC/'PROTOCOL.md').write_text(text,encoding='utf8')
 
 def light(root):
@@ -162,15 +164,20 @@ def report(p):
        '恢复使用--phase resume --arm both；只接受科学身份和预算戳一致状态，D/S不支持未完成8步回合无损重放。工程错误停止，不自动反复重启。--phase pause在安全边界保存，不能把暂停当任务终止。',
        '正式进度和实测ETA见progress.json、worker_progress.json、formal_started.json；停止记录见stopped.json及日志。没有完成全部训练或评价时，不把入口存在或烟测通过称为研究成功。',
        '当前阶段不据测试改Reward、环境、种子或更新预算。最终若学习/可靠性验收失败，报告失败并保留原始证据，不自动启动下一实验。',f'报告生成时间：{e.now().isoformat()}。']
+    amendment=DOC/'PARALLEL_EXECUTION.md'
+    if amendment.exists():d.append(amendment.read_text(encoding='utf8'))
     if (ROOT/'backup_receipt.json').exists():d.append('GitHub归档凭据：'+json.dumps(e.read(ROOT/'backup_receipt.json'),ensure_ascii=False))
     (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n\n'.join(d)+'\n',encoding='utf8')
     e.write(ROOT/'report_receipt.json',dict(at=e.now().isoformat(),report_sha=e.sha(DOC/'AI_RESEARCH_REVIEW.md'),new_gs=0,complete=training_complete))
 
 def backup(p):
     assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()==p['branch']
-    paths=['edge_joint/matched_service.py','scripts/exp115_train.py','scripts/exp115_checks.py','scripts/exp115_report.py',str(DOC)]
+    paths=['edge_joint/matched_service.py','scripts/exp115_train.py','scripts/exp115_checks.py','scripts/exp115_report.py','scripts/exp115_parallel.py',str(DOC)]
     paths += [str(f) for f in ROOT.iterdir() if f.is_file() and f.suffix in ('.json','.jsonl')]
     paths += [str(f) for f in ROOT.rglob('*') if f.is_file() and ('compact' in f.parts or 'figures' in f.parts or f.name in ('initialization.json','completion.json','sealed_scales.json','result.json'))]
+    paths += [str(f) for f in ROOT.rglob('*') if f.is_file() and f.suffix in ('.json','.jsonl','.py') and
+              ('parallel_revision' in f.parts or 'parallel' in f.parts or 'updates' in f.parts or
+               f.name in ('attempts.jsonl','gradient_attempts.jsonl','physical_budget.json','worker_identity.json','progress.json','stopped.json','stop_history.jsonl','checkpoint_io.jsonl'))]
     # Explicit paths only; never add model, full ledger, pending state or legacy changes.
     for i in range(0,len(paths),80):subprocess.run(['git','add','-f','--',*paths[i:i+80]],check=True)
     if subprocess.run(['git','diff','--cached','--quiet']).returncode:subprocess.run(['git','commit','-m','EXP115: matched service training progress and physical evidence'],check=True)

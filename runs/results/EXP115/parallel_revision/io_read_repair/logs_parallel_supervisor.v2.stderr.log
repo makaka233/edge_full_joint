@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp115_train.py", line 244, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp115_train.py", line 234, in main
+    run_parallel(p,ARMS if a.arm=='both' else (a.arm,),a.phase=='resume')
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp115_parallel.py", line 122, in run_parallel
+    total,workers=aggregate(p);elapsed=time.perf_counter()-tick;done=total['completed']-start_budget['completed']
+                  ^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp115_parallel.py", line 56, in aggregate
+    root=ROOT/arm/f'seed{seed}';b=e.read(root/'physical_budget.json')
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp100_run.py", line 33, in read
+    def read(path): return r.read(path)
+                           ^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp093_run.py", line 36, in read
+    def read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\tool\python\Lib\pathlib.py", line 1058, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\tool\python\Lib\pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: 'runs\\results\\EXP115\\mono\\seed20261117\\physical_budget.json'

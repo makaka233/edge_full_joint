@@ -10,6 +10,18 @@ ROOT=e.ROOT
 REV=ROOT/'parallel_revision'
 LOCK_HANDLES=[]
 e.io.LOG=ROOT/'parallel/checkpoint_io.jsonl'
+_ORIGINAL_READ=e.read
+
+def read_json(path):
+    """Retry only transient Windows file sharing failures, never invalid data."""
+    delays=(.02,.05,.1,.2,.5,1.,1.,1.,1.,1.)
+    for i in range(len(delays)+1):
+        try:return _ORIGINAL_READ(path)
+        except PermissionError:
+            if i==len(delays):raise
+            time.sleep(delays[i])
+
+e.read=e.c.read=read_json
 
 def atomic_json(path,value):
     data=json.dumps(value,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode('utf8')
@@ -49,12 +61,17 @@ def worker_lock(root):
 def allocation(p,arm):
     return p['planned_training_per_arm_seed']+168*(len(p['validation'][arm])+4*len(p['tests'][arm]))
 
+def worker_limit(p,arm,seed):
+    f=REV/'io_read_repair/recovery.json'
+    extra=read_json(f)['extra_attempts'].get(f'{arm}.{seed}',0) if f.exists() else 0
+    return allocation(p,arm)+extra
+
 def aggregate(p):
     migration=e.read(REV/'migration.json');total=dict(migration['engineering_budget']);workers={}
     for arm in p['arms']:
         for seed in p['seeds']:
             root=ROOT/arm/f'seed{seed}';b=e.read(root/'physical_budget.json')
-            assert b['completed']<=b['attempted']<=allocation(p,arm)
+            assert b['completed']<=b['attempted']<=worker_limit(p,arm,seed)
             for k in total:total[k]+=b[k]
             key=f'{arm}.{seed}';r=dict(budget=b)
             for file in ('progress','worker_progress','worker_identity','completion','stopped'):
@@ -68,8 +85,10 @@ def aggregate(p):
 def run_parallel(p,arms,resume):
     from scripts.exp115_train import verify
     verify(p);assert e.read(REV/'checks.json')['passed']
+    if (REV/'io_read_repair/recovery.json').exists():assert e.read(REV/'io_read_repair/checks.json')['passed']
     assert e.read(ROOT/'preparation.json')['complete']
     assert sum(allocation(p,a) for a in p['arms'])*len(p['seeds'])+112==p['planned_all_gs']
+    assert sum(worker_limit(p,a,s) for a in p['arms'] for s in p['seeds'])+112<=p['physical_limit']
     # A job can spend only its original allocation. The unused592GS is not silently distributed.
     with run_lock(ROOT):
         if (ROOT/'PAUSE_REQUESTED').exists():assert resume,'Use resume after a user pause'
@@ -129,9 +148,14 @@ def run_parallel(p,arms,resume):
                     aggregate_gs_per_wall_second=done/elapsed if elapsed else None,at=e.now().isoformat()))
                 if live:time.sleep(2)
         except BaseException:
-            atomic_json(ROOT/'PAUSE_REQUESTED',dict(reason='supervisor error',trace=traceback.format_exc(),at=e.now().isoformat()))
+            failures.append('supervisor_error');error=dict(reason='supervisor error',trace=traceback.format_exc(),at=e.now().isoformat())
+            atomic_json(ROOT/'PAUSE_REQUESTED',error)
+            atomic_json(ROOT/f'parallel/supervisor_error.{sid}.json',error)
+            atomic_json(ROOT/'progress.json',dict(status='pausing_due_to_supervisor_error',active_pids={k:v['proc'].pid for k,v in live.items()},error=error,at=e.now().isoformat()))
             for v in live.values():atomic_json(v['root']/'PAUSE_REQUESTED',dict(at=e.now().isoformat()))
-            raise
+            # Wait for real episode/snapshot boundaries, then publish a truthful receipt.
+            for key,v in live.items():exits[key]=v['proc'].wait()
+            live.clear()
         finally:
             for log in handles:log.close()
         total,workers=aggregate(p)

@@ -143,8 +143,8 @@ class Engine(old112.Engine):
     def __init__(self,root,p):super().__init__(root,p,WORKER_ROOT or ROOT)
     def charge(self,p,name,period,start,tail=0,**more):
         if start and WORKER_ROOT is not None:
-            from scripts.exp115_parallel import allocation
-            assert self.budget()['attempted']<allocation(p,ARM),'Worker physical allocation exhausted; no automatic retries'
+            from scripts.exp115_parallel import worker_limit
+            assert self.budget()['attempted']<worker_limit(p,ARM,self.seed),'Worker physical allocation exhausted; no automatic retries'
         return super().charge(p,name,period,start,tail,**more)
     def cached(self,name):
         z=super().cached(name)
@@ -200,6 +200,9 @@ class Engine(old112.Engine):
         return z
     def long_episode(self,L,case,name,train=False,policy=None,stop_after=None,engineering=False):
         assert L.arm=='multi' and hasattr(L,'t')
+        if not train:
+            assert stop_after is None,'Frozen evaluation pauses only at a true episode boundary'
+            return self.frozen_evaluation(L,case,name,policy)
         active=self.root/'states/current.json'
         if train and active.exists() and read(active)['job']==name:
             rng=random_state()
@@ -213,6 +216,47 @@ class Engine(old112.Engine):
         annotate(self,actual,z,name,train)
         if train:self.pending(actual,name)
         return z
+    def frozen_evaluation(self,L,case,name,policy):
+        # Same EXP106 physics/observations/actions/settlement. Only pause granularity differs.
+        from functools import partial
+        from edge_joint.versioned_timing import VersionedTransition
+        from edge_joint.constrained_timing import fingerprint
+        physical=old112.physical;before=digest(L.state());rng=random_state()
+        v=fingerprint(old107.version(L,self.plan))
+        saved={k:getattr(physical,k) for k in ('ROOT','charge','record_gradient','save_state','append','Transition')}
+        failed=self.root/f'failed_attempts/io_read_pause/{name}.jsonl';expected={};matched=[]
+        if failed.exists():
+            import json
+            expected={x['period']:x for x in [json.loads(line) for line in failed.read_text(encoding='utf8').splitlines()]}
+        def append(path,z):
+            if Path(path).parent.name=='node_dispatch':z['choices'].clear();return
+            if Path(path).parent.name=='prefix' and z['period'] in expected:
+                previous=expected[z['period']]['previous_scored'];current=z['previous_scored']
+                fields=('period','old_matrix','proposed_matrix','active_matrix','trace_sha256','requests','reward_raw','penalized_delays','holding_cost','switch_cost','backlog_out','t_action','q_centered')
+                assert all(c.r.fp(previous.get(k))==c.r.fp(current.get(k)) for k in fields),'Recovered evaluation physical prefix differs'
+                assert c.r.fp(expected[z['period']]['credit'])==c.r.fp(z['credit']),'Recovered evaluation credit differs'
+                matched.append(z['period'])
+            saved['append'](path,z)
+        def gradient(*args,**kwargs):raise AssertionError('Frozen evaluation attempted a gradient update')
+        physical.ROOT=self.root;physical.charge=lambda run,period,start,tail=0,**kw:self.charge(self.plan,run,period,start,tail,**kw)
+        physical.record_gradient=gradient;physical.save_state=lambda *args,**kwargs:None
+        physical.append=append;physical.Transition=partial(VersionedTransition,ds_version=v)
+        try:
+            state=physical.initial(self.plan,L,case)
+            z=physical.execute(self.plan,state,name,168,train=False,policy=policy)
+            L.s.actions=state['initial_S_actions'];restore_random(rng)
+            assert digest(L.state())==before,'Frozen evaluation altered complete learning state'
+            z.update(run=name,stage='evaluation',seed=L.seed,policy=policy,train=False,ds_version=v,
+                     full_DS_state_frozen=True,true_reset=True,pause_boundary='complete168-step evaluation')
+            c.legacy.ROOT=self.root;c.legacy.publish_result(self.plan,name,z);annotate(self,L,z,name,False)
+            old112.enforce_result_safety(z,False)
+            if expected:
+                assert set(matched)==set(expected)
+                write(self.root/f'recovery/{name}.json',dict(matched_scored_prefixes=len(matched),frozen_state_preserved=True,failed_prefix_sha=sha(failed),physical_flow_reward_credit_match=True,at=now().isoformat()))
+            return z
+        finally:
+            for k,val in saved.items():setattr(physical,k,val)
+            restore_random(rng)
     def evaluate(self,L,case,name,policy=None):
         z=self.cached(name)
         if z is not None:

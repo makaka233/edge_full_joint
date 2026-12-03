@@ -91,6 +91,7 @@ def verify(p):
             assert record['before']==p['dependencies'][f]==e.sha(ROOT/'parallel_revision/before'/f)
             amended[f]=record['after']
         for f,h in rev['added_sources'].items():assert e.sha(f)==h,f
+        for f,h in rev.get('execution_artifacts',{}).items():assert e.sha(f)==h,f
     for f,h in p['dependencies'].items():assert e.sha(f)==amended.get(f,h),'Execution identity changed: '+f
     assert e.sha('runs/results/EXP114/resource_tables.json')==p['resource_table_sha']
 
@@ -112,8 +113,8 @@ def worker(p,seed,arm):
         done.add(name);eng.save(L,'last',done=sorted(done),best=best,training_gs=trained)
         e.write(root/'transaction.json',dict(job=name,committed=True,at=e.now().isoformat()))
         b=eng.budget();rate=(time.perf_counter()-tick)/max(1,b['completed']-start)
-        from scripts.exp115_parallel import allocation
-        left=max(0,(allocation(p,arm) if e.WORKER_ROOT is not None else p['planned_all_gs'])-b['completed'])
+        from scripts.exp115_parallel import worker_limit
+        left=max(0,(worker_limit(p,arm,seed) if e.WORKER_ROOT is not None else p['planned_all_gs'])-b['completed'])
         eta=dict(seconds_per_gs=rate,remaining_gs=left,low=(e.now()+timedelta(seconds=left*rate*.8+60)).isoformat(),high=(e.now()+timedelta(seconds=left*rate*1.5+300)).isoformat())
         e.write((root if e.WORKER_ROOT is not None else ROOT)/'progress.json',dict(status='running',arm=arm,seed=seed,last_committed=name,training_gs=trained,counts=L.counts(),budget=b,eta=eta,last_checkpoint=str(root/'models/last.pt'),at=e.now().isoformat()))
         if not name.startswith('DS.') or L.d_updates%21==0:print(e.now().isoformat(),arm,seed,name,L.counts(),'Beijing ETA',eta,flush=True)

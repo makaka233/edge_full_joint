@@ -109,7 +109,8 @@ def run(p,resume=False):
     verify(p);prepared=c.read(ROOT/'preparation.json');assert prepared['complete'],'Complete preparation first'
     assert prepared['protocol']==c.r.fp(p),'Preparation identity mismatch'
     if (ROOT/'stopped.json').exists():
-        assert resume and c.read(ROOT/'stopped.json')['status']=='paused','No automatic retry after errors or safety stop'
+        from scripts.exp112_eval_repair import authorized_resume
+        assert resume and (c.read(ROOT/'stopped.json')['status']=='paused' or authorized_resume(p)), 'No automatic retry after errors or safety stop'
     if resume:(ROOT/'PAUSE_REQUESTED').unlink(missing_ok=True)
     with run_lock(ROOT):
         tick=time.perf_counter();status='incomplete';(ROOT/'logs').mkdir(exist_ok=True)
@@ -134,18 +135,23 @@ def run(p,resume=False):
             c.write(ROOT/'supervisor_error.json',dict(trace=traceback.format_exc(),at=c.now().isoformat()))
         e.physical.append(ROOT/'sessions.jsonl',dict(kind='formal',seconds=time.perf_counter()-tick,status=status,at=c.now().isoformat()))
         c.write(ROOT/'completion_receipt.json',dict(status=status,budget=e.Engine(ROOT/'accounting',p).budget(),at=c.now().isoformat()))
+        c.write(ROOT/'progress.json',dict(status=status,budget=e.Engine(ROOT/'accounting',p).budget(),at=c.now().isoformat()))
         from scripts.exp112_report import report,backup
         report(p);backup(p)
         if status!='completed':raise RuntimeError('Formal run '+status)
 
 def main():
     torch.set_num_threads(1);ap=argparse.ArgumentParser()
-    ap.add_argument('--phase',default='prepare',choices=['prepare','smoke','train','resume','pause','worker','report','backup','references'])
+    ap.add_argument('--phase',default='prepare',choices=['prepare','smoke','train','resume','pause','worker','report','backup','references','repair-evaluation'])
     ap.add_argument('--seed',type=int,choices=SEEDS);a=ap.parse_args()
     if a.phase=='pause':c.write(ROOT/'PAUSE_REQUESTED',dict(at=c.now().isoformat()));print('Safe pause requested');return
     p=register();verify(p)
     from scripts.exp112_report import report,backup
-    if a.phase=='prepare':
+    if a.phase=='repair-evaluation':
+        from scripts.exp112_eval_repair import recover
+        with run_lock(ROOT):recover(p)
+        print('Audited evaluation committed without physical steps or gradients. Use --phase resume.')
+    elif a.phase=='prepare':
         from scripts.exp112_checks import checks
         tick=time.perf_counter()
         with run_lock(ROOT):c.write(ROOT/'zero_checks.json',dict(**checks(p),seconds=time.perf_counter()-tick))
@@ -182,7 +188,9 @@ def case(p,seed,part,i=0):return next(x for x in p['cases'] if x['seed']==seed a
 
 def verify(p):
     assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()==p['branch'],'Run from the registered branch'
-    for f,h in p['dependencies'].items():assert c.sha(f)==h,'Execution code changed: '+f
+    from scripts.exp112_eval_repair import verify_revision
+    overrides=verify_revision(p)
+    for f,h in p['dependencies'].items():assert c.sha(f)==overrides.get(f,h),'Execution code changed: '+f
     for f,z in p['inputs'].items():assert c.sha(f)==z['sha256'],'Source changed: '+f
 
 def smoke(p):

@@ -51,6 +51,10 @@ def validation_stop(m,reference):
 
 class Engine(BaseEngine):
     def __init__(self,root,p,budget_root=None):super().__init__(root,p,budget_root or ROOT)
+    def save(self,L,name,**meta):
+        revision=ROOT/'evaluation_repair/revision.json'
+        if revision.exists():meta['execution_revision']=c.sha(revision)
+        return super().save(L,name,**meta)
     def annotate(self,z,name):
         rows=z['rows'];arr=[]
         if not rows or 'lifecycle' not in rows[0]:return z
@@ -72,8 +76,11 @@ class Engine(BaseEngine):
             values=[x['utilization'] for x in r.get('cpu',[])]
             if values:r['cpu_utilization_mean']=sum(values)/len(values);r['cpu_utilization_max']=max(values)
         z['user_trace_hash']=c.r.fp([[a[0],a[3],a[2],a[1]] for a in arr])
+        revision=ROOT/'evaluation_repair/revision.json'
+        if revision.exists():z['execution_revision']=c.sha(revision)
         c.write(self.root/f'episodes/{name}.json',z)
         light=c.read(self.root/f'compact/{name}.json');light['user_trace_hash']=z['user_trace_hash']
+        if revision.exists():light['execution_revision']=z['execution_revision']
         for r,full in zip(light['rows'],rows):
             r.pop('arriving_users',None)
             for k in ('true_completed','true_completed_sum','cpu_utilization_mean','cpu_utilization_max'):
@@ -84,6 +91,13 @@ class Engine(BaseEngine):
         z=super().ds_episode(L,case,name,engineering);self.annotate(z,name)
         self.pending(L,name);return z
     def long_episode(self,L,case,name,train=False,policy=None,stop_after=None,engineering=False):
+        cached=self.cached(name)
+        if cached is not None:
+            assert cached['case']==case and cached['train']==train and cached['policy']==policy
+            assert cached['ds_version']==__import__('edge_joint.constrained_timing',fromlist=['fingerprint']).fingerprint(old.version(L,self.plan))
+            assert cached['T_initial']==physical.timing.ahash(L.t)
+            enforce_result_safety(cached,train)
+            return cached
         active=self.root/'states/current.json'
         if train and not (self.root/f'episodes/{name}.json').exists() and active.exists() and c.read(active)['job']==name:
             rng=old.random_state()
@@ -94,9 +108,20 @@ class Engine(BaseEngine):
         z=super().long_episode(L,case,name,train,policy,stop_after,engineering)
         self.annotate(z,name)
         if train:self.pending(self.resumed_learners,name)
-        fail=old.persistent_failure(z['rows'])
-        if fail:raise SafetyStop(f'{name}: {fail}')
+        enforce_result_safety(z,train)
         return z
+
+
+def enforce_result_safety(z,train):
+    import math
+    for r in z['rows']:
+        for k in ('reward_raw','conservation_error','capacity_error'):
+            if not math.isfinite(r[k]):raise SafetyStop(f"{z['run']}: nonfinite_{k}")
+    for k in ('task_e2e','task_penalized','total','reward_sum'):
+        if z['metrics'][k] is None or not math.isfinite(z['metrics'][k]):
+            raise SafetyStop(f"{z['run']}: nonfinite_{k}")
+    fail=old.persistent_failure(z['rows'])
+    if fail and train:raise SafetyStop(f"{z['run']}: {fail}")
 
 def install():
     c.r.world=world;old.random_learners=random_learners;physical.save_state=save_state_with_ledger

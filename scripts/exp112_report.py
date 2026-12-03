@@ -129,6 +129,16 @@ def report(p):
         '旧模型增长场景曾出现严重负峰，说明历史模型的动态用户泛化并非自动成立；这不证明网络整体容量不足，也不能通过改负载隐藏。']
     recovery=ROOT/'recovery_check.json'
     if recovery.exists():lines+=['',f"最终恢复核验：{json_summary(c.read(recovery))}；详细指纹与账本保护结果见 `{recovery}`。"]
+    repair=ROOT/'evaluation_repair/recovery.json'
+    if repair.exists():
+        a=c.read(repair)
+        lines+=['','## 独立评价停止修复与续行','',
+            '2026年12月3日，Seed13完整训练后，增长场景的始终KEEP对照在完成168步及8秒tail后触发了原控制器的性能停止。该对照的失败请求、严重负峰和终局积压全部保留。',
+            '修订只将持续严重性能失效的停止条件限定于训练；固定评价与独立测试继续记录有限的失败结果，非有限数、物理错误和身份错误仍停止。未改变环境、Reward、学习算法、训练预算或测试场景。',
+            f"零GS审计复算了完整请求账本和Reward，核对同流及模型身份。已完成的test.1.keep仅补交结果，新增物理步={a['additional_gs']}，新增梯度={a['additional_gradients']}；恢复前后完整学习状态相同。",
+            '原协议及其科学身份保持不变，源码前后哈希和控制规则修订另存 evaluation_repair/revision.json。原停止回执、预算、尝试日志与检查点保存在本地 evaluation_repair/original/。',
+            '原stopped.json是历史记录；当前执行状态以最新progress.json和completion_receipt.json为准。恢复不重新训练Seed13；先补齐其场景2、3，再由Seed17独立随机初始化执行原计划。',
+            '一次性审计入口：`C:\\tool\\python\\python.exe scripts/exp112_run.py --phase repair-evaluation`；审计成功后续行：`C:\\tool\\python\\python.exe scripts/exp112_run.py --phase resume`。']
     lines+=['','## 当前结论与复现','',
         '只有两种子实际训练、固定评价和四场景测试完成后，才能判断学习改善、趋稳和用户规模泛化。单次烟测梯度变化仅证明链路接通。旧模型参考只检查新环境兼容及风险，不能代替新模型训练。即使完成全部步数，也不能预先宣布收敛。',
         '稳定、增长、下降、区域波动来自预登记计划；高负载失败不得通过限流、加算力或强制部署隐藏。不同请求规模仍可能主导T总惩罚梯度，需用实际分层指标判断。当前只为计划新增状态，不声称其充分表达所有未来业务。',
@@ -153,7 +163,7 @@ def json_summary(z):
     return '；'.join(f'{k}={z[k]}' for k in keys if k in z)
 
 def backup(p,publish=True):
-    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check')]]
+    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check','eval_repair')]]
     files=[Path(f) for f in sources]+[DOC/n for n in ('AI_RESEARCH_REVIEW.md','PROTOCOL.md','ENGINEERING_AUDIT.md')]
     # Closed whitelist rooted at EXP112, not a recursive repository/file-size collector.
     names=('protocol.json','zero_checks.json','physical_budget.json','physical_checks.json','preparation.json','reference_complete.json',
@@ -161,6 +171,11 @@ def backup(p,publish=True):
         'startup_eta.json','progress.json','stopped.json','worker_progress.json','engineering.log','engineering.v2.log','source_identity.json',
         'reference_recalculation.json','gradient_attempts.jsonl','attempts.jsonl')
     files.extend(ROOT/n for n in names if (ROOT/n).exists())
+    for name in ('revision.json','recovery.json','checks.json','launch.json','original/stopped.json',
+                 'original/completion_receipt.json','original/supervisor_error.json','original/progress.json'):
+        f=ROOT/'evaluation_repair'/name
+        if f.exists():files.append(f)
+    if (DOC/'EVALUATION_REPAIR.md').exists():files.append(DOC/'EVALUATION_REPAIR.md')
     roots=[ROOT/n for n in ('smoke','physical_checks','references','seed20261113','seed20261117')]
     for folder in roots:
         for pattern in ('compact/*.json','figures/*.png','updates/*.jsonl'):

@@ -2,3 +2,4 @@
 {"kind":"engineering","seconds":1519.6232872999972,"status":"complete","at":"2026-12-02T17:10:19.146506+08:00"}
 {"kind":"recovery_verification","seconds":11.147675800002617,"at":"2026-12-02T17:18:47.309199+08:00"}
 {"kind":"formal","seconds":20816.0586526,"status":"safety_stop","at":"2026-12-03T01:36:16.488074+08:00"}
+{"kind":"formal","seconds":3915.7364597999986,"status":"error","at":"2026-12-03T12:40:22.586010+08:00"}

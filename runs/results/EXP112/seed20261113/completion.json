@@ -1,0 +1,1 @@
+{"complete":true,"counts":{"episodes":672,"steps":5376,"D":672,"baseline":672,"S":43008,"T":3214,"T_decisions":1670,"S_replay":25000,"T_replay":1670},"training_gs":7056,"best":{"run":"val.altT.0","reward":-705.8094096480321},"DS_best":{"run":"val.altDS.0","reward":-706.18906384156},"protocol":"65aefaa4c48d53cc67fcb13e102b80137b5937917faa1bdd7836c31dd2a01ed2"}

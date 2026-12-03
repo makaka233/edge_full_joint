@@ -57,6 +57,8 @@ class Engine(BaseEngine):
         if revision.exists():meta['execution_revision']=c.sha(revision)
         revision=ROOT/'checkpoint_repair/revision.json'
         if revision.exists():meta['checkpoint_io_revision']=c.sha(revision)
+        revision=ROOT/'training_safety_revision/revision.json'
+        if revision.exists():meta['training_safety_revision']=c.sha(revision)
         durable_publish(self.root/f'models/{name}.pt',dict(identity=c.r.fp(self.plan),seed=L.seed,state=L.state(),**meta))
     def annotate(self,z,name):
         rows=z['rows'];arr=[]
@@ -94,6 +96,13 @@ class Engine(BaseEngine):
         z=super().ds_episode(L,case,name,engineering);self.annotate(z,name)
         self.pending(L,name);return z
     def long_episode(self,L,case,name,train=False,policy=None,stop_after=None,engineering=False):
+        original_check=old.persistent_failure
+        if train:
+            from scripts.exp112_training_safety import persistent_failure
+            old.persistent_failure=persistent_failure
+        try:return self._long_episode(L,case,name,train,policy,stop_after,engineering)
+        finally:old.persistent_failure=original_check
+    def _long_episode(self,L,case,name,train=False,policy=None,stop_after=None,engineering=False):
         cached=self.cached(name)
         if cached is not None:
             assert cached['case']==case and cached['train']==train and cached['policy']==policy

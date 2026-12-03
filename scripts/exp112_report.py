@@ -153,6 +153,12 @@ def report(p):
             f"恢复新增GS={q['additional_gs']}，新增梯度={q['additional_gradients']}；完整优化器、target、Replay与RNG恢复核验={q['optimizer_target_replay_rng_roundtrip']}。Seed13完整结果保持不变。",
             'EXP112原子保存改用同目录唯一临时文件：仅序列化一次，对文件替换权限错误最多重试9次、等待总计12.75秒；持续失败仍停止，并保留原文件及新临时文件。不自动重跑环境或梯度。旧共享保存源码未修改。',
             '原停止、账本及恢复前last/pending本地归档于checkpoint_repair/original；源码身份修订与上一修订链式核验。具体执行证据见checkpoint_repair/revision.json、checks.json、recovery.json。']
+    if (ROOT/'training_safety_revision/authorization.json').exists():
+        lines+=['','## 经授权修改T训练停止窗口','',
+            'Seed17第二个T训练回合在p67需求变化后出现真实严重失效。p67的贪心动作是REDEPLOY，探索动作却为KEEP；p68继续探索KEEP，p69贪心也选择KEEP。p67–69原Reward为−31.596、−86.872、−105.780，截止截尾36、156、223；终窗积压92、198、298。',
+            '零GS审计确认D/S冻结、Replay版本、物理快照及信用总量有效。最后更新在p64；失败信用虽已入Replay，但尚无一次梯度抽到它们。原连续3步规则在下一次p72学习前停止，不能据此断言继续学习一定恢复。',
+            '用户明确授权将T连续训练的持续性能停止窗口改为16个已结算步，以容纳原8步更新节奏。严重Reward阈值、截尾阈值和积压增长条件不变，非有限数和物理/身份错误仍立即停止；D/S短回合停止规则不变。未改奖励、网络、探索、动作或梯度预算。',
+            '从第71步完整物理状态续行，不清队列、不重跑前70步、不补造未来信用。原3步失败、旧协议及快照保留。本次是明确登记的停止协议修订，并非证明算法性能修复；最终1%及可靠性/费用验收仍严格不变。']
     f=ROOT/'sessions.jsonl'
     if f.exists():
         import json
@@ -172,7 +178,7 @@ def json_summary(z):
     return '；'.join(f'{k}={z[k]}' for k in keys if k in z)
 
 def backup(p,publish=True):
-    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check','eval_repair','checkpoint_io','checkpoint_repair')]]
+    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check','eval_repair','checkpoint_io','checkpoint_repair','training_safety','training_resume','training_stop_audit')]]
     files=[Path(f) for f in sources]+[DOC/n for n in ('AI_RESEARCH_REVIEW.md','PROTOCOL.md','ENGINEERING_AUDIT.md')]
     # Closed whitelist rooted at EXP112, not a recursive repository/file-size collector.
     names=('protocol.json','zero_checks.json','physical_budget.json','physical_checks.json','preparation.json','reference_complete.json',
@@ -190,6 +196,11 @@ def backup(p,publish=True):
         f=ROOT/'checkpoint_repair'/name
         if f.exists():files.append(f)
     if (DOC/'CHECKPOINT_REPAIR.md').exists():files.append(DOC/'CHECKPOINT_REPAIR.md')
+    for name in ('revision.json','authorization.json','checks.json','launch.json','original/stopped.json','original/completion_receipt.json'):
+        f=ROOT/'training_safety_revision'/name
+        if f.exists():files.append(f)
+    if (ROOT/'training_stop_audit/audit.json').exists():files.append(ROOT/'training_stop_audit/audit.json')
+    if (DOC/'TRAINING_SAFETY_REVISION.md').exists():files.append(DOC/'TRAINING_SAFETY_REVISION.md')
     roots=[ROOT/n for n in ('smoke','physical_checks','references','seed20261113','seed20261117')]
     for folder in roots:
         for pattern in ('compact/*.json','figures/*.png','updates/*.jsonl'):

@@ -1,0 +1,24 @@
+{"event": "start", "name": "smoke.multi", "time": "2026-12-03T18:53:24+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "smoke.multi", "time": "2026-12-03T18:53:27+08:00", "gs": 8, "tail": 8, "events": 51220, "elapsed": 2.9551376000017626}
+{"event": "start", "name": "smoke.mono", "time": "2026-12-03T18:53:27+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "smoke.mono", "time": "2026-12-03T18:53:28+08:00", "gs": 8, "tail": 8, "events": 27319, "elapsed": 1.0120620999950916}
+{"event": "start", "name": "stable.multi", "time": "2026-12-03T18:53:44+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "stable.multi", "time": "2026-12-03T18:53:59+08:00", "gs": 48, "tail": 8, "events": 251766, "elapsed": 15.226554100008798}
+{"event": "start", "name": "stable.mono", "time": "2026-12-03T18:53:59+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "stable.mono", "time": "2026-12-03T18:54:05+08:00", "gs": 48, "tail": 8, "events": 132619, "elapsed": 5.4013869000045815}
+{"event": "start", "name": "grow.multi", "time": "2026-12-03T18:54:05+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "grow.multi", "time": "2026-12-03T18:54:16+08:00", "gs": 48, "tail": 8, "events": 178256, "elapsed": 11.24448609999672}
+{"event": "start", "name": "grow.mono", "time": "2026-12-03T18:54:17+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "grow.mono", "time": "2026-12-03T18:54:20+08:00", "gs": 48, "tail": 8, "events": 94211, "elapsed": 3.872435900004348}
+{"event": "start", "name": "decline.multi", "time": "2026-12-03T18:54:21+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "decline.multi", "time": "2026-12-03T18:54:26+08:00", "gs": 48, "tail": 8, "events": 85570, "elapsed": 5.677213499991922}
+{"event": "start", "name": "decline.mono", "time": "2026-12-03T18:54:26+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "decline.mono", "time": "2026-12-03T18:54:28+08:00", "gs": 48, "tail": 8, "events": 43068, "elapsed": 1.9952180000109365}
+{"event": "start", "name": "regional.multi", "time": "2026-12-03T18:54:29+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "regional.multi", "time": "2026-12-03T18:54:42+08:00", "gs": 48, "tail": 8, "events": 219539, "elapsed": 13.4052886999998}
+{"event": "start", "name": "regional.mono", "time": "2026-12-03T18:54:42+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "regional.mono", "time": "2026-12-03T18:54:47+08:00", "gs": 48, "tail": 8, "events": 113736, "elapsed": 4.689529600000242}
+{"event": "start", "name": "grow_full.multi", "time": "2026-12-03T18:54:47+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "grow_full.multi", "time": "2026-12-03T18:55:36+08:00", "gs": 168, "tail": 8, "events": 809487, "elapsed": 48.237396500000614}
+{"event": "start", "name": "grow_full.mono", "time": "2026-12-03T18:55:36+08:00", "protocol": "5a30012090660d2d13b1120a9ce40bf84b129503a7156acf88822d010cf47108"}
+{"event": "complete", "name": "grow_full.mono", "time": "2026-12-03T18:55:54+08:00", "gs": 168, "tail": 8, "events": 441881, "elapsed": 17.58207659999607}

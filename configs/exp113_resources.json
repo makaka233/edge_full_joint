@@ -1,0 +1,43 @@
+{
+  "experiment": "EXP113",
+  "base_commit": "2ecd7a24ad407f45337ef07b5bbdc27752aa58e6",
+  "capacity_unit": "GiB",
+  "device_roles_by_region_cpu_rank": [
+    {"role":"NUC-memory8-storage250", "ram_gib":8, "ssd_decimal_gb":250, "system_ram":2, "business_ram":1, "system_ssd":32, "business_ssd":32},
+    {"role":"NUC-memory8-storage500", "ram_gib":8, "ssd_decimal_gb":500, "system_ram":2, "business_ram":2, "system_ssd":32, "business_ssd":128},
+    {"role":"NUC-memory16-storage250", "ram_gib":16, "ssd_decimal_gb":250, "system_ram":3, "business_ram":3, "system_ssd":32, "business_ssd":64},
+    {"role":"NUC-memory16-storage500", "ram_gib":16, "ssd_decimal_gb":500, "system_ram":3, "business_ram":5, "system_ssd":32, "business_ssd":160},
+    {"role":"NUC-memory32-storage250", "ram_gib":32, "ssd_decimal_gb":250, "system_ram":4, "business_ram":6, "system_ssd":48, "business_ssd":80},
+    {"role":"NUC-memory32-storage1000", "ram_gib":32, "ssd_decimal_gb":1000, "system_ram":4, "business_ram":10, "system_ssd":48, "business_ssd":256},
+    {"role":"NUC-memory64-storage500", "ram_gib":64, "ssd_decimal_gb":500, "system_ram":6, "business_ram":14, "system_ssd":64, "business_ssd":160},
+    {"role":"R350-populated64-storage1000", "ram_gib":64, "ssd_decimal_gb":1000, "system_ram":6, "business_ram":18, "system_ssd":64, "business_ssd":320}
+  ],
+  "assumption_status":"All numerical system/business reservations, runtime workspaces, images and record counts are design assumptions, not measured RSS/disk use. Device capacities only reference realizable configurations; no CU/s-to-product benchmark is claimed.",
+  "stage_components": {
+    "runtime_gib": {"feature":0.5,"model":0.5,"decision":0.25},
+    "workspace_gib": {"feature":1.0,"model":0.5,"decision":0.125},
+    "image_gib": {"feature":1.5,"model":1.0,"decision":0.5},
+    "parameter_bytes":4,
+    "resnet18_parameters":11689512,
+    "mobilenet_v3_small_parameters":2542856,
+    "hypothetical_small_mlp_parameters":262144,
+    "vector_records":1000000,
+    "vector_dimension":256,
+    "index_bytes_per_record":"4*d+8",
+    "cache_records_per_stage":100000,
+    "cache_record_bytes":"max(256, original output Mbit * 1000000 / 8)",
+    "cache_max_record_bytes":65536
+  },
+  "solver":{"time_limit":12,"mip_rel_gap":0.01},
+  "physics":{"period_seconds":24,"tail_seconds":8,"hard_attempted_gs":900,"gradient_updates":0},
+  "sources":{
+    "nuc_preinstalled":"https://www.asus.com/us/support/faq/1052399/",
+    "nuc_memory_limit":"https://www.asus.com/nz/support/faq/1052398/",
+    "dell_r350":"https://i.dell.com/sites/csdocuments/Product_Docs/en/Dell-EMC-PowerEdge-R350-Spec-sheet.pdf",
+    "ssd_capacity":"https://news.samsung.com/global/samsung-electronics-sets-new-performance-levels-for-consumer-nvme-ssds-with-970-evo-plus",
+    "reservations":"https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/",
+    "resnet18":"https://docs.pytorch.org/vision/main/models/generated/torchvision.models.resnet18.html",
+    "mobilenet":"https://docs.pytorch.org/vision/main/models/generated/torchvision.models.mobilenet_v3_small.html",
+    "index":"https://github.com/facebookresearch/faiss/wiki/Faiss-indexes"
+  }
+}

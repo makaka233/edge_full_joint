@@ -1,0 +1,1 @@
+{"physical_gs_for_issues":0,"issues":[{"error":"Unrecognized scipy milp option time_limit_seconds","fix":"Use time_limit=12; terminated initial zero-GS solver before correcting."},{"error":"numpy int64 node IDs not JSON serializable","fix":"Cast certificate node IDs to Python int before publishing."}],"physics_retries":0,"budget_resets_after_physical_execution":0}

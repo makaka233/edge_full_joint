@@ -259,4 +259,6 @@ C:\tool\python\python.exe scripts/exp113_run.py --phase report
 
 已完成轨迹由run核验后跳过。报告重建不执行物理。另一机器从GitHub取得轻量档案后，可先用`C:\tool\python\python.exe scripts/exp113_restore_plans.py`从固定随机键重建并核验计划；完整账本未随Git发布，缺失时报告会明确失败，不能冒称已经复算原始请求。重新物理复现必须使用单独账本并另行登记预算，不能覆盖本轮完成记录。代码/配置/协议/资源表/矩阵证书/轻量逐GS曲线/本报告上传GitHub；完整请求账本、用户计划不上传、不制作ZIP。提交与推送凭据在本目录`ARCHIVE.md`及结果目录`backup_receipt.json`。
 
-报告生成时间：2026-12-03T19:02:01+08:00。计算量使用最后完成账本快照，没有预先写成完成。
+报告生成时间：2026-12-03T19:04:35+08:00。计算量使用最后完成账本快照，没有预先写成完成。
+
+首次完整代码与证据归档提交：`04dfdce3aa5648d9f144597a7d8e0572e3f92807`；已推送分支`exp113-resource-physical-calibration`。后续归档回执提交不改变物理结果。

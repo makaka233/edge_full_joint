@@ -149,6 +149,9 @@ def report():
       '本机一键核验已有结果并重建报告（没有train入口）：\n```powershell\nC:\\tool\\python\\python.exe scripts/exp113_run.py --phase run\nC:\\tool\\python\\python.exe scripts/exp113_run.py --phase report\n```\n首次执行顺序曾为prepare、static、smoke、run、report。已完成后不要再次执行static：限时MILP可能产生不同的可行解；复现应复用已封存的static.json矩阵。',
       '已完成轨迹由run核验后跳过。报告重建不执行物理。另一机器从GitHub取得轻量档案后，可先用`C:\\tool\\python\\python.exe scripts/exp113_restore_plans.py`从固定随机键重建并核验计划；完整账本未随Git发布，缺失时报告会明确失败，不能冒称已经复算原始请求。重新物理复现必须使用单独账本并另行登记预算，不能覆盖本轮完成记录。代码/配置/协议/资源表/矩阵证书/轻量逐GS曲线/本报告上传GitHub；完整请求账本、用户计划不上传、不制作ZIP。提交与推送凭据在本目录`ARCHIVE.md`及结果目录`backup_receipt.json`。',
       f'报告生成时间：{now()}。计算量使用最后完成账本快照，没有预先写成完成。']
+    if (ROOT/'backup_receipt.json').exists():
+        receipt=read(ROOT/'backup_receipt.json')
+        doc.append(f"首次完整代码与证据归档提交：`{receipt['evidence_commit']}`；已推送分支`{receipt['branch']}`。后续归档回执提交不改变物理结果。")
     (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n\n'.join(doc)+'\n',encoding='utf8')
     write(ROOT/'report_receipt.json',dict(time=now(),complete=complete,report_sha=sha(DOC/'AI_RESEARCH_REVIEW.md'),
        figures={x.name:sha(x) for x in figdir.glob('*.png')},new_physical_gs=0))

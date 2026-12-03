@@ -1,5 +1,5 @@
 """Read-only final acceptance tables/figures; no simulator or learning calls."""
-import json,math,hashlib,subprocess
+import json,math,hashlib,subprocess,time
 from pathlib import Path
 from collections import Counter,defaultdict
 from datetime import datetime,timezone,timedelta
@@ -218,6 +218,7 @@ def cost_rows(data):
 COST_HEADERS=['策略','R指令','KEEP','实际变化','R无变化','初始费','holding','后续switch','total']
 
 def report():
+    started=time.perf_counter()
     DOC.mkdir(exist_ok=True);audit=read(ROOT/'audit.json')
     sup=read(ROOT/'supplement.json') if (ROOT/'supplement.json').exists() else supplement()
     if not (ROOT/'all_training_metrics_audit.json').exists():audit_training()
@@ -244,6 +245,9 @@ def report():
     write(ROOT/'outcome.json',outcome)
     text=['# EXP112最终研究验收报告\n',f'**{decision}**\n',
         '本轮独立审核既有EXP112，不重新训练、不选择模型、不修改物理环境或算法。原研究与本次冻结验收分别记账。最终结论仅针对这里记录的训练种子、用户规模与需求分布。\n',
+        table(['种子/新场景','完成与惩罚时延Δ%','减少实际变更','switch节省%','total节省%','逐场景验收'],
+            [[f"{x['seed']}/{'A增长' if x['case']==0 else 'B波动'}",fmt(x['completed_delta_pct'],5),x['changes_saved'],fmt(x['switch_saving_pct'],4),fmt(x['total_saving_pct'],4),'通过' if x['passed'] else '未通过'] for x in checks]),
+        '新评价的两种时延相等，因为全部请求均正常完成且没有截止惩罚；两项仍分别复算和验收。部署变化减少比例与总费用节省比例严格分开。原训练中的严重负峰全部保留，不将本轮测试成功解释为训练从未失败。\n' if complete else '新评价尚未全部完成。\n',
         '## 1. 目标、物理抽象与证据边界\n',
         '系统由D生成28×32完整合法部署矩阵，S逐请求逐阶段调度，T自主KEEP/REDEPLOY；32个节点、52条无向链路、10类服务28阶段，沿用work060计算/链路资源竞争与KKT。每个环境步使用24秒代表性物理窗口，对应2小时宏观需求；168步代表14天需求演化，并非逐秒模拟现实14天请求量。仅回合终点执行8秒tail。\n',
         '活跃用户由固定身份和预先登记的整数周期活动区间[登入,退出)决定，范围2500～4500。退出只禁止新请求，不删除在途任务。名义人均到达率20/3500请求/秒；不同规模名义总率14.286/20/25.714请求/秒，实际仍受区域、服务与长期需求变化影响。已知计划摘要包括当前及未来1/3/6周期的全网和4区域人数；不包含未来随机请求、队列或Reward。\n',
@@ -253,6 +257,7 @@ def report():
         f'归档基准提交：`e29386fd797c98d820b7315500a4a417db27e9e7`；原协议指纹：`{audit["source_protocol"]}`。审计通过，未新增物理GS。重新按种子构建initial并逐网络比对指纹；initial优化器和回放为空、计数为零。initial/last/best文件哈希与原清单一致，完整恢复后的参数、target、优化器、Replay与随机状态摘要与原检查点一致。\n',
         table(['种子','训练GS','D/价值基线','S','T','T事实经验','最终当前版本有效经验','best来源'],[[s,7056,'672/672',43008,3214,1670,167,audit['per_seed'][str(s)]['models']['best']['best']['run']] for s in SEEDS]),
         '每种子训练为D/S 630×8=5040步、T 8×168=1344步、两轮D/S168+T168，共7056步。它是分阶段交替学习，不是三个网络在同一168步回合内同时更新。D/S真实环境每8步重置，T在168步内队列与部署连续，每8步更新。\n',
+        '从零指可学习策略参数、优化器、回放和计数按登记种子重新建立；原有不依赖成熟权重的资源先验、合法解码与冷启动规则仍然存在。这不等于没有任何工程先验。EXP107成熟模型只作原实验冻结参考，不构成新训练初始化。\n',
         table(['种子','initial SHA256','last SHA256','best SHA256'],[[s,*[audit['per_seed'][str(s)]['models'][k]['sha256'] for k in ('initial','last','best')]] for s in SEEDS]),
         '本次所有新评价仅使用last；best没有替换last，也没有把best的验证成绩归给last。T历史经验按D/S真实执行版本标记：基础阶段1336条，两轮交替各167条。不同场景相同版本可抽样，不同版本不能混入当前抽样。\n',
         table(['种子','真实T更新日志','版本一致','最少/最多有效唯一经验','批次唯一数不足64的更新','核对用户资格的请求数'],[[s,sup[str(s)]['replay_updates'],'全部通过',f"{sup[str(s)]['min_eligible']}/{sup[str(s)]['max_eligible']}",sup[str(s)]['batches_with_less_than_64_unique'],sup[str(s)]['checked_requests']] for s in SEEDS]),
@@ -311,6 +316,18 @@ def report():
         '## 6. 新独立泛化验证与最终逐场景验收\n',
         '预登记命名空间EXP112-FINAL-ACCEPTANCE-v1；每种子场景A使用原grow计划生成器（增长至接近4500并保持），B使用原fluctuate生成器（人数与区域持续调整）。四个用户计划及全部外生随机键在执行前写入protocol.json和plan_manifest.json；与历史协议中已有键交叉核验，无碰撞，不按结果更换。原算法、输入、模型、解码和物理引擎依赖均按哈希锁定。\n',
         '每场景依次自主last、同D/S固定2h，各168步+8秒tail；两臂初态、计划、用户身份与请求流相同，布局与队列后续可自然分化。这是完整策略对照，不是同状态单步因果实验。源完整学习状态在每条评价前后摘要相同，新增更新为零。\n']
+    action_rows=[]
+    for seed in SEEDS:
+        rr=[x for i in range(4) for x in historical[(seed,i)]['last']['rows'][1:]]
+        for action in (0,1):
+            rr_a=[x for x in rr if x['action']==action]
+            action_rows.append([seed,'KEEP' if action==0 else 'R',len(rr_a),fmt(np.mean([x['pressure_old'] for x in rr_a]),5),
+                fmt(np.mean([x['pressure_candidate'] for x in rr_a]),5),fmt(max(x['pressure_old'] for x in rr_a),5),
+                sum(x['pressure_old']>1 and x['pressure_candidate']<1 for x in rr_a)])
+    # This descriptive analysis is separate from fresh-case acceptance and cannot select models.
+    text += ['原四场景的动作前压力补充（BOOT排除；阶段压力为已有特征摘要，不是SLA或硬动作规则）：\n',
+        table(['种子','动作','状态数','旧最大阶段压力均值','候选最大阶段压力均值','旧压力最大值','旧>1且候选<1数量'],action_rows),
+        'Seed17的556次KEEP中旧最大阶段压力均不超过0.523，而112次R的平均旧压力更高；已记录的两次“旧>1且候选<1”均选择R。Seed13的88次KEEP中旧压力均不超过0.428，唯一此类高压力差状态也选择R。这些观测与在相对适合的布局上保持、在较大压力变化下调整相容；仍不能证明压力是动作的唯一原因，或所有高风险状态都已覆盖。Seed13在低压力下也频繁R，节省幅度较小，其经济性依赖真实费用对照。\n']
     for (seed,i),z in new.items():
         m=z['last']['metrics'];b=z['2h']['metrics'];ck=acceptance(m,b)
         text += [f'### Seed{seed} 新场景{"A（增长）" if i==0 else "B（区域波动）"}\n',table(MET_HEADERS,metric_rows([(p,z[p]['metrics']) for p in ('last','2h')])),table(COST_HEADERS,cost_rows([(p,z[p]['metrics']) for p in ('last','2h')])),
@@ -329,14 +346,26 @@ def report():
         text += [f'本次新增冻结评价：attempted={b["attempted"]}、completed={b["completed"]}GS，物理事件{b["events"]}，tail={b["tail_completed"]}秒，D/S/T更新均0；硬上限1680GS。评价实际墙钟{done["seconds"]:.1f}秒（{done["seconds"]/60:.2f}分钟）。完成时间{done["at"]}。审计、作图与报告不产生物理GS。\n']
     text += ['## 8. 最终研究决定与不能声称的结论\n',f'**{decision}**\n',
         f'从零学习标准A：{"通过" if A else "未通过"}。D/S在同流固定评价的Reward及两种E2E均改善；完整系统在历史独立测试也较随机初始化改善，后期固定验证未持续崩溃。动态适应标准B：{"四个新增种子×场景全部通过" if B else "未全部通过，具体失败项见第6节及outcome.json"}。不以合并均值覆盖逐场景失败。\n',
-        'D/S确实获得了部署与调度的联合学习收益；T的经济性必须由自主策略相对同D/S的2h对照判断，不能用减少R次数等同于总成本同比减少。增长、下降和区域变化的适应仅限本次真实覆盖范围。若判为HOLD，应保留学习有效结论但暂停进入最终方案对比，不修改权重、选种子、扩预算或自动训练。\n',
+        'D/S确实获得了部署与调度的联合学习收益；T的经济性由自主策略相对同D/S的2h对照判断，不能用减少R次数等同于总成本同比减少。增长、下降和区域变化的适应仅限本次真实覆盖范围。\n',
+        ('两种子均达到本轮正式验收要求：有从零学习证据，新场景逐项可靠性不恶化、两种E2E均在1%内，实际部署变化、switch及total均下降。因此可以进入论文最终方案对比准备。本轮在验收和归档后结束，不自动启动对比实验或下一轮训练。\n' if complete and A and B else '没有同时通过A和B，不进入最终对比阶段，也不自动追加实验。\n'),
         '不能声称：理论收敛；更多初始化种子的稳定性；超过4500用户的泛化；计划预知信息的独立贡献（没有去除计划信息的消融）；压力/动作/时延相关性证明因果；有限回合结束时仍保持的布局将无限期可靠。两种子、几个场景的数十万请求不是数十万个独立实验。\n',
         '## 9. 证据、复现与交接\n',
         '单文件报告：`research/EXP112_FINAL/AI_RESEARCH_REVIEW.md`。预登记协议同目录；结构化协议、audit.json、supplement.json、outcome.json、plan_manifest.json、physical_budget.json、attempts.jsonl与completion.json在`runs/results/EXP112_FINAL/`。`analysis/`含每种子每场景每策略的人口分层及逐步数据；`figures/`为所有原始图。大请求账本在各seed/episodes/，模型仍保留原EXP112/seed*/models/，不上传。\n',
         '```powershell\nC:\\tool\\python\\python.exe scripts/exp112_final_review.py --phase audit\nC:\\tool\\python\\python.exe scripts/exp112_final_review.py --phase register\nC:\\tool\\python\\python.exe scripts/exp112_final_review.py --phase evaluate\nC:\\tool\\python\\python.exe scripts/exp112_final_review.py --phase report\n```\n',
         '评价入口复用完整且身份一致的结果，不会重新训练；未完整保存的物理轨迹不自动重试，须登记恢复预算。全部已完成后只重建报告使用report。计划和源依赖锁定后不可静默修改。新源文件仅为验收入口与统计报告工具，原模型/算法文件未变。GitHub归档仅包含源码、协议、轻量证据、图和本报告，固定提交与推送回执见`archive_receipt.json`。\n']
+    if (ROOT/'execution_source.json').exists():
+        execution=read(ROOT/'execution_source.json')
+        text += [f'物理评价入口固定源码提交：`{execution["source_commit"]}`；启动进程PID {execution["PID"]}，首个物理尝试时间{execution["first_physical_attempt_at"]}。登记时源码以SHA256锁定，随后提交的入口文件与登记哈希一致。报告统计工具另随最终结果归档。\n',
+            '本次未单独测量零GS审计墙钟，因此评价墙钟不冒充包含全部审计和归档的总工作时间。历史耗时以原完成回执/账本为准。\n']
+    if (ROOT/'publication_scope.json').exists():
+        text += ['归档范围：自动审批拒绝了最初约79MiB的详细派生数据推送，因此详细compact、analysis、动态状态、模型、用户计划和请求账本全部保留本地。GitHub仅发布代码、协议、报告、18幅原始图、预算/身份/验收汇总，以及`light_plot_data.json`中的合成仿真逐步汇总数据（没有用户ID、单请求记录、权重或逐节点状态）；总量约8.8MiB。范围核对见publication_scope.json。\n']
     (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(text),encoding='utf8')
     write(ROOT/'figure_manifest.json',{str(p):sha(p) for p in (ROOT/'figures').glob('*.png')})
+    if complete:
+        progress=read(ROOT/'progress.json');progress.update(status='completed',completed_at=read(ROOT/'completion.json')['at'],decision=decision)
+        write(ROOT/'progress.json',progress)
+    write(ROOT/'report_receipt.json',dict(at=outcome['generated'],report_seconds=time.perf_counter()-started,
+        execution_complete=complete,report_sha256=sha(DOC/'AI_RESEARCH_REVIEW.md'),new_physical_steps=0,new_gradients=0))
     print(decision,flush=True)
     return outcome
 

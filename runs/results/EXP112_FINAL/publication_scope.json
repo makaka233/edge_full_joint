@@ -1,0 +1,15 @@
+{
+  "total_files": 38,
+  "total_MiB": 8.772522926330566,
+  "excluded_local_only": [
+    "seed*/compact/",
+    "analysis/",
+    "dynamic_response.json",
+    "episodes/",
+    "plans/",
+    "models/",
+    "states/"
+  ],
+  "reason": "Automatic review rejected detailed 79MiB payload; retain only aggregate statistics, plots and lightweight proof.",
+  "plot_data_bytes": 2551085
+}

@@ -144,6 +144,15 @@ def report(p):
         '稳定、增长、下降、区域波动来自预登记计划；高负载失败不得通过限流、加算力或强制部署隐藏。不同请求规模仍可能主导T总惩罚梯度，需用实际分层指标判断。当前只为计划新增状态，不声称其充分表达所有未来业务。',
         '', '```powershell',r'C:\tool\python\python.exe scripts/exp112_run.py --phase prepare',r'C:\tool\python\python.exe scripts/exp112_run.py --phase smoke',r'C:\tool\python\python.exe scripts/exp112_run.py --phase train',r'C:\tool\python\python.exe scripts/exp112_run.py --phase pause',r'C:\tool\python\python.exe scripts/exp112_run.py --phase resume',r'C:\tool\python\python.exe scripts/exp112_run.py --phase report','```',
         '训练命令由用户在项目根目录主动执行。日志在 `runs/results/EXP112/logs/`，进度与ETA在 `progress.json`，失败在 `stopped.json`/工程日志，累计账本在 `physical_budget.json` 与 `attempts.jsonl`。模型不上传。']
+    checkpoint_repair=ROOT/'checkpoint_repair/recovery.json'
+    if checkpoint_repair.exists():
+        q=c.read(checkpoint_repair)
+        lines+=['','## Seed17检查点保存修复','',
+            'Seed17第298个D/S回合已经完成8步物理执行及D/S更新。第一次pending检查点保存成功，增加用户/CPU统计后第二次替换文件遇到Windows WinError 5。未将此工程错误视为策略失败。',
+            '零GS审计将已保存结果还原为增加统计前的JSON，其SHA256与pending绑定的原结果完全一致；模型指纹、更新计数、请求账本及Reward复算通过。直接提交已保存完整学习状态，不重复物理轨迹或梯度。',
+            f"恢复新增GS={q['additional_gs']}，新增梯度={q['additional_gradients']}；完整优化器、target、Replay与RNG恢复核验={q['optimizer_target_replay_rng_roundtrip']}。Seed13完整结果保持不变。",
+            'EXP112原子保存改用同目录唯一临时文件：仅序列化一次，对文件替换权限错误最多重试9次、等待总计12.75秒；持续失败仍停止，并保留原文件及新临时文件。不自动重跑环境或梯度。旧共享保存源码未修改。',
+            '原停止、账本及恢复前last/pending本地归档于checkpoint_repair/original；源码身份修订与上一修订链式核验。具体执行证据见checkpoint_repair/revision.json、checks.json、recovery.json。']
     f=ROOT/'sessions.jsonl'
     if f.exists():
         import json
@@ -163,7 +172,7 @@ def json_summary(z):
     return '；'.join(f'{k}={z[k]}' for k in keys if k in z)
 
 def backup(p,publish=True):
-    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check','eval_repair')]]
+    sources=['edge_d/user_lifecycle.py','edge_joint/lifecycle_learning.py','edge_joint/lifecycle_recovery.py','edge_joint/adaptive_training.py','scripts/exp088_run.py','scripts/exp106_physics.py','configs/exp112_lifecycle.json',*[f'scripts/exp112_{s}.py' for s in ('engine','checks','run','report','figures','resume_check','eval_repair','checkpoint_io','checkpoint_repair')]]
     files=[Path(f) for f in sources]+[DOC/n for n in ('AI_RESEARCH_REVIEW.md','PROTOCOL.md','ENGINEERING_AUDIT.md')]
     # Closed whitelist rooted at EXP112, not a recursive repository/file-size collector.
     names=('protocol.json','zero_checks.json','physical_budget.json','physical_checks.json','preparation.json','reference_complete.json',
@@ -176,6 +185,11 @@ def backup(p,publish=True):
         f=ROOT/'evaluation_repair'/name
         if f.exists():files.append(f)
     if (DOC/'EVALUATION_REPAIR.md').exists():files.append(DOC/'EVALUATION_REPAIR.md')
+    for name in ('revision.json','recovery.json','checks.json','launch.json','io_events.jsonl',
+                 'verified_before_commit.json','original/stopped.json','original/completion_receipt.json','original/supervisor_error.json'):
+        f=ROOT/'checkpoint_repair'/name
+        if f.exists():files.append(f)
+    if (DOC/'CHECKPOINT_REPAIR.md').exists():files.append(DOC/'CHECKPOINT_REPAIR.md')
     roots=[ROOT/n for n in ('smoke','physical_checks','references','seed20261113','seed20261117')]
     for folder in roots:
         for pattern in ('compact/*.json','figures/*.png','updates/*.jsonl'):

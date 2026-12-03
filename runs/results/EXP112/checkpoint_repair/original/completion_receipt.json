@@ -1,0 +1,1 @@
+{"status":"error","budget":{"attempted":16099,"completed":16098,"events":98135694,"tail_attempted":8160,"tail_completed":8160,"D":970,"baseline":970,"S":62080,"T":3214,"engineering_D":1,"engineering_baseline":1,"engineering_S":64,"engineering_T":16},"at":"2026-12-03T12:40:22.594754+08:00"}

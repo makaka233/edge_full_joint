@@ -6,6 +6,7 @@ from scripts import exp107_engine as old
 from edge_d.user_lifecycle import UserPlan,LifecycleDemandWorld
 from edge_joint.lifecycle_learning import PlannedPlacementPolicy,PlannedTiming
 from edge_joint.lifecycle_recovery import stamp,assert_no_uncommitted_work
+from scripts.exp112_checkpoint_io import publish as durable_publish,atomic as durable_atomic
 
 c=old.c;ROOT=Path('runs/results/EXP112');BaseEngine=old.Engine
 original_world=c.r.world;original_random=old.random_learners
@@ -54,7 +55,9 @@ class Engine(BaseEngine):
     def save(self,L,name,**meta):
         revision=ROOT/'evaluation_repair/revision.json'
         if revision.exists():meta['execution_revision']=c.sha(revision)
-        return super().save(L,name,**meta)
+        revision=ROOT/'checkpoint_repair/revision.json'
+        if revision.exists():meta['checkpoint_io_revision']=c.sha(revision)
+        durable_publish(self.root/f'models/{name}.pt',dict(identity=c.r.fp(self.plan),seed=L.seed,state=L.state(),**meta))
     def annotate(self,z,name):
         rows=z['rows'];arr=[]
         if not rows or 'lifecycle' not in rows[0]:return z
@@ -125,5 +128,6 @@ def enforce_result_safety(z,train):
 
 def install():
     c.r.world=world;old.random_learners=random_learners;physical.save_state=save_state_with_ledger
+    physical.atomic=durable_atomic
 
 install()

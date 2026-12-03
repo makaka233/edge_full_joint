@@ -110,7 +110,8 @@ def run(p,resume=False):
     assert prepared['protocol']==c.r.fp(p),'Preparation identity mismatch'
     if (ROOT/'stopped.json').exists():
         from scripts.exp112_eval_repair import authorized_resume
-        assert resume and (c.read(ROOT/'stopped.json')['status']=='paused' or authorized_resume(p)), 'No automatic retry after errors or safety stop'
+        from scripts.exp112_checkpoint_repair import authorized_resume as checkpoint_resume
+        assert resume and (c.read(ROOT/'stopped.json')['status']=='paused' or authorized_resume(p) or checkpoint_resume(p)), 'No automatic retry after errors or safety stop'
     if resume:(ROOT/'PAUSE_REQUESTED').unlink(missing_ok=True)
     with run_lock(ROOT):
         tick=time.perf_counter();status='incomplete';(ROOT/'logs').mkdir(exist_ok=True)
@@ -120,6 +121,7 @@ def run(p,resume=False):
         rate=(q['DS_seconds']/8*10752+q['T_seconds']/72*13440)/24192
         eta=dict(low=(c.now()+timedelta(seconds=remaining*rate*.8)).isoformat(),high=(c.now()+timedelta(seconds=remaining*rate*1.8)).isoformat(),remaining_gs=remaining)
         c.write(ROOT/'startup_eta.json',eta);print('Beijing estimated completion:',eta['low'],'to',eta['high'],flush=True)
+        c.write(ROOT/'progress.json',dict(status='running',phase='restoring_checkpoint',budget=e.Engine(ROOT/'accounting',p).budget(),at=c.now().isoformat()))
         try:
             for seed in SEEDS:
                 if (ROOT/f'seed{seed}/completion.json').exists():continue
@@ -142,12 +144,16 @@ def run(p,resume=False):
 
 def main():
     torch.set_num_threads(1);ap=argparse.ArgumentParser()
-    ap.add_argument('--phase',default='prepare',choices=['prepare','smoke','train','resume','pause','worker','report','backup','references','repair-evaluation'])
+    ap.add_argument('--phase',default='prepare',choices=['prepare','smoke','train','resume','pause','worker','report','backup','references','repair-evaluation','repair-checkpoint'])
     ap.add_argument('--seed',type=int,choices=SEEDS);a=ap.parse_args()
     if a.phase=='pause':c.write(ROOT/'PAUSE_REQUESTED',dict(at=c.now().isoformat()));print('Safe pause requested');return
     p=register();verify(p)
     from scripts.exp112_report import report,backup
-    if a.phase=='repair-evaluation':
+    if a.phase=='repair-checkpoint':
+        from scripts.exp112_checkpoint_repair import recover
+        with run_lock(ROOT):recover(p)
+        print('Checkpoint audit and zero-GS recovery complete. Use --phase resume.')
+    elif a.phase=='repair-evaluation':
         from scripts.exp112_eval_repair import recover
         with run_lock(ROOT):recover(p)
         print('Audited evaluation committed without physical steps or gradients. Use --phase resume.')
@@ -189,7 +195,8 @@ def case(p,seed,part,i=0):return next(x for x in p['cases'] if x['seed']==seed a
 def verify(p):
     assert subprocess.check_output(['git','branch','--show-current'],text=True).strip()==p['branch'],'Run from the registered branch'
     from scripts.exp112_eval_repair import verify_revision
-    overrides=verify_revision(p)
+    from scripts.exp112_checkpoint_repair import verify_revision as verify_checkpoint_revision
+    overrides=verify_checkpoint_revision(p) if (ROOT/'checkpoint_repair/revision.json').exists() else verify_revision(p)
     for f,h in p['dependencies'].items():assert c.sha(f)==overrides.get(f,h),'Execution code changed: '+f
     for f,z in p['inputs'].items():assert c.sha(f)==z['sha256'],'Source changed: '+f
 

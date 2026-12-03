@@ -1,0 +1,12 @@
+{
+  "status": "published_and_remote_verified",
+  "results_commit": "944eb849ea076de6ba04b5f9f76affacd7b60f11",
+  "url": "https://github.com/makaka233/edge_full_joint/commit/944eb849ea076de6ba04b5f9f76affacd7b60f11",
+  "branch": "exp112-dynamic-user-lifecycle",
+  "at": "2026-12-03T17:43:05.360401+08:00",
+  "decision": "GO",
+  "attempted_GS": 1344,
+  "new_gradients": 0,
+  "detailed_data_and_weights_local_only": true,
+  "scope_review_resolved_by_minimization": true
+}

@@ -613,3 +613,5 @@ C:\tool\python\python.exe scripts/exp112_final_review.py --phase report
 本次未单独测量零GS审计墙钟，因此评价墙钟不冒充包含全部审计和归档的总工作时间。历史耗时以原完成回执/账本为准。
 
 归档范围：自动审批拒绝了最初约79MiB的详细派生数据推送，因此详细compact、analysis、动态状态、模型、用户计划和请求账本全部保留本地。GitHub仅发布代码、协议、报告、18幅原始图、预算/身份/验收汇总，以及`light_plot_data.json`中的合成仿真逐步汇总数据（没有用户ID、单请求记录、权重或逐节点状态）；总量约8.8MiB。范围核对见publication_scope.json。
+
+?????????[944eb849ea076de6ba04b5f9f76affacd7b60f11](https://github.com/makaka233/edge_full_joint/commit/944eb849ea076de6ba04b5f9f76affacd7b60f11)?????`exp112-dynamic-user-lifecycle`????????????????????????????

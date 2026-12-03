@@ -359,6 +359,9 @@ def report():
             '本次未单独测量零GS审计墙钟，因此评价墙钟不冒充包含全部审计和归档的总工作时间。历史耗时以原完成回执/账本为准。\n']
     if (ROOT/'publication_scope.json').exists():
         text += ['归档范围：自动审批拒绝了最初约79MiB的详细派生数据推送，因此详细compact、analysis、动态状态、模型、用户计划和请求账本全部保留本地。GitHub仅发布代码、协议、报告、18幅原始图、预算/身份/验收汇总，以及`light_plot_data.json`中的合成仿真逐步汇总数据（没有用户ID、单请求记录、权重或逐节点状态）；总量约8.8MiB。范围核对见publication_scope.json。\n']
+    if (ROOT/'archive_receipt.json').exists():
+        ar=read(ROOT/'archive_receipt.json')
+        text += [f'结果归档固定提交：[{ar["results_commit"]}]({ar["url"]})；远程分支`{ar["branch"]}`已核验。后续提交仅补交回执，不改变模型、数据或验收决定。\n']
     (DOC/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(text),encoding='utf8')
     write(ROOT/'figure_manifest.json',{str(p):sha(p) for p in (ROOT/'figures').glob('*.png')})
     if complete:

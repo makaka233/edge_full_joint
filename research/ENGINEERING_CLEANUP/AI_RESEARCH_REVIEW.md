@@ -25,7 +25,7 @@
 5. 根README、PowerShell/Unix入口现在指向`python -m edge_joint`。两方案可分别启动，结果隔离；聚合方案始终没有T。
 6. 未经核验的未追踪文件（如旧绘图脚本、用户工作区、未追踪研究笔记）保留，未混入提交。没有为了清理整齐而删除未知依赖。
 
-逐文件路径、SHA256和恢复提交见`archive_manifest.json`、`archive_data_manifest.json`及`runs/archive/PATH_INDEX.csv`。本机归档不作为普通Python导入路径；旧实验应从远程恢复点获取完整对应版本，不混用新旧运行入口。
+逐文件路径、SHA256和恢复提交见`archive_manifest.json`、`archive_data_manifest.json`及`runs/archive/PATH_INDEX.csv`。本机归档不作为普通Python导入路径；旧实验应从远程恢复点获取完整对应版本，不混用新旧运行入口。历史报告内的旧链接未逐篇改写，查阅归档数据时按索引或远程历史提交解析，避免改写历史结论。
 
 精简前Git跟踪10,284文件、3,834,227,938字节（约3.57GiB），其中脚本240、runs条目9,228。精简后主清理提交569文件、约30.42MiB，包含保留的历史报告与本轮轻量证据；准确清单见`counts.json`，随后发布回执另计。这里统计的是版本化活动工作树，不是.git历史体积或整台磁盘占用。本地旧数据归档保留，不宣称释放了相同数量的磁盘空间。
 

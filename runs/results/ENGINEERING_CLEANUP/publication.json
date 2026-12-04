@@ -1,0 +1,14 @@
+{
+  "branch": "engineering/minimal-mainline",
+  "engineering_commit": "f51c62eae212f6693c6e12a8ff21acd6f3122f54",
+  "remote": "https://github.com/makaka233/edge_full_joint",
+  "push_success": true,
+  "remote_recovery_branch": "backup/pre-engineering-cleanup-20261204",
+  "remote_recovery_commit": "8a00af7285533d33826b3cba3da1b70122990601",
+  "physical_attempts": 181,
+  "physical_completed": 180,
+  "physical_limit": 240,
+  "formal_training_started": false,
+  "models_uploaded": false,
+  "at": "2026-12-04T15:20:00.179844+08:00"
+}

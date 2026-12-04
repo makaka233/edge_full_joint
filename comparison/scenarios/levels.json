@@ -1,0 +1,11 @@
+{
+  "S1": {"name": "有线链路带宽", "levels": [0.25, 0.5, 0.75, 1.0, 1.25], "base": 1.0, "factor": "bandwidth"},
+  "S2": {"name": "节点CPU容量", "levels": [0.6, 0.8, 1.0, 1.2, 1.4], "base": 1.0, "factor": "cpu"},
+  "S3": {"name": "用户生命周期规模", "levels": [2500, 3000, 3500, 4000, 4500], "base": 3500, "factor": "population"},
+  "S4": {"name": "接入分布population_sigma", "levels": [0, 0.2, 0.43, 0.6, 0.8], "base": 0.43, "factor": "sigma"},
+  "S5_RAM": {"name": "可部署RAM预算", "levels": [0.4, 0.6, 0.8, 1.0], "base": 1.0, "factor": "ram"},
+  "S5_SSD": {"name": "可部署SSD逻辑配额", "levels": [0.05, 0.1, 0.2, 0.5, 1.0], "base": 1.0, "factor": "ssd"},
+  "S6": {"name": "阶段CPU异构性", "levels": [0, 0.5, 1.0, 1.5, 2.0], "base": 1.0, "factor": "alpha"},
+  "S7": {"name": "阶段中间传输量", "levels": [0.5, 1.0, 1.5, 2.0], "base": 1.0, "factor": "intermediate"},
+  "S8": {"name": "日内需求振幅", "levels": [0, 0.5, 1.0, 1.5, 2.0], "base": 1.0, "factor": "amplitude"}
+}

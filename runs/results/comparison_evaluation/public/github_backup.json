@@ -1,0 +1,13 @@
+{
+  "branch": "comparison/deterministic-scheduling",
+  "code_and_evidence_commit": "8275f2a115fe9bf3931cc73de40c708a3d6fd2a9",
+  "remote_sha_verified": "8275f2a115fe9bf3931cc73de40c708a3d6fd2a9",
+  "source_blob_sha256_mismatches": [],
+  "protocol_sha256": "645bfeaeabdc78b13a7868ddb28a63794a2d92b20d44c1aa9c5802ea9a35886d",
+  "physical_gs": 32,
+  "new_gradients": 0,
+  "protected_files_checked": 11550,
+  "protected_files_changed": 0,
+  "models_uploaded": false,
+  "full_ledgers_uploaded": false
+}

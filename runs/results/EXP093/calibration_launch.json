@@ -1,6 +1,0 @@
-﻿{
-    "pid":  11916,
-    "command":  "C:\\tool\\python\\python.exe -u -B scripts/exp093_run.py --phase calibrate",
-    "note":  "Remaining registered calibration only; no training process launched",
-    "at":  "2026-11-30T00:30:10.1908671+08:00"
-}

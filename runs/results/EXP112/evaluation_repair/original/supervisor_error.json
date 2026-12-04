@@ -1,1 +1,0 @@
-{"trace":"Traceback (most recent call last):\n  File \"C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp112_run.py\", line 130, in run\n    if code:raise RuntimeError('Worker stopped; no automatic retry')\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Worker stopped; no automatic retry\n","at":"2026-12-03T01:36:16.486001+08:00"}

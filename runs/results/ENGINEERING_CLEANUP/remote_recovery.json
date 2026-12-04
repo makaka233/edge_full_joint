@@ -1,0 +1,5 @@
+{
+  "branch": "backup/pre-engineering-cleanup-20261204",
+  "sha": "8a00af7285533d33826b3cba3da1b70122990601",
+  "verified_by": "git ls-remote origin; branch matched EXP115 HEAD before archive"
+}

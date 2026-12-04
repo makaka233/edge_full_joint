@@ -1,1 +1,0 @@
-{"status":"complete","finished":"2026-11-28T23:53:10+08:00","seconds":5495.981570999997,"source":{"commit":"e80116f1871f3e8b410980c5ac64bc6c8e546a30","dirty":true,"tracked_dirty":false,"python":"3.11.7","os":"Windows-10-10.0.26200-SP0","torch":"2.11.0+cpu","numpy":"2.4.6"}}

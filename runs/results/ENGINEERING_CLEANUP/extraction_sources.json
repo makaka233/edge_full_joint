@@ -1,0 +1,247 @@
+[
+  {
+    "source": "scripts/exp093_run.py",
+    "symbol": "read",
+    "first": 36,
+    "last": 36,
+    "sha256": "d39e099e4f88d47030c6f6695cbe644255791fce64cb2ca5b2d6b1321fd9821e"
+  },
+  {
+    "source": "scripts/exp093_run.py",
+    "symbol": "write",
+    "first": 37,
+    "last": 46,
+    "sha256": "39bae5e6b0dcb8b0f590629f0e685a83e39fbeec299c99fb1bd4044c73dc37fd"
+  },
+  {
+    "source": "scripts/exp093_run.py",
+    "symbol": "fp",
+    "first": 48,
+    "last": 48,
+    "sha256": "19a726f4ae0f387f9ce50c760538cbfa588ed02772544227fda0cea68b76086b"
+  },
+  {
+    "source": "scripts/exp093_run.py",
+    "symbol": "physical_state",
+    "first": 123,
+    "last": 127,
+    "sha256": "7638f365edd244d8560e667adb3aefad4de49b2377d28f08d3faebddcc441bce"
+  },
+  {
+    "source": "scripts/exp100_run.py",
+    "symbol": "now",
+    "first": 30,
+    "last": 30,
+    "sha256": "d89c54e0f6b6a22c17b26dcb84521e13137003f91c2855e3a9b79597b622ad78"
+  },
+  {
+    "source": "scripts/exp100_run.py",
+    "symbol": "sha",
+    "first": 42,
+    "last": 46,
+    "sha256": "cae0dcdbafdb3546362f0de75a0104422d6f48bf69d05895b9cfd9bf670c4e9d"
+  },
+  {
+    "source": "scripts/exp100_run.py",
+    "symbol": "append",
+    "first": 34,
+    "last": 36,
+    "sha256": "e9dc84cdc7f6cfa941654f0b94935c4113195af19e48d266309bfabf142df2d7"
+  },
+  {
+    "source": "scripts/exp102_run.py",
+    "symbol": "digest_state",
+    "first": 21,
+    "last": 32,
+    "sha256": "aae74feca21b782b7f412360ee9f631c135306606a34880d9403439fe020c92b"
+  },
+  {
+    "source": "scripts/exp060_run.py",
+    "symbol": "weights_digest",
+    "first": 55,
+    "last": 61,
+    "sha256": "97fde1ed3f786f0de032848f2d97e0420dc3a837b84cd68229eaf79133d7c5ee"
+  },
+  {
+    "source": "scripts/exp090_run.py",
+    "symbol": "holding",
+    "first": 62,
+    "last": 74,
+    "sha256": "e3d86acee20395219338f5fc8e68e7fd23926e7be230d489c1f0aa6369af5c02"
+  },
+  {
+    "source": "scripts/exp090_run.py",
+    "symbol": "statistics",
+    "first": 77,
+    "last": 107,
+    "sha256": "f399665e05a10dc9acea493b8a57bb4b3bc734633d0182a2220f2f9a17829ac8"
+  },
+  {
+    "source": "scripts/exp093_learning.py",
+    "symbol": "attach_real_completions",
+    "first": 106,
+    "last": 111,
+    "sha256": "e80072c4b52c0f47ed02a4f6fb414c17077aa05119c648c144ed406c64b0eb6e"
+  },
+  {
+    "source": "scripts/exp104_run.py",
+    "symbol": "ds_state",
+    "first": 198,
+    "last": 200,
+    "sha256": "1ce76f1cfc0e6efb8058b7abeea79fdb8ccf7dceb47a6d237b79f9a942cad2f9"
+  },
+  {
+    "source": "scripts/exp043_run.py",
+    "symbol": "verify_work",
+    "first": 178,
+    "last": 191,
+    "sha256": "209377404285191a0c1327e37366a6297ff4418067158009962cf16ca996199a"
+  },
+  {
+    "source": "scripts/exp105_common.py",
+    "symbol": "scales_from_training",
+    "first": 114,
+    "last": 123,
+    "sha256": "60efc7566164f055e63bcd119be4686db7735a1d79569f29864d29ec24400bd5"
+  },
+  {
+    "source": "scripts/exp105_common.py",
+    "symbol": "seal_scales",
+    "first": 126,
+    "last": 129,
+    "sha256": "8b8ebd0cbf2761c6671be9de55df27914443f9ff57ad9bf867418f3b17671bfc"
+  },
+  {
+    "source": "scripts/exp105_common.py",
+    "symbol": "summarize_evaluation",
+    "first": 132,
+    "last": 136,
+    "sha256": "77865f0b6d7644d18255db1855c7c117a418c05b8a4aa1daa51f3b200c0ddef2"
+  },
+  {
+    "source": "scripts/exp105_common.py",
+    "symbol": "acceptance",
+    "first": 139,
+    "last": 143,
+    "sha256": "a056c1c4c49ca9ce77150284c17e8c15b0a39a8ddb7109d36fff4ba13dce5c77"
+  },
+  {
+    "source": "scripts/exp026_diagnose.py",
+    "symbol": "TracedSimulator",
+    "first": 31,
+    "last": 65,
+    "sha256": "f6ae2f265ab7a48744de5a96a2f1daf2646dd71a4aad9cbf565162cdb71f9a13"
+  },
+  {
+    "source": "scripts/exp084_run.py",
+    "symbol": "slog",
+    "first": 130,
+    "last": 132,
+    "sha256": "c9e39b194fe07684e86e17b2bdf24a819c0057846e8e865a928fd41221ebee0a"
+  },
+  {
+    "source": "scripts/exp084_run.py",
+    "symbol": "features",
+    "first": 135,
+    "last": 166,
+    "sha256": "bea20b60668078aeb00ff4fd7f872b3ac7ffc8c6bd167fa796b5428d321c7154"
+  },
+  {
+    "source": "scripts/exp088_run.py",
+    "symbol": "context",
+    "first": 120,
+    "last": 121,
+    "sha256": "a8e04d222d3c9d06efb931dfe39de7c2d9238da7b04e5fcaabdcf92149320466"
+  },
+  {
+    "source": "scripts/exp088_run.py",
+    "symbol": "observation",
+    "first": 124,
+    "last": 146,
+    "sha256": "6c1bb483956119735b9cc7b542a599da0e21c09cd21b6a81fd0d60ef104a9340"
+  },
+  {
+    "source": "scripts/exp088_run.py",
+    "symbol": "settle",
+    "first": 149,
+    "last": 153,
+    "sha256": "8c42f5304b74f10dec1d385dde0ecb52401de19b7207d39bccee286e24bb2cf6"
+  },
+  {
+    "source": "scripts/exp088_run.py",
+    "symbol": "step",
+    "first": 156,
+    "last": 188,
+    "sha256": "46238ab7bd4ccc45b443bdbeed89c84b22fbe9edacbb6d539955bed1e90359f2"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "scalar",
+    "first": 57,
+    "last": 67,
+    "sha256": "d863a290effe065ee20adbcff8fa439db4c52c6c1fabc7adeb5960c6d1dfadd8"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "physical_fingerprint",
+    "first": 70,
+    "last": 95,
+    "sha256": "8a364ee2a5e82933bc15f904a44989ec186cca773a60d758acbc2e5fec5dfaf4"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "identity",
+    "first": 98,
+    "last": 101,
+    "sha256": "4d926a9d46e5e222fe87d4ea703d875920b0bbe36646a0c42fd6d369469a492f"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "save_state",
+    "first": 104,
+    "last": 106,
+    "sha256": "6901dc32f7300540b16dcc5f504903ae6e223c2baff8a8d0367b22c111ada2e4"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "load_state",
+    "first": 109,
+    "last": 112,
+    "sha256": "8e708b2ad3cbbbfd765d6a5d127f8962ac424cb6a57579730d31e6f131171289"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "instrumentation",
+    "first": 115,
+    "last": 128,
+    "sha256": "dd070a5b5f83177cd5f0f4801e5f77847a4fa6ed2527e4e9f730483ffa5fed05"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "initial",
+    "first": 131,
+    "last": 137,
+    "sha256": "a9ed118e306c05f85baf6176b571638d104d15f9deaf7e7bffe026db66361bcf"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "settled_result",
+    "first": 140,
+    "last": 156,
+    "sha256": "c28b072da1685ee2abd70780d30eac94292fea9ba751c8c57bc0c40efc529461"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "publish_result",
+    "first": 159,
+    "last": 165,
+    "sha256": "66b04144b681fa455bbdb3e020d0fa9a0d570dcef1bb9c118526710251aa479f"
+  },
+  {
+    "source": "scripts/exp106_physics.py",
+    "symbol": "execute",
+    "first": 182,
+    "last": 265,
+    "sha256": "701db8d154410224caf73eb4bbd4016b850bdd450f22371889c7c985963aa04f"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "tracked_files": 10284,
+  "tracked_bytes": 3834227938,
+  "scripts": 240,
+  "tracked_runs": 9228,
+  "before_observed_modules": 113,
+  "before_observed_exp_scripts": 64,
+  "after_observed_modules": 51,
+  "after_observed_exp_scripts": 0,
+  "static_possible_modules_before": 132,
+  "static_possible_exp_scripts_before": 84,
+  "after_tracked_files": 569,
+  "after_tracked_bytes": 31894994,
+  "after_scripts": [
+    "scripts/engineering_compare.py",
+    "scripts/engineering_validate.py"
+  ],
+  "archived_code_tools_tests": 279,
+  "archived_raw_evidence": 289,
+  "old_runs_artifacts_untracked": 9227,
+  "scope": "Versioned active checkout; excludes .git history and ignored local models/archives. Publication receipts and this count file add a few small files later. No disk-space reclamation is claimed."
+}

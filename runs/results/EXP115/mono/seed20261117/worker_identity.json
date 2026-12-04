@@ -1,1 +1,0 @@
-{"pid":15044,"arm":"mono","seed":20261117,"budget_root":"runs\\results\\EXP115\\mono\\seed20261117","physical_checkpoint_budget_root":"runs\\results\\EXP115\\mono\\seed20261117","world_module":"edge_joint.matched_service","world_function":"world","io_log":"runs\\results\\EXP115\\mono\\seed20261117\\checkpoint_io.jsonl","threads":1,"at":"2026-12-03T23:31:45.322333+08:00"}

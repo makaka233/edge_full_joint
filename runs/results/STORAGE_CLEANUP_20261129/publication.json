@@ -1,6 +1,0 @@
-{
-  "evidence_commit": "00749f4e113c0583a484ec91b6140dddf513bc83",
-  "branch": "maintenance/storage-cleanup-20261129",
-  "repository": "makaka233/edge_full_joint",
-  "local_compact_directory": "runs/results/STORAGE_CLEANUP_20261129/compact"
-}

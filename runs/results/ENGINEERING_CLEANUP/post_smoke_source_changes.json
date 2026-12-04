@@ -1,0 +1,13 @@
+{
+  "changes": {
+    "edge_joint/joint_timing.py": {
+      "before": "38b8466c3f131c7825de4a3ec57b17aef4734596747ab1c3700453980d0435ab",
+      "after": null
+    },
+    "edge_joint/reporting.py": {
+      "before": "345feb6780e76858c9e0d98e9893363bed18a308f4b2210a8c0ba24fed76b70f",
+      "after": "174e926a417da4bac5c67937c4e6dd1855dc4261d50baf75bd45fefab258ff69"
+    }
+  },
+  "reason": "Archive unreachable historical module and correct smoke-only plot GS offset; no physical or learning code changes after acceptance smoke"
+}

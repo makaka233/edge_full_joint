@@ -1,0 +1,8 @@
+test_cpu_and_wired_sqrt_kkt (test_original_fidelity.OriginalFidelity.test_cpu_and_wired_sqrt_kkt) ... ok
+test_original_s_config_structure_and_age_prune (test_original_fidelity.OriginalFidelity.test_original_s_config_structure_and_age_prune) ... ok
+test_unchanged_original_sources (test_original_fidelity.OriginalFidelity.test_unchanged_original_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.598s
+
+OK

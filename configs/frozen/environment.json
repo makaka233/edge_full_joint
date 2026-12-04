@@ -1,0 +1,41 @@
+{
+  "version": "EXP093-calibration-v1",
+  "candidates": [
+    {"id": "work060", "compute_scale_from_exp081": 0.60},
+    {"id": "work070", "compute_scale_from_exp081": 0.70},
+    {"id": "work080", "compute_scale_from_exp081": 0.80}
+  ],
+  "demand_overrides": {"hot_region_gain": 4.0, "hot_service_gain": 8.0},
+  "long_demand": {
+    "version": "EXP093-long-demand-v1", "macro_seconds": 7200, "micro_seconds": 24,
+    "residence_median_hours": 72, "residence_log_sd": 0.5,
+    "change_components": ["region", "service", "load", "joint"],
+    "change_probabilities": [0.30, 0.30, 0.10, 0.30],
+    "daily_amplitude": [0.1, 0.2],
+    "residual_ar": {"global": 0.85, "region": 0.85, "service": 0.90},
+    "residual_stationary_sd": {"global": 0.08, "region": 0.06, "service": 0.08},
+    "prehistory_slots": [168, 504],
+    "total_rate": "20 * exp(clipped global log intensity) * daily_factor; independent of preference redistribution"
+  },
+  "calibration": {
+    "model_seeds": [20261113, 20261117],
+    "families": ["stable", "transient", "persistent"],
+    "prefix_slots": 12, "suffix_slots": 24,
+    "initial_center": [0, 0], "changed_center": [2, 6],
+    "transient_slots": 2, "global_regime": 1,
+    "physical_gs_limit": 1200, "active_seconds_limit": 5400,
+    "normal_e2e_seconds": [0.35, 0.45],
+    "persistent_relative_gain": 0.20, "persistent_absolute_gain_seconds": 0.08
+  },
+  "training": {
+    "seeds": [20261113, 20261117], "episodes": 630, "periods": 8,
+    "fixed_gs": [0, 504, 1008, 2016, 3024, 4032, 5040],
+    "fixed_cases_per_seed": 4, "final_worlds_per_seed": 2, "final_slots": 168,
+    "evaluation_gs_limit": 3000, "active_seconds_limit_including_T": 43200
+  },
+  "timing": {
+    "ds_model_seed_preselected": 20261113, "ds_endpoint": "last",
+    "train_worlds": 4, "world_slots": 168, "physical_gs_limit": 2016,
+    "update_limit": 2048, "active_seconds_limit": 7200, "mean_delay_tolerance": 0.01
+  }
+}

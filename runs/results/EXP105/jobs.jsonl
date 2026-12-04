@@ -1,6 +1,0 @@
-{"job":"entry_smoke","seconds":57.702036799997586,"exit_code":0}
-{"job":"T1","seconds":153.99554979999812,"exit_code":0}
-{"job":"val.T1","seconds":146.00908490000074,"exit_code":0}
-{"job":"DS2","seconds":167.4767764999997,"exit_code":0}
-{"job":"val.DS2","seconds":145.38423239999975,"exit_code":0}
-{"job":"T2","seconds":54.194619999998395,"exit_code":1}

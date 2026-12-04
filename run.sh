@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-python -m edge_d.cli "$@"
+cd -- "$(dirname -- "$0")"
+python -m edge_joint "$@"

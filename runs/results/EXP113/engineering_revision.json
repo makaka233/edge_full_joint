@@ -1,1 +1,0 @@
-{"time":"2026-12-03T18:52:46+08:00","gs":0,"reason":"SciPy uses time_limit, not time_limit_seconds; stopped the zero-GS solver and corrected the option. No physical result was used."}

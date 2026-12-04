@@ -1,6 +1,0 @@
-{
-  "supervisor_pid": 26720,
-  "started_beijing": "2026-12-02T11:44:59.9172757+08:00",
-  "archive_pid": 7296,
-  "command": "C:\\tool\\python\\python.exe scripts/exp110_run.py --phase all"
-}

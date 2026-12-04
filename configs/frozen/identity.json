@@ -1,0 +1,30 @@
+{
+  "resources.json": {
+    "source": "runs/results/EXP114/resource_tables.json",
+    "sha256": "072eeeb9b6d251ea4249ccfef7cff35fa87d603d61e9e7c185df754d468154d1"
+  },
+  "environment.json": {
+    "source": "configs/exp093_environment.json",
+    "sha256": "472436ae8c062cd7d8c1f9a4fd560010c658ced90b6829924ea8a4423a190ab6"
+  },
+  "user_lifecycle.json": {
+    "source": "configs/exp112_lifecycle.json",
+    "sha256": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e"
+  },
+  "learning.json": {
+    "source": "resolved EXP093 JointConfig used by EXP115",
+    "sha256": "d0dd26b4d23a69d150a8ee7531d96947bd992391c14328752157d713c84f0e01"
+  },
+  "workload.json": {
+    "source": "resolved EXP043 workload used by EXP115",
+    "sha256": "c7631cb7a9e26edda03d408dd3103d6646e61a31895d70124d4e84bac5f46a94"
+  },
+  "base": {
+    "exp114": "4dfa0f09ba6f3ae36051d461569cc5615d089cd6",
+    "exp115": "8a00af7285533d33826b3cba3da1b70122990601",
+    "candidate": {
+      "id": "work060",
+      "compute_scale_from_exp081": 0.6
+    }
+  }
+}

@@ -1,5 +1,9 @@
 param(
   [Parameter(ValueFromRemainingArguments=$true)][string[]] $Arguments
 )
-python -m edge_d.cli @Arguments
-exit $LASTEXITCODE
+Push-Location $PSScriptRoot
+try {
+  python -m edge_joint @Arguments
+  $runExit = $LASTEXITCODE
+} finally { Pop-Location }
+exit $runExit

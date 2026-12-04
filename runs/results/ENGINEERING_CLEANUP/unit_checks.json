@@ -1,0 +1,14 @@
+{
+  "zero_GS": true,
+  "tests": 5,
+  "results": [
+    {
+      "test": "test_mainline.py",
+      "exit_code": 0
+    },
+    {
+      "test": "test_original_fidelity.py",
+      "exit_code": 0
+    }
+  ]
+}

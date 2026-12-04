@@ -1,8 +1,0 @@
-﻿{
-    "commit":  "cb8bb90061701e1957c2ac880d671c6c413e62eb",
-    "started":  "2026-12-01T15:17:08.5197833+08:00",
-    "monitoring":  "one launch check; no prolonged polling",
-    "pid":  12740,
-    "command":  "C:\\tool\\python\\python.exe -u scripts/exp102_run.py --phase all",
-    "first_stage_eta":  "20-40 minutes; optional registered extension adds 15-30 minutes"
-}

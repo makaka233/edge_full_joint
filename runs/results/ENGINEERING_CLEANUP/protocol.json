@@ -1,0 +1,34 @@
+{
+  "purpose": "engineering equivalence, not a learning experiment",
+  "base": "8a00af7285533d33826b3cba3da1b70122990601",
+  "physical_cap": 240,
+  "planned_GS": 180,
+  "smoke_GS": 112,
+  "paired_GS": 68,
+  "paired": {
+    "seeds": [
+      20261113,
+      20261117
+    ],
+    "multi": 9,
+    "mono": 8,
+    "variants": [
+      "before",
+      "after"
+    ]
+  },
+  "comparison": {
+    "model": "EXP115 final last; parameters frozen",
+    "case": "EXP115 test scenario 0 fixed exogenous keys",
+    "multi": "9 ordinary windows, first8 cohorts settled; no artificial tail or terminal",
+    "mono": "8 true terminal windows and original8s tail"
+  },
+  "tolerance": {
+    "discrete_and_trace_hashes": "exact",
+    "numeric_atol": 1e-10,
+    "numeric_rtol": 1e-10
+  },
+  "stops": "Nonfinite, conservation, identity and engineering errors stop. Finite performance failure retained.",
+  "failures_charged": true,
+  "formal_training": false
+}

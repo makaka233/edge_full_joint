@@ -159,3 +159,167 @@ def worker(p,seed,arm):
         zz=[e.read(root/f'compact/test.{i}.{x}.json') for x in p['tests'][arm]]
         assert len({z['user_trace_hash'] for z in zz})==1
     e.write(root/'completion.json',dict(complete=True,training_gs=trained,counts=L.counts(),best=best,protocol=core.fp(p),at=e.now().isoformat()))
+
+
+BOUNDED_ID='EXP117'
+BOUNDED_SEEDS=(20261205,20261206)
+BOUNDED_OBJECTIVES={'control':'normalized','aligned':'original_reward','smoke':'original_reward'}
+
+
+def bounded_case(seed,part,index):
+    case=make_case(core.stable_seed(BOUNDED_ID,seed,part),part,index,8 if part=='DS' else 168)
+    case.update(id=f'{BOUNDED_ID}.{seed}.{part}.{index}',seed=seed)
+    return case
+
+
+def bounded_plan(root):
+    path=root/'protocol.json'
+    if path.exists():
+        plan=core.read(path);verify(plan);return plan
+    assert (root/'protected_before.json').is_file(),'Missing protection manifest'
+    deps=source_identity()
+    cases={str(seed):dict(ds=[bounded_case(seed,'DS',i) for i in range(4 if seed in BOUNDED_SEEDS else 1)],
+                          timing=bounded_case(seed,'T',0),validation=bounded_case(seed,'validation',1),
+                          holdout=bounded_case(seed,'test',0)) for seed in (*BOUNDED_SEEDS,20261204)}
+    all_cases=[c for entry in cases.values() for c in [*entry['ds'],entry['timing'],entry['validation'],entry['holdout']]]
+    keys=[c[k] for c in all_cases for k in ('population','scene','decoder','traffic')]+[c['lifecycle']['plan_seed'] for c in all_cases]
+    assert len(keys)==len(set(keys))
+    plan=dict(experiment=BOUNDED_ID,registered=core.now().isoformat(),cases=cases,objectives=BOUNDED_OBJECTIVES,
+              physical_limit=752,limits={'control':752,'aligned':416,'smoke':88},
+              candidate=core.read(core.FROZEN/'identity.json')['base']['candidate'],dependencies=deps,
+              DS_execution_identity=core.fp(deps),protection_sha=core.sha(root/'protected_before.json'),
+              source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+    verify(plan);core.write(path,plan);return plan
+
+
+def bounded_check(root,plan):
+    from edge_d._engine.edge_rl.model import Arrival
+    from edge_d._engine.edge_rl.physics import Request
+    from edge_joint.adaptive_physics import capacity_ok
+    e.install('multi')
+    seed=BOUNDED_SEEDS[0];case=plan['cases'][str(seed)]['ds'][0]
+    control=e.Learners(seed)
+    learner=e.Learners(seed,timing_objective='original_reward')
+    assert control.hashes()==learner.hashes() and not learner.t.replay.data
+    env=e.world(case,plan['candidate'])
+    with torch.no_grad():latent=learner.d(env).numpy()
+    matrix=e.at.decode_placement(learner.cfg,env,latent,case['decoder']).matrix
+    assert latent.shape==(92,) and matrix.shape==(28,32) and matrix.any(1).all() and capacity_ok(matrix,env.spec,env.capacity)
+    sim=e.ForkableMeasuredSimulator(env,matrix,None,0,0,False,observe_placement=True)
+    obs,mask=sim.observation(Request(0,Arrival(0.,1,0,0)))
+    assert obs.shape==(32,24) and mask[learner.s.act(obs,mask,learner.srng)]
+    from edge_joint import timing_physics
+    ctx=timing_physics.context();ctx.update(previous=env.w.node_demand(),anchor=env.w.node_demand())
+    t_obs=timing_physics.observation(env,sim,ctx,1,case,(learner.cfg,learner.d,learner.s,learner.gate))['x']+[1.]
+    assert len(t_obs)==74 and torch.isfinite(learner.t.online(torch.tensor(t_obs))).all()
+    sim.verify()
+    engine=e.Engine(root/'zero',plan);engine.save(learner,'initial')
+    restored,_=engine.load('initial');assert core.digest(restored.state())==core.digest(learner.state())
+    core.write(root/'zero_gs.json',dict(passed=True,physical_gs=0,hashes=learner.hashes(),protocol=core.fp(plan),D=92,S=24,T=74))
+
+
+def bounded_worker(root,plan,lane,seed,resume=False):
+    if lane=='smoke':seed=20261204
+    if seed not in plan['cases'] and str(seed) not in plan['cases']:
+        raise ValueError('Unknown bounded seed')
+    if lane!='smoke' and seed not in BOUNDED_SEEDS:
+        raise ValueError('Use a registered bounded training seed')
+    assert core.read(root/'zero_gs.json')['protocol']==core.fp(plan)
+    if lane!='smoke':assert core.read(root/'smoke.20261204'/'completion.json')['complete']
+    work=root/f'{lane}.{seed}'
+    set_root(work);e.install('multi');eng=e.Engine(work,dict(plan,physical_limit=plan['limits'][lane]))
+    case=plan['cases'][str(seed)];clock=time.perf_counter()
+    pause=work/'PAUSE_REQUESTED';smoke=lane=='smoke'
+    with file_lock(work/'worker.lock'):
+        if (work/'completion.json').exists():return
+        if resume:pause.unlink(missing_ok=True)
+        checkpoint=work/'models/last.pt'
+        if checkpoint.exists():
+            L,meta=eng.load('last');done=meta['done'];best=meta['best'];trained=meta['training_gs']
+        else:
+            L=e.Learners(seed,timing_objective=plan['objectives'][lane]);done=[];trained=0;best=None
+            eng.save(L,'last',done=done,best=best,training_gs=trained)
+            core.write(work/'initialization.json',dict(hashes=L.hashes(),counts=L.counts(),seed=seed,objective=L.t.objective,
+                                                       source_commit=plan['source_commit'],pretrained=False))
+        txn=work/'transaction.json'
+
+        def commit(name):
+            done.append(name);eng.save(L,'last',done=done,best=best,training_gs=trained)
+            core.write(txn,dict(job=name,committed=True))
+            core.write(work/'progress.json',dict(job=name,training_gs=trained,counts=L.counts(),budget=eng.budget(),
+                       seconds_this_session=time.perf_counter()-clock,at=core.now().isoformat()))
+
+        def begin(name,allow_physical_resume=False):
+            if pause.exists():raise e.service_engine.Paused('Complete job boundary saved')
+            if txn.exists():
+                prev=core.read(txn)
+                if not prev['committed'] and prev['job'] not in done:
+                    assert prev['job']==name
+                    active=work/'states/current.json'
+                    assert eng.budget()==prev['budget_at_start'] or eng.cached(name) or (
+                        allow_physical_resume and active.exists() and core.read(active)['job']==name
+                    ),'Incomplete physical work requires audit before replay'
+                    return
+            core.write(txn,dict(job=name,committed=False,budget_at_start=eng.budget()))
+
+        def evaluate(name,key,limit=168):
+            nonlocal best
+            if name in done:return
+            begin(name)
+            z=eng.cached(name)
+            if not z:
+                compact=work/f'compact/{name}.json'
+                if limit<168 and compact.exists():
+                    prior=core.read(work/f'episodes/{name}.json')
+                    if prior.get('full_DS_state_frozen'):z=prior
+            if not z:z=eng.frozen_evaluation(L,case[key],name,None,stop_after=limit)
+            light=core.read(work/f'compact/{name}.json');light.update(training_gs=trained,evaluation_split=key)
+            core.write(work/f'compact/{name}.json',light)
+            if key=='validation' and (best is None or z['metrics']['reward_sum']>best['reward']):
+                best=dict(training_gs=trained,reward=z['metrics']['reward_sum'],evaluation=name)
+                eng.save(L,'best',validation=best)
+            commit(name)
+
+        def milestone():
+            evaluate(f'validation.{trained:03d}','validation',16)
+            if lane=='control' or trained==200:evaluate(f'holdout.{trained:03d}','holdout')
+
+        try:
+            if not smoke and 'validation.000' not in done:milestone()
+            elif lane=='control' and not trained and 'holdout.000' not in done:milestone()
+            for i,ds in enumerate(case['ds']):
+                name=f'DS.base.{i:03d}'
+                if name in done:continue
+                begin(name)
+                if eng.cached(name):
+                    L,recovery=eng.load('pending')
+                    assert recovery['job']==name and recovery['result_sha256']==core.sha(work/f'episodes/{name}.json')
+                else:eng.ds_episode(L,ds,name,engineering=smoke)
+                trained+=8;commit(name)
+            if 'scales' not in done:
+                core.seal_scales(L,core.scales_from_training(work));commit('scales')
+            if not smoke and trained==32:milestone()
+            if 'T.bounded' not in done:
+                begin('T.bounded',allow_physical_resume=True)
+                if not smoke and eng.cached('T.bounded'):
+                    L,recovery=eng.load('pending')
+                    assert recovery['job']=='T.bounded' and recovery['result_sha256']==core.sha(work/'episodes/T.bounded.json')
+                else:
+                    z=eng.long_episode(L,case['timing'],'T.bounded',True,stop_after=80 if smoke else None,engineering=smoke)
+                    L=eng.resumed_learners
+                    assert any(r['T_updates_at_action']>0 for r in z['rows'])
+                trained+=80 if smoke else 168;commit('T.bounded')
+            if not smoke:milestone()
+            counts=L.counts();expected=(1,64,32) if smoke else (4,256,208)
+            assert tuple(counts[k] for k in ('D','S','T'))==expected
+            initial=core.read(work/'initialization.json')['hashes']
+            assert all(L.hashes()[k]!=initial[k] for k in ('D','S_online','S_target','T'))
+            assert eng.budget()['attempted']==eng.budget()['completed']==plan['limits'][lane]
+            core.write(work/'completion.json',dict(complete=True,training_gs=trained,counts=counts,budget=eng.budget(),best=best,
+                       source_commit=plan['source_commit'],model_sha256=core.sha(checkpoint),at=core.now().isoformat()))
+        except e.service_engine.Paused as exc:
+            core.write(work/'paused.json',dict(at=core.now().isoformat(),message=str(exc),budget=eng.budget()))
+        except Exception as exc:
+            import traceback
+            core.write(work/'stopped.json',dict(at=core.now().isoformat(),message=str(exc),budget=eng.budget(),trace=traceback.format_exc()))
+            raise

@@ -68,7 +68,7 @@ class MonolithicSchedulingAgent(SchedulingAgent):
         return q
 
 class Learners:
-    def __init__(self,seed,scales=None,mode='current_version',arm=None):
+    def __init__(self,seed,scales=None,mode='current_version',arm=None,timing_objective='normalized'):
         self.arm=arm or ARM;self.seed=seed;self.cfg=core.settings(seed)
         self.d,self.s,self.dopt,self.sreplay,self.gate,self.gopt=at.components(self.cfg)
         with torch.random.fork_rng(devices=[]):torch.manual_seed(key(seed,'D'));self.d=PlannedPlacementPolicy()
@@ -76,7 +76,7 @@ class Learners:
         if self.arm=='mono':self.s=MonolithicSchedulingAgent(seed,self.cfg.s_resource_q_prior)
         else:
             from edge_joint.runtime import placeholder_scales
-            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),sampling_mode=mode)
+            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),sampling_mode=mode,objective=timing_objective)
         self.drng=np.random.default_rng(key(seed,'D_sampling'));self.srng=np.random.default_rng(key(seed,'S_sampling'))
         self.offset=torch.zeros(8);self.steps=self.episodes=self.d_updates=self.value_updates=0
         assert all(not x.state for x in (self.dopt,self.gopt,self.s.optimizer))
@@ -153,7 +153,8 @@ class Engine(service_engine.ServiceEngine):
     def load(self,name):
         z=torch.load(self.root/f'models/{name}.pt',map_location='cpu',weights_only=False)
         assert z['identity']==core.fp(self.plan) and z['arm']==ARM
-        L=Learners(z['seed'],z['state'].get('t',{}).get('meta',{}).get('scales'));L.restore(z['state'])
+        timing=z['state'].get('t',{})
+        L=Learners(z['seed'],timing.get('meta',{}).get('scales'),timing_objective=timing.get('objective','normalized'));L.restore(z['state'])
         assert digest(L.state())==digest(z['state']);return L,z
     def ds_episode(self,L,case,name,engineering=False,train=True):
         if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise service_engine.Paused('Safe episode boundary')
@@ -215,7 +216,7 @@ class Engine(service_engine.ServiceEngine):
         annotate(self,actual,z,name,train)
         if train:self.pending(actual,name)
         return z
-    def frozen_evaluation(self,L,case,name,policy):
+    def frozen_evaluation(self,L,case,name,policy,*,stop_after=168):
         # Same EXP106 physics/observations/actions/settlement. Only pause granularity differs.
         from functools import partial
         from edge_joint.versioned_timing import VersionedTransition
@@ -242,7 +243,7 @@ class Engine(service_engine.ServiceEngine):
         physical.append=append;physical.Transition=partial(VersionedTransition,ds_version=v)
         try:
             state=physical.initial(self.plan,L,case)
-            z=physical.execute(self.plan,state,name,168,train=False,policy=policy)
+            z=physical.execute(self.plan,state,name,stop_after,train=False,policy=policy)
             L.s.actions=state['initial_S_actions'];restore_random(rng)
             assert digest(L.state())==before,'Frozen evaluation altered complete learning state'
             z.update(run=name,stage='evaluation',seed=L.seed,policy=policy,train=False,ds_version=v,

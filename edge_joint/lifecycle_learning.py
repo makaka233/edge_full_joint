@@ -22,14 +22,30 @@ class PlannedPlacementPolicy(StructuredPlacementPolicy):
 
 
 class PlannedTiming(VersionedTiming):
-    def __init__(self,network_seed,*args,**kw):
+    def __init__(self,network_seed,*args,objective='normalized',**kw):
         super().__init__(network_seed,*args,**kw)
+        if objective not in ('normalized','original_reward'):
+            raise ValueError(f'Unknown timing objective: {objective}')
+        self.objective=objective
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(network_seed);self.online=Network();self.online.encoder[0]=nn.Linear(74,32)
         self.target=deepcopy(self.online).requires_grad_(False)
         self.optimizer=torch.optim.Adam(self.online.parameters(),lr=3e-4)
+    @property
+    def b(self):
+        return self.scales['bA'] if self.objective=='original_reward' else super().b
+
+    def utilities(self,batch):
+        if self.objective=='original_reward':
+            return [-(t.cost+t.released_legacy_delay_cost)/self.scales['A0'] for t in batch]
+        return super().utilities(batch)
+
     def state(self):
-        z=super().state();z['input_contract']='EXP112:old53+plan20+h1';return z
+        z=super().state();z['input_contract']='EXP112:old53+plan20+h1'
+        if self.objective!='normalized':z['objective']=self.objective
+        return z
     def restore(self,z):
         assert z['input_contract']=='EXP112:old53+plan20+h1'
+        if z.get('objective','normalized')!=self.objective:
+            raise ValueError('Timing checkpoint objective mismatch')
         super().restore(z)

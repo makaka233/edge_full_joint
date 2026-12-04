@@ -193,7 +193,11 @@ def execute(p,s,run,end,train=False,policy=None,first_action=None,capture=False)
         rows=s['rows'];ledger=core.attach_real_completions(rows,s['sim'])
         C=sum(v['holding_cost']+v['switch_cost'] for v in rows);P=sum(sum(v['penalized_delays']) for v in rows);c1=rows[0]['holding_cost']+rows[0]['switch_cost']
         assert sorted(j for v in rows for j in v['released_cohorts'])==list(range(1,169))
-        assert np.isclose(sum(a.utilities(s['trans'])),-(C-c1)/a.scales['C0']-a.lam*P/a.scales['P0'],atol=1e-9)
+        if getattr(a,'objective','normalized')=='original_reward':
+            expected=(sum(v['reward_raw'] for v in rows)+c1)/a.scales['A0']
+        else:
+            expected=-(C-c1)/a.scales['C0']-a.lam*P/a.scales['P0']
+        assert np.isclose(sum(a.utilities(s['trans'])),expected,atol=1e-9)
     result=settled_result(s,run)
     # S action accounting is restored just as in EXP100; actual schedule is recorded above.
     L.s.actions=initial_s_actions

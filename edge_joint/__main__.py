@@ -22,8 +22,31 @@ def main():
     parser.add_argument('--seed', type=int, choices=experiment.SEEDS)
     parser.add_argument('--checkpoint', type=Path)
     parser.add_argument('--scenario', type=int, choices=range(4), default=0)
+    parser.add_argument('--study', choices=[experiment.BOUNDED_ID])
+    parser.add_argument('--lane', choices=experiment.BOUNDED_OBJECTIVES)
+    parser.add_argument('--study-seed', type=int, choices=experiment.BOUNDED_SEEDS)
     args=parser.parse_args()
     root=args.output.resolve()
+    if args.study:
+        if root!=(repo/'runs/results'/experiment.BOUNDED_ID).resolve():
+            parser.error('Use the registered study output directory')
+        torch.set_num_threads(1)
+        experiment.set_root(root)
+        if args.phase=='pause':
+            for work in root.iterdir():
+                if work.is_dir() and work.name.split('.')[0] in experiment.BOUNDED_OBJECTIVES:
+                    runtime.write(work/'PAUSE_REQUESTED',dict(at=runtime.now().isoformat()))
+            return
+        with file_lock(root/'study.lock'):
+            plan=experiment.bounded_plan(root)
+            if args.phase=='check':experiment.bounded_check(root,plan)
+        if args.phase in ('prepare','check'):return
+        if args.phase=='smoke':
+            experiment.bounded_worker(root,plan,'smoke',20261204)
+        elif args.phase in ('train','resume') and args.lane and (args.study_seed or args.lane=='smoke'):
+            experiment.bounded_worker(root,plan,args.lane,args.study_seed,resume=args.phase=='resume')
+        else:parser.error('Use a bounded study phase with its registered lane and seed')
+        return
     if not root.is_relative_to((repo/'runs/results').resolve()) or root.name.upper().startswith('EXP'):
         parser.error('Use a new runs/results output directory; historical EXP outputs are read-only.')
     torch.set_num_threads(1)
@@ -71,7 +94,8 @@ def main():
         service.install(args.arm)
         state=torch.load(args.checkpoint,map_location='cpu',weights_only=False)
         assert state['arm']==args.arm and state['seed']==args.seed
-        learner=service.Learners(args.seed,state['state'].get('t',{}).get('meta',{}).get('scales'))
+        timing=state['state'].get('t',{})
+        learner=service.Learners(args.seed,timing.get('meta',{}).get('scales'),timing_objective=timing.get('objective','normalized'))
         learner.restore(state['state'])
         engine=service.Engine(root/args.arm/f'seed{args.seed}',plan)
         case=experiment.getcase(plan,args.seed,'test',args.scenario)

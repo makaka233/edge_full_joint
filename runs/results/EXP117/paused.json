@@ -1,0 +1,1 @@
+{"paused":true,"reason":"User requested pause after current bounded batch","at":"2026-12-04T21:10:08.684878+08:00","training_gs":800,"physical_gs":2336,"formal_started":false,"completed_lanes":["aligned.20261205","aligned.20261206","control.20261205","control.20261206"],"protection_after_sha256":"a57cdad3763f0f4e6da4905dc71b4ba94255578a992bead420087196075f35dc"}

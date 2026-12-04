@@ -119,7 +119,7 @@ class ServiceEngine:
                 core.write(active,dict(job=name,seed=L.seed,next_period=s['next_period'],protocol=core.fp(p)))
         def charge(run,period,start,tail=0,**more):
             if start and (stop[0] or (self.broot/'PAUSE_REQUESTED').exists()):
-                save(current,state,self.plan)
+                if state['sim'] is not None:save(current,state,self.plan)
                 if stop[0]:raise SafetyStop(stop[0])
                 raise Paused('Complete continuous-physics boundary saved')
             self.charge(self.plan,run,period,start,tail,**more)

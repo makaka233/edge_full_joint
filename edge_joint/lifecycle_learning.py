@@ -1,4 +1,4 @@
-"""Only D/T input adaptation; all decoding, rewards and update rules inherited."""
+"""D/T policy adaptations for lifecycle inputs and optional timing value priors."""
 from copy import deepcopy
 import numpy as np
 import torch
@@ -6,6 +6,20 @@ from torch import nn
 from edge_d.placement import StructuredPlacementPolicy
 from edge_joint.versioned_timing import VersionedTiming
 from edge_joint.constrained_timing import Network
+
+TIMING_KEEP_PRESSURE_INDEX = 15
+TIMING_REDEPLOY_PRESSURE_INDEX = 19
+TIMING_PRESSURE_PRIOR_WEIGHT = 1.0
+
+
+class PressureTimingNetwork(Network):
+    def forward(self, x):
+        # compact48 reports log1p(maximum stage demand / eligible CPU).
+        pressure_keep = torch.expm1(x[..., TIMING_KEEP_PRESSURE_INDEX])
+        pressure_redeploy = torch.expm1(x[..., TIMING_REDEPLOY_PRESSURE_INDEX])
+        overload_gain = (pressure_keep - 1).relu() - (pressure_redeploy - 1).relu()
+        half_advantage = (TIMING_PRESSURE_PRIOR_WEIGHT / 2) * overload_gain
+        return super().forward(x) + torch.stack((-half_advantage, half_advantage), dim=-1)
 
 
 class PlannedPlacementPolicy(StructuredPlacementPolicy):
@@ -22,13 +36,18 @@ class PlannedPlacementPolicy(StructuredPlacementPolicy):
 
 
 class PlannedTiming(VersionedTiming):
-    def __init__(self,network_seed,*args,objective='normalized',**kw):
+    def __init__(self,network_seed,*args,objective='normalized',prior='none',**kw):
         super().__init__(network_seed,*args,**kw)
         if objective not in ('normalized','original_reward'):
             raise ValueError(f'Unknown timing objective: {objective}')
+        if prior not in ('none','pressure'):
+            raise ValueError(f'Unknown timing prior: {prior}')
         self.objective=objective
+        self.prior=prior
         with torch.random.fork_rng(devices=[]):
-            torch.manual_seed(network_seed);self.online=Network();self.online.encoder[0]=nn.Linear(74,32)
+            torch.manual_seed(network_seed)
+            self.online=PressureTimingNetwork() if prior=='pressure' else Network()
+            self.online.encoder[0]=nn.Linear(74,32)
         self.target=deepcopy(self.online).requires_grad_(False)
         self.optimizer=torch.optim.Adam(self.online.parameters(),lr=3e-4)
     @property
@@ -43,9 +62,12 @@ class PlannedTiming(VersionedTiming):
     def state(self):
         z=super().state();z['input_contract']='EXP112:old53+plan20+h1'
         if self.objective!='normalized':z['objective']=self.objective
+        if self.prior!='none':z['prior']=self.prior
         return z
     def restore(self,z):
         assert z['input_contract']=='EXP112:old53+plan20+h1'
         if z.get('objective','normalized')!=self.objective:
             raise ValueError('Timing checkpoint objective mismatch')
+        if z.get('prior','none')!=self.prior:
+            raise ValueError('Timing checkpoint prior mismatch')
         super().restore(z)

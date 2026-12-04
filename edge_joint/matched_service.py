@@ -68,7 +68,7 @@ class MonolithicSchedulingAgent(SchedulingAgent):
         return q
 
 class Learners:
-    def __init__(self,seed,scales=None,mode='current_version',arm=None,timing_objective='normalized'):
+    def __init__(self,seed,scales=None,mode='current_version',arm=None,timing_objective='normalized',timing_prior='none'):
         self.arm=arm or ARM;self.seed=seed;self.cfg=core.settings(seed)
         self.d,self.s,self.dopt,self.sreplay,self.gate,self.gopt=at.components(self.cfg)
         with torch.random.fork_rng(devices=[]):torch.manual_seed(key(seed,'D'));self.d=PlannedPlacementPolicy()
@@ -76,11 +76,22 @@ class Learners:
         if self.arm=='mono':self.s=MonolithicSchedulingAgent(seed,self.cfg.s_resource_q_prior)
         else:
             from edge_joint.runtime import placeholder_scales
-            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),sampling_mode=mode,objective=timing_objective)
+            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),
+                                 sampling_mode=mode,objective=timing_objective,prior=timing_prior)
         self.drng=np.random.default_rng(key(seed,'D_sampling'));self.srng=np.random.default_rng(key(seed,'S_sampling'))
         self.offset=torch.zeros(8);self.steps=self.episodes=self.d_updates=self.value_updates=0
         assert all(not x.state for x in (self.dopt,self.gopt,self.s.optimizer))
         assert not hasattr(self,'t') if self.arm=='mono' else not self.t.optimizer.state
+
+    @classmethod
+    def from_state(cls,seed,state):
+        timing=state.get('t',{})
+        learner=cls(seed,timing.get('meta',{}).get('scales'),
+                    mode=timing.get('versioning',{}).get('mode','current_version'),arm=state['arm'],
+                    timing_objective=timing.get('objective','normalized'),timing_prior=timing.get('prior','none'))
+        learner.restore(state)
+        return learner
+
     def hashes(self):
         h=dict(**core.hashes(self.d,self.s),baseline=core.weights_digest(self.gate.state_dict()))
         if hasattr(self,'t'):h.update(T=core.weights_digest(self.t.online.state_dict()),T_target=core.weights_digest(self.t.target.state_dict()))
@@ -152,9 +163,8 @@ class Engine(service_engine.ServiceEngine):
         io.publish(self.root/f'models/{name}.pt',dict(identity=core.fp(self.plan),seed=L.seed,arm=L.arm,state=L.state(),**meta))
     def load(self,name):
         z=torch.load(self.root/f'models/{name}.pt',map_location='cpu',weights_only=False)
-        assert z['identity']==core.fp(self.plan) and z['arm']==ARM
-        timing=z['state'].get('t',{})
-        L=Learners(z['seed'],timing.get('meta',{}).get('scales'),timing_objective=timing.get('objective','normalized'));L.restore(z['state'])
+        assert z['identity']==core.fp(self.plan) and z['arm']==ARM==z['state']['arm']
+        L=Learners.from_state(z['seed'],z['state'])
         assert digest(L.state())==digest(z['state']);return L,z
     def ds_episode(self,L,case,name,engineering=False,train=True):
         if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise service_engine.Paused('Safe episode boundary')

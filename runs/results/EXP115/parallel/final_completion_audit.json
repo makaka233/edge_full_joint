@@ -1,0 +1,109 @@
+{
+  "at": "2026-12-04T13:12:55.209320+08:00",
+  "passed": true,
+  "new_physical_gs": 0,
+  "new_gradients": 0,
+  "training_gs": 28224,
+  "validation_episodes": 32,
+  "test_episodes": 72,
+  "paired_external_flows_verified": true,
+  "budget": {
+    "attempted": 45965,
+    "completed": 45965,
+    "events": 197616563,
+    "tail_attempted": 25888,
+    "tail_completed": 25888,
+    "D": 3108,
+    "baseline": 3108,
+    "S": 198912,
+    "T": 6428,
+    "engineering_D": 2,
+    "engineering_baseline": 2,
+    "engineering_S": 128,
+    "engineering_T": 32
+  },
+  "workers": [
+    {
+      "arm": "multi",
+      "seed": 20261113,
+      "training_gs": 7056,
+      "training_episodes": 682,
+      "validations": 11,
+      "tests": 20,
+      "updates": {
+        "episodes": 672,
+        "steps": 5376,
+        "D": 672,
+        "baseline": 672,
+        "S": 43008,
+        "S_actions": 7418025,
+        "S_replay": 25000,
+        "T": 3214,
+        "T_decisions": 1670,
+        "T_replay": 1670
+      },
+      "learning_improvement": true
+    },
+    {
+      "arm": "multi",
+      "seed": 20261117,
+      "training_gs": 7056,
+      "training_episodes": 682,
+      "validations": 11,
+      "tests": 20,
+      "updates": {
+        "episodes": 672,
+        "steps": 5376,
+        "D": 672,
+        "baseline": 672,
+        "S": 43008,
+        "S_actions": 7353490,
+        "S_replay": 25000,
+        "T": 3214,
+        "T_decisions": 1670,
+        "T_replay": 1670
+      },
+      "learning_improvement": true
+    },
+    {
+      "arm": "mono",
+      "seed": 20261113,
+      "training_gs": 7056,
+      "training_episodes": 882,
+      "validations": 5,
+      "tests": 16,
+      "updates": {
+        "episodes": 882,
+        "steps": 7056,
+        "D": 882,
+        "baseline": 882,
+        "S": 56448,
+        "S_actions": 3469969,
+        "S_replay": 25000
+      },
+      "learning_improvement": true
+    },
+    {
+      "arm": "mono",
+      "seed": 20261117,
+      "training_gs": 7056,
+      "training_episodes": 882,
+      "validations": 5,
+      "tests": 16,
+      "updates": {
+        "episodes": 882,
+        "steps": 7056,
+        "D": 882,
+        "baseline": 882,
+        "S": 56448,
+        "S_actions": 3509410,
+        "S_replay": 25000
+      },
+      "learning_improvement": true
+    }
+  ],
+  "report_sha_before_receipt_correction": "48c4d7c71f3641654ff91b82c95d7955f6d4ee34cd75a7370a7e23e57fef4379",
+  "result_commit": "22fe55b6ce9a349fa9a3fbfe4dfe835074512343",
+  "result_push_verified_from_receipt": true,
+  "learning_acceptance": false
+}

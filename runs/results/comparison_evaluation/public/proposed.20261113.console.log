@@ -1,0 +1,19 @@
+2026-12-04T16:46:37.903410+08:00 proposed.20261113 next 9 E2E 0.3462789155373553 severe 0 T updates 3214
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\evaluate.py", line 253, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\evaluate.py", line 238, in main
+    execute_worker(root,args.seed,args.method)
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\readonly_evaluation.py", line 254, in execute_worker
+    prefix_behavior=[{k: row[k] for k in ('period','requests','action','active_matrix',
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\readonly_evaluation.py", line 254, in <listcomp>
+    prefix_behavior=[{k: row[k] for k in ('period','requests','action','active_matrix',
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\readonly_evaluation.py", line 254, in <dictcomp>
+    prefix_behavior=[{k: row[k] for k in ('period','requests','action','active_matrix',
+                         ~~~^^^
+KeyError: 'requests'

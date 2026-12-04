@@ -1,0 +1,16 @@
+{"period":1,"start":true,"tail":0,"time":"2026-12-04T16:50:24.729773+08:00"}
+{"period":1,"start":false,"tail":0,"time":"2026-12-04T16:50:26.509982+08:00","seconds":1.7765667000021494,"events":11791,"inflight":11}
+{"period":2,"start":true,"tail":0,"time":"2026-12-04T16:50:26.530845+08:00"}
+{"period":2,"start":false,"tail":0,"time":"2026-12-04T16:50:28.233221+08:00","seconds":1.7006701999998768,"events":11501,"inflight":15}
+{"period":3,"start":true,"tail":0,"time":"2026-12-04T16:50:28.263210+08:00"}
+{"period":3,"start":false,"tail":0,"time":"2026-12-04T16:50:29.886295+08:00","seconds":1.6232699000029243,"events":10961,"inflight":10}
+{"period":4,"start":true,"tail":0,"time":"2026-12-04T16:50:29.910560+08:00"}
+{"period":4,"start":false,"tail":0,"time":"2026-12-04T16:50:31.373507+08:00","seconds":1.4625343999978213,"events":9350,"inflight":11}
+{"period":5,"start":true,"tail":0,"time":"2026-12-04T16:50:31.393891+08:00"}
+{"period":5,"start":false,"tail":0,"time":"2026-12-04T16:50:32.772971+08:00","seconds":1.3779941000029794,"events":8976,"inflight":12}
+{"period":6,"start":true,"tail":0,"time":"2026-12-04T16:50:32.791301+08:00"}
+{"period":6,"start":false,"tail":0,"time":"2026-12-04T16:50:34.022670+08:00","seconds":1.2293830999988131,"events":7702,"inflight":4}
+{"period":7,"start":true,"tail":0,"time":"2026-12-04T16:50:34.041556+08:00"}
+{"period":7,"start":false,"tail":0,"time":"2026-12-04T16:50:35.344164+08:00","seconds":1.302476500000921,"events":7849,"inflight":4}
+{"period":8,"start":true,"tail":0,"time":"2026-12-04T16:50:35.364211+08:00"}
+{"period":8,"start":false,"tail":0,"time":"2026-12-04T16:50:36.439609+08:00","seconds":1.0742414000014833,"events":6619,"inflight":10}

@@ -1,0 +1,15 @@
+{
+  "seed": 20261113,
+  "passed": true,
+  "windows": 8,
+  "scored_cohorts": 7,
+  "atol": 1e-10,
+  "rtol": 0,
+  "prior_evidence": {
+    "path": "runs/results/ENGINEERING_CLEANUP/pair/after/multi/seed20261113/episodes/pair.after.multi.20261113.json",
+    "sha256": "c62f8eabc205c4962cbfc3a7dc1083b1c15c4f44855c886d400a1a65bd0c745a"
+  },
+  "arrival_identity": true,
+  "actions_layouts_dispatch_equal": true,
+  "reward_E2E_cost_equal": true
+}

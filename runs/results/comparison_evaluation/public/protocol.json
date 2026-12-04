@@ -1,0 +1,193 @@
+{
+  "name": "read-only deterministic scheduling implementation validation",
+  "registered": "2026-12-04T16:43:50.229833+08:00",
+  "base_commit": "93ce8d11e7a907ab031db7dd63fc8dfaf8fe7742",
+  "candidate": {
+    "id": "work060",
+    "compute_scale_from_exp081": 0.6
+  },
+  "seeds": [
+    20261113,
+    20261117
+  ],
+  "methods": [
+    "proposed",
+    "deterministic"
+  ],
+  "periods": 8,
+  "planned_gs": 32,
+  "hard_limit": 64,
+  "models": {
+    "20261113": {
+      "path": "runs/results/EXP115/multi/seed20261113/models/last.pt",
+      "sha256": "657162537f6e0d59d6fb8a5953013e35f6248126f6c19baa3812a50ceb1220ad"
+    },
+    "20261117": {
+      "path": "runs/results/EXP115/multi/seed20261117/models/last.pt",
+      "sha256": "07dc7039ff1a56c9204016019e003488fad6da21d0136fea0b45f44449b139c3"
+    }
+  },
+  "cases": {
+    "20261113": {
+      "id": "EXP115.20261113.test.0",
+      "seed": 20261113,
+      "part": "test",
+      "index": 0,
+      "slots": 168,
+      "training_start": 0,
+      "split": "holdout",
+      "lifecycle": {
+        "plan_seed": 1915507736,
+        "mode": "stable",
+        "offset": 0
+      },
+      "population": 3189857710,
+      "scene": 898208281,
+      "decoder": 629195156,
+      "traffic": 3256760296
+    },
+    "20261117": {
+      "id": "EXP115.20261117.test.0",
+      "seed": 20261117,
+      "part": "test",
+      "index": 0,
+      "slots": 168,
+      "training_start": 0,
+      "split": "holdout",
+      "lifecycle": {
+        "plan_seed": 314716129,
+        "mode": "stable",
+        "offset": 0
+      },
+      "population": 752879101,
+      "scene": 4045286960,
+      "decoder": 3290703878,
+      "traffic": 503942364
+    }
+  },
+  "source_protocol_sha256": "3c78bd63b47fe90aaa3e60e8f8a25abf0fa10e116575f5c0b208bc57669eaf3c",
+  "baseline_evidence": {
+    "20261113": {
+      "path": "runs/results/ENGINEERING_CLEANUP/pair/after/multi/seed20261113/episodes/pair.after.multi.20261113.json",
+      "sha256": "c62f8eabc205c4962cbfc3a7dc1083b1c15c4f44855c886d400a1a65bd0c745a"
+    },
+    "20261117": {
+      "path": "runs/results/ENGINEERING_CLEANUP/pair/after/multi/seed20261117/episodes/pair.after.multi.20261117.json",
+      "sha256": "92f1485ccceb9045131aa1fb5546041927cd6ad174d2ca90efcbbadf480fe6a2"
+    }
+  },
+  "implementation": {
+    "comparison/deterministic_scheduling/__init__.py": "31a8cdf431a3037a2cd07a9f3dd2ba76e5d67fa8ef79d24e2ba32273956ffe1d",
+    "comparison/deterministic_scheduling/method.py": "546e9fde76fd653a36b56357dad805a81d2d2bcf97ed56d764204daeb694a7d2",
+    "comparison/deterministic_scheduling/test_method.py": "be26dff45358df381695f5ed290767b87c8dc7775e7791207d9a56090aca399c",
+    "comparison/evaluate.py": "7e2b1fdfda2cc67456fcd18aa9b9687a99c2f7e37a5d4258d0e61583fb7e97b2",
+    "comparison/monolithic_service/environment.py": "f872fcf4e47ef70e8da65da938533802d58699272a45cafac74c760cc57be724",
+    "comparison/readonly_evaluation.py": "bf877b736835c7e19e39b9e717e523b5bd3f369e8a0a8ee044bc6c6e8e3436f5",
+    "configs/experiment.json": "9c312ceed357d2b3b4482edeec3ca1381bbaa7a169717a559c0095a77808ef14",
+    "configs/frozen/environment.json": "472436ae8c062cd7d8c1f9a4fd560010c658ced90b6829924ea8a4423a190ab6",
+    "configs/frozen/identity.json": "52167336618510cf47e2a3a1f81a21418cb443d11a145395494462d59cc4ed0b",
+    "configs/frozen/learning.json": "d0dd26b4d23a69d150a8ee7531d96947bd992391c14328752157d713c84f0e01",
+    "configs/frozen/resources.json": "072eeeb9b6d251ea4249ccfef7cff35fa87d603d61e9e7c185df754d468154d1",
+    "configs/frozen/user_lifecycle.json": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+    "configs/frozen/workload.json": "c7631cb7a9e26edda03d408dd3103d6646e61a31895d70124d4e84bac5f46a94",
+    "configs/world.json": "f34e281d7537e13ae79397dad5f83548610d84985bb2c4495d972e61ecb79d82",
+    "edge_d/__init__.py": "b42af802e8b24343f41ff866b49b8632bc21aa5b7cd7796ce18bfe5c69ee21ee",
+    "edge_d/_engine/__init__.py": "b42af802e8b24343f41ff866b49b8632bc21aa5b7cd7796ce18bfe5c69ee21ee",
+    "edge_d/_engine/dynamic.py": "046f3460b9e09ce35c8c19c30adba0ffbc061b69ad7e96e576599ea58ff94d43",
+    "edge_d/_engine/edge_rl/__init__.py": "b42af802e8b24343f41ff866b49b8632bc21aa5b7cd7796ce18bfe5c69ee21ee",
+    "edge_d/_engine/edge_rl/agents.py": "163d4701022145f71e827b0c0832bcb80df214ba8ceb08f736f7e559eedeb2be",
+    "edge_d/_engine/edge_rl/config.py": "035d313e509230771e7a63b2fb0d553af3493cb53f4a92ad29ce1ce0d6045e06",
+    "edge_d/_engine/edge_rl/cpu_allocation.py": "cbe49df4078df7bdafefd91fcb7661615841b353ba613c4ff9b9c0ebf1075398",
+    "edge_d/_engine/edge_rl/deployment.py": "af42b34d86148abef267c5884c71ad7327cb1c7b888f073640df70db36ab7301",
+    "edge_d/_engine/edge_rl/model.py": "67d88c85dce9160f621c946185b73d915936472ec3e44f4d2eb825cbe594a4ab",
+    "edge_d/_engine/edge_rl/physics.py": "687eda09ccbb036530c5995b32f39e30bd02199107f1bbad9bb25685e3b3bdeb",
+    "edge_d/_engine/edge_rl/replay.py": "6acf423fad39902d6542f7e5f31f065931b8a89b5bf8bbf96a0963b7db510046",
+    "edge_d/_engine/environment.py": "10100ad4368f8ea65bf9e989f581f89133ea2dd21a257b3386eebdf6306448b2",
+    "edge_d/_engine/migration_cost.py": "55acf12af470942b3c9ca022d9568133257195835c2e25cea78169107508ba65",
+    "edge_d/actions.py": "c33776c445629b502b4c2b2ce8771961e55c0064c2d2e19b33bb1c237d920baa",
+    "edge_d/calibrated_demand.py": "60a4caa3468bb948b5c746c6d8e04ac0b266d6077c1f173c50c6d11a4e58d56c",
+    "edge_d/cli.py": "a94a4be54e6b1d830bb15b28a9de0213865c1d2b2489ccf2efd6d5ef7b629191",
+    "edge_d/conditional_actor.py": "6a00539eb706c249a39e68b2013edc2595f21f522daa4ba5b07094fc1c53e247",
+    "edge_d/coverage.py": "af144b19ee3e0be329075aaa3dccad3bc494141d93d7fd46252830c51ee42d3a",
+    "edge_d/global_actor.py": "dafd3433328e3d758238bcda4702090b6bf9957fa0b10182c1a382843b9d2ec5",
+    "edge_d/long_demand.py": "28e8ecb1b58e1065ab7ff15f469ef7f21208c29862cfa10207ea33a5e6a313e9",
+    "edge_d/physical.py": "f4fea0d59ca10c03f0cd68f2da0e92380c3cc5fb8e020d85cfd30cb252b0727b",
+    "edge_d/placement.py": "91ee46ea2cee00e06cc8eb3e862f417eda6a3536c676aa7b8988cb9f4fd8105d",
+    "edge_d/plotting.py": "03ad16ef2093d97b8587fae987ae255861779148eed0ecb0a25c80aa65f6163d",
+    "edge_d/policy.py": "e506f71c6cf6cf7c8fd312b3afb1de8329bf6ffdb8867d9cde2d486d4ed1f4c7",
+    "edge_d/resource_actor.py": "0a54abaf5d790bbb74b4debe5a7280e6f113fa92c075acfae20a458f6eb1eae8",
+    "edge_d/resource_catalog.py": "000b735ed84f70e47e6aa27b7015b270b1af2d2a79b15fc0a48d8b9724baf9f9",
+    "edge_d/rollout.py": "4123274c289378520550698ffb4847e140cdf7bcad032cb32792d9d6b199fb03",
+    "edge_d/spatial_actor.py": "635637024e1c17c554005eb58b4c2a2d451931db4e18f00b36873b34ece30ff3",
+    "edge_d/structure.py": "ee647c6651f7c453a2382baf5ff00f1d606416edf042394bcdb31ede549af56c",
+    "edge_d/training.py": "7295bc6ad1bd90281dc02fa25ec3d690c3a104b11835c06a8ea722ef02e2ac19",
+    "edge_d/transport_risk.py": "21ab95083ff9f1bb6f1dd2d2a9bc94c4ad392625c66e05bfb5588c93e857133b",
+    "edge_d/user_lifecycle.py": "29da5a6a6115953958a5bd50f602a57494048f82a6f39e2782a1f82ebf162ba9",
+    "edge_d/world.py": "efff48c7a955a63f98e0745e22a5651f1888d8cc9eb71ff6991e6c2d0232034c",
+    "edge_joint/__init__.py": "58ec3efda40aa649bcac3eb5bd5ded7c2b2f1576c59d7aa5eae22ffb84722f4c",
+    "edge_joint/__main__.py": "676c4d89a5337a00c083c13cb47507b5f35d298b2d4f0c20da23288b1c386afd",
+    "edge_joint/adaptive_cli.py": "f462fb7cca51ead68db9849e09782b32b28c22fe3cff09cf6f6213cc046fcb40",
+    "edge_joint/adaptive_physics.py": "65e2c933fd32b2ab05dd758386161fdee46aa0f1f7f27ea686112d94a0655fb7",
+    "edge_joint/adaptive_runner.py": "27292767dd0d632bff50a32b1c91eb688d2ad033e5f40df64d308147d7ee6a22",
+    "edge_joint/adaptive_storage.py": "41d7f9dfdd390069d9d63a43bfb2d87cd3f160360552adbfe09e33c55b90c4b6",
+    "edge_joint/adaptive_training.py": "4aed1650ae22171fb9d1a7d3aa87a7c5f51f38fa88f23422bfa835ef7fc9c736",
+    "edge_joint/checkpoint_io.py": "4cc1f601fc2b6fcce4a1a1edd22c3abe7729da69741c44a750900a8cb5c5e804",
+    "edge_joint/constrained_timing.py": "9076cc4424b24c6799b5a6d5b7cdd5173a4a757d1ee49e20601cc81e9591ba0d",
+    "edge_joint/continuous_timing.py": "10d85e3bc3e29870dafee73f37d77581718b0c76c07238f374f0687a607268f2",
+    "edge_joint/experiment.py": "7f83e85726c04602daae419d3cd0388a7e5245e0950bc39a4c2d3e7e886585d1",
+    "edge_joint/exploration.py": "83470d184d62dd38881c651d9bd6380a2935d7ad8192eae0fb15aac2dd7e241a",
+    "edge_joint/inventory_joint.py": "003697b7b8c5cec4a742701f3944b6fa41971ca09a67498ab29745c3614da4e0",
+    "edge_joint/lifecycle_learning.py": "34af7e3a256097c314213ffe29c5c6ec4e74e76089ea23d1a3a4d1b9132113f9",
+    "edge_joint/lifecycle_recovery.py": "733a57a3378a2859692a272b50c63958c058f84b8610cd27ab447f31197a23c5",
+    "edge_joint/matched_service.py": "a7e2b471f7fe0e16a79f0509a52046180b8b4c820f44533c2a7f260b24da72da",
+    "edge_joint/periodic.py": "977003756c4707848cd01f5fdd4a8a3fc33aff5131534b4305caf3b9b4e603f3",
+    "edge_joint/physical_checkpoint.py": "993d5c74e4ba8f2df1d0943e256708ea2586a9ae048fb7177e45daa97dbf8bc9",
+    "edge_joint/placement_state.py": "ecfb3f4b6521b3f7141d17f7cefe0c41d1fc7bba3634debac8ce67c66f47d6d3",
+    "edge_joint/placement_training.py": "a7a1befd73ccffe3981bb5f9fe2732d74a765bf51170cb828d2773b92899d274",
+    "edge_joint/ranking_timing.py": "bc15e5745a4d14717de05fa8106683f2277d2eeefde5a533fc84a72c08de15f7",
+    "edge_joint/reporting.py": "174e926a417da4bac5c67937c4e6dd1855dc4261d50baf75bd45fefab258ff69",
+    "edge_joint/resource_exploration.py": "ecadd9f7c29bdfb0416cbf962f33631fc536e48abb9b21187d46356b9d2afa3a",
+    "edge_joint/runtime.py": "f5d2641878bb2cebf683fa71609ae17f759673b8e8eeb39ccb8f06a6245fb37b",
+    "edge_joint/runtime_io.py": "d08a290d5bc401c15c1eab49a899a4f916cd6145223f6f7cad60a4dd156e474b",
+    "edge_joint/service_engine.py": "19b78b0e402324cdc0c199f672eed882cebe9bbbd5067c225b55e25ea26cd0eb",
+    "edge_joint/timing_ddqn.py": "ee4bfee81c4164994b65d26748b5033d13916e375dc42848a0b1a884f4435424",
+    "edge_joint/timing_physics.py": "f605f300b1c0097d991af0cbfe8d5a7252522393d44172d1b649e43bbeb5e69e",
+    "edge_joint/training.py": "1389774b4c4f927491ec030e994354fda64129979b105004878b4ef181188c4b",
+    "edge_joint/training_safety.py": "8134c1639174f198941e94957abe449d6535b7420302e98d7476951d32820234",
+    "edge_joint/validation.py": "b467c56d7e3f62227278ea09bc34353a234f17c07106c73e5f68a4477b1d08d6",
+    "edge_joint/versioned_timing.py": "642033f89bf3c6fe1e58b82074f8b774490b9e967e5dacf9848447c3f76b8cf9",
+    "edge_s/__init__.py": "6f966142165018fc66569032118732e82e10c1132a798666f33e878437d6eec0",
+    "edge_s/agent.py": "f19f13a0554d455cb38f325831f4ca05b416dcc6a9ac36b1f61b827219ef09b3"
+  },
+  "training": false,
+  "gradients": 0,
+  "sampling": "frozen last; greedy T and learned S; no model selection",
+  "method": {
+    "paper": "https://www.mdpi.com/2504-446X/8/11/696",
+    "section": "4.4 equations 32-33",
+    "transfer": "sum_on_fixed_route((present_link_work + input_mbit)/link_capacity)",
+    "availability": "(present_CPU_work + already_assigned_inflight_CPU_work)/CPU_capacity",
+    "compute": "stage_work/CPU_capacity",
+    "result_return": 0,
+    "score": "max(transfer, virtual_availability)+compute",
+    "ties": "ascending node ID",
+    "limitation": "work-clearance surrogate under shared CPU, not exclusive-container EAT or exact KKT prediction"
+  },
+  "prefix": "8 ordinary windows, first 7 cohorts scored; final cohort retained unscored, no extra tail",
+  "tolerance": {
+    "atol": 1e-10,
+    "rtol": 0
+  },
+  "order": "both proposed baselines verified before deterministic jobs",
+  "failure": "nonfinite/identity/physical errors stop; finite poor performance recorded; no automatic retries",
+  "engineering_revision": {
+    "reason": "Zero-GS roundtrip exposed proxy unpickling KeyError; guard missing original during unpickling. No physical attempts or learning.",
+    "previous_sha256": "feaeb2fc6b36f6ee9a5b7f24f198b456b38f6b41595715dd99b2cf9f9b10bac6",
+    "physical_gs": 0
+  },
+  "publication_revision": {
+    "reason": "Completed 8GS prefix pending cohort has no finalized requests field. Count observed arriving_users for behavior audit, preserve unscored semantics. Recovery uses complete physical snapshot; zero new GS.",
+    "previous_sha256": "36fc36fc05e2b5b3c93fb044000d105407bae2d30371487702e856e3fafd9e0f",
+    "attempted_gs_at_revision": 8
+  }
+}

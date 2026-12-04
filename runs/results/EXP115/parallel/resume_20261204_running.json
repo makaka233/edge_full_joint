@@ -1,0 +1,118 @@
+{
+  "at": "2026-12-04T11:09:43.998510+08:00",
+  "workers": [
+    {
+      "seed": 20261113,
+      "progress": {
+        "last_committed": "DS.alt.02",
+        "training_gs": 6408,
+        "counts": {
+          "episodes": 633,
+          "steps": 5064,
+          "D": 633,
+          "baseline": 633,
+          "S": 40512,
+          "S_actions": 6961442,
+          "S_replay": 25000,
+          "T": 2546,
+          "T_decisions": 1336,
+          "T_replay": 1336
+        },
+        "at": "2026-12-04T11:09:36.997792+08:00",
+        "eta": {
+          "seconds_per_gs": 1.647250566666667,
+          "remaining_gs": 3336,
+          "low": "2026-12-04T12:23:53.180104+08:00",
+          "high": "2026-12-04T13:31:59.839628+08:00"
+        }
+      },
+      "step": {
+        "at": "2026-12-04T11:09:43.426291+08:00",
+        "seed": 20261113,
+        "root": "runs\\results\\EXP115\\multi\\seed20261113",
+        "run": "DS.alt.03",
+        "period": 6,
+        "start": true,
+        "tail": 0
+      },
+      "budget": {
+        "attempted": 9012,
+        "completed": 9011,
+        "events": 53878129,
+        "tail_attempted": 5248,
+        "tail_completed": 5248,
+        "D": 633,
+        "baseline": 633,
+        "S": 40512,
+        "T": 2546,
+        "engineering_D": 0,
+        "engineering_baseline": 0,
+        "engineering_S": 0,
+        "engineering_T": 0
+      },
+      "stopped": false
+    },
+    {
+      "seed": 20261117,
+      "progress": {
+        "last_committed": "DS.base.555",
+        "training_gs": 4448,
+        "counts": {
+          "episodes": 556,
+          "steps": 4448,
+          "D": 556,
+          "baseline": 556,
+          "S": 35584,
+          "S_actions": 6085083,
+          "S_replay": 25000,
+          "T": 0,
+          "T_decisions": 0,
+          "T_replay": 0
+        },
+        "at": "2026-12-04T11:09:31.861484+08:00",
+        "eta": {
+          "seconds_per_gs": 1.1113245531249998,
+          "remaining_gs": 6640,
+          "low": "2026-12-04T12:48:55.217510+08:00",
+          "high": "2026-12-04T14:19:00.654033+08:00"
+        }
+      },
+      "step": {
+        "at": "2026-12-04T11:09:43.213813+08:00",
+        "seed": 20261117,
+        "root": "runs\\results\\EXP115\\multi\\seed20261117",
+        "run": "DS.base.556",
+        "period": 8,
+        "start": false,
+        "tail": 8,
+        "events": 6878,
+        "seconds": 1.1662867000000006
+      },
+      "budget": {
+        "attempted": 5711,
+        "completed": 5711,
+        "events": 33014271,
+        "tail_attempted": 4512,
+        "tail_completed": 4512,
+        "D": 557,
+        "baseline": 557,
+        "S": 35648,
+        "T": 0,
+        "engineering_D": 0,
+        "engineering_baseline": 0,
+        "engineering_S": 0,
+        "engineering_T": 0
+      },
+      "stopped": false
+    }
+  ],
+  "process": {
+    "supervisor": 23012,
+    "mode": "four_independent_processes",
+    "workers": {
+      "multi.20261113": 21988,
+      "multi.20261117": 17592
+    },
+    "at": "2026-12-04T11:08:52.191292+08:00"
+  }
+}

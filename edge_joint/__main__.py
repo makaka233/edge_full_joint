@@ -23,14 +23,19 @@ def main():
     parser.add_argument('--seed', type=int, choices=experiment.SEEDS)
     parser.add_argument('--checkpoint', type=Path)
     parser.add_argument('--scenario', type=int, choices=range(4), default=0)
-    parser.add_argument('--study', choices=[experiment.BOUNDED_ID,experiment.PRESSURE_STUDY])
+    parser.add_argument('--study', choices=[experiment.BOUNDED_ID,experiment.PRESSURE_STUDY,'EXP120'])
     parser.add_argument('--lane', choices=experiment.BOUNDED_OBJECTIVES)
     parser.add_argument('--study-seed', type=int, choices=experiment.BOUNDED_SEEDS)
+    parser.add_argument('--job')
+    parser.add_argument('--publish',action='store_true')
     args=parser.parse_args()
     root=args.output.resolve()
     if args.study:
         if root!=(repo/'runs/results'/args.study).resolve():
             parser.error('Use the registered study output directory')
+        if args.study=='EXP120':
+            from scripts.exp120_run import dispatch
+            return dispatch(root,args)
         torch.set_num_threads(1)
         experiment.set_root(root)
         if args.phase=='pause':
@@ -119,4 +124,4 @@ def main():
     else:parser.error('This phase requires a registered study')
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':raise SystemExit(main())

@@ -1,6 +1,6 @@
 """Controlled BUILD-only experiments with independent final evaluation."""
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
 import time
@@ -14,6 +14,247 @@ from edge_d.placement import Placement, PlacementPolicy, PeriodicPlacementPolicy
 from edge_d.training import _emit
 from edge_d.world import CONFIG_DIR, LoadAwareHeuristic, cpu_lower_bound, make_world, stable_seed
 from edge_s.agent import SchedulingAgent, SReplay
+
+
+def settled_holding_credit(rows, gamma, delay_weight, tail):
+    """Shift cohort delay to its physical release while preserving discounted Reward."""
+    if not rows or not 0 < gamma <= 1:
+        raise ValueError('A complete world and a positive discount are required')
+    costs = []; delays = []
+    for i, row in enumerate(rows):
+        n = row['requests']
+        penalties = row['penalized_delays']
+        if (len(penalties) != n or len(row['completed_delays']) + row['censored'] != n
+                or row['score_deadline'] != row['end'] + tail
+                or (i and not row['start'] < rows[i-1]['score_deadline'] <= row['end'])):
+            raise ValueError('Unsettled or inconsistent original request cohort')
+        mean = float(np.mean(penalties)) if n else 0.
+        if not np.isclose(mean, row['e2e_penalized'] or 0., rtol=0., atol=1e-10):
+            raise ValueError('Original delay numerator and denominator do not reconcile')
+        costs.append(row['holding_cost'] + row['switch_cost'])
+        delays.append(delay_weight * mean)
+        if not np.isclose(row['reward_raw'], -costs[-1]-delays[-1], rtol=0., atol=1e-10):
+            raise ValueError('Original reward components do not reconcile')
+    released = -np.asarray(costs, dtype=np.float64)
+    released[1:] -= np.asarray(delays[:-1]) / gamma
+    released[-1] -= delays[-1]
+    discounts = gamma ** np.arange(len(rows))
+    raw = np.asarray([r['reward_raw'] for r in rows])
+    if not np.isfinite(released).all() or not np.isclose(raw @ discounts, released @ discounts, rtol=1e-12, atol=1e-9):
+        raise ValueError('Physical credit must preserve the discounted original objective')
+    returns = np.cumsum((released * discounts)[::-1])[::-1] / discounts
+    return released, returns
+
+
+class HoldingLearner:
+    """EXP120: a random D and value baseline, with an immutable EXP115 S scheduler."""
+
+    def __init__(self, seed, source_checkpoint, source_sha256):
+        from edge_joint import adaptive_training as adaptive, runtime as core
+        from edge_joint.lifecycle_learning import PlannedPlacementPolicy
+        from edge_joint.matched_service import key
+
+        self.seed = seed
+        self.cfg = core.settings(seed)
+        if core.sha(source_checkpoint) != source_sha256:
+            raise ValueError('Frozen Agent-S source checkpoint SHA256 mismatch')
+        source = torch.load(source_checkpoint, map_location='cpu', weights_only=False)
+        saved = source['state']
+        if source['seed'] != 20261113 or saved['arm'] != 'multi' or saved['s']['updates'] <= 0:
+            raise ValueError('Expected mature multistage EXP115 seed20261113 Agent-S')
+        self.source_sha256 = source_sha256
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(key(seed, 'D'))
+            self.d = PlannedPlacementPolicy()
+            self.s = SchedulingAgent(source['seed'], resource_q_prior=self.cfg.s_resource_q_prior)
+            torch.manual_seed(stable_seed('EXP019', seed, 'macro-initial'))
+            self.baseline = adaptive.Gate()
+        self.s.load_state_dict(saved['s'])
+        self.s.actions = int(saved['s_actions'])
+        self.s.online.eval().requires_grad_(False)
+        self.s.target.eval().requires_grad_(False)
+        self.baseline.hidden.requires_grad_(False)
+        self.baseline.policy.requires_grad_(False)
+        self.dopt = torch.optim.Adam(self.d.parameters(), lr=self.cfg.d_lr)
+        self.gopt = torch.optim.Adam(self.baseline.value.parameters(), lr=.001)
+        self.offset = None
+        self.training_gs = self.d_updates = self.d_samples = 0
+        self._frozen_s = core.digest(self.s.state_dict())
+        if any(self.hashes()[name] != saved['hashes'][name] for name in ('S_online', 'S_target')):
+            raise ValueError('Agent-S tensors differ from the verified checkpoint')
+
+    def hashes(self):
+        from edge_joint import runtime as core
+        return dict(**core.hashes(self.d, self.s), baseline=core.weights_digest(self.baseline.state_dict()))
+
+    def counts(self):
+        return dict(D=self.d_updates, S=0, T=0, baseline=self.d_updates,
+                    training_gs=self.training_gs, d_samples=self.d_samples)
+
+    def state(self):
+        return dict(format='EXP120.D.v1', seed=self.seed, s_source_sha256=self.source_sha256,
+                    d=self.d.state_dict(), baseline_state=self.baseline.state_dict(),
+                    dopt=self.dopt.state_dict(), gopt=self.gopt.state_dict(), offset=self.offset,
+                    hashes=self.hashes(), **self.counts())
+
+    def restore(self, state):
+        if (state['format'], state['seed'], state['s_source_sha256']) != ('EXP120.D.v1', self.seed, self.source_sha256):
+            raise ValueError('Incompatible EXP120 learner checkpoint')
+        self.d.load_state_dict(state['d'])
+        self.baseline.load_state_dict(state['baseline_state'])
+        self.dopt.load_state_dict(state['dopt'])
+        self.gopt.load_state_dict(state['gopt'])
+        self.offset = None if state['offset'] is None else state['offset'].clone()
+        self.d_updates = state['D']
+        self.training_gs = state['training_gs']
+        self.d_samples = state['d_samples']
+        if self.hashes() != state['hashes'] or state['S'] != 0 or state['T'] != 0:
+            raise ValueError('EXP120 learner checkpoint failed integrity verification')
+
+    def rollout(self, case, candidate, lengths, *, train=False, charge=None, stop_after=None):
+        from edge_joint import adaptive_training as adaptive, runtime as core
+        from edge_joint.timing_physics import ForkableMeasuredSimulator
+
+        lengths = tuple(lengths)
+        horizon = case['slots']
+        starts = adaptive.holding_starts(lengths, horizon)
+        if train and (case['split'] != 'train' or stop_after is not None):
+            raise ValueError('D gradients require a fully settled training world')
+        if stop_after is not None and not 1 < stop_after < horizon:
+            raise ValueError('Evaluation prefix must settle at least one cohort without reaching the world end')
+        periods = horizon if stop_after is None else stop_after
+        terminal = stop_after is None
+        cfg = replace(self.cfg, periods=periods, macro_mode='redeploy', freeze_s=True,
+                      freeze_ds=not train, d_diagnostics=False)
+        world = core.world(case, candidate)
+        if not 0 < world.tail < cfg.period_seconds:
+            raise ValueError('EXP120 expects the original within-next-window settlement deadline')
+        expected_release = world.tail if terminal else 0
+        started = time.perf_counter(); boundary_start = 0.; events_before = 0
+        sim = None
+
+        def boundary(env, current, period, phase):
+            nonlocal sim, boundary_start, events_before
+            terminal_window = terminal and period == periods
+            if phase == 'start':
+                boundary_start = time.perf_counter()
+                events_before = current.events if current is not None else 0
+                if charge is not None:
+                    charge(period, True, expected_release if terminal_window else 0)
+            else:
+                sim = current
+                if charge is not None and not terminal_window:
+                    charge(period, False, 0, events=sim.events-events_before, seconds=time.perf_counter()-boundary_start)
+
+        before = self.hashes(); s_actions = self.s.actions
+        index = self.d_updates + 1
+        control = adaptive.RolloutControl(environment_seed=case['population'], decoder_seed=case['decoder'],
+                                           sample_d=train, epsilon=0., holding_lengths=lengths)
+        try:
+            with torch.set_grad_enabled(train):
+                rows, credit, transitions = adaptive.episode(
+                    cfg, world, self.d, self.s, self.baseline, case['scene'], case['split'], index,
+                    control=control, simulator_factory=ForkableMeasuredSimulator, boundary=boundary,
+                    profile=True, finalize=terminal)
+            if sim is None or sim.now != periods*cfg.period_seconds + expected_release or transitions:
+                raise AssertionError('Holding world reset, lost its final settlement, or collected S experience')
+            if charge is not None and terminal:
+                charge(periods, False, expected_release, events=sim.events-events_before, seconds=time.perf_counter()-boundary_start)
+            work_error = core.verify_work(rows)
+            self._record_segments(rows, credit, starts, train)
+            physical_identity = core.fp([r['arriving_users'] for r in rows])
+            scored = rows if terminal else rows[:-1]
+            ledger = self._cohort_ledger(scored, sim, cfg.period_seconds)
+            metrics = core.statistics(scored, ledger, sum(r['finish'] is None for r in ledger))
+            if not np.isfinite(metrics['period_mean']):
+                metrics['period_mean'] = None
+            metrics['holding_intervals']['actual_changes_per_day'] = 12 * metrics['changes'] / len(scored)
+            if not all(np.isfinite(r['reward_raw']) for r in scored):
+                raise ValueError('Nonfinite physical result in EXP120')
+            changes = self._update(cfg, scored, credit, starts, world, index) if train else {}
+        finally:
+            self.s.actions = s_actions
+            if core.digest(self.s.state_dict()) != self._frozen_s:
+                raise AssertionError('Frozen Agent-S network, target, optimizer, or version changed')
+        after = self.hashes()
+        if not train and after != before:
+            raise AssertionError('Frozen evaluation modified model weights')
+        return dict(case=case, rows=scored, ledger=ledger, metrics=metrics, changes=changes,
+                    updates=dict(D=int(train), S=0, T=0), counts=self.counts(), train=train,
+                    request_identity=core.fp([r['arriving_users'] for r in scored]), physical_request_identity=physical_identity,
+                    before=before, after=after, s_source_sha256=self.source_sha256, holding_lengths=list(lengths),
+                    physical_gs=periods, tail_seconds=expected_release, true_terminal=terminal,
+                    max_work_conservation_error=work_error, seconds=time.perf_counter()-started)
+
+    @staticmethod
+    def _record_segments(rows, credit, starts, train):
+        active_start = 1
+        for row, (gate_logp, d_logp, _) in zip(rows, credit, strict=True):
+            p = row['period']
+            is_start = p in starts
+            if is_start:
+                active_start = p
+                if row['action'] not in ('BOOTSTRAP', 'REDEPLOY') or row['proposed_matrix'] != row['active_matrix']:
+                    raise AssertionError('Scheduled candidate was not installed')
+            elif row['action'] != 'KEEP' or row['proposed_matrix'] is not None or row['switch_cost'] != 0. or row['active_matrix'] != row['old_matrix']:
+                raise AssertionError('Holding window changed its deployment')
+            if gate_logp is not None or (d_logp is not None) != (train and is_start):
+                raise AssertionError('External holds must only log a D action at segment starts')
+            row.update(holding_segment_start=active_start, holding_segment_length=starts[active_start],
+                       d_sample=bool(d_logp is not None), timing_source='registered_hold_schedule')
+
+    @staticmethod
+    def _cohort_ledger(rows, sim, period_seconds):
+        ledger = []
+        for row in rows:
+            row.update(penalized_delay_sum=float(sum(row['penalized_delays'])), true_completed=0, true_completed_sum=0.,
+                       cpu_pending=sum(r['work_pending'] for r in row['cpu']),
+                       wired_pending=sum(r['work_pending'] for r in row['wired']))
+        for task in sim.requests:
+            arrival = task.arrival
+            period = int(arrival.time // period_seconds)
+            if period >= len(rows):
+                continue
+            ledger.append(dict(id=task.id, user=int(arrival.user), service=int(arrival.service), access=int(arrival.access),
+                               arrival=arrival.time, finish=task.finish))
+            if task.finish is not None:
+                rows[period]['true_completed'] += 1
+                rows[period]['true_completed_sum'] += task.finish-arrival.time
+        if len(ledger) != sum(r['requests'] for r in rows):
+            raise AssertionError('Physical requests did not reconcile with their original cohorts')
+        return ledger
+
+    def _update(self, cfg, rows, credit, starts, world, index):
+        from edge_joint import adaptive_training as adaptive
+
+        released, returns = settled_holding_credit(rows, cfg.gamma, world.cost['delay_weight'], world.tail)
+        targets = torch.tensor(returns, dtype=torch.float32)
+        if self.offset is None:
+            self.offset = torch.zeros_like(targets)
+        residual = torch.tensor([float(value.detach()) for _, _, value in credit])
+        for i, (row, reward) in enumerate(zip(rows, released, strict=True)):
+            row['released_reward'] = float(reward)
+            segment = starts.get(i+1)
+            if segment is not None:
+                local = float(released[i:i+segment] @ (cfg.gamma ** np.arange(segment)))
+                row['d_credit'] = dict(held_discounted=local, continuation_discounted=float(returns[i]-local),
+                                       full_return=float(returns[i]), value=float(residual[i]),
+                                       discount_from_world_start=float(cfg.gamma ** i))
+        result = adaptive.update(cfg, self.d, self.s, self.dopt, (), self.baseline, self.gopt,
+                                 rows, credit, (), index, self.d_updates, d_credit_offset=self.offset,
+                                 return_targets=targets)
+        for row in rows:
+            if not row['d_sample']:
+                row.pop('d_credit', None)
+        if result['d_samples'] != len(starts) or not np.isfinite(result['d_gradient']) or result['d_change'] <= 0.:
+            raise AssertionError('D gradient or realized update did not reconcile with actual samples')
+        result.update(baseline_mae=float((targets-residual).abs().mean()),
+                      d_gradient_after_clip=float(torch.linalg.vector_norm(torch.cat([
+                          p.grad.detach().reshape(-1) for p in self.d.parameters() if p.grad is not None]))))
+        self.training_gs += len(rows)
+        self.d_samples += result['d_samples']
+        self.d_updates += 1
+        return result
 
 
 @dataclass

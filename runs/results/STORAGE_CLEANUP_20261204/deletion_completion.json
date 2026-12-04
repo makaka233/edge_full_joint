@@ -1,0 +1,9 @@
+﻿{
+    "deleted_bytes":  104980734525,
+    "started":  "2026-12-04T14:27:06.6716614+08:00",
+    "complete":  true,
+    "plan_sha256":  "db619f12158456186bf84ac3a34653861805c32cc477dda04610a82478621cf7",
+    "planned_files":  6292,
+    "deleted_files":  6292,
+    "ended":  "2026-12-04T14:27:13.3840263+08:00"
+}

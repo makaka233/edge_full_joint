@@ -1,0 +1,74 @@
+{
+  "runs/results/EXP115/mono/seed20261113/models/best.pt": {
+    "bytes": 125047503,
+    "sha256": "a782a542e69ba1629677170c6d01c8e8cbddb9e84d54a85985433b330ce69974"
+  },
+  "runs/results/EXP115/mono/seed20261113/models/last.pt": {
+    "bytes": 125066511,
+    "sha256": "7a899af03e5908c7efa1c946ae9c2f483314c41c3a806d408c6da4d14a7c5322"
+  },
+  "runs/results/EXP115/mono/seed20261113/models/pending.pt": {
+    "bytes": 125047439,
+    "sha256": "bd724941c59b6d170451989b4d6dbc56987a2644dcf0886aaa0f23cf7d637575"
+  },
+  "runs/results/EXP115/mono/seed20261117/models/best.pt": {
+    "bytes": 125047503,
+    "sha256": "46d82c6017d0c646396dd768aae20513f4acd901673b884760b0631c77f7063d"
+  },
+  "runs/results/EXP115/mono/seed20261117/models/last.pt": {
+    "bytes": 125066511,
+    "sha256": "b52ed4fd3d59a73f159d9dd56d86dee6622f413c747562f34f9109b0e0116fea"
+  },
+  "runs/results/EXP115/mono/seed20261117/models/pending.pt": {
+    "bytes": 125047439,
+    "sha256": "26499e051ffb300dc81f837f6dd8e73dd466c6b4c28ed4b426d1068d8ebc2698"
+  },
+  "runs/results/EXP115/multi/seed20261113/models/best.pt": {
+    "bytes": 161546175,
+    "sha256": "a112e4462fb30a3416a070e4c1834395c2d400d4abec06274e2e6682db206994"
+  },
+  "runs/results/EXP115/multi/seed20261113/models/last.pt": {
+    "bytes": 162061311,
+    "sha256": "657162537f6e0d59d6fb8a5953013e35f6248126f6c19baa3812a50ceb1220ad"
+  },
+  "runs/results/EXP115/multi/seed20261113/models/pending.pt": {
+    "bytes": 162046335,
+    "sha256": "c9ac910cdd4b6d3d555cbefa38247fe5a2a4b40944a56caf7ffad407c507610f"
+  },
+  "runs/results/EXP115/multi/seed20261117/models/best.pt": {
+    "bytes": 162045055,
+    "sha256": "13c6ab28206cb62bdb689b0ce9872158c473647696cefb58e4af631b0f337513"
+  },
+  "runs/results/EXP115/multi/seed20261117/models/last.pt": {
+    "bytes": 162059903,
+    "sha256": "07dc7039ff1a56c9204016019e003488fad6da21d0136fea0b45f44449b139c3"
+  },
+  "runs/results/EXP115/multi/seed20261117/models/pending.pt": {
+    "bytes": 162044927,
+    "sha256": "4f6ddf57027c1d911d621db42811176e50c7e5db85107b66f73de87b49318ac6"
+  },
+  "runs/results/EXP115/preflight/mono/models/roundtrip.pt": {
+    "bytes": 193832,
+    "sha256": "079a7ff7fcc3b5e922e9d0482d9afeb726778adabd52f1a0627fe139486c32cf"
+  },
+  "runs/results/EXP115/preflight/multi/models/roundtrip.pt": {
+    "bytes": 226552,
+    "sha256": "cdf8d6edd08605ef4bff87c26e439e220ab1ad959c5935fd0e5a11c7cab70e2c"
+  },
+  "runs/results/EXP115/smoke/mono/models/last.pt": {
+    "bytes": 21348367,
+    "sha256": "db10f50c6da0b8dc47ca7b08f6074210897eff4517bf4a279b911b4ee42f14c9"
+  },
+  "runs/results/EXP115/smoke/mono/models/pending.pt": {
+    "bytes": 21348495,
+    "sha256": "214b632033c8e8e6c5db4c520f2623062df37f37fe1763b4a9440ca307c12682"
+  },
+  "runs/results/EXP115/smoke/multi/models/last.pt": {
+    "bytes": 77398591,
+    "sha256": "04cf1c6a74ba82ad00a704e8c2ded276e97caed98ed8b39b79fe72988259aa6f"
+  },
+  "runs/results/EXP115/smoke/multi/models/pending.pt": {
+    "bytes": 77398719,
+    "sha256": "55bb8563263a8afde9caec5685b20f603eccc7d61d72a3e9a713a9344118e41e"
+  }
+}

@@ -61,3 +61,4 @@
 "checks","runs\archive\legacy\checks","legacy delivery artifacts, Git tag archive/pre-cleanup-evidence-checks"
 "SHA256_MANIFEST.json","runs\archive\legacy\SHA256_MANIFEST.json","legacy delivery artifacts, Git tag archive/pre-cleanup-evidence-checks"
 runs/archive/legacy + manifest-listed nonmilestone results,runs/results/STORAGE_CLEANUP_20261129/deletion_plan.json,User-authorized deletion; not a move. See receipt/recovery/compact; original mapping retained.
+runs/results historical files listed in sealed manifest,runs/results/STORAGE_CLEANUP_20261204/deletion_plan.json,"User-authorized deletion, NOT a move. Remote code supports rerunning; unique weights/physical trajectories were not backed up. EXP114 and EXP115 fully preserved."

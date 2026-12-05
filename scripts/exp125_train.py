@@ -1,4 +1,4 @@
-"""EXP125 opt-in continuous driver. Importing this module consumes zero GS.
+"""EXP125R1 opt-in continuous driver. Importing this module consumes zero GS.
 
 There is intentionally no long-training CLI. The bounded diagnostic controller
 must validate the Stage A gate and its sealed physical budget before calling it.
@@ -16,13 +16,14 @@ import numpy as np
 import torch
 
 from scripts import exp124_train as r
-from edge_joint.core_deployment import FoundationPlacementPolicy, augment_cpu_state
-from edge_joint.core_value import FoundationValue
+from edge_joint.core_deployment import CoordinatedPlacementPolicy, augment_cpu_state
+from edge_joint.core_value import ContinuingValue
 from edge_joint.system_scheduler import DenseSystemSchedulingAgent, cohort_accounting
 from edge_joint.inventory_joint import parameters
 
-ROOT=Path('runs/results/EXP125')
-NAMESPACE='EXP125-foundation-v1'
+ROOT=Path('runs/results/EXP125R1')
+NAMESPACE='EXP125-foundation-v1'  # Preserve paired network and stochastic-policy initialization.
+EXPERIMENT='EXP125R1'
 
 def configure():
     r.ROOT=ROOT
@@ -34,11 +35,11 @@ def state_at(s):
 class Learners(r.Learners):
     def __init__(self,seed):
         super().__init__(seed,'C')
-        self.d=FoundationPlacementPolicy(r.stable_seed(NAMESPACE,seed,'D'))
+        self.d=CoordinatedPlacementPolicy(r.stable_seed(NAMESPACE,seed,'D'))
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=self.cfg.d_lr)
         legacy_config=self.s.config
         self.s=DenseSystemSchedulingAgent(r.stable_seed(NAMESPACE,seed,'S'));self.s.config=legacy_config
-        self.value=FoundationValue(r.stable_seed(NAMESPACE,seed,'value'))
+        self.value=ContinuingValue(r.stable_seed(NAMESPACE,seed,'value'),trace_lambda=1.)
         self.drng=np.random.default_rng(r.stable_seed(NAMESPACE,seed,'D_sample'))
         self.trng=np.random.default_rng(r.stable_seed(NAMESPACE,seed,'T_sample'))
 
@@ -46,15 +47,25 @@ class Learners(r.Learners):
         self.s.begin_world(s['case']['id']);self.s.attach_ledger(s['e'].failure_penalty)
 
     def state(self):
-        out=super().state();out['experiment']='EXP125';out['D_policy']='stochastic_relative_contrasts_copy_marginals'
+        out=super().state();out['experiment']=EXPERIMENT;out['D_policy']='stochastic_relative_contrasts_copy_marginals'
         out['D_config']={k:getattr(self.d,k) for k in ('hidden','stages','nodes','cpu_weight','location_sigma',
             'marginal_sigma','curvature_sigma','holding_weight','resource_normalizer')}
+        out['D_decoder']=self.d.decoder_version
         return out
 
     def restore(self,z):
-        assert z['experiment']=='EXP125','Refuse to interpret an old model as EXP125'
+        assert z['experiment']==EXPERIMENT,'Refuse to interpret an old model as EXP125R1'
+        assert z['D_decoder']==self.d.decoder_version
         for k,v in z['D_config'].items():assert getattr(self.d,k)==v,(k,'policy config mismatch')
         super().restore(z)
+
+    def counts(self):
+        out=super().counts()
+        out.update(value_unique_observations=self.value.ledger.unique_samples,
+            value_sample_presentations=self.value.samples,
+            value_target_revisions=self.value.ledger.revision_count,
+            value_retained_world_samples=len(self.value.ledger.entries))
+        return out
 
 def prepare(s,L,train):
     e,sim,p=s['e'],s['sim'],s['period'];e.w.t=(p-1)*24
@@ -82,6 +93,10 @@ def prepare(s,L,train):
         inference=draw['inference'],cpu_audit=dict(rho_with_committed=layout.cpu_rho,
             overload=layout.overload.tolist(),expected_flow=layout.expected_flow.tolist(),
             resource_used=layout.resource_used.tolist(),objective=layout.objective,cpu_weight=layout.cpu_weight,
+            position_utility=layout.position_utility,count_utility=layout.count_utility.tolist(),
+            cpu_proxy_cost=layout.cpu_proxy_cost,reference_burst=layout.reference_burst.tolist(),
+            workload_area=layout.workload_area.tolist(),proxy_seconds=layout.proxy_seconds,
+            solver_flow_load=layout.solver_flow_load.tolist(),solver_gap=layout.mip_gap,
             stage_work_rate=state['stage_work_rate'].tolist(),cpu_capacity=state['cpu_capacity'].tolist(),
             committed_work=state['cpu_committed'].tolist(),planning_seconds=24.,
             limitation='Ideal flow lower bound; not an execution stability guarantee'))
@@ -178,39 +193,48 @@ def physical_step(s,L,prepared,job,train):
         for record in records:r.append(ROOT/'s_updates'/f'{job}.jsonl',record)
         r.record_gradients(0,len(records),0)
         L.gs+=1;L.d_samples+=1;L.t_decisions+=int(p>1)
-        prepared.update(rho=rho,global_gs=L.gs,terminal=terminal);L.pending.append(prepared)
+        prepared.update(rho=rho,global_gs=L.gs,terminal=terminal,after=None if terminal else state_at(s));L.pending.append(prepared)
         r.compressed_append(ROOT/'macro_experience'/f'{job}.jsonl.gz',dict(
             before=prepared['state'],after=None if terminal else state_at(s),
             latent=prepared['latent'],score=prepared['score'],candidate=prepared['candidate'],
             T_action=prepared['action'],rho=rho,logp=prepared['logp'],global_gs=L.gs,
-            versions=[prepared['D_version'],prepared['S_version'],prepared['T_version']],terminal=terminal))
+            versions=[prepared['D_version'],prepared['S_version'],prepared['T_version']],terminal=terminal,
+            world=case['id'],period=p))
     return row
 
 def update_macro(s,L,job,terminal=False):
     data=L.pending
     if not data:return None
     assert len({x['D_version'] for x in data})==1 and len({x['T_version'] for x in data})==1
-    bootstrap=0. if terminal else L.value.value(state_at(s),target=True)
-    targets=r.nstep_targets([x['rho'] for x in data],bootstrap)
-    before=parameters(L.d);terms=[];credits=[];batch=[]
-    for x,target in zip(data,targets):
-        logp=L.d.log_prob(x['state'],x['latent'])
+    assert data[0]['D_version']==L.d_updates and data[0]['T_version']==L.value.updates,'Stale D/T behavior version'
+    assert bool(data[-1]['terminal'])==bool(terminal),'Update boundary is not a physical endpoint'
+    # Validate fresh policy credit before any critic/ledger/optimizer mutation.
+    logps=[L.d.log_prob(x['state'],x['latent']) for x in data]
+    for x,logp in zip(data,logps):
         assert abs(float(logp.detach())-x['logp'])<1e-4,'Stale D behavior'
+    # The critic revises retained factual experience across update boundaries.
+    # Only the fresh candidates below produce a current-behavior actor gradient.
+    propagated=L.value.ingest_block([dict(state=x['state'],candidate=x['candidate'],action=x['action'],
+        rho=x['rho'],after=x['after'],world=x['world'],period=x['period'],terminal=x['terminal'],
+        global_gs=x['global_gs'],versions=[x['D_version'],x['S_version'],x['T_version']]) for x in data])
+    targets=propagated['fresh_targets'];value=propagated['metrics'];bootstrap=value['bootstrap']
+    before=parameters(L.d);terms=[];credits=[]
+    for x,target,logp in zip(data,targets,logps):
         advantage=target-x['baseline'];weight=r.GAMMA**(x['period']-1)
         terms.append(-weight*logp*advantage)
         credits.append(dict(gs=x['global_gs'],rho=x['rho'],target=target,baseline=x['baseline'],
             advantage=advantage,action=x['action'],logp=x['logp'],discount=weight))
-        batch.append(dict(state=x['state'],candidate=x['candidate'],action=x['action'],target=target))
     loss=torch.stack(terms).mean();L.dopt.zero_grad();loss.backward()
     grad=float(torch.nn.utils.clip_grad_norm_(L.d.parameters(),5.))
     if not np.isfinite(grad):raise FloatingPointError('Nonfinite D gradient')
     L.dopt.step();L.d_updates+=1
-    value=L.value.update(batch)
     out=dict(gs=L.gs,unique_candidates=len(data),D_update=L.d_updates,T_update=L.value.updates,
         D_gradient=grad,D_clipped=grad>5.,D_parameter_delta=float(torch.linalg.vector_norm(parameters(L.d)-before)),
         value=value,credits=credits,bootstrap=bootstrap,terminal=terminal,
         rejected_candidates=sum(x['period']>1 and x['action']==0 for x in data),
-        limitation='Finite block bootstrap and changing co-learners; all actual candidates retained, no decoder gradient')
+        limitation='Old rows revise the behavior-continuation critic only; fresh actor uses a bootstrapped return. Changing co-learners remain a policy-evaluation approximation; no replayed actor gradient or decoder gradient')
+    for revision in propagated['target_revision']:
+        r.compressed_append(ROOT/'target_revisions'/f'{job}.jsonl.gz',revision)
     r.append(ROOT/'updates'/f'{job}.jsonl',out);r.record_gradients(1,0,1);L.pending=[]
     return out
 
@@ -244,7 +268,7 @@ def save_recovery(job,s,L):
     finally:
         if sim:sim.scheduler=scheduler;sim._system_agent=agent
     learning=L.state();path=ROOT/'recovery'/f'{job}.pt'
-    r.io.publish(path,dict(experiment='EXP125',job=job,physical=payload,learning=learning,
+    r.io.publish(path,dict(experiment=EXPERIMENT,job=job,physical=payload,learning=learning,
         learning_sha256=tree_digest(learning),protocol_sha256=r.sha(ROOT/'protocol.json'),
         source_sha256=r.sha(ROOT/'execution_seal.json'),
         charged=r.read(ROOT/'physical_budget.json')['jobs'].get(job,0)))
@@ -252,7 +276,7 @@ def save_recovery(job,s,L):
 
 def restore_recovery(job,L):
     saved=torch.load(ROOT/'recovery'/f'{job}.pt',map_location='cpu',weights_only=False)
-    assert saved['experiment']=='EXP125' and saved['job']==job
+    assert saved['experiment']==EXPERIMENT and saved['job']==job
     assert saved['protocol_sha256']==r.sha(ROOT/'protocol.json')
     assert saved['source_sha256']==r.verify_execution()
     budget=r.read(ROOT/'physical_budget.json')
@@ -268,6 +292,6 @@ if __name__=='__main__':
     # Explicit status instead of a silent import/no-op or an accidental long run.
     configure()
     gate=r.read(ROOT/'stage_a_gate.json') if (ROOT/'stage_a_gate.json').exists() else {'passed':False,'reason':'Stage A incomplete'}
-    print(json.dumps(dict(experiment='EXP125',stage_a=gate,
+    print(json.dumps(dict(experiment=EXPERIMENT,stage_a=gate,
         automatic_physical_launch=False,automatic_long_training=False),ensure_ascii=False))
     raise SystemExit(0 if gate.get('passed') else 78)

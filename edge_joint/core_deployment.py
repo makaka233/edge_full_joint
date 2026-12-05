@@ -249,3 +249,24 @@ class FoundationPlacementPolicy(PairPlacementPolicy):
         return decode_foundation_scores(to_numpy(action['score']),to_numpy(action['marginal']),to_numpy(action['curvature']),
             to_numpy(state['stage_spec']),to_numpy(state['capacity']),work,cpu,
             committed_work=committed,cpu_weight=self.cpu_weight,time_limit=time_limit)
+
+
+class CoordinatedPlacementPolicy(FoundationPlacementPolicy):
+    """EXP125R1: same registered Gaussian policy, finite CPU workload decoder.
+
+    The inherited forward/sample/log_prob and model state are unchanged. Only
+    the complete legal optimization mapping changes; gradients never cross it.
+    """
+    decoder_version='exp125r1_finite_workload_area'
+
+    def decode(self,action,state,*,time_limit=30.):
+        from edge_joint.joint_action_design import decode_capacity_scores
+        if not isinstance(action,dict):action=self.action_from_latent(action)
+        to_numpy=lambda x:x.detach().cpu().numpy() if isinstance(x,torch.Tensor) else np.asarray(x)
+        work,cpu,committed=foundation_cpu_inputs(state)
+        # extract_state's stage[:,0] is original stage CU / 2, available before
+        # any future request arrival or completion. No new simulator access.
+        stage_job_work=to_numpy(state['stage'])[:,0]*2.
+        return decode_capacity_scores(to_numpy(action['score']),to_numpy(action['marginal']),to_numpy(action['curvature']),
+            to_numpy(state['stage_spec']),to_numpy(state['capacity']),work,cpu,
+            stage_job_work=stage_job_work,committed_work=committed,time_limit=time_limit)

@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-05T21:41:44+08:00",
+  "base": "8d880169df0c8713e8530b2f65d9e1da52e7205a",
+  "branch": "research/exp125-capacity-long-value",
+  "head": "8d880169df0c8713e8530b2f65d9e1da52e7205a",
+  "status": " M edge_joint/core_deployment.py\n M edge_joint/core_value.py\n M edge_joint/joint_action_design.py\n?? EXP007_AI_RESEARCH_REVIEW.md\n?? deepseek_workspace/\n?? edge_full_joint.code-workspace\n?? edge_joint/long_credit.py\n?? research/EXP061/AI_RESEARCH_REVIEW.md\n?? research/EXP062/\n?? research/EXP063/\n?? research/EXP093/TRAINING_PLOTS.md\n?? research/EXP094/\n?? research/EXP095/\n?? research/EXP096/\n?? research/EXP097/\n?? research/EXP098/\n?? research/EXP099/\n?? research/EXP125R1/\n?? scripts/exp098_plot20.py\n?? scripts/exp125r1_guard.py\n?? scripts/exp125r1_value_replay.py\n?? tests/test_exp125r1_value.py\n?? tests/test_exp125r1_value_replay.py\n",
+  "protected_files": 15444,
+  "protected_bytes": 35216903133,
+  "physical_GS": 0
+}

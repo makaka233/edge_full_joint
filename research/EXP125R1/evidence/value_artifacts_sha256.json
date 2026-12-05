@@ -1,0 +1,701 @@
+{
+  "source_code_unchanged_since_protocol": {
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp125r1_value_replay.py": true,
+    "edge_joint\\core_value.py": true,
+    "edge_joint\\long_credit.py": true
+  },
+  "new_physical_GS": 0,
+  "all_replay_jobs_completed": 18,
+  "frozen_external_jobs_completed": 3,
+  "figures": 30,
+  "files": {
+    "runs\\results\\EXP125R1\\value_replay\\aggregate_summary.json": {
+      "sha256": "26c477504c84d0347b7affc10585e1a406057842ce855bc6563f471ed340f929",
+      "bytes": 132828
+    },
+    "runs\\results\\EXP125R1\\value_replay\\comparison.json": {
+      "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0",
+      "bytes": 196103
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\critic.last.pt": {
+      "sha256": "2a46f9f36743026aea26737cb567abc8313444a099734e65ebdc89331cc34a9e",
+      "bytes": 702821
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\predictions.jsonl.gz": {
+      "sha256": "a05d2c74b75db215e208110f273967e47dec6a518487eed04018e53ee7e4e944",
+      "bytes": 39079
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\progress.json": {
+      "sha256": "5b34770052162bf5fa5058a84f66cbdd75288534271fb0a463a4d57e953f9faa",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\run_identity.json": {
+      "sha256": "5f43bf2e9a5eacad68b55239cb0a266e62e696353a51bd45594cfa7267079efc",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\summary.json": {
+      "sha256": "f3a0581bf86eb1381848b508710a1e0f0227eef639604013092b90dd112e5329",
+      "bytes": 8118
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "aa306b4d4347a1546f0439448302d94f026bbe3bc88960a6ac53e8dcb4141d09",
+      "bytes": 228196
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320111\\updates.jsonl.gz": {
+      "sha256": "17abde81d69bbdeb9d439d613a2e42d53d9c5eb716c7facd551d2b802e4785d5",
+      "bytes": 14358
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\critic.last.pt": {
+      "sha256": "47b4eea735cc5066515c01992968251111d84e2012f9bdc3411fecaf5e9fef13",
+      "bytes": 702821
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\predictions.jsonl.gz": {
+      "sha256": "94bdcea47c97f1f7c3f01e8933e3c094fed1bab28c2ba54fb2297b1d7b01bf90",
+      "bytes": 38693
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\progress.json": {
+      "sha256": "47c17672d73c55b8858d4c9824475c00364165521515e4f20b8fe24358bf3052",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\run_identity.json": {
+      "sha256": "ed536c44a3c9c7be49eb21840525156a2587ab7b4f1482da57cc86cb0ad242e1",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\summary.json": {
+      "sha256": "28aaab38506846ddf8bb0e4324290c8ae919c40e0873e92cd43d7ffb6d3700d4",
+      "bytes": 8088
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "a5943efa3462bd75f8936c5e68fbf3d71fecfee02e56a18531607fa2f96f3134",
+      "bytes": 227794
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.A.20320112\\updates.jsonl.gz": {
+      "sha256": "5b20a5696e436ce7206da15f579acfe3878aeabb4b3f914ee2752111b2e2832a",
+      "bytes": 14741
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\critic.last.pt": {
+      "sha256": "854ddc59ed898777dad4dce74e3cee35cfef82e302d0820b4cc67f60b8d30b10",
+      "bytes": 702821
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\predictions.jsonl.gz": {
+      "sha256": "fcfeec97b745f2344462906f8c0b04ba73547e1d892e90370599225477513479",
+      "bytes": 39586
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\progress.json": {
+      "sha256": "7787241fabaac5921d6d5cc3b4a3d834e8ac5ef240573be1ab6394dbefcea4c0",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\run_identity.json": {
+      "sha256": "803f74aa428194dc708515d78d06f51932a59b624eb542dac41f87791843f1a0",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\summary.json": {
+      "sha256": "61a6815e1faa0fd59d88f8feb8eb8a5a4aaf3e17c68365fdf70861e22627c5dc",
+      "bytes": 5757
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "a1a20335ea9b5c5e638b73813fb83996cb84bac1e9eb68a2afcf8b72abe3f32f",
+      "bytes": 228507
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320111\\updates.jsonl.gz": {
+      "sha256": "4ab3cb76c998a639b2e75d4a6eb3a239bd4d41b4b0439c111553a166e05dcc7c",
+      "bytes": 14636
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\critic.last.pt": {
+      "sha256": "42366c193719158501af2ab882fef1ca215500ae9cba19bfbc1491764dacedaf",
+      "bytes": 702821
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\predictions.jsonl.gz": {
+      "sha256": "9db408526891762ae594eadcc9a4875b8d9ff577f97b818524d87e4597306cbf",
+      "bytes": 39594
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\progress.json": {
+      "sha256": "91c87daf52b3142daf25427a75f9eea778dee62f2f1937a05cb1ba44c33894fe",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\run_identity.json": {
+      "sha256": "0dd4ae95fa326b2a95cb9ca272a82f139e458da1b3dd351d971aa8fcae3ae027",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\summary.json": {
+      "sha256": "476270c8af11b346c31a5b62bd531da30051fa54a8e3253ab7978bdb503cf234",
+      "bytes": 5764
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "93682c2e4976389c695c812d734f79391d4cc81300686e41d06d02575a167396",
+      "bytes": 227922
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.B.20320112\\updates.jsonl.gz": {
+      "sha256": "0364eae01edff6e3e8a6f3c37413a51eaac677156548bdd377ae589f21fe985b",
+      "bytes": 14601
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\critic.last.pt": {
+      "sha256": "17eed0d30dea72ae548306d6d525ab4bc7037e6f7c70f0bf9835fcd1b990601a",
+      "bytes": 543333
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\predictions.jsonl.gz": {
+      "sha256": "02124763a77ea414261dae985720a3e13bda49cf98fc5c55a1073298e0f6a018",
+      "bytes": 38498
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\progress.json": {
+      "sha256": "8499acf2d88ec464ff0f6b5f05e332579dc80a8efd3585dfd698055809a7ca67",
+      "bytes": 129
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\run_identity.json": {
+      "sha256": "4e91eafd0158d71ad9ac5c17af8d8a1d251be78558489c8d2b19cb3cdd815c31",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\summary.json": {
+      "sha256": "ec98ab4256788be68d5760dcb0a5f9e23553034667815a28cbed38327b847342",
+      "bytes": 5752
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "58329b6ef7b7ec60dae31154b1adbdbc3864d00cd0671268484fcf301b26cf53",
+      "bytes": 184003
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320111\\updates.jsonl.gz": {
+      "sha256": "11e551c3aa52bea34b94b8faf86d4590e80067f8956da694de52296814df3c2d",
+      "bytes": 14488
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\critic.last.pt": {
+      "sha256": "524b3d70167fe7d9907071ec1ef3b8815240ea01e9b1b8c23686428311121700",
+      "bytes": 543333
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\predictions.jsonl.gz": {
+      "sha256": "67d6faecb67c340ea360d14f52979b053f0a76bcc11df9f4cf0a04d7cd1bd8ef",
+      "bytes": 38565
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\progress.json": {
+      "sha256": "47b55cdf4aa5ac3408b69512ed323c4af86262a2de735a597c306d001bd187eb",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\run_identity.json": {
+      "sha256": "3c2ea0a10ef079443a4963af0a0e0f619a4db75b4add9608048ba53705b890a2",
+      "bytes": 313
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\summary.json": {
+      "sha256": "90db0f1b8f7da7695407e685669416e58abf4021015004f17ebd74d276498813",
+      "bytes": 5748
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "1028cba6a75514953ea107a45b8d6a619e9e99ecbeed2a25ba0c6ca1723a52e8",
+      "bytes": 182899
+    },
+    "runs\\results\\EXP125R1\\value_replay\\cross_block.train.C.20320112\\updates.jsonl.gz": {
+      "sha256": "5e5b058fadb29c1ae7e96ccbc7b7cd078f4f8d2b77b636aa269b2f5826a4dae3",
+      "bytes": 14626
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.cross_block\\predictions.jsonl.gz": {
+      "sha256": "74892a0eacd5071a429d389681fac537ab04f9ab9f8633c5a9c630e3e0448fae",
+      "bytes": 73239
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.cross_block\\summary.json": {
+      "sha256": "d369b40eefa87b6a11862741f443b032ff53f95e21382bdd0d9af5ade2ba3da0",
+      "bytes": 8454
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.old_once\\predictions.jsonl.gz": {
+      "sha256": "ddddd16df3086b224e4819d1384af4217e3b9bdf6c250db6d095784aa41f7fbc",
+      "bytes": 76412
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.old_once\\summary.json": {
+      "sha256": "babbf0ae8aaccd1e4054d4c44437d546bd19fe37b4374b275717758a26b673e6",
+      "bytes": 8465
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.old_replay\\predictions.jsonl.gz": {
+      "sha256": "2b4239eb033dceb249fb5547aeb479e06150e9d6ce0ff93d8bbb8f9f69ac04bf",
+      "bytes": 76674
+    },
+    "runs\\results\\EXP125R1\\value_replay\\external.old_replay\\summary.json": {
+      "sha256": "9fde6db5cdc2b2d622d271b1ed03487bd85a226061aac7f081eb067a07fe7c1a",
+      "bytes": 8464
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320111.0.predictions.png": {
+      "sha256": "aa6daf809d4d2657ec2cb2a10ea035787c57a55cb437f6e6ef78d93187f253cd",
+      "bytes": 300491
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320111.0.targets.png": {
+      "sha256": "80c4e9bbf393cc43efefaf5630b071829869ccf8c0d683ef689ae447fe3110d6",
+      "bytes": 180125
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320111.1.predictions.png": {
+      "sha256": "d7990b51f893f58d91a888cfd3aeead03cc254594fb26808b5b94a8fb3156581",
+      "bytes": 301968
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320111.1.targets.png": {
+      "sha256": "c385e002522c082738e8f81d0e550a7fbf50f87c805a33182d85b0b79bf407e9",
+      "bytes": 155685
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320111.updates.png": {
+      "sha256": "17fbaa94897b508f1fd46969d807af33ee60efb3c89e612294f2a88af7c3dc53",
+      "bytes": 194854
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320112.0.predictions.png": {
+      "sha256": "4a8b104818b33123ebb20df8ece70942f1f2922b4dced37524b520be6e5eb6a5",
+      "bytes": 258176
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320112.0.targets.png": {
+      "sha256": "d320d8aca2ffda7ff545e1eac0b259054ec64d49ac85c29d9e1c69e13cfb60da",
+      "bytes": 166951
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320112.1.predictions.png": {
+      "sha256": "b8f0b6bc29e7724ee0203404fda83b0ecfc8e07d579d80196deb9967f33cb0a0",
+      "bytes": 330199
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320112.1.targets.png": {
+      "sha256": "cd92f0c23a5a49e89b41bd5755b00c88cf2817295dfb0c13acc3caa90429048b",
+      "bytes": 188006
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.A.20320112.updates.png": {
+      "sha256": "919be9518037e2972d63cebbb276febddf84fc8cf46a5a638d2ae7f059986629",
+      "bytes": 184388
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320111.0.predictions.png": {
+      "sha256": "6ef8dcd1214aadbe21352b000599d6d022e4695638342b16a871a47404a951e3",
+      "bytes": 271502
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320111.0.targets.png": {
+      "sha256": "be97660094752341acc62b11360231624bc30ff15a447a2bcae506fbb3e7f4d8",
+      "bytes": 181412
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320111.1.predictions.png": {
+      "sha256": "160e23415c9c8df26db27ea7294cf1ffa8a6b6bae23c2f5bb7b89c0f4f2091c9",
+      "bytes": 293439
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320111.1.targets.png": {
+      "sha256": "bbe449268f796644f0385e58a4f8ab158f415de1bbd37e1c9a42cf0b47d1ca62",
+      "bytes": 198864
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320111.updates.png": {
+      "sha256": "28e55a6a9691df25557ed13afbedccf26a6fd6cbb53ee17bad60dcb791823320",
+      "bytes": 216167
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320112.0.predictions.png": {
+      "sha256": "a66c26038e4e20c591f610523c62fede16c648302de919f789f15cb0ebee27ca",
+      "bytes": 270277
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320112.0.targets.png": {
+      "sha256": "23e7a2e54672f158adde5a7806ae9e07e1a1fa716914238cecd59b54ab4c7ad7",
+      "bytes": 182405
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320112.1.predictions.png": {
+      "sha256": "8a924c5d00799ee37e80b45392951c65de999e64a758b5cd2ba223f51bcd0dcb",
+      "bytes": 293104
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320112.1.targets.png": {
+      "sha256": "b978d16538ce715329c3614bc4b8f7f9f1dde3e65b03f73be1f226ec691262df",
+      "bytes": 198459
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.B.20320112.updates.png": {
+      "sha256": "e536a14525ac86b0c96af0caf918f687e8a86437e3cc43ffc70bdd8fe3711c66",
+      "bytes": 213741
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320111.0.predictions.png": {
+      "sha256": "095ebb05fd60581aa161503f0f73f9811849c6a2eef1ca98b42f43a4a561a4f3",
+      "bytes": 270927
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320111.0.targets.png": {
+      "sha256": "eddfa4fd96c1f961d292736ed5f4790811884b91c40c612941eda45d813ca9d3",
+      "bytes": 178956
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320111.1.predictions.png": {
+      "sha256": "a47e21df0dae8e5272bb78f531bd28ed693c4b8a1d3f74b4781b4dff6209bdc4",
+      "bytes": 314287
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320111.1.targets.png": {
+      "sha256": "27e3bb72db48a91570be6b93092de33e0cc48b4c9368c1e7325b985eb4b652bd",
+      "bytes": 196771
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320111.updates.png": {
+      "sha256": "c6308f078a2746cb70bcabbdc8dff0a3100eaaeda229835417118279c62dc38c",
+      "bytes": 229340
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320112.0.predictions.png": {
+      "sha256": "9170c00ccf22a33a53c712e69da1ae5181c44d3b9c7eac423eeec7e9a3af6999",
+      "bytes": 277018
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320112.0.targets.png": {
+      "sha256": "b55d17f77485d525de094e0d67ae1c88a38b877ef5a709358a691f460a286f44",
+      "bytes": 178461
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320112.1.predictions.png": {
+      "sha256": "8e32f7aba04adaae1272152c4736cdd77329a512983ed1bcc209cacfb9267824",
+      "bytes": 306465
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320112.1.targets.png": {
+      "sha256": "4bb82cf85dd9b41f4c5a8b05c5b9f1fe7b51b337ae1df233a88ecf4934c2ea50",
+      "bytes": 197193
+    },
+    "runs\\results\\EXP125R1\\value_replay\\figures\\train.C.20320112.updates.png": {
+      "sha256": "5a154e9f9b028f164c49bd1f89ba45cd51efaf22677ed567e82fcd994991d6b0",
+      "bytes": 215193
+    },
+    "runs\\results\\EXP125R1\\value_replay\\gate_preregistration.json": {
+      "sha256": "de4f6782ee8cfac26959466eec37ee7ee62bf0f9d6621c2f25197229c7ca27f7",
+      "bytes": 381
+    },
+    "runs\\results\\EXP125R1\\value_replay\\negative_diagnosis.json": {
+      "sha256": "0029aad01e4f629ec60692f0870b4f946359a1267ac54ed84aa2b6aea3e42c79",
+      "bytes": 63810
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\critic.last.pt": {
+      "sha256": "f856c8b333415f26f14d0266838d73c2397993c23e35b4d48ce32a064b38262d",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\predictions.jsonl.gz": {
+      "sha256": "8be9e03276b262ecea3f57a24797353616b5be3167a5ea990e46495b2ca1f6e5",
+      "bytes": 40602
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\progress.json": {
+      "sha256": "adbde3734741d3ec69c33e6223e3f74b5dfdd6ab956799123925c013d80680e4",
+      "bytes": 126
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\run_identity.json": {
+      "sha256": "0db93c0b05a0b4cbaea77db7cda46166cfc4d92b2c2723e8c4eaf5e88ee6602e",
+      "bytes": 309
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\summary.json": {
+      "sha256": "8e3c0e18026893d18c14a43e1b3f5798eafbe218b0c926a73b3cfb17620abd4e",
+      "bytes": 8127
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "e5e91ac183929a04576cb71ca6d4b6775a0c060b787424a8826680c58b9e7178",
+      "bytes": 7800
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320111\\updates.jsonl.gz": {
+      "sha256": "e4bcf7ebba0b03f8d8e0ba254439dbeef69616e497d3abd82ff9bc7efd79ffe2",
+      "bytes": 13197
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\critic.last.pt": {
+      "sha256": "b9d142e3729bde5ae5449fdf76614d6f03282fa3e13a0a03e4d41a3d9e589eb2",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\predictions.jsonl.gz": {
+      "sha256": "7fe0cd93407c685a04991c267bfe51a995df52f603711876d7e5c0b18ecf575f",
+      "bytes": 40461
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\progress.json": {
+      "sha256": "7c73f7b257d53b93865daa26ccef7ec41412fa01b0bb2ddfd06f82708ca64515",
+      "bytes": 126
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\run_identity.json": {
+      "sha256": "79641334bd42dc23505f1cd1d04b8e3a4657b6ec99ccf15cdd5e903abc2fe91c",
+      "bytes": 310
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\summary.json": {
+      "sha256": "038df11a9b2f2ecc7720fdc28499042f01482ad2e1c41459588e2e97ea9f7f0d",
+      "bytes": 8119
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "5d023f6f17a34804b01708e58a0dde376e75d04a260c18d7f3f676a823995e69",
+      "bytes": 7775
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.A.20320112\\updates.jsonl.gz": {
+      "sha256": "d5d0788fc9ac4433a4a2e4f4d54e44db090af1cbcd56f6e73fe20ad2ad34d25a",
+      "bytes": 13188
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\critic.last.pt": {
+      "sha256": "e113b425d07e46345514c0230e0a3c3755153822e92fcd247fb2d8fc987636b1",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\predictions.jsonl.gz": {
+      "sha256": "8b06aeac964373afd01fa24380934c3bb75cea0c8ab07914254caf8a2cd7cfcf",
+      "bytes": 40668
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\progress.json": {
+      "sha256": "41da468fec2c7aa73682c35baa9ce39b2f7542cd4f6a1d17cc8eebecb7e01233",
+      "bytes": 126
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\run_identity.json": {
+      "sha256": "58845cfe8ff8f44cd3679ea9288dbbd62713b50d9c0f52c54e3e3e8be7771a34",
+      "bytes": 310
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\summary.json": {
+      "sha256": "f1648694a1545d11b0c8443a6587c19ded3f8e6b70b7162a90cc3e42fd52db02",
+      "bytes": 5764
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "d7353390515618a3b0b5437601f03f8162cd6e5ba83e8e989293d146eb2badfe",
+      "bytes": 7692
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320111\\updates.jsonl.gz": {
+      "sha256": "e550fc49c26b1e087acf28aedf35323ed75c511adac5cf84ddae57e85b4fb107",
+      "bytes": 12998
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\critic.last.pt": {
+      "sha256": "eb2a2837e5fbd4856e1cf0ee078854cd884699a07a9b869215c8c0af9196cc66",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\predictions.jsonl.gz": {
+      "sha256": "63ed3d953c986caa894217afeed03563f5a0458865c0e01c0dfe7872f687279b",
+      "bytes": 40512
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\progress.json": {
+      "sha256": "f1c01db03b3fd1aa21184ec0eb12d3f581cd7a6411dd6f264295ad7b1c8dbd3d",
+      "bytes": 124
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\run_identity.json": {
+      "sha256": "455fdac684075f39f64b50acb2880f9676fedc453f1a221f9aed40be7158b491",
+      "bytes": 310
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\summary.json": {
+      "sha256": "43c0fd21ca8208e3939c140b0c4a4fe3111e102f358eaf788e9941de5b1581f2",
+      "bytes": 5782
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "86d282717b93a5066d0f1a66c43bbec1bb9597cc4340dd4df17671226fcd9474",
+      "bytes": 7698
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.B.20320112\\updates.jsonl.gz": {
+      "sha256": "f32f4ef74056621b8153badd2abf1b17520159696ddec2578d7df21d4004e1d8",
+      "bytes": 13030
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\critic.last.pt": {
+      "sha256": "f473e5594aae101d5a6f82a148e955f36e2af552b7a12c9997bfde0a01f990d1",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\predictions.jsonl.gz": {
+      "sha256": "4cdaf0db630de7869a9d2819830ade5098a48fdd58364dea004b323fbb31fc24",
+      "bytes": 39539
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\progress.json": {
+      "sha256": "4718f934b3d5a9dcb6307a72cc76b7374988f12b2073b114de2ffdf86e42c697",
+      "bytes": 125
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\run_identity.json": {
+      "sha256": "a62bfdb581b9a1519fea30d17032472f87935b4b8fcff8daca7d842368802b8c",
+      "bytes": 310
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\summary.json": {
+      "sha256": "59c1bdd1928e27a64c1ab561390b583e92f3e7b957e9aa060f84367b07506351",
+      "bytes": 5746
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "bbc48838710f54ee9daf280669dae8e2dd802a535cb6a09cafb119112c55a424",
+      "bytes": 7138
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320111\\updates.jsonl.gz": {
+      "sha256": "e71c5db72464d1a84b22f7941ba39c1abb754b73c26d2a89ba2ddfb599578ce0",
+      "bytes": 13038
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\critic.last.pt": {
+      "sha256": "1e8378e39c6f5a733141539a7d6508c78bacda0badc76055c02cb2a9e3f1508a",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\predictions.jsonl.gz": {
+      "sha256": "37e31ba2ec45434c1f54784c026a3c4f3a0ce61f93265f8b81d57ac49f8032f7",
+      "bytes": 39366
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\progress.json": {
+      "sha256": "0843fb46e5c5e55ffcf3e2166f37c5e585b2ff0a64de605775574e15cedc54d3",
+      "bytes": 126
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\run_identity.json": {
+      "sha256": "121522833aa1291847cc4dec820cab962077388265042439405829eb4a5697ad",
+      "bytes": 310
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\summary.json": {
+      "sha256": "a01f6fc5f4e50931f5b16ab581a9f2b4edb6abab4c1948f0da38bbc8104eb206",
+      "bytes": 5763
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "e8eaf1d5920f8ed04e1b6bf3f0bfdd4e17effff4944ad61022f4ad7443c26b7d",
+      "bytes": 7086
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_once.train.C.20320112\\updates.jsonl.gz": {
+      "sha256": "7ac25b94ca0a21dd22b4dedd688996e907c6c2f19c220c396410f6106faeb68c",
+      "bytes": 12998
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\critic.last.pt": {
+      "sha256": "beddc767b473875cdecb193dbddf7f18463139594ca2f2bf584e8032655177e6",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\predictions.jsonl.gz": {
+      "sha256": "79c7fb93781bdeea10bc870187b06e263a6074065744d160696efdf14b454dcd",
+      "bytes": 40206
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\progress.json": {
+      "sha256": "cbeaddf8033bcd487af2bc8949128b9fe8d8300bad696c117ab94717053c8839",
+      "bytes": 126
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\run_identity.json": {
+      "sha256": "a2aefa72857d63589104a31d366499cf6cf1947832aaab15217d1fce7e485ea7",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\summary.json": {
+      "sha256": "7e4d77d36321f3376336e9a9f439eb7b303333c35c982ab9c7e4699791cd2114",
+      "bytes": 8102
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "608069e762476ca3dc7b33a552d3920824ca576ede68126e624585ecef48d107",
+      "bytes": 22359
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320111\\updates.jsonl.gz": {
+      "sha256": "9df3aca78942a60e3a89d99632a356734744cafe21b75a16b09dc0c4456987eb",
+      "bytes": 11439
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\critic.last.pt": {
+      "sha256": "044467d7beb6a30a139f15b53e3041cba5ccaee3167b50bbf3a3c1a89f92d430",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\predictions.jsonl.gz": {
+      "sha256": "c6e3632e084818d770dcb61bc8b77c41ae368b32b5e1a060cb731a62698fb019",
+      "bytes": 40232
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\progress.json": {
+      "sha256": "b31956fc35d0fd49834d8d9d5af3ff4682ebffcd4b8649a8dac0a461f6eb2e1d",
+      "bytes": 127
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\run_identity.json": {
+      "sha256": "a764e1dd6ea80f19b907cdbde2adee8a7c58f1e4966d2ff0a6d56d1aeb6f9734",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\summary.json": {
+      "sha256": "31d5d50dec47fa12101f6f1f3bb13b2e65800e1f7ba0f19a5fcf8a78ee035bd9",
+      "bytes": 8110
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "6f8dbad8bb548149962a97c795cfbcdedd6fcffe114bf8bf835220df77764dec",
+      "bytes": 22335
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.A.20320112\\updates.jsonl.gz": {
+      "sha256": "2778131928eb4f5663e70b54d315be5413dc6079c9a266563adaa94ae728bafb",
+      "bytes": 11573
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\critic.last.pt": {
+      "sha256": "6e2767899ef5f9963715dff21368b44e86332bf26e55e526c5bb56aeffe4f3b7",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\predictions.jsonl.gz": {
+      "sha256": "ea0951f060f20c0d9326636a646094b774422cf06240af490c9726ea01094bce",
+      "bytes": 40722
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\progress.json": {
+      "sha256": "5ea671c31cb46a40d11cc86c3fddfe68109bb5e46096ee47e311adcf633c7709",
+      "bytes": 127
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\run_identity.json": {
+      "sha256": "1343b0287922fe38fbfeae3024217ec3cf08b5cb0f4d5664c5d593f068a7b0ac",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\summary.json": {
+      "sha256": "9c59dbc7b1e6a5a7ba2663616ec60912c3a37d50f0e231fa63774f6be77dc993",
+      "bytes": 5769
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "1d940d91531dafe2d9104d361130ec832591f554a1f18b6d9792497a3c1573ce",
+      "bytes": 22256
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320111\\updates.jsonl.gz": {
+      "sha256": "c5fe769f50c3dff7fe0697482e0b5b1cdd53c86521322fa55724aea2f35b26fe",
+      "bytes": 11133
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\critic.last.pt": {
+      "sha256": "35d9d2af2fb05c45461af76e501fc7961884c4c2f800489f25c4a133bfd63d2d",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\predictions.jsonl.gz": {
+      "sha256": "52b823b0f411367fc8e496cb0706581f718d59ccc628e687bb601844447365da",
+      "bytes": 40641
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\progress.json": {
+      "sha256": "9efdd0fedfd7f0b8bfb69444d27cf358ae02854c473d3c9d99b060465f887df9",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\run_identity.json": {
+      "sha256": "e1cfd2c2b6bcfd6ab2fc1cdc94f11e65138af1a6032688d85a78059a51bece4b",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\summary.json": {
+      "sha256": "f7a02b613706027fe5e7df0e8ff46cddd6053666db0593c220f81d9b17661738",
+      "bytes": 5779
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "015e9896faa2e3e42c4289d9e65ddc06af332f0806a12f0cb8fd582add9ebb50",
+      "bytes": 22322
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.B.20320112\\updates.jsonl.gz": {
+      "sha256": "75ec97a83e24711475e5b5c35d6b618d92ee5117afa04786f3039c3ba8e1ade8",
+      "bytes": 11349
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\critic.last.pt": {
+      "sha256": "73d5338407098eeb42de9b43b474c4db211588f30172192b82f597a370e53f14",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\predictions.jsonl.gz": {
+      "sha256": "e5d4fc6234a87b6538e6356873329234df02227e9bb7f12447c6a185d5d1d3e1",
+      "bytes": 39611
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\progress.json": {
+      "sha256": "ef6aa86245f21af10dd809ff9d045223363f6b8362cbaa0b3d062b5d6c752055",
+      "bytes": 128
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\run_identity.json": {
+      "sha256": "b7a1152d849ad08c3698b11feee0d57d8547b67107993a918f35c62d55119815",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\summary.json": {
+      "sha256": "1bd2419384935aa62829bc59b46a64b2cdabcac8a2d9a7f87f4423a756bff652",
+      "bytes": 5742
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\target_revisions.jsonl.gz": {
+      "sha256": "b2339ceaa618a0cdbe1328ae51adbef8b0f51cd118495f4cec2f0de466a6c80c",
+      "bytes": 21606
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320111\\updates.jsonl.gz": {
+      "sha256": "0423ddbae358e822d89ab4bb618e8d80dfd5549c2b3cdceb795e2de961ba2f49",
+      "bytes": 11197
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\critic.last.pt": {
+      "sha256": "1224f1abe73cee4c81413d70b2beaf7e84bfa5b37d2b31bd503aee803bf03d5a",
+      "bytes": 455013
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\predictions.jsonl.gz": {
+      "sha256": "f4b8f5fbda964cda862232b8c4a410303678ea1e53f3ba590132a84e44915d98",
+      "bytes": 39539
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\progress.json": {
+      "sha256": "9072da33c303e5566e4846403abf5b4f43ec95bcfcdade9fef00e400789953d0",
+      "bytes": 127
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\run_identity.json": {
+      "sha256": "45d90a3f9d1224e6e1db5d1abd636b9813a05293f3d05fba1ecbe34c5cbf5654",
+      "bytes": 312
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\summary.json": {
+      "sha256": "132ff01a26c7067e7c0b4ec2c3b378ac4f30d9a92384877b31679c5b5eaf10f1",
+      "bytes": 5742
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\target_revisions.jsonl.gz": {
+      "sha256": "f2bc8665f286b85507174477cbc9c43c187e449d09a922ea4dc58cc640e8a78e",
+      "bytes": 21627
+    },
+    "runs\\results\\EXP125R1\\value_replay\\old_replay.train.C.20320112\\updates.jsonl.gz": {
+      "sha256": "4310cd30bf5a2bb4619b69e6dcbd0041cc55fab997cb71ea32df2427843e2ffd",
+      "bytes": 11481
+    },
+    "runs\\results\\EXP125R1\\value_replay\\protocol.json": {
+      "sha256": "dc3f7a903ee666072a7b8607e6b1527e1c41a49ea37374788e953bcb938b9f86",
+      "bytes": 2489
+    },
+    "runs\\results\\EXP125R1\\value_replay\\report_generation_failure.txt": {
+      "sha256": "723247d185ef42e8480866670cc96b45140eabec5f371b2ae9e8511dc7cac46e",
+      "bytes": 324
+    },
+    "runs\\results\\EXP125R1\\value_replay\\residual_audit\\all_prequential_residuals.jsonl.gz": {
+      "sha256": "d37a994ef6e838aecd5f84511e94d893cef2cacbc710d9eab1cdb73155aeae33",
+      "bytes": 994289
+    },
+    "runs\\results\\EXP125R1\\value_replay\\residual_audit\\frozen_time_sensitivity.json": {
+      "sha256": "f06539a6c1f0b99eb0b7dee463fd1a0540a99044417b2f396c86a3baec95cf31",
+      "bytes": 145907
+    },
+    "runs\\results\\EXP125R1\\value_replay\\residual_audit\\remaining_horizon_groups.json": {
+      "sha256": "aedab2d943d4411808aa0f79d82055bee3a80e2f01136d7a861f4e3932105232",
+      "bytes": 360193
+    },
+    "runs\\results\\EXP125R1\\value_replay\\value_gate.json": {
+      "sha256": "35bae5e9ff6dc94f54ee2f2329cedae0261d9d7a1f1b17175845212f391e3711",
+      "bytes": 2885
+    }
+  }
+}

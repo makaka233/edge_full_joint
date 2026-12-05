@@ -1,0 +1,11 @@
+{
+  "document": "research\\EXP125R1\\VALUE_GATE_PREREGISTRATION.md",
+  "sha256": "e3b5c326e9ac27e2d6b6d44611661e25ab90d026c2b5ea57b6a43ed31a6c0291",
+  "registered_at": "2026-12-05T21:42:42+08:00",
+  "cross_block_started": false,
+  "directories_at_registration": [
+    "old_once.train.A.20320111",
+    "old_replay.train.A.20320111"
+  ],
+  "main_protocol_unchanged": true
+}

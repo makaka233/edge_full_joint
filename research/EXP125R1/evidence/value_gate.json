@@ -1,0 +1,63 @@
+{
+  "passed": false,
+  "scope": "Preregistered empirical long-value prediction subgate only",
+  "checks": {
+    "all_prequential_V_and_Q_better_than_both_controls": {
+      "passed": true,
+      "reason": "All preregistered V/Q MAE inequalities hold.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    },
+    "all_prequential_V_and_Q_better_than_causal_mean": {
+      "passed": false,
+      "reason": "At least one preregistered V/Q MAE inequality fails; exact scoped errors are in comparison.json.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    },
+    "A_pressure_no_worse": {
+      "passed": false,
+      "reason": "At least one preregistered V/Q MAE inequality fails; exact scoped errors are in comparison.json.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    },
+    "cpu_overload_no_worse": {
+      "passed": false,
+      "reason": "At least one preregistered V/Q MAE inequality fails; exact scoped errors are in comparison.json.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    },
+    "external_V_and_Q_better_than_controls": {
+      "passed": true,
+      "reason": "All preregistered V/Q MAE inequalities hold.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    },
+    "external_V_and_Q_better_than_causal_mean": {
+      "passed": false,
+      "reason": "At least one preregistered V/Q MAE inequality fails; exact scoped errors are in comparison.json.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\comparison.json",
+        "sha256": "b211a30dfc8196a220a619b14424696638f691d6daf5964c8e39d36ff1ae04b0"
+      }
+    }
+  },
+  "new_physical_GS": 0,
+  "protocol": "research/EXP125R1/VALUE_GATE_PREREGISTRATION.md",
+  "protocol_sha256": "e3b5c326e9ac27e2d6b6d44611661e25ab90d026c2b5ea57b6a43ed31a6c0291",
+  "limitations": [
+    "Historical evolving behavior returns are not current frozen policy values.",
+    "Only selected actions have factual labels; no counterfactual T ranking is validated.",
+    "Retrospective final target equality to MC is an identity, not an online prediction success.",
+    "No new demand generalization or new physical learning is tested."
+  ]
+}

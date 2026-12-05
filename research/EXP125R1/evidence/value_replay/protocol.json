@@ -1,0 +1,44 @@
+{
+  "protocol_document": "research/EXP125R1/VALUE_REPLAY_PROTOCOL.md",
+  "protocol_sha256": "1c9e054bbb892eafa623b30f22d1dd87ff744a74e8fcfbdfbe1df9ae642672d1",
+  "arms": [
+    "old_once",
+    "old_replay",
+    "cross_block"
+  ],
+  "jobs": [
+    "train.A.20320111",
+    "train.A.20320112",
+    "train.B.20320111",
+    "train.B.20320112",
+    "train.C.20320111",
+    "train.C.20320112"
+  ],
+  "seed": 1257101,
+  "gamma": 0.99,
+  "updates_per_job": 42,
+  "physical_GS": 0,
+  "unique_historical_samples_per_arm": 2016,
+  "presentations_per_arm": {
+    "old_once": 2016,
+    "old_replay": 22176,
+    "cross_block": 22176
+  },
+  "sources_sha256": {
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320111.jsonl.gz": "45448999d91e829204b4ad728fcd64ab757db0946d6bf219cfee8f83e9b40adc",
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320112.jsonl.gz": "d5a25e86fb8f8dc476bb8e0191036fe56667c15b570ae589d130dd8b4a69300d",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320111.jsonl.gz": "bce1298efc7109e086c337b4e2872f81ba1232d7f504064506d4d9183a211d48",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320112.jsonl.gz": "d700e3833c5c917414e20760d2c5de54ff4a466718059d7524287da34fdb406c",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320111.jsonl.gz": "e4592c78b1a1296544f17e46844171bff24c1533b92b650ba7d34200787bb9ce",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320112.jsonl.gz": "6cb3b720f519fa10aefc948f0f6452ca7e2bd8f2b216e0e6fd4a7437eb17072e",
+    "runs\\results\\EXP123\\macro_experience\\train.J0.20310111.jsonl.gz": "76c3aaa759de67b42b9e6e24709adb5125bae8eea59380c72266a9f6ca5f8f5c",
+    "runs\\results\\EXP123\\macro_experience\\train.J0.20310112.jsonl.gz": "f2360ab43bf4aff59599f5ca83bd98ca01f1fd507ad419c79bec4e65cb6bd810",
+    "runs\\results\\EXP123\\macro_experience\\train.J1.20310111.jsonl.gz": "c153c0cadf803c61adcb58bab745a52fd2febac33f086a1e18ad6a09fc323afd",
+    "runs\\results\\EXP123\\macro_experience\\train.J1.20310112.jsonl.gz": "f5ecd2cfc0f770588a05231c668f846ab9f95bca2a0d31bd95a9441be587b498"
+  },
+  "code_sha256": {
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp125r1_value_replay.py": "eddaa0adb61047c4317700562462d624b7dd7fe8f18c81b7ec71501bcaed1fad",
+    "edge_joint\\core_value.py": "a7b2f8f965e97c4271ddbb3e5aa80131fb63221b2d0a77ca5401a42a3bf36185",
+    "edge_joint\\long_credit.py": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46"
+  }
+}

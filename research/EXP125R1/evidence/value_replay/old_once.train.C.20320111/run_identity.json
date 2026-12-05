@@ -1,0 +1,9 @@
+{
+  "arm": "old_once",
+  "job": "train.C.20320111",
+  "seed": 1257101,
+  "started_unix": 1796478627.6322215,
+  "source": "runs\\results\\EXP124\\macro_experience\\train.C.20320111.jsonl.gz",
+  "source_sha256": "e4592c78b1a1296544f17e46844171bff24c1533b92b650ba7d34200787bb9ce",
+  "new_physical_GS": 0
+}

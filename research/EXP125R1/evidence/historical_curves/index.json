@@ -1,0 +1,41 @@
+{
+  "new_physical_GS": 0,
+  "jobs": {
+    "train.A.20320111": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.A.20320111.jsonl",
+      "sha256": "3fd900560841de489a7511e66b38b89d2111cef9436f5a27cb739fc7c5c47291",
+      "points": 336,
+      "worlds": 2
+    },
+    "train.A.20320112": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.A.20320112.jsonl",
+      "sha256": "3c7976b07e935172595a83c23093055770a1f523fd87fe7abb623f5709d04c92",
+      "points": 336,
+      "worlds": 2
+    },
+    "train.B.20320111": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.B.20320111.jsonl",
+      "sha256": "d193352961bba61199faa1efc921a7c732a668b215eaf932cced5232a866102e",
+      "points": 336,
+      "worlds": 2
+    },
+    "train.B.20320112": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.B.20320112.jsonl",
+      "sha256": "aa29298c2565ab6e8cd32e5d934f7c69c80c9df7659619f0c12a4692f413b6a8",
+      "points": 336,
+      "worlds": 2
+    },
+    "train.C.20320111": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.C.20320111.jsonl",
+      "sha256": "26898ae2dab3665950b8c59487d17bc1ef39e1c68b06e87c04d877c7b9c5f36e",
+      "points": 336,
+      "worlds": 2
+    },
+    "train.C.20320112": {
+      "source": "runs\\results\\EXP124\\raw_steps\\train.C.20320112.jsonl",
+      "sha256": "d7d97e599b28b841f909cca8171e8af02e51e640371c1a44407ae5d7ac6b394d",
+      "points": 336,
+      "worlds": 2
+    }
+  }
+}

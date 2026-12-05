@@ -1,0 +1,9 @@
+{
+  "type": "arithmetic_metadata_correction_only",
+  "original_protocol_preserved": "CPU_PROTOCOL.json",
+  "independent_panel_calculation": "2 arms * 2 seeds * 3 row indices * 2 action draws = 24",
+  "original_panel_calculation": "1 arm * 2 seeds * 3 row indices * 4 action draws = 24",
+  "total_samples": 48,
+  "correction": "The redundant samples:48 field for the independent panel was an arithmetic error; correct value is 24. All enumerated arms, indices and seeds are unchanged. No sample was removed, replaced or added.",
+  "timing": "Recorded while the first zero-GS panel was running, before summary generation. Enumeration was always driven by the preregistered lists."
+}

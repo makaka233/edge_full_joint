@@ -1,0 +1,9 @@
+{
+  "arm": "old_replay",
+  "job": "train.C.20320112",
+  "seed": 1257101,
+  "started_unix": 1796478750.3994179,
+  "source": "runs\\results\\EXP124\\macro_experience\\train.C.20320112.jsonl.gz",
+  "source_sha256": "6cb3b720f519fa10aefc948f0f6452ca7e2bd8f2b216e0e6fd4a7437eb17072e",
+  "new_physical_GS": 0
+}

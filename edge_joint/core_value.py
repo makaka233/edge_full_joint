@@ -396,3 +396,106 @@ class FoundationValue(FoundationValueV1):
 
     def target_offsets(self,batch):
         return torch.stack([known_settlement_liability(t['state']).detach() for t in batch])
+
+
+class ContinuingValue(FoundationValue):
+    """EXP125R1 critic: revise factual returns across optimizer boundaries.
+
+    Network, optimizer, loss, learning rate, target synchronization and original
+    reward units are unchanged. The difference is the persistent same-world
+    return ledger. Old candidates are critic data only. This class never
+    computes or replays a deployment actor log probability.
+
+    V and selected Q fit returns under the actually evolving behavior policies.
+    With changing D/S/T versions these are not unbiased current-policy Q labels.
+    Counterfactual actions receive no fabricated reward target.
+    """
+    continuation_schema = 'EXP125R1-continuing-value-v1'
+
+    def __init__(self, seed=0, hidden=24, learning_rate=.001, tau=.01,
+                 normalize=True, gamma=.99, trace_lambda=1., world_length=168):
+        from .long_credit import WorldReturnLedger
+        # The preserved known-liability decomposition has the frozen .99
+        # discount in its physical delayed-credit identity.
+        if gamma != .99:
+            raise ValueError('EXP125 frozen macro credit uses gamma=.99')
+        super().__init__(seed, hidden, learning_rate, tau, normalize)
+        self.ledger = WorldReturnLedger(gamma, trace_lambda, world_length)
+        self.target_registry = {}
+        self.last_target_audit = []
+
+    def _observe_revised_targets(self, batch):
+        """Replace target moments by identity, never count replay as new data.
+
+        Finalized past-world entries stay in the statistic. Current-world
+        entries replace their old residual target when later real rho arrives.
+        PopArt preserves original-unit online/target predictions at rescaling.
+        """
+        offsets = self.target_offsets(batch).double()
+        for row, offset in zip(batch, offsets):
+            self.target_registry[(row['world'], row['period'])] = float(row['target'])-float(offset)
+        if not self.normalize:
+            return
+        values = torch.tensor(list(self.target_registry.values()), dtype=torch.float64)
+        if not torch.isfinite(values).all():
+            raise ValueError('Nonfinite registered factual target')
+        self.moment_count = len(values)
+        self.moment_mean = float(values.mean())
+        self.moment_m2 = float(((values-self.moment_mean)**2).sum())
+        self._rescale(self.moment_mean, max((self.moment_m2/self.moment_count)**.5, 1.))
+
+    def ingest_block(self, rows):
+        """Admit newly observed steps and perform ONE continuing critic update.
+
+        Required row fields: state, candidate, action, rho, after, world,
+        period, terminal, versions=(D,S,T). Only terminal period 168 has
+        after=None in the physical driver. Caller uses ``fresh_targets`` ONLY
+        with fresh/current behavior actor scores; retained targets are solely
+        factual critic labels. Full checkpoint includes unfinished ledger.
+        """
+        fresh_start = self.ledger.append(rows)
+        targets, bootstrap = self.ledger.targets(lambda s: self.value(s, target=True))
+        revisions = self.ledger.record_targets(targets)
+        batch = [dict(row, target=target) for row, target in zip(self.ledger.entries, targets)]
+        self._observe_revised_targets(batch)
+        log = super().update(batch, update_statistics=False)
+        old_revisions = [r['revision'] for r in revisions if r['revision'] is not None]
+        terminal = bool(batch[-1]['terminal'])
+        log.update(continuation='observed_same_world_interim_forward_return',
+            trace_lambda=self.ledger.trace_lambda, gamma=self.ledger.gamma,
+            bootstrap=bootstrap, real_terminal=terminal,
+            world=batch[-1]['world'], observed_through=batch[-1]['period'],
+            newly_admitted=len(rows), unique_samples=self.ledger.unique_samples,
+            sample_presentations=self.samples, retained_samples=len(batch),
+            revised_prior_samples=len(old_revisions),
+            target_revision_MAE=(sum(map(abs, old_revisions))/len(old_revisions) if old_revisions else 0.),
+            total_target_revisions=self.ledger.revision_count,
+            max_behavior_age_GS=max(r['age_in_GS'] for r in revisions),
+            behavior_version_groups=len(set(row['versions'] for row in self.ledger.entries)),
+            policy_scope='factual evolving behavior continuation; no current-policy importance correction')
+        self.last_target_audit = deepcopy(revisions)
+        result = dict(fresh_targets=targets[fresh_start:], retained_targets=targets,
+                      target_revision=deepcopy(revisions), metrics=log)
+        if terminal:
+            self.ledger.close_terminal()
+        return result
+
+    def state(self):
+        result = super().state()
+        result['continuation'] = deepcopy(dict(schema=self.continuation_schema,
+            ledger=self.ledger.state(), target_registry=self.target_registry,
+            last_target_audit=self.last_target_audit))
+        return result
+
+    def restore(self, state):
+        continuation = state.get('continuation')
+        if continuation is None or continuation['schema'] != self.continuation_schema:
+            raise ValueError('Continuing critic requires a complete EXP125R1 checkpoint')
+        # Validate ledger settings before mutating network or optimizer.
+        for key in ('gamma', 'trace_lambda', 'world_length'):
+            if continuation['ledger'][key] != getattr(self.ledger, key):
+                raise ValueError('Continuing critic configuration mismatch: ' + key)
+        super().restore(state)
+        self.ledger.restore(continuation['ledger'])
+        self.target_registry = deepcopy(continuation['target_registry'])
+        self.last_target_audit = deepcopy(continuation['last_target_audit'])

@@ -1,0 +1,13 @@
+{
+  "experiment": "EXP125R1",
+  "new_physical_GS": 0,
+  "new_independent_samples": 0,
+  "repeated_identities": 48,
+  "source_unchanged": true,
+  "passed": true,
+  "failures": [],
+  "seconds": 78.03105330467224,
+  "seal_sha256": "81d895186d129b5b123786d36eb5a4207cb0d8049e8d6548a019364e10607806",
+  "results_sha256": "833c98fd3dc859bd0f2252f60166f64b2a370cf73e773c8367c1544a8a6d1adb",
+  "original_panel_unchanged": true
+}

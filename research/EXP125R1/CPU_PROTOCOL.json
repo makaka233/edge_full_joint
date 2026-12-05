@@ -1,0 +1,20 @@
+{
+  "experiment": "EXP125R1",
+  "phase": "A",
+  "new_physical_GS": 0,
+  "registered_before_new_decoder_results": true,
+  "original_panel": {"arms": ["B"], "policy_seeds": [20320111, 20320112], "row_indices": [0, 167, 335], "action_seeds": [12500, 12501, 12502, 12503]},
+  "held_out_cpu_panel": {"arms": ["A", "C"], "policy_seeds": [20320111, 20320112], "row_indices": [63, 127, 255], "action_seeds": [12601, 12602], "samples": 48},
+  "held_out_interpretation": "Not used in this CPU decoder development. Historical EXP124 trajectories, not fresh physical generalization or wholly unseen project data.",
+  "decoder": "finite_window_workload_area",
+  "window_seconds": 24,
+  "quadrature_points": 24,
+  "reference_burst": "sqrt(window * cpu_capacity * sum(stage_work_rate * stage_job_CU) / sum(stage_work_rate))",
+  "risk_cost": "10 * mean_u(sum_n(max(0, committed_n + reference_burst_n + (flow_n-cpu_n)*u))) / sum(stage_work_rate)",
+  "risk_interpretation": "Work-weighted fluid backlog residence proxy for a capacity-reference burst stress scenario; not actual finish_pf E2E or a true probabilistic bound.",
+  "reward_weight_origin": "Frozen original reward latency coefficient 10; environment reward unchanged.",
+  "solver_seconds_limit": 30,
+  "solver_relative_gap": 0,
+  "pass": ["all original legal constraints", "both known failures now rho<=1+1e-6", "no held-out avoidable overload", "no solver failure", "learned scores still change positions and counts", "all prior D distribution and S regressions"],
+  "no_parameter_selection": "No beta tuning, seed replacement, rejection sampling, or test-driven selection between decoder variants. All solver failures and overloads retained."
+}

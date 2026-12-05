@@ -1,0 +1,95 @@
+{
+  "experiment": "EXP125R1",
+  "at": "2026-12-05T21:55:34+08:00",
+  "passed": false,
+  "checks": {
+    "legal_cpu_coordination": {
+      "passed": true,
+      "reason": "All enumerated 24 original + 24 fixed historical confirmation draws; original legality, both known negatives, no sampled avoidable overload.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\capacity\\verification.json",
+        "sha256": "99a88ebb0f25b9e05dc1ee5f0a7e42d2e4689c0bdfebbf240b0e2f2f24d093a9"
+      }
+    },
+    "CPU_source_bound_reproduction": {
+      "passed": true,
+      "reason": "Separately sealed repetition of the original 48 identities, no new independent sample and no new physical GS.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\capacity\\reproduction_verdict.json",
+        "sha256": "e2f870380710650fcf40ebc97723fd003beb95d71a85283d654fddaae073d370"
+      }
+    },
+    "score_control_and_stochastic_policy": {
+      "passed": true,
+      "reason": "New decoder control, original legal action set, same Gaussian and restorable RNG; finite evidence, not future stability.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\zero_gs\\pytest.xml",
+        "sha256": "f6b0632fcdfbe521bc25ab0e3487257076f0675d1869f784198add7150f97dfd"
+      }
+    },
+    "cross_block_target_mathematics": {
+      "passed": true,
+      "reason": "Observed rewards revise prior rows across 8-GS boundaries; only true world terminal clears bootstrap.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\zero_gs\\pytest.xml",
+        "sha256": "f6b0632fcdfbe521bc25ab0e3487257076f0675d1869f784198add7150f97dfd"
+      }
+    },
+    "long_value_prediction": {
+      "passed": false,
+      "reason": "Fixed pre-result inequalities against old_once, equal-presentation old_replay, causal mean horizon baseline and frozen external historical states.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\value_replay\\value_gate.json",
+        "sha256": "35bae5e9ff6dc94f54ee2f2329cedae0261d9d7a1f1b17175845212f391e3711"
+      }
+    },
+    "timing_value_structure": {
+      "passed": true,
+      "reason": "KEEP candidate independence, exact identical-layout equality and different-layout sensitivity; physical action calibration remains unverified.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\zero_gs\\pytest.xml",
+        "sha256": "f6b0632fcdfbe521bc25ab0e3487257076f0675d1869f784198add7150f97dfd"
+      }
+    },
+    "S_credit_regression": {
+      "passed": true,
+      "reason": "Unchanged scheduler source; residence/deadline identities and known-settlement alias regression.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\zero_gs\\pytest.xml",
+        "sha256": "f6b0632fcdfbe521bc25ab0e3487257076f0675d1869f784198add7150f97dfd"
+      }
+    },
+    "full_restore_and_live_entry": {
+      "passed": true,
+      "reason": "Actual new decoder/critic entry, current behavior validation, real saved queue and unfinished cross-block ledger restore.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\zero_gs\\pytest.xml",
+        "sha256": "f6b0632fcdfbe521bc25ab0e3487257076f0675d1869f784198add7150f97dfd"
+      }
+    },
+    "historical_protection": {
+      "passed": true,
+      "reason": "Pre/post byte SHA256 of all protected history.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R1\\protection_after.json",
+        "sha256": "a99d8ed910b85444c7b82f95ff32c15c30c7de74a507c9a297eb8a3901e9341e"
+      }
+    }
+  },
+  "zero_GS_tests": 60,
+  "new_physical_GS": 0,
+  "physical_jobs_authorized": [],
+  "stage_B": "requires separate sealed protocol even if A passes",
+  "stage_C_authorized": false,
+  "source_sha256": {
+    "edge_joint/core_deployment.py": "ec3415b532973890d1f30f7f3bac2b5311b3081b9472609d6ece2a9b2d61c579",
+    "edge_joint/joint_action_design.py": "687e96bc6a63145033da0382a7a2e180fcb6e3d6bd33eddcfe4d8cae16b8b578",
+    "edge_joint/core_value.py": "a7b2f8f965e97c4271ddbb3e5aa80131fb63221b2d0a77ca5401a42a3bf36185",
+    "edge_joint/long_credit.py": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+    "edge_joint/system_scheduler.py": "e67d907bbcc6fbcfbaeeeebe5dc11a148017f0b4b2997aa83a959c5ee3446b1f",
+    "scripts/exp125_train.py": "b58f51c266a4bb5bf36328f7d631caa64586085dac0d95b0fb0b19be3cb8b317"
+  },
+  "failure_reasons": [
+    "long_value_prediction"
+  ]
+}

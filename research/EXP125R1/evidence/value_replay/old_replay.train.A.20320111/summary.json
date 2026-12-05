@@ -1,0 +1,249 @@
+{
+  "all": {
+    "count": 336,
+    "target_min": -2436.003662847106,
+    "target_max": -9.770087867197727,
+    "target_mean": -483.9017275993142,
+    "value": {
+      "MAE": 405.3279146188949,
+      "RMSE": 591.2646070109726,
+      "bias": 393.9739095354015,
+      "error_p95": 1303.7820571061015,
+      "prediction_min": -309.4365234375,
+      "prediction_max": 0.007912486791610718
+    },
+    "selected_q": {
+      "MAE": 405.4263318265408,
+      "RMSE": 591.3459428832231,
+      "bias": 394.2745734646568,
+      "error_p95": 1303.4540465470195,
+      "prediction_min": -311.6959533691406,
+      "prediction_max": -0.12788251042366028
+    },
+    "past_reward_mean_baseline": {
+      "MAE": 210.91332306321743,
+      "RMSE": 383.030378094625,
+      "bias": -26.930780772696068,
+      "error_p95": 516.0766568261338,
+      "prediction_min": -1193.3343863688783,
+      "prediction_max": 0.0
+    },
+    "past_target_mean_baseline": {
+      "MAE": 435.0045935118441,
+      "RMSE": 614.4067049363267,
+      "bias": 432.2394585508451,
+      "error_p95": 1328.1524206161234,
+      "prediction_min": -81.16570496449702,
+      "prediction_max": 0.0
+    }
+  },
+  "last80": {
+    "count": 80,
+    "target_min": -595.5260291293782,
+    "target_max": -9.770087867197727,
+    "target_mean": -256.2375244337799,
+    "value": {
+      "MAE": 113.04616849720574,
+      "RMSE": 169.23661841215448,
+      "bias": 66.8356779295685,
+      "error_p95": 362.0281073103618,
+      "prediction_min": -309.4365234375,
+      "prediction_max": -118.6253433227539
+    },
+    "selected_q": {
+      "MAE": 112.94710843861199,
+      "RMSE": 169.29124822703403,
+      "bias": 67.37063085620426,
+      "error_p95": 362.2737212506338,
+      "prediction_min": -311.6959533691406,
+      "prediction_max": -117.80194854736328
+    },
+    "past_reward_mean_baseline": {
+      "MAE": 189.92085140468052,
+      "RMSE": 213.88655523494864,
+      "bias": -189.92085140468052,
+      "error_p95": 341.43744682725077,
+      "prediction_min": -785.2124695852996,
+      "prediction_max": -13.201110556653234
+    },
+    "past_target_mean_baseline": {
+      "MAE": 193.04017966688554,
+      "RMSE": 262.8626198061809,
+      "bias": 182.93552081934212,
+      "error_p95": 517.0079579211072,
+      "prediction_min": -75.75253527214296,
+      "prediction_max": -70.62972795471839
+    }
+  },
+  "cpu_overload": {
+    "count": 9,
+    "target_min": -2436.003662847106,
+    "target_max": -484.2282518372417,
+    "target_mean": -1094.8767154379889,
+    "value": {
+      "MAE": 962.337652302206,
+      "RMSE": 1263.3788321338056,
+      "bias": 962.337652302206,
+      "error_p95": 2355.566317390202,
+      "prediction_min": -309.4365234375,
+      "prediction_max": -6.0690155029296875
+    },
+    "selected_q": {
+      "MAE": 962.041239516358,
+      "RMSE": 1263.6366221389603,
+      "bias": 962.041239516358,
+      "error_p95": 2356.666721748112,
+      "prediction_min": -311.6959533691406,
+      "prediction_max": -6.508613586425781
+    },
+    "past_reward_mean_baseline": {
+      "MAE": 582.9465041305747,
+      "RMSE": 933.9281750098737,
+      "bias": 438.3239488228499,
+      "error_p95": 1916.8496609141723,
+      "prediction_min": -1101.2602820350112,
+      "prediction_max": -424.52581332648344
+    },
+    "past_target_mean_baseline": {
+      "MAE": 1041.9630400525944,
+      "RMSE": 1304.533480837743,
+      "bias": 1041.9630400525944,
+      "error_p95": 2393.9982066939347,
+      "prediction_min": -79.96651821392669,
+      "prediction_max": -29.62634129479509
+    }
+  },
+  "committed_overload": {
+    "count": 29,
+    "target_min": -2436.003662847106,
+    "target_max": -343.39056079759865,
+    "target_mean": -1285.1674345124845,
+    "value": {
+      "MAE": 1162.7409153816461,
+      "RMSE": 1331.7522429876317,
+      "bias": 1162.7409153816461,
+      "error_p95": 2258.128449780091,
+      "prediction_min": -309.4365234375,
+      "prediction_max": -6.0690155029296875
+    },
+    "selected_q": {
+      "MAE": 1162.3468543259694,
+      "RMSE": 1331.5815833908628,
+      "bias": 1162.3468543259694,
+      "error_p95": 2258.1518018308725,
+      "prediction_min": -311.6959533691406,
+      "prediction_max": -6.508613586425781
+    },
+    "past_reward_mean_baseline": {
+      "MAE": 605.6602358216876,
+      "RMSE": 828.3345975324564,
+      "bias": 435.9899071675318,
+      "error_p95": 1814.574319655748,
+      "prediction_min": -1193.3343863688783,
+      "prediction_max": -424.52581332648344
+    },
+    "past_target_mean_baseline": {
+      "MAE": 1227.256225857404,
+      "RMSE": 1378.2515398342418,
+      "bias": 1227.256225857404,
+      "error_p95": 2324.6123614458097,
+      "prediction_min": -81.16570496449702,
+      "prediction_max": -29.62634129479509
+    }
+  },
+  "worlds": {
+    "EXP124.20320111.train.0": {
+      "count": 168,
+      "target_min": -531.1480552449647,
+      "target_max": -11.901595732022308,
+      "target_mean": -337.75656555971324,
+      "value": {
+        "MAE": 323.9304706982619,
+        "RMSE": 364.0979807427949,
+        "bias": 323.2274560396739,
+        "error_p95": 524.0037601664651,
+        "prediction_min": -34.50373840332031,
+        "prediction_max": 0.007912486791610718
+      },
+      "selected_q": {
+        "MAE": 324.2568928319724,
+        "RMSE": 364.168511466166,
+        "bias": 323.6564606712556,
+        "error_p95": 523.7687745662319,
+        "prediction_min": -32.82011795043945,
+        "prediction_max": -0.12788251042366028
+      },
+      "past_reward_mean_baseline": {
+        "MAE": 50.9130077416147,
+        "RMSE": 88.61724751070712,
+        "bias": 30.085061174824073,
+        "error_p95": 168.94360825672842,
+        "prediction_min": -454.8541020076912,
+        "prediction_max": 0.0
+      },
+      "past_target_mean_baseline": {
+        "MAE": 306.8611793324498,
+        "RMSE": 346.6964412596821,
+        "bias": 306.14265171880567,
+        "error_p95": 502.31686527002114,
+        "prediction_min": -35.52340197738699,
+        "prediction_max": 0.0
+      }
+    },
+    "EXP124.20320111.train.1": {
+      "count": 168,
+      "target_min": -2436.003662847106,
+      "target_max": -9.770087867197727,
+      "target_mean": -630.0468896389151,
+      "value": {
+        "MAE": 486.72535853952786,
+        "RMSE": 752.7418756962435,
+        "bias": 464.72036303112924,
+        "error_p95": 2036.7202791898983,
+        "prediction_min": -309.4365234375,
+        "prediction_max": -23.817338943481445
+      },
+      "selected_q": {
+        "MAE": 486.5957708211092,
+        "RMSE": 752.8355355490421,
+        "bias": 464.89268625805795,
+        "error_p95": 2036.7125876158016,
+        "prediction_min": -311.6959533691406,
+        "prediction_max": -22.5178279876709
+      },
+      "past_reward_mean_baseline": {
+        "MAE": 370.9136383848202,
+        "RMSE": 534.388926279586,
+        "bias": -83.94662272021621,
+        "error_p95": 1462.6300834845222,
+        "prediction_min": -1193.3343863688783,
+        "prediction_max": -13.201110556653234
+      },
+      "past_target_mean_baseline": {
+        "MAE": 563.1480076912384,
+        "RMSE": 796.7388378630106,
+        "bias": 558.3362653828844,
+        "error_p95": 2078.344209059636,
+        "prediction_min": -81.16570496449702,
+        "prediction_max": -33.722045794857934
+      }
+    }
+  },
+  "optimizer_updates": 42,
+  "distinct_historical_samples": 336,
+  "presentations": 3696,
+  "gradient_clip_fraction": 0.9285714285714286,
+  "parameter_delta_sum": 4.772837929427624,
+  "first_target_horizon": {
+    "linear_R2": 0.05668515623042782,
+    "grouped_variance_explained": 0.05673084561867473
+  },
+  "last_target_horizon": {
+    "linear_R2": 0.05668515623042782,
+    "grouped_variance_explained": 0.05673084561867473
+  },
+  "first_target_full_return_MAE": 414.3072914417594,
+  "last_target_full_return_MAE": 414.3072914417594,
+  "new_physical_GS": 0,
+  "wall_seconds": 53.65026235580444
+}

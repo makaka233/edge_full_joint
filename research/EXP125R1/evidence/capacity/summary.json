@@ -1,0 +1,29 @@
+{
+  "experiment": "EXP125R1",
+  "new_physical_GS": 0,
+  "protocol_sha256": "1f16d9fe4df6fa1b851e922af058bdc1e3ae30043f79d1d52a8cb914da8b3da4",
+  "sources": {
+    "research\\EXP125R1\\CPU_PROTOCOL.json": "1f16d9fe4df6fa1b851e922af058bdc1e3ae30043f79d1d52a8cb914da8b3da4",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320111.jsonl.gz": "bce1298efc7109e086c337b4e2872f81ba1232d7f504064506d4d9183a211d48",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320112.jsonl.gz": "d700e3833c5c917414e20760d2c5de54ff4a466718059d7524287da34fdb406c",
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320111.jsonl.gz": "45448999d91e829204b4ad728fcd64ab757db0946d6bf219cfee8f83e9b40adc",
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320112.jsonl.gz": "d5a25e86fb8f8dc476bb8e0191036fe56667c15b570ae589d130dd8b4a69300d",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320111.jsonl.gz": "e4592c78b1a1296544f17e46844171bff24c1533b92b650ba7d34200787bb9ce",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320112.jsonl.gz": "6cb3b720f519fa10aefc948f0f6452ca7e2bd8f2b216e0e6fd4a7437eb17072e"
+  },
+  "samples": 48,
+  "successful_solves": 48,
+  "failures": [],
+  "overloaded": [],
+  "max_rho": 0.8869508758429566,
+  "copy_range": [
+    74,
+    104
+  ],
+  "max_solve_seconds": 4.639083800007938,
+  "known_failures_fixed": true,
+  "passed_capacity_panel": false,
+  "all_legal_actions_retained": "Unbounded finite epigraphs; analytical proof and exhaustive unit test, not inferred from 72 samples.",
+  "uncertainty": "Fixed historical panel, correlated states; zero observed failures is not a distribution-free future guarantee.",
+  "seconds": 90.96898126602173
+}

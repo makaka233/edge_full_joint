@@ -1,0 +1,20 @@
+{
+  "experiment": "EXP125R1",
+  "new_physical_GS": 0,
+  "expected_samples": 48,
+  "actual_samples": 48,
+  "identity_match": true,
+  "solved": true,
+  "covered": true,
+  "original_resource_legality": true,
+  "no_overload": true,
+  "passed_capacity_panel": true,
+  "protocol_sha256": "1f16d9fe4df6fa1b851e922af058bdc1e3ae30043f79d1d52a8cb914da8b3da4",
+  "raw_panel_sha256": "3690437170dfb7ddbb5ea5699a1e80c3c629043af334cc350e687003f606faf0",
+  "original_run_summary_sha256": "5dc26e8ed62cd864566b0b757e2cab7a97d19e693fc63f2598b05e0e929719a4",
+  "arithmetic_erratum": "research/EXP125R1/CPU_PROTOCOL_ERRATUM.json",
+  "original_summary_preserved": true,
+  "zero_failure_nominal_binomial_upper95_total": 0.06050340934889431,
+  "zero_failure_nominal_binomial_upper95_holdout": 0.11734615615494881,
+  "uncertainty": "Binomial numbers are illustrative only: fixed historical correlated panel is not an IID sample from future operational states."
+}

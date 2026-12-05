@@ -1,0 +1,459 @@
+{
+  "physical_GS": 0,
+  "gradient_updates": 0,
+  "historical_files_modified": false,
+  "source_references": {
+    "edge_joint/core_value.py": {
+      "def selected(": [
+        48
+      ],
+      "vloss=F.smooth_l1_loss": [
+        100
+      ],
+      "self.optimizer.step()": [
+        109
+      ]
+    },
+    "edge_joint/joint_value.py": {
+      "self.output = nn.Sequential": [
+        119
+      ],
+      "return self.output(": [
+        140
+      ]
+    },
+    "edge_joint/system_scheduler.py": {
+      "def central_state(": [
+        94
+      ],
+      "class CentralValue": [
+        88
+      ],
+      "def publish(": [
+        253
+      ],
+      "def _update(": [
+        290
+      ],
+      "aloss=-": [
+        311
+      ],
+      "vloss=F.smooth_l1_loss": [
+        312
+      ]
+    },
+    "scripts/exp124_train.py": {
+      "bootstrap=0. if terminal": [
+        391
+      ],
+      "advantage=float(target-item": [
+        398
+      ],
+      "value=L.value.update(batch)": [
+        418
+      ]
+    }
+  },
+  "arms": [
+    {
+      "seed": 20320111,
+      "arm": "A",
+      "checkpoint": "runs\\results\\EXP124\\models\\A.20320111.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -58.998519850041944,
+      "min_factual_nstep_target": -797.7577431251855,
+      "max_factual_nstep_target": -4.686989931261312,
+      "mean_behavior_baseline": -2.4491246118476346,
+      "positive_D_advantages": 0,
+      "D_clipped_updates": 42,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 4.871761798858643,
+        "keep_head": 4.063727855682373,
+        "redeploy_head": 3.5852489471435547
+      },
+      "collected_targets_exceed_final_V_bound": 334,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 324,
+      "value_MAE_first": 21.655162811279297,
+      "value_MAE_last": 22.731801986694336,
+      "Q_MAE_last": 24.832122802734375,
+      "shared_V_Q_gradient_cosine_last": -0.008085980080068111,
+      "test_KEEP": 0,
+      "test_REDEPLOY": 167,
+      "test_Q_min": [
+        -2.3764054775238037,
+        -2.3245580196380615
+      ],
+      "test_Q_max": [
+        -2.370634078979492,
+        -2.2997257709503174
+      ],
+      "test_mean_raw_reward": -5.876403983276826,
+      "test_censored": 0
+    },
+    {
+      "seed": 20320111,
+      "arm": "B",
+      "checkpoint": "runs\\results\\EXP124\\models\\B.20320111.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -18.952148005699478,
+      "min_factual_nstep_target": -37.79036091251293,
+      "max_factual_nstep_target": -3.5304028829614893,
+      "mean_behavior_baseline": -2.424228961646025,
+      "positive_D_advantages": 0,
+      "D_clipped_updates": 40,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 4.85381555557251,
+        "keep_head": 4.029970169067383,
+        "redeploy_head": 3.5456056594848633
+      },
+      "collected_targets_exceed_final_V_bound": 302,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 296,
+      "value_MAE_first": 18.929306030273438,
+      "value_MAE_last": 17.102985382080078,
+      "Q_MAE_last": 19.240144729614258,
+      "shared_V_Q_gradient_cosine_last": -0.13755185902118683,
+      "test_KEEP": 0,
+      "test_REDEPLOY": 167,
+      "test_Q_min": [
+        -2.303725004196167,
+        -2.264227867126465
+      ],
+      "test_Q_max": [
+        -2.299630880355835,
+        -2.25376558303833
+      ],
+      "test_mean_raw_reward": -3.4018257282660964,
+      "test_censored": 0
+    },
+    {
+      "seed": 20320111,
+      "arm": "C",
+      "checkpoint": "runs\\results\\EXP124\\models\\C.20320111.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -32.35653028339412,
+      "min_factual_nstep_target": -75.49330902719163,
+      "max_factual_nstep_target": -5.317203147900267,
+      "mean_behavior_baseline": -2.4304262898818014,
+      "positive_D_advantages": 0,
+      "D_clipped_updates": 40,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 4.857610702514648,
+        "keep_head": 4.075414180755615,
+        "redeploy_head": 3.582014799118042
+      },
+      "collected_targets_exceed_final_V_bound": 336,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 333,
+      "value_MAE_first": 30.25265884399414,
+      "value_MAE_last": 31.01645851135254,
+      "Q_MAE_last": 33.09413146972656,
+      "shared_V_Q_gradient_cosine_last": -0.3416595160961151,
+      "test_KEEP": 167,
+      "test_REDEPLOY": 0,
+      "test_Q_min": [
+        -2.3761675357818604,
+        -2.3887805938720703
+      ],
+      "test_Q_max": [
+        -2.3722894191741943,
+        -2.373173713684082
+      ],
+      "test_mean_raw_reward": -3.473172191237827,
+      "test_censored": 0,
+      "system_S": {
+        "updates": 42,
+        "samples": 618446,
+        "nonzero_reward_intervals": 336,
+        "nonzero_fraction": 0.0005432972320946372,
+        "value_MAE_first": 31.894749072544982,
+        "value_MAE_last": 34.63552667541815,
+        "entropy_first": 2.712295270332261,
+        "entropy_last": 2.6929242672788716,
+        "actor_gradient_norm_first": 0.04690815508365631,
+        "actor_gradient_norm_last": 0.044840775430202484,
+        "critic_final_absolute_output_bound": 3.2477564811706543
+      }
+    },
+    {
+      "seed": 20320112,
+      "arm": "A",
+      "checkpoint": "runs\\results\\EXP124\\models\\A.20320112.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -61.056560067823476,
+      "min_factual_nstep_target": -1053.412828258433,
+      "max_factual_nstep_target": -4.095167056110366,
+      "mean_behavior_baseline": -3.375342541174697,
+      "positive_D_advantages": 1,
+      "D_clipped_updates": 42,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 5.785956859588623,
+        "keep_head": 3.7353014945983887,
+        "redeploy_head": 3.5191144943237305
+      },
+      "collected_targets_exceed_final_V_bound": 313,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 307,
+      "value_MAE_first": 17.497507095336914,
+      "value_MAE_last": 21.893095016479492,
+      "Q_MAE_last": 25.744672775268555,
+      "shared_V_Q_gradient_cosine_last": -0.9550517797470093,
+      "test_KEEP": 167,
+      "test_REDEPLOY": 0,
+      "test_Q_min": [
+        -1.6990867853164673,
+        -1.7428216934204102
+      ],
+      "test_Q_max": [
+        -1.6936382055282593,
+        -1.7223622798919678
+      ],
+      "test_mean_raw_reward": -162.14565528460838,
+      "test_censored": 45570
+    },
+    {
+      "seed": 20320112,
+      "arm": "B",
+      "checkpoint": "runs\\results\\EXP124\\models\\B.20320112.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -17.872228726799605,
+      "min_factual_nstep_target": -40.41689510782405,
+      "max_factual_nstep_target": -3.60502498997578,
+      "mean_behavior_baseline": -3.35925439991323,
+      "positive_D_advantages": 13,
+      "D_clipped_updates": 42,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 5.754842281341553,
+        "keep_head": 3.722743272781372,
+        "redeploy_head": 3.4856231212615967
+      },
+      "collected_targets_exceed_final_V_bound": 298,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 296,
+      "value_MAE_first": 15.077400207519531,
+      "value_MAE_last": 14.322078704833984,
+      "Q_MAE_last": 18.17402458190918,
+      "shared_V_Q_gradient_cosine_last": 0.7562669515609741,
+      "test_KEEP": 167,
+      "test_REDEPLOY": 0,
+      "test_Q_min": [
+        -1.6426310539245605,
+        -1.6607431173324585
+      ],
+      "test_Q_max": [
+        -1.6342556476593018,
+        -1.6400450468063354
+      ],
+      "test_mean_raw_reward": -299.52070271041015,
+      "test_censored": 80924
+    },
+    {
+      "seed": 20320112,
+      "arm": "C",
+      "checkpoint": "runs\\results\\EXP124\\models\\C.20320112.gs336.pt",
+      "D_samples": 336,
+      "macro_updates": 42,
+      "mean_factual_nstep_target": -29.291313586496432,
+      "min_factual_nstep_target": -90.1563650521492,
+      "max_factual_nstep_target": -5.081729833328756,
+      "mean_behavior_baseline": -3.370139843540355,
+      "positive_D_advantages": 0,
+      "D_clipped_updates": 42,
+      "final_V_Q_output_absolute_bounds": {
+        "v_head": 5.774283409118652,
+        "keep_head": 3.730536699295044,
+        "redeploy_head": 3.5067906379699707
+      },
+      "collected_targets_exceed_final_V_bound": 325,
+      "collected_targets_guaranteed_Huber_linear_region_under_final_V": 319,
+      "value_MAE_first": 22.15494728088379,
+      "value_MAE_last": 29.42939567565918,
+      "Q_MAE_last": 33.304344177246094,
+      "shared_V_Q_gradient_cosine_last": -0.957952618598938,
+      "test_KEEP": 167,
+      "test_REDEPLOY": 0,
+      "test_Q_min": [
+        -1.6631371974945068,
+        -1.7261531352996826
+      ],
+      "test_Q_max": [
+        -1.6580867767333984,
+        -1.7068597078323364
+      ],
+      "test_mean_raw_reward": -299.72439151003954,
+      "test_censored": 80978,
+      "system_S": {
+        "updates": 42,
+        "samples": 485889,
+        "nonzero_reward_intervals": 336,
+        "nonzero_fraction": 0.0006915159635225329,
+        "value_MAE_first": 23.483431103073542,
+        "value_MAE_last": 30.896952295127576,
+        "entropy_first": 2.6588920165445207,
+        "entropy_last": 2.5984934665706048,
+        "actor_gradient_norm_first": 0.050401169806718826,
+        "actor_gradient_norm_last": 0.042309194803237915,
+        "critic_final_absolute_output_bound": 3.1624879837036133
+      }
+    }
+  ],
+  "T_calibration_candidate_equivalence": [
+    {
+      "period": 9,
+      "candidate_equals_old": true,
+      "executed_layout_unchanged": true,
+      "predicted_delta_Q": -0.01266169548034668
+    },
+    {
+      "period": 85,
+      "candidate_equals_old": true,
+      "executed_layout_unchanged": true,
+      "predicted_delta_Q": -0.011346817016601562
+    },
+    {
+      "period": 129,
+      "candidate_equals_old": true,
+      "executed_layout_unchanged": true,
+      "predicted_delta_Q": -0.011897087097167969
+    }
+  ],
+  "paired_frozen_diagnostics": {
+    "pairs": [
+      {
+        "kind": "T",
+        "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+        "reference_job": "diag.T.p9.keep",
+        "alternative_job": "diag.T.p9.redeploy",
+        "common_physical_fingerprint": "f21055b15c1e405d87af5fda4aaa4aea3b8385b9d772c94ff29b7604f0301d3e",
+        "external_requests_match": true,
+        "delta_reward_sum": 0.0,
+        "delta_penalized_delay_sum": 0.0,
+        "delta_holding_cost": 0.0,
+        "delta_switch_cost": 0.0,
+        "predicted_delta_q": -0.01266169548034668,
+        "finite_hold_reward_delta": 0.0,
+        "direction_agrees": false,
+        "conditional_numeric_gap": -0.01266169548034668,
+        "limitation": "Autonomous Q and forced-HOLD finite return are different quantities; numeric gap is descriptive only, not a same-estimand prediction error",
+        "finite_reward_delta_including_preceding_delay": 0.0,
+        "preceding_cohort_delay_cost_delta": 0.0,
+        "direction_agrees_including_preceding_delay": false
+      },
+      {
+        "kind": "T",
+        "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p85.pt",
+        "reference_job": "diag.T.p85.keep",
+        "alternative_job": "diag.T.p85.redeploy",
+        "common_physical_fingerprint": "fd7241841a3b11274985e3a6db245169f3ae2db15fef0ae4c17959b2f1f508e6",
+        "external_requests_match": true,
+        "delta_reward_sum": 0.0,
+        "delta_penalized_delay_sum": 0.0,
+        "delta_holding_cost": 0.0,
+        "delta_switch_cost": 0.0,
+        "predicted_delta_q": -0.011346817016601562,
+        "finite_hold_reward_delta": 0.0,
+        "direction_agrees": false,
+        "conditional_numeric_gap": -0.011346817016601562,
+        "limitation": "Autonomous Q and forced-HOLD finite return are different quantities; numeric gap is descriptive only, not a same-estimand prediction error",
+        "finite_reward_delta_including_preceding_delay": 0.0,
+        "preceding_cohort_delay_cost_delta": 0.0,
+        "direction_agrees_including_preceding_delay": false
+      },
+      {
+        "kind": "T",
+        "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p129.pt",
+        "reference_job": "diag.T.p129.keep",
+        "alternative_job": "diag.T.p129.redeploy",
+        "common_physical_fingerprint": "7d97fe460756577f1e68faa3fdf0ef533f0625b13162961f56fdace5d4463e88",
+        "external_requests_match": true,
+        "delta_reward_sum": 0.0,
+        "delta_penalized_delay_sum": 0.0,
+        "delta_holding_cost": 0.0,
+        "delta_switch_cost": 0.0,
+        "predicted_delta_q": -0.011897087097167969,
+        "finite_hold_reward_delta": 0.0,
+        "direction_agrees": false,
+        "conditional_numeric_gap": -0.011897087097167969,
+        "limitation": "Autonomous Q and forced-HOLD finite return are different quantities; numeric gap is descriptive only, not a same-estimand prediction error",
+        "finite_reward_delta_including_preceding_delay": 0.0,
+        "preceding_cohort_delay_cost_delta": 0.0,
+        "direction_agrees_including_preceding_delay": false
+      },
+      {
+        "kind": "S",
+        "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+        "reference_job": "diag.S.learned",
+        "alternative_job": "diag.S.alternative",
+        "common_physical_fingerprint": "f21055b15c1e405d87af5fda4aaa4aea3b8385b9d772c94ff29b7604f0301d3e",
+        "external_requests_match": true,
+        "delta_reward_sum": -0.00020757423056050328,
+        "delta_penalized_delay_sum": 0.003667374059290296,
+        "delta_holding_cost": 0.0,
+        "delta_switch_cost": 0.0,
+        "choice": {
+          "request": 3044,
+          "stage": 0,
+          "time": 192.03457552827163,
+          "observation_sha256": "71a68a2d58ada243891b2de389212c7ca410f51f5dc6e5b0940813348a91313d",
+          "learned_action": 18,
+          "alternative_action": 17,
+          "legal": [
+            0,
+            1,
+            3,
+            4,
+            5,
+            6,
+            9,
+            10,
+            11,
+            12,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            22,
+            24,
+            25,
+            26,
+            27,
+            28,
+            31
+          ],
+          "selection": "first actual C-versus-frozen-B disagreement with at least two legal nodes during period9"
+        },
+        "delta_focal_penalized_E2E": 0.027337560236844638,
+        "delta_peer_penalized_delay_sum": -0.023670186177554342,
+        "focal_system_opposite_direction": false,
+        "limitation": "One preregistered first-disagreement sample; neither C nor the alternative B is an optimal action label"
+      }
+    ],
+    "physical_GS_for_analysis": 0
+  },
+  "S_delayed_reward_state_aliasing": {
+    "snapshot": "runs\\results\\EXP124\\diagnostic_snapshots\\eval.test.C.20320111.gs336.p9.pt",
+    "sim_time": 192.0,
+    "period": 9,
+    "current_request": 3037,
+    "modified_completed_history_request": 2733,
+    "known_cohort_N": 311,
+    "completed_delay_sum_delta_seconds": 0.009999999999990905,
+    "next_delayed_macro_credit_delta": -0.0003247913215755921,
+    "central_state_bitwise_identical": true,
+    "original_file_modified": false,
+    "interpretation": "The S critic input omits an already-known completed-cohort delay accumulator that changes its next delayed reward. This demonstrates observation aliasing for the delayed-return target.",
+    "limit": "In-memory representation counterexample only. No alternative physical trajectory was simulated; it does not quantify the failure contribution."
+  },
+  "interpretation_limits": [
+    "Final checkpoint output bounds describe these actual weights, not a permanent function-class bound.",
+    "Stored n-step targets are collected bootstrap targets, not true optimal long-horizon values.",
+    "Huber-region counts are guaranteed when comparing stored targets with final V; they do not reconstruct every historical gradient.",
+    "All-negative advantages with an inaccurate baseline raise variance but do not alone prove a biased full-return policy-gradient estimator.",
+    "Conserved delayed credit remains sparse. Sparsity and baseline error are observed; their exact causal contribution needs separate controlled validation.",
+    "T diagnostics used identical old/candidate layouts and thus did not test discrimination among different layouts."
+  ]
+}

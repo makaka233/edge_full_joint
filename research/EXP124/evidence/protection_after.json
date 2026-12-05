@@ -1,6 +1,8 @@
 {
-  "at": "2026-12-05T16:05:00+08:00",
-  "count": 14641,
+  "at": "2026-12-05T20:27:26+08:00",
+  "verified": true,
   "passed": true,
-  "changed": []
+  "changed": [],
+  "count": 14641,
+  "before_manifest_sha256": "791a696c7e05c0a351549a2b222f098273529337b623b6ee8555f9b7bde585d1"
 }

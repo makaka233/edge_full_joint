@@ -1,0 +1,850 @@
+{
+  "experiment": "EXP125R6",
+  "stage": "long_joint",
+  "seed": 20350111,
+  "hard_cap_gs": 5390,
+  "jobs": {
+    "train": {
+      "train": true,
+      "steps": 5040
+    },
+    "eval.0": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.168": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.336": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.504": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.840": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.1176": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.1680": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.2520": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.3360": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.4200": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "eval.5040": {
+      "train": false,
+      "steps": 25,
+      "case": {
+        "id": "EXP125R6.20350111.fixed.0",
+        "seed": 20350111,
+        "part": "fixed",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 1674332952,
+        "scene": 2437974370,
+        "decoder": 3477639938,
+        "traffic": 2035074559,
+        "lifecycle": {
+          "plan_seed": 675159328,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    },
+    "test": {
+      "train": false,
+      "steps": 75,
+      "case": {
+        "id": "EXP125R6.20350111.test.0",
+        "seed": 20350111,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 725072825,
+        "scene": 160503234,
+        "decoder": 49291514,
+        "traffic": 716927989,
+        "lifecycle": {
+          "plan_seed": 3906480077,
+          "mode": "stable",
+          "offset": 0
+        }
+      }
+    }
+  },
+  "job_caps": {
+    "train": 5040,
+    "eval.0": 25,
+    "eval.168": 25,
+    "eval.336": 25,
+    "eval.504": 25,
+    "eval.840": 25,
+    "eval.1176": 25,
+    "eval.1680": 25,
+    "eval.2520": 25,
+    "eval.3360": 25,
+    "eval.4200": 25,
+    "eval.5040": 25,
+    "test": 75
+  },
+  "candidate": {
+    "id": "work060",
+    "compute_scale_from_exp081": 0.6
+  },
+  "worlds": [
+    {
+      "id": "EXP125R6.20350111.train.0",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 0,
+      "split": "train",
+      "population": 3370568766,
+      "scene": 1960406857,
+      "decoder": 1216619768,
+      "traffic": 2823260865,
+      "lifecycle": {
+        "plan_seed": 3499155776,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.1",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 168,
+      "split": "train",
+      "population": 426087041,
+      "scene": 884108111,
+      "decoder": 1536844942,
+      "traffic": 495622924,
+      "lifecycle": {
+        "plan_seed": 2004150597,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.2",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 336,
+      "split": "train",
+      "population": 3320302198,
+      "scene": 1777594793,
+      "decoder": 2301427559,
+      "traffic": 3877303595,
+      "lifecycle": {
+        "plan_seed": 2736353678,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.3",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 504,
+      "split": "train",
+      "population": 1371170617,
+      "scene": 1718717000,
+      "decoder": 3938716646,
+      "traffic": 4061135583,
+      "lifecycle": {
+        "plan_seed": 1240522965,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.4",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 672,
+      "split": "train",
+      "population": 839442662,
+      "scene": 2136849840,
+      "decoder": 111965837,
+      "traffic": 4187661414,
+      "lifecycle": {
+        "plan_seed": 260463981,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.5",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 840,
+      "split": "train",
+      "population": 1325213209,
+      "scene": 166577966,
+      "decoder": 533213218,
+      "traffic": 361879850,
+      "lifecycle": {
+        "plan_seed": 1560899116,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.6",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1008,
+      "split": "train",
+      "population": 3161817831,
+      "scene": 1292911779,
+      "decoder": 2737671818,
+      "traffic": 3673995771,
+      "lifecycle": {
+        "plan_seed": 3741373721,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.7",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1176,
+      "split": "train",
+      "population": 2007752746,
+      "scene": 2652026899,
+      "decoder": 1014792562,
+      "traffic": 3000327890,
+      "lifecycle": {
+        "plan_seed": 4264430151,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.8",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1344,
+      "split": "train",
+      "population": 1590170385,
+      "scene": 1472473290,
+      "decoder": 416146240,
+      "traffic": 2207238085,
+      "lifecycle": {
+        "plan_seed": 1771862325,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.9",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1512,
+      "split": "train",
+      "population": 765383163,
+      "scene": 2812390886,
+      "decoder": 4126320650,
+      "traffic": 368927934,
+      "lifecycle": {
+        "plan_seed": 772787386,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.10",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1680,
+      "split": "train",
+      "population": 3667789762,
+      "scene": 2807473162,
+      "decoder": 1808060262,
+      "traffic": 3154470757,
+      "lifecycle": {
+        "plan_seed": 943895451,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.11",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 1848,
+      "split": "train",
+      "population": 1318885587,
+      "scene": 99714777,
+      "decoder": 278366030,
+      "traffic": 576756121,
+      "lifecycle": {
+        "plan_seed": 3832646154,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.12",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2016,
+      "split": "train",
+      "population": 524485326,
+      "scene": 1815535249,
+      "decoder": 1504617987,
+      "traffic": 2698546686,
+      "lifecycle": {
+        "plan_seed": 2904462439,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.13",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2184,
+      "split": "train",
+      "population": 3824288276,
+      "scene": 2430194686,
+      "decoder": 4135626574,
+      "traffic": 4274805313,
+      "lifecycle": {
+        "plan_seed": 3311561783,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.14",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2352,
+      "split": "train",
+      "population": 1426654088,
+      "scene": 137581951,
+      "decoder": 2883701216,
+      "traffic": 2350117427,
+      "lifecycle": {
+        "plan_seed": 2631530250,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.15",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2520,
+      "split": "train",
+      "population": 1103397807,
+      "scene": 978120158,
+      "decoder": 3738772266,
+      "traffic": 1144877010,
+      "lifecycle": {
+        "plan_seed": 2425585795,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.16",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2688,
+      "split": "train",
+      "population": 158210447,
+      "scene": 2224079665,
+      "decoder": 3679454061,
+      "traffic": 4015220319,
+      "lifecycle": {
+        "plan_seed": 198859493,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.17",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 2856,
+      "split": "train",
+      "population": 3371532147,
+      "scene": 4106507292,
+      "decoder": 2488851007,
+      "traffic": 1217205977,
+      "lifecycle": {
+        "plan_seed": 1250009505,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.18",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3024,
+      "split": "train",
+      "population": 3734264625,
+      "scene": 1989041199,
+      "decoder": 1480491674,
+      "traffic": 3520769926,
+      "lifecycle": {
+        "plan_seed": 4149048140,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.19",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3192,
+      "split": "train",
+      "population": 766530800,
+      "scene": 2713151191,
+      "decoder": 1186359844,
+      "traffic": 164357973,
+      "lifecycle": {
+        "plan_seed": 118588789,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.20",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3360,
+      "split": "train",
+      "population": 4153207698,
+      "scene": 346858886,
+      "decoder": 586636822,
+      "traffic": 1137109703,
+      "lifecycle": {
+        "plan_seed": 2058152859,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.21",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3528,
+      "split": "train",
+      "population": 2101383952,
+      "scene": 814762207,
+      "decoder": 3177956324,
+      "traffic": 242291339,
+      "lifecycle": {
+        "plan_seed": 1115863362,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.22",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3696,
+      "split": "train",
+      "population": 846976108,
+      "scene": 2243812578,
+      "decoder": 3790785828,
+      "traffic": 2242078506,
+      "lifecycle": {
+        "plan_seed": 4182727483,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.23",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 3864,
+      "split": "train",
+      "population": 2501469221,
+      "scene": 2472483102,
+      "decoder": 3082692944,
+      "traffic": 3271302900,
+      "lifecycle": {
+        "plan_seed": 3769852775,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.24",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4032,
+      "split": "train",
+      "population": 3146841687,
+      "scene": 4162698046,
+      "decoder": 670773684,
+      "traffic": 463813258,
+      "lifecycle": {
+        "plan_seed": 3537646686,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.25",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4200,
+      "split": "train",
+      "population": 1465245482,
+      "scene": 3373163981,
+      "decoder": 350362034,
+      "traffic": 599228476,
+      "lifecycle": {
+        "plan_seed": 1418505649,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.26",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4368,
+      "split": "train",
+      "population": 1504529336,
+      "scene": 224046474,
+      "decoder": 4039393620,
+      "traffic": 3104632058,
+      "lifecycle": {
+        "plan_seed": 1884183839,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.27",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4536,
+      "split": "train",
+      "population": 761954239,
+      "scene": 655490631,
+      "decoder": 535692364,
+      "traffic": 2688391935,
+      "lifecycle": {
+        "plan_seed": 4237229521,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.28",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4704,
+      "split": "train",
+      "population": 838933619,
+      "scene": 2776436732,
+      "decoder": 2175796389,
+      "traffic": 468118349,
+      "lifecycle": {
+        "plan_seed": 150605047,
+        "mode": "stable",
+        "offset": 0
+      }
+    },
+    {
+      "id": "EXP125R6.20350111.train.29",
+      "seed": 20350111,
+      "part": "train",
+      "index": 0,
+      "slots": 168,
+      "training_start": 4872,
+      "split": "train",
+      "population": 1157539226,
+      "scene": 3453160804,
+      "decoder": 1438398018,
+      "traffic": 1115956561,
+      "lifecycle": {
+        "plan_seed": 3104353615,
+        "mode": "stable",
+        "offset": 0
+      }
+    }
+  ],
+  "checkpoints": [
+    0,
+    168,
+    336,
+    504,
+    840,
+    1176,
+    1680,
+    2520,
+    3360,
+    4200,
+    5040
+  ]
+}

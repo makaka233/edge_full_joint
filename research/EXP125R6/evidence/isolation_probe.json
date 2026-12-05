@@ -1,0 +1,45 @@
+{
+  "exact_match": true,
+  "physical_GS": 0,
+  "parallel": {
+    "wall_seconds": 8.401796000000104,
+    "workers": 4,
+    "records": [
+      {
+        "seed": 20350111,
+        "label": "probe_parallel",
+        "code": 0,
+        "wall_seconds": 4.47214460000032,
+        "error_log": "runs\\results\\EXP125R6\\seed20350111\\launcher\\probe_parallel.1796489027625968800.err.log"
+      },
+      {
+        "seed": 20350112,
+        "label": "probe_parallel",
+        "code": 0,
+        "wall_seconds": 4.60394339999948,
+        "error_log": "runs\\results\\EXP125R6\\seed20350112\\launcher\\probe_parallel.1796489027625968800.err.log"
+      },
+      {
+        "seed": 20350113,
+        "label": "probe_parallel",
+        "code": 0,
+        "wall_seconds": 4.557031100001041,
+        "error_log": "runs\\results\\EXP125R6\\seed20350113\\launcher\\probe_parallel.1796489027626962400.err.log"
+      },
+      {
+        "seed": 20350114,
+        "label": "probe_parallel",
+        "code": 0,
+        "wall_seconds": 4.572431899998264,
+        "error_log": "runs\\results\\EXP125R6\\seed20350114\\launcher\\probe_parallel.1796489027626962400.err.log"
+      },
+      {
+        "seed": 20350115,
+        "label": "probe_parallel",
+        "code": 0,
+        "wall_seconds": 3.929069799998615,
+        "error_log": "runs\\results\\EXP125R6\\seed20350115\\launcher\\probe_parallel.1796489032098777000.err.log"
+      }
+    ]
+  }
+}

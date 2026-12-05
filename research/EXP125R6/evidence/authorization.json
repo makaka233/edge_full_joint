@@ -1,0 +1,12 @@
+{
+  "physical_GS_authorized": 26950,
+  "manifest_sha256": "0512bafbc02f2ae0a4ef9a6f440226224be30e724897692d97a848032ae4ca77",
+  "execution_seal_sha256_by_seed": {
+    "20350111": "5d79f52f1402eef3de1e39ea912b106b177ff1a83b6b7059573a9627497b59a8",
+    "20350112": "a16149289b6db12371538cea28f8431f98916639c93c7c167bb781f3af0b5be6",
+    "20350113": "3385898ed0f3a5ddc4aebc45e071d237c58052640d4d6c59a7e559bc985be8d7",
+    "20350114": "ee88100123d897c4fcf9c9e5239e6a19e970777287784dc5848ebc4d9bb51d9a",
+    "20350115": "f9ec5836ce21fa7df9f0a3d145197245a0ba5cc0a08d9c564e5be0fbd6964786"
+  },
+  "source": "User's five-seed 5040-GS registration; formal work requires explicit run invocation"
+}

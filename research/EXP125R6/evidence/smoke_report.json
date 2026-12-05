@@ -1,0 +1,240 @@
+{
+  "physical_GS": 40,
+  "serial": {
+    "wall_seconds": 14.001997800000026,
+    "workers": 1,
+    "records": [
+      {
+        "seed": 20350111,
+        "label": "smoke",
+        "code": 0,
+        "wall_seconds": 7.137801500000933,
+        "error_log": "runs\\results\\EXP125R6\\seed20350111\\launcher\\smoke.1796489191793747900.err.log"
+      }
+    ],
+    "timing_source": "Original eight-GS run, before resource telemetry failure"
+  },
+  "parallel": {
+    "wall_seconds": 64.95012690000112,
+    "workers": 2,
+    "records": [
+      {
+        "seed": 20350112,
+        "label": "smoke",
+        "code": 0,
+        "wall_seconds": 24.80174100000113,
+        "error_log": "runs\\results\\EXP125R6\\seed20350112\\launcher\\smoke.1796489198959639700.err.log"
+      },
+      {
+        "seed": 20350113,
+        "label": "smoke",
+        "code": 0,
+        "wall_seconds": 32.40782829999989,
+        "error_log": "runs\\results\\EXP125R6\\seed20350113\\launcher\\smoke.1796489198959639700.err.log"
+      },
+      {
+        "seed": 20350114,
+        "label": "smoke",
+        "code": 0,
+        "wall_seconds": 24.927186200000506,
+        "error_log": "runs\\results\\EXP125R6\\seed20350114\\launcher\\smoke.1796489223762649500.err.log"
+      },
+      {
+        "seed": 20350115,
+        "label": "smoke",
+        "code": 0,
+        "wall_seconds": 32.54123140000047,
+        "error_log": "runs\\results\\EXP125R6\\seed20350115\\launcher\\smoke.1796489231369287000.err.log"
+      }
+    ]
+  },
+  "serial_GS_per_second": 0.571347040205933,
+  "parallel_GS_per_second": 0.49268571944852424,
+  "aggregate_speedup": 0.8623230449762084,
+  "caveat": "Different registered demand seeds and an eight-GS startup sample; wall rates include startup, not a paired speedup estimate.",
+  "recommended_workers": 1,
+  "logical_cpu": 24,
+  "parallel_cpu_seconds": 100.9375,
+  "memory_available_before_parallel": 6954901504,
+  "max_peak_working_set": 2192302080,
+  "disk_free": 347211841536,
+  "smoke_disk_bytes": 1242762633,
+  "runs": [
+    {
+      "gs": 8,
+      "counts": {
+        "gs": 8,
+        "D": 1,
+        "D_candidates": 8,
+        "T": 1,
+        "T_decisions": 7,
+        "macro_samples": 8,
+        "T_independent_samples": 7,
+        "value_fitted_samples": 8,
+        "T_pending": 0,
+        "S": 0,
+        "S_actions": 4963,
+        "S_completed": 4962,
+        "S_replay": 4962,
+        "S_version": 0,
+        "S_trained_samples": 0,
+        "value_unique_observations": 8,
+        "value_sample_presentations": 8,
+        "value_target_revisions": 0,
+        "value_retained_world_samples": 8
+      },
+      "seconds": 4.3853077000003395,
+      "cpu_seconds": 4.375,
+      "rss_peak": 857092096,
+      "next_period": 9,
+      "resumable": true,
+      "weights": {
+        "D": "8e2168f5a39798f0f49e2fbf1fc945359e62ccfa981d24c248d3d53b1ccef515",
+        "S": "eb24787706b9601e15263bebae33c46becfee8055ff1cc9724b4baca6dad4f8f",
+        "S_target": "6a00852445587db4cc1be152f3365986351b6276fea7c117028e52ea13a06f71",
+        "value": "241fe9c460d34880d40c85f2cd61a80ea448b403eeca050dc9966e525a760271"
+      }
+    },
+    {
+      "gs": 8,
+      "counts": {
+        "gs": 8,
+        "D": 1,
+        "D_candidates": 8,
+        "T": 1,
+        "T_decisions": 7,
+        "macro_samples": 8,
+        "T_independent_samples": 7,
+        "value_fitted_samples": 8,
+        "T_pending": 0,
+        "S": 0,
+        "S_actions": 8614,
+        "S_completed": 8613,
+        "S_replay": 8613,
+        "S_version": 0,
+        "S_trained_samples": 0,
+        "value_unique_observations": 8,
+        "value_sample_presentations": 8,
+        "value_target_revisions": 0,
+        "value_retained_world_samples": 8
+      },
+      "seconds": 21.83155859999897,
+      "cpu_seconds": 21.359375,
+      "rss_peak": 1690308608,
+      "next_period": 9,
+      "resumable": true,
+      "weights": {
+        "D": "bd4281a5b286b5aba3fe0505c60300d5eae9136b63993fc1c7b17808e897d8e5",
+        "S": "6a670b8633d228b8ad3a7f04bdc15af10099702bad0aef90bd3c0bc06c1f4dcf",
+        "S_target": "3f6f2c30ee24c517c9f66cfa8412b9da1a3a2fc3128caacfac61332b4e7ba871",
+        "value": "67c5f015ad961396784f467e2a2ca1352b92227be35bba05799ed35753ab8294"
+      }
+    },
+    {
+      "gs": 8,
+      "counts": {
+        "gs": 8,
+        "D": 1,
+        "D_candidates": 8,
+        "T": 1,
+        "T_decisions": 7,
+        "macro_samples": 8,
+        "T_independent_samples": 7,
+        "value_fitted_samples": 8,
+        "T_pending": 0,
+        "S": 0,
+        "S_actions": 11394,
+        "S_completed": 11393,
+        "S_replay": 11393,
+        "S_version": 0,
+        "S_trained_samples": 0,
+        "value_unique_observations": 8,
+        "value_sample_presentations": 8,
+        "value_target_revisions": 0,
+        "value_retained_world_samples": 8
+      },
+      "seconds": 29.430375500000082,
+      "cpu_seconds": 29.015625,
+      "rss_peak": 2076454912,
+      "next_period": 9,
+      "resumable": true,
+      "weights": {
+        "D": "814bcd8af19fe05894a9f4cf01f70eae329c07e5cc47e5f0fa19f81196b67be0",
+        "S": "c9b2fe9fc4ea5ae8f5cb1019d925173c8d4963303cd97b64623ee16731107dec",
+        "S_target": "73eada912b1f15fbeea797e48bd2ecea0250973babe1153888eb596616eaa949",
+        "value": "f00372e6a695e90bf90818faf8a26d97fd955edb114a7179c49c7144d47a5f0f"
+      }
+    },
+    {
+      "gs": 8,
+      "counts": {
+        "gs": 8,
+        "D": 1,
+        "D_candidates": 8,
+        "T": 1,
+        "T_decisions": 7,
+        "macro_samples": 8,
+        "T_independent_samples": 7,
+        "value_fitted_samples": 8,
+        "T_pending": 0,
+        "S": 0,
+        "S_actions": 8129,
+        "S_completed": 8128,
+        "S_replay": 8128,
+        "S_version": 0,
+        "S_trained_samples": 0,
+        "value_unique_observations": 8,
+        "value_sample_presentations": 8,
+        "value_target_revisions": 0,
+        "value_retained_world_samples": 8
+      },
+      "seconds": 22.0430894000001,
+      "cpu_seconds": 21.53125,
+      "rss_peak": 1623203840,
+      "next_period": 9,
+      "resumable": true,
+      "weights": {
+        "D": "6ef07a39feeacd0aeeceb9a4a6969644cd1cbfc6ce667f3ca4bbf606a613392d",
+        "S": "d5754f755403242580cec3a551e04448e9b15d630f2c870dac22c429e72640e5",
+        "S_target": "2b59d3542cc74fe49c873e3a7b737e98050fe6909f413b2817dad46bcb89e01c",
+        "value": "5753b0bb4d929d00de2c84538c4e5b9cbbaf690a7b450a9929e560c96f36b9bf"
+      }
+    },
+    {
+      "gs": 8,
+      "counts": {
+        "gs": 8,
+        "D": 1,
+        "D_candidates": 8,
+        "T": 1,
+        "T_decisions": 7,
+        "macro_samples": 8,
+        "T_independent_samples": 7,
+        "value_fitted_samples": 8,
+        "T_pending": 0,
+        "S": 0,
+        "S_actions": 12228,
+        "S_completed": 12227,
+        "S_replay": 12227,
+        "S_version": 0,
+        "S_trained_samples": 0,
+        "value_unique_observations": 8,
+        "value_sample_presentations": 8,
+        "value_target_revisions": 0,
+        "value_retained_world_samples": 8
+      },
+      "seconds": 29.6750591,
+      "cpu_seconds": 29.03125,
+      "rss_peak": 2192302080,
+      "next_period": 9,
+      "resumable": true,
+      "weights": {
+        "D": "d924bb7c05efb6b79509de8777de7428393a909ef2eba640e12dc1a70e9da00a",
+        "S": "23c1efc3a1a45cfd8b1eaf0dcb2bb8475484af15a76774eb02a0e4f34a3ec993",
+        "S_target": "4e4d87528dff22c254074248a7ec3825bb83a90b7b019a8f20f3aa395e7cb26a",
+        "value": "ffa398b8b289ca5869676ed7084afa16cb1118ab785c685f4fd15988804bb0cd"
+      }
+    }
+  ],
+  "remaining_hours_at_observed_aggregate_rate": 13.083116694375025
+}

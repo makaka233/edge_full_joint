@@ -146,6 +146,27 @@ def aggregate(results):
             for name in [*(f"gs{gs}" for gs in CHECKPOINTS),"test"]}
 
 
+def aggregate_training(results):
+    """No temporal smoothing. Each point is across seeds at the same global GS."""
+    seeds=list(results)
+    result={}
+    for key in PLOT_KEYS:
+        values=np.stack([array(results[s]["train"],key) for s in seeds])
+        points=[]
+        for gs,column in enumerate(values.T,1):
+            keep=np.flatnonzero(np.isfinite(column))
+            if not len(keep):
+                points.append(dict(gs=gs,n=0,mean=None,sd=None,worst_seed=None,worst_value=None))
+                continue
+            sample=column[keep]
+            worst=int(keep[np.argmin(sample) if key=="reward_raw" else np.argmax(sample)])
+            points.append(dict(gs=gs,n=len(keep),mean=float(sample.mean()),
+                sd=float(sample.std(ddof=1)) if len(keep)>1 else None,
+                worst_seed=seeds[worst],worst_value=float(column[worst])))
+        result[key]=points
+    return result
+
+
 def verify_history():
     manifest=Path("research/EXP125R5/evidence/summary.json")
     records=read(manifest)["model_and_raw_files"]
@@ -194,6 +215,8 @@ def finish():
            "独立最终测试固定使用 GS5040。当前协议未执行八场景五方案对比，不能由相对初始化改善推出优于其他方案。",
            "", "best/last 及全部检查点保持在对应种子目录，包含模型身份与校验值。"]
     (DOC/"AI_RESEARCH_REVIEW.md").write_text("\n".join(rows)+"\n",encoding="utf8")
+    with gzip.open(evidence/"cross_seed_training.json.gz","wt",encoding="utf8") as stream:
+        json.dump(aggregate_training(results),stream,allow_nan=False)
     if subprocess.check_output(["git","branch","--show-current"],text=True).strip()!="research/exp125r6-five-seed-joint":
         raise RuntimeError("Refusing to publish to another branch")
     if subprocess.check_output(["git","diff","--cached","--name-only"],text=True).strip():

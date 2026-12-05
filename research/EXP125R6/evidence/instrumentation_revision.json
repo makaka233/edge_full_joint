@@ -1,0 +1,8 @@
+{
+  "physical_GS": 0,
+  "serial_wall_seconds": 14.001997800000026,
+  "checkpoint_before_sha256": "96793c36459ee0113e0b65bd5404e67b23d63b8bc0d0cdc8852b5eb9ad7a49db",
+  "checkpoint_after_sha256": "c9ed728fb3957f96ec2fe38dfbf82b860cbe8e2029b0efc2c0fe8fc8556d9dbc",
+  "changed_metadata": "execution seal SHA only",
+  "status": "Telemetry repair preserves original eight charged GS and exact recovery payload"
+}

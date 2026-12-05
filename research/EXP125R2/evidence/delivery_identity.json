@@ -1,0 +1,9 @@
+{
+  "experiment": "EXP125R2",
+  "source_commit": "03f8b5bb41d8877aedeec063a8cae73fe9802c86",
+  "evidence_commit": "cbd35d09869479bdcb38f2df1cd7e9b570523ca2",
+  "branch": "research/exp125r2-horizon-value",
+  "stage_a_passed": false,
+  "new_physical_GS": 0,
+  "push_status": "Actual push/remote verification is recorded in local completion_status.json"
+}

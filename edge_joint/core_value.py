@@ -499,3 +499,281 @@ class ContinuingValue(FoundationValue):
         self.ledger.restore(continuation['ledger'])
         self.target_registry = deepcopy(continuation['target_registry'])
         self.last_target_audit = deepcopy(continuation['last_target_audit'])
+
+
+class HorizonGraphValue(FoundationGraphValue):
+    """EXP125R2: complete causal baseline + explicitly shrinking residual.
+
+    The encoder, heads and paired parameter initialization are unchanged.
+    The output residual is measured in reference-168-period return units:
+    g(H)=sum(gamma**j,j<H)/sum(gamma**j,j<168). Thus the residual cannot leave
+    a nonzero continuation after the true terminal state. The known incurred
+    liability remains an existing input; it is NOT added again to the complete
+    historical-rho baseline.
+    """
+    def __init__(self,seed=0,hidden=24):
+        super().__init__(seed,hidden)
+        self.arm='EXP125R2-horizon-residual'
+        self.gamma=.99;self.world_length=168
+
+    def _context(self,state):
+        from .causal_value import context_values
+        return context_values(state,gamma=self.gamma,world_length=self.world_length)
+
+    def direct_state_features(self,state):
+        facts=super().direct_state_features(state)
+        # The old direct slot 15 repeats global_features[23] (active requests),
+        # which remains fully available through the unchanged global encoder.
+        # Reuse that one slot for the known mean defining B, keeping precisely
+        # the same parameter budget. Division by the original delay weight 10
+        # is a fixed input unit conversion, not a reward modification.
+        self._context(state)
+        mean=facts.new_tensor(state['value_context']['history_mean']/10.)
+        return torch.cat((facts[:15],mean.reshape(1),facts[16:]))
+
+    def forward(self,state,candidate):
+        base,factor,h=self._context(state)
+        if h==0:
+            zero=self.v_head.weight.new_zeros(())
+            return zero,torch.stack((zero,zero))
+        v,q=self.normalized(state,candidate)
+        return (base+factor*(v*self.return_scale.to(v)+self.return_mean.to(v)),
+                base+factor*(q*self.return_scale.to(q)+self.return_mean.to(q)))
+
+    def value(self,state):
+        base,factor,h=self._context(state)
+        if h==0:return self.v_head.weight.new_zeros(())
+        v=self.v_head(self._state_features(state)).squeeze(-1)
+        return base+factor*(v*self.return_scale.to(v)+self.return_mean.to(v))
+
+
+class R2Value(ContinuingValue):
+    """Four controlled conditions, preserving the observed-return ledger.
+
+    A=(False,False) exactly delegates the EXP125R1 numerical update. B changes
+    only the output/target decomposition, C only nominal row loss weights,
+    D both. No old candidate is supplied to an actor optimizer. Historical
+    labels still describe actually evolving behavior, not current-policy Q.
+    """
+    r2_schema='EXP125R2-causal-horizon-and-loss-weight-v1'
+
+    def __init__(self,seed=0,hidden=24,learning_rate=.001,tau=.01,normalize=True,
+                 gamma=.99,trace_lambda=1.,world_length=168,block_size=8,
+                 horizon_base=True,balanced=True):
+        from .causal_value import CausalRewardHistory
+        from .value_weighting import prefix_loss_weights
+        prefix_loss_weights(block_size,balanced=balanced,world_length=world_length,block_size=block_size)
+        self.horizon_base=bool(horizon_base);self.balanced=bool(balanced)
+        self.block_size=int(block_size)
+        self.graph_type=HorizonGraphValue if self.horizon_base else FoundationGraphValue
+        super().__init__(seed,hidden,learning_rate,tau,normalize,gamma,trace_lambda,world_length)
+        if self.horizon_base:
+            for model in (self.online,self.target):
+                model.gamma=gamma;model.world_length=world_length
+        self.history=CausalRewardHistory(gamma,world_length)
+        self.cumulative_loss_weights={}
+        self.prediction_only_session=False
+
+    def contextualize(self,state):
+        return self.history.contextualize(state)
+
+    def observe_reward(self,rho,world,period):
+        self.history.observe_reward(rho,world,period)
+
+    def reset_prediction_history(self):
+        """Frozen external evaluation only; never reset statistics mid-training."""
+        from .causal_value import CausalRewardHistory
+        if self.ledger.entries:raise ValueError('Cannot reset history during an unfinished simulation segment')
+        self.history=CausalRewardHistory(self.ledger.gamma,self.ledger.world_length)
+        self.prediction_only_session=True
+
+    @torch.no_grad()
+    def value(self,state,target=False):
+        if state is None:return 0.
+        return super().value(self.contextualize(state),target=target)
+
+    @torch.no_grad()
+    def q_values(self,state,candidate,target=False):
+        if state is None:return torch.zeros(2).numpy()
+        return super().q_values(self.contextualize(state),candidate,target=target)
+
+    @torch.no_grad()
+    def decompose(self,state,candidate):
+        from .causal_value import context_values
+        state=self.contextualize(state)
+        base,factor,h=context_values(state,gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+        if h==0:return dict(value=0.,q=[0.,0.],baseline=0.,factor=0.,remaining=0,
+                            value_residual=0.,q_residual=[0.,0.],known_liability=0.)
+        value,q=self.online(state,candidate)
+        offset=base if self.horizon_base else float(known_settlement_liability(state))
+        multiplier=factor if self.horizon_base else 1.
+        return dict(value=float(value),q=q.tolist(),baseline=base,factor=factor,remaining=h,
+            output_offset=offset,output_factor=multiplier,
+            value_residual=float((value-offset)/multiplier),q_residual=((q-offset)/multiplier).tolist(),
+            residual_contribution=float(value-offset),known_liability=float(known_settlement_liability(state)),
+            history_count=state['value_context']['history_count'],history_mean=state['value_context']['history_mean'])
+
+    def _validate_rows(self,rows):
+        from .causal_value import context_values
+        import math
+        if self.prediction_only_session:raise ValueError('Frozen prediction session cannot train')
+        for row in rows:
+            state=row['state'];c=state.get('value_context')
+            if c is None:raise ValueError('Missing decision-time causal history context')
+            _,_,h=context_values(state,gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+            if h!=self.ledger.world_length-int(row['period'])+1:raise ValueError('Decision period and horizon mismatch')
+            i=c['history_count']
+            if i>=self.history.count or self.history.identities[i]!=(row['world'],row['period']):
+                raise ValueError('Publish each actual rho after its decision and before critic admission')
+            if float(row['rho'])!=self.history.values[i]:raise ValueError('Training reward differs from causal history release')
+            # A context captured after its own reward would have count i+1 and
+            # therefore fail the identity test above, even with the same mean.
+            import numpy as np
+            prefix=self.history.values[:i]
+            mean=float(np.mean(prefix,dtype=np.float64)) if prefix else 0.
+            if not math.isclose(c['history_mean'],mean,rel_tol=1e-12,abs_tol=1e-12):
+                raise ValueError('Decision context contains an unavailable reward')
+            if row['after'] is not None:
+                after=row['after'];a=after.get('value_context')
+                if a is None or a['history_count']!=i+1:raise ValueError('Successor lacks just-released reward context')
+                _,_,ah=context_values(after,gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+                if ah!=h-1:raise ValueError('Successor remaining periods inconsistent')
+                amean=float(np.mean(self.history.values[:i+1],dtype=np.float64))
+                if not math.isclose(a['history_mean'],amean,rel_tol=1e-12,abs_tol=1e-12):
+                    raise ValueError('Successor context includes unavailable reward')
+
+    def _residual_targets(self,batch):
+        from .causal_value import context_values
+        if not self.horizon_base:
+            return torch.tensor([float(r['target']) for r in batch],dtype=torch.float64)-self.target_offsets(batch).double()
+        values=[]
+        for row in batch:
+            base,factor,h=context_values(row['state'],gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+            if h==0:raise ValueError('A post-terminal state cannot be a decision training sample')
+            values.append((float(row['target'])-base)/factor)
+        return torch.tensor(values,dtype=torch.float64)
+
+    def _observe_revised_targets(self,batch):
+        if not self.horizon_base:return super()._observe_revised_targets(batch)
+        values=self._residual_targets(batch)
+        for row,value in zip(batch,values):self.target_registry[(row['world'],row['period'])]=float(value)
+        if not self.normalize:return
+        all_values=torch.tensor(list(self.target_registry.values()),dtype=torch.float64)
+        if not torch.isfinite(all_values).all():raise ValueError('Nonfinite horizon residual target')
+        self.moment_count=len(all_values);self.moment_mean=float(all_values.mean())
+        self.moment_m2=float(((all_values-self.moment_mean)**2).sum())
+        self._rescale(self.moment_mean,max((self.moment_m2/self.moment_count)**.5,1.))
+
+    def update(self,*args,**kwargs):
+        raise RuntimeError('R2Value trains only through factual, causally validated ingest_block')
+
+    def _fit_weighted(self,batch,weights):
+        from .causal_value import context_values
+        before=torch.cat([p.detach().flatten().clone() for p in self.online.parameters()])
+        vals=[];qs=[];offsets=[];factors=[]
+        for row in batch:
+            v,q=self.online.normalized(row['state'],row['candidate']);vals.append(v);qs.append(q[int(row['action'])])
+            if self.horizon_base:
+                base,g,_=context_values(row['state'],gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+            else:base,g=float(known_settlement_liability(row['state'])),1.
+            offsets.append(base);factors.append(g)
+        vals=torch.stack(vals);qs=torch.stack(qs)
+        offsets=vals.new_tensor(offsets);factors=vals.new_tensor(factors)
+        targets=vals.new_tensor([float(r['target']) for r in batch])
+        mean=self.online.return_mean.to(vals);scale=self.online.return_scale.to(vals)
+        # C differs from A only in row weights; preserve A's float32 target
+        # subtraction/reduction inputs rather than adding a precision change.
+        normalized=((self._residual_targets(batch).to(vals)-mean)/scale if self.horizon_base else
+                    (targets-offsets-mean)/scale)
+        if self.balanced:
+            w=vals.new_tensor(weights)
+            vl=(w*(vals-normalized).square()).sum();ql=(w*(qs-normalized).square()).sum()
+        else:
+            vl=F.mse_loss(vals,normalized);ql=F.mse_loss(qs,normalized)
+        loss=(vl+ql)/2
+        shared=list(self.online.encoder.parameters());vg=_gradient_vector(vl,shared);qg=_gradient_vector(ql,shared)
+        cosine=float(torch.dot(vg,qg)/(torch.linalg.vector_norm(vg)*torch.linalg.vector_norm(qg)).clamp_min(1e-30))
+        self.optimizer.zero_grad(set_to_none=True);loss.backward()
+        grad=torch.nn.utils.clip_grad_norm_(self.online.parameters(),5.)
+        if not torch.isfinite(grad):raise FloatingPointError('Nonfinite EXP125R2 critic gradient')
+        self.optimizer.step()
+        with torch.no_grad():
+            for dest,source in zip(self.target.parameters(),self.online.parameters()):dest.lerp_(source,self.tau)
+        self.updates+=1;self.samples+=len(batch)
+        after=torch.cat([p.detach().flatten() for p in self.online.parameters()])
+        raw_v=offsets+factors*(vals.detach()*scale+mean);raw_q=offsets+factors*(qs.detach()*scale+mean)
+        return dict(loss=float(loss.detach()),value_loss=float(vl.detach()),q_loss=float(ql.detach()),
+            value_MAE=float((raw_v-targets).abs().mean()),q_MAE=float((raw_q-targets).abs().mean()),
+            gradnorm=float(grad),parameter_delta=float(torch.linalg.vector_norm(after-before)),
+            shared_V_Q_gradient_cosine=cosine,return_mean=float(mean),return_scale=float(scale),
+            target_min=float(targets.min()),target_max=float(targets.max()),
+            residual_target_min=float(self._residual_targets(batch).min()),residual_target_max=float(self._residual_targets(batch).max()),
+            actual_samples=len(batch),actual_KEEP_samples=sum(r['action']==0 for r in batch),
+            actual_REDEPLOY_samples=sum(r['action']==1 for r in batch),updates=self.updates,total_samples=self.samples)
+
+    def ingest_block(self,rows):
+        from .value_weighting import prefix_loss_weights
+        from .causal_value import context_values
+        self._validate_rows(rows)
+        admitted_states={r['period']:r['state'] for r in self.ledger.entries+list(rows)}
+        frontier=int(rows[-1]['period'])
+        weights=prefix_loss_weights(frontier,balanced=self.balanced,
+            world_length=self.ledger.world_length,block_size=self.block_size)
+        if not self.horizon_base and not self.balanced:
+            # Preserve the exact R1 update, including reduction order and
+            # normalization, as the A control; context fields are ignored.
+            result=super().ingest_block(rows)
+        else:
+            start=self.ledger.append(rows)
+            targets,bootstrap=self.ledger.targets(lambda s:self.value(s,target=True))
+            revisions=self.ledger.record_targets(targets)
+            batch=[dict(row,target=target) for row,target in zip(self.ledger.entries,targets)]
+            self._observe_revised_targets(batch)
+            log=self._fit_weighted(batch,weights)
+            old=[r['revision'] for r in revisions if r['revision'] is not None]
+            log.update(continuation='observed_same_simulation_segment_return',trace_lambda=self.ledger.trace_lambda,
+                gamma=self.ledger.gamma,bootstrap=bootstrap,real_terminal=bool(rows[-1]['terminal']),
+                world=rows[-1]['world'],observed_through=frontier,newly_admitted=len(rows),
+                unique_samples=self.ledger.unique_samples,sample_presentations=self.samples,retained_samples=len(batch),
+                revised_prior_samples=len(old),target_revision_MAE=sum(map(abs,old))/len(old) if old else 0.,
+                total_target_revisions=self.ledger.revision_count,
+                max_behavior_age_GS=max(r['age_in_GS'] for r in revisions),
+                behavior_version_groups=len(set(r['versions'] for r in self.ledger.entries)),
+                policy_scope='actual changing behavior continuation, not unbiased current-policy Q')
+            self.last_target_audit=deepcopy(revisions)
+            result=dict(fresh_targets=targets[start:],retained_targets=targets,
+                target_revision=deepcopy(revisions),metrics=log)
+            if rows[-1]['terminal']:self.ledger.close_terminal()
+        for revision,weight in zip(result['target_revision'],weights):
+            key=(revision['world'],revision['period'])
+            self.cumulative_loss_weights[key]=self.cumulative_loss_weights.get(key,0.)+weight
+            s=admitted_states[revision['period']]
+            base,g,h=context_values(s,gamma=self.ledger.gamma,world_length=self.ledger.world_length)
+            offset=base if self.horizon_base else float(known_settlement_liability(s))
+            factor=g if self.horizon_base else 1.
+            scale=result['metrics']['return_scale']
+            revision.update(loss_weight=weight,cumulative_loss_weight=self.cumulative_loss_weights[key],
+                causal_baseline=base,output_offset=offset,output_factor=factor,remaining_periods=h,
+                history_count=s['value_context']['history_count'],history_mean=s['value_context']['history_mean'],
+                popart_scale=scale,raw_squared_error_coefficient_per_head=.5*weight/(factor*scale)**2)
+        self.last_target_audit=deepcopy(result['target_revision'])
+        result['metrics'].update(horizon_base=self.horizon_base,balanced=self.balanced,
+            nominal_loss_mass=sum(weights),nominal_loss_weight_min=min(weights),nominal_loss_weight_max=max(weights),
+            causal_history_count=self.history.count,loss_weight_scope='Nominal coefficients before PopArt scale and clipping; not an effective optimizer-step equivalence')
+        return result
+
+    def state(self):
+        result=super().state()
+        result['r2']=deepcopy(dict(schema=self.r2_schema,horizon_base=self.horizon_base,balanced=self.balanced,
+            block_size=self.block_size,history=self.history.state(),cumulative_loss_weights=self.cumulative_loss_weights,
+            prediction_only_session=self.prediction_only_session))
+        return result
+
+    def restore(self,state):
+        extra=state.get('r2')
+        if extra is None or extra['schema']!=self.r2_schema:raise ValueError('Complete EXP125R2 checkpoint required')
+        for key in ('horizon_base','balanced','block_size'):
+            if extra[key]!=getattr(self,key):raise ValueError('EXP125R2 condition mismatch: '+key)
+        super().restore(state)
+        self.history.restore(extra['history']);self.cumulative_loss_weights=deepcopy(extra['cumulative_loss_weights'])
+        self.prediction_only_session=bool(extra['prediction_only_session'])

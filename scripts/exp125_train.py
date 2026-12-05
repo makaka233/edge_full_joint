@@ -1,4 +1,4 @@
-"""EXP125R1 opt-in continuous driver. Importing this module consumes zero GS.
+"""EXP125R2 opt-in continuous driver. Importing this module consumes zero GS.
 
 There is intentionally no long-training CLI. The bounded diagnostic controller
 must validate the Stage A gate and its sealed physical budget before calling it.
@@ -17,13 +17,13 @@ import torch
 
 from scripts import exp124_train as r
 from edge_joint.core_deployment import CoordinatedPlacementPolicy, augment_cpu_state
-from edge_joint.core_value import ContinuingValue
+from edge_joint.core_value import R2Value
 from edge_joint.system_scheduler import DenseSystemSchedulingAgent, cohort_accounting
 from edge_joint.inventory_joint import parameters
 
-ROOT=Path('runs/results/EXP125R1')
+ROOT=Path('runs/results/EXP125R2')
 NAMESPACE='EXP125-foundation-v1'  # Preserve paired network and stochastic-policy initialization.
-EXPERIMENT='EXP125R1'
+EXPERIMENT='EXP125R2'
 
 def configure():
     r.ROOT=ROOT
@@ -39,7 +39,7 @@ class Learners(r.Learners):
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=self.cfg.d_lr)
         legacy_config=self.s.config
         self.s=DenseSystemSchedulingAgent(r.stable_seed(NAMESPACE,seed,'S'));self.s.config=legacy_config
-        self.value=ContinuingValue(r.stable_seed(NAMESPACE,seed,'value'),trace_lambda=1.)
+        self.value=R2Value(r.stable_seed(NAMESPACE,seed,'value'),horizon_base=True,balanced=True,trace_lambda=1.)
         self.drng=np.random.default_rng(r.stable_seed(NAMESPACE,seed,'D_sample'))
         self.trng=np.random.default_rng(r.stable_seed(NAMESPACE,seed,'T_sample'))
 
@@ -54,7 +54,7 @@ class Learners(r.Learners):
         return out
 
     def restore(self,z):
-        assert z['experiment']==EXPERIMENT,'Refuse to interpret an old model as EXP125R1'
+        assert z['experiment']==EXPERIMENT,'Refuse to interpret an old model as EXP125R2'
         assert z['D_decoder']==self.d.decoder_version
         for k,v in z['D_config'].items():assert getattr(self.d,k)==v,(k,'policy config mismatch')
         super().restore(z)
@@ -70,7 +70,7 @@ class Learners(r.Learners):
 def prepare(s,L,train):
     e,sim,p=s['e'],s['sim'],s['period'];e.w.t=(p-1)*24
     if sim is not None:e.old=sim.deployment.copy();sim.refresh_pressure()
-    state=state_at(s);tick=time.perf_counter()
+    state=L.value.contextualize(state_at(s));tick=time.perf_counter()
     with torch.no_grad():
         # The deployed distribution is the trained distribution. A mean decode
         # is never silently selected when train=False.
@@ -122,6 +122,7 @@ def physical_step(s,L,prepared,job,train):
     gate=r.read(ROOT/'stage_a_gate.json')
     assert gate.get('passed') is True,'EXP125 Stage A has not passed; physical work is forbidden'
     protocol=r.read(ROOT/'protocol.json')
+    assert protocol.get('explicit_stage_B_authorization') is True,'EXP125R2 has no authorization for physical calibration'
     assert protocol['stage']=='B' and 0<protocol['hard_cap_gs']<=100
     assert job in protocol['job_caps'],'Physical job not preregistered'
     assert gate['execution_seal_sha256']==r.verify_execution(),'Gate is not bound to this execution source'
@@ -168,6 +169,10 @@ def physical_step(s,L,prepared,job,train):
         r.append(ROOT/'credit_audit'/f'{job}.jsonl',dict(period=scored['period'],**account))
     cost=row['holding_cost']+row['switch_cost']
     rho=r.causal_reward(cost,prev_delay,row.get('delay_cost',0),terminal)
+    # Release only the rho produced by this completed physical decision period.
+    # Prediction before this step used the previous immutable history context.
+    # This also runs in frozen evaluation: observing history is not optimizing.
+    L.value.observe_reward(rho,case['id'],p)
     # S has already received residence/deadline credit at real events. Only the
     # once-only deployment cost is released here. Never publish rho again to S.
     L.s.publish_cost(cost,p-1,sim.now)
@@ -193,9 +198,10 @@ def physical_step(s,L,prepared,job,train):
         for record in records:r.append(ROOT/'s_updates'/f'{job}.jsonl',record)
         r.record_gradients(0,len(records),0)
         L.gs+=1;L.d_samples+=1;L.t_decisions+=int(p>1)
-        prepared.update(rho=rho,global_gs=L.gs,terminal=terminal,after=None if terminal else state_at(s));L.pending.append(prepared)
+        prepared.update(rho=rho,global_gs=L.gs,terminal=terminal,
+            after=None if terminal else L.value.contextualize(state_at(s)));L.pending.append(prepared)
         r.compressed_append(ROOT/'macro_experience'/f'{job}.jsonl.gz',dict(
-            before=prepared['state'],after=None if terminal else state_at(s),
+            before=prepared['state'],after=prepared['after'],
             latent=prepared['latent'],score=prepared['score'],candidate=prepared['candidate'],
             T_action=prepared['action'],rho=rho,logp=prepared['logp'],global_gs=L.gs,
             versions=[prepared['D_version'],prepared['S_version'],prepared['T_version']],terminal=terminal,

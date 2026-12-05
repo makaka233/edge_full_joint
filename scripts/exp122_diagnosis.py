@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime, timezone, timedelta
@@ -36,12 +37,15 @@ def sha(p):
     return h.hexdigest()
 def write(p,z):
     p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
-    temp=p.with_suffix(p.suffix+'.tmp')
-    temp.write_text(json.dumps(z,ensure_ascii=False,allow_nan=False,default=lambda v:v.tolist() if isinstance(v,np.ndarray) else v.item() if isinstance(v,np.generic) else str(v)),encoding='utf8')
-    temp.replace(p)
+    data=json.dumps(z,ensure_ascii=False,allow_nan=False,default=lambda v:v.tolist() if isinstance(v,np.ndarray) else v.item() if isinstance(v,np.generic) else str(v)).encode('utf8')
+    # Established bounded Windows publication retries; never retry a physical step.
+    m.io.LOG=ROOT/'io_events.jsonl'
+    m.io.atomic(p,lambda f:f.write(data))
 def append(p,z):
+    import os
     p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
-    with p.open('a',encoding='utf8') as f:f.write(json.dumps(z,allow_nan=False)+'\n')
+    with p.open('a',encoding='utf8') as f:
+        f.write(json.dumps(z,allow_nan=False,default=lambda v:v.tolist() if isinstance(v,np.ndarray) else v.item() if isinstance(v,np.generic) else str(v))+'\n');f.flush();os.fsync(f.fileno())
 def matrix(h): return np.unpackbits(np.frombuffer(bytes.fromhex(h),dtype=np.uint8)).reshape(28,32).astype(bool)
 def formal(seed,method='proposed'):
     return read(f'runs/results/comparison_evaluation/eight_scenarios/jobs/baseline.{method}.{seed}/summary.json')
@@ -49,6 +53,17 @@ def source(seed): return Path(f'runs/results/EXP115/multi/seed{seed}/models/last
 
 
 def forbid(*a,**kw): raise AssertionError('EXP122 forbids gradient updates')
+
+
+@contextmanager
+def worker_lock():
+    import msvcrt
+    ROOT.mkdir(parents=True,exist_ok=True)
+    with (ROOT/'worker.lock').open('a+b') as f:
+        if f.tell()==0:f.write(b'0');f.flush()
+        f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+        try:yield
+        finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
 
 
 def write_guard():
@@ -151,7 +166,6 @@ def step(s,L,job,*,layout=None,action=None,autonomous=False):
     tail=8 if p==168 else 0;charge(job,p,True,tail)
     tick=time.perf_counter();old_events=sim.events if sim is not None else 0
     sim,row,cohort=physics.step(e,sim,ctx,p,case,model,prepared,action,finalize=p==168)
-    charge(job,p,False,tail,seconds=time.perf_counter()-tick,events=sim.events-old_events,inflight=sim.active_requests)
     if s['rows']:
         prev=s['rows'][-1]
         physics.settle(e,prev,[r for r in sim.requests if prev['start']<=r.arrival.time<prev['end']])
@@ -159,6 +173,9 @@ def step(s,L,job,*,layout=None,action=None,autonomous=False):
                proposed_by_D_matrix=proposed_by_d,timing_observation_candidate_matrix=proposed_by_d,
                imposed_layout=None if layout is None else physics.matrix_hex(layout))
     s['rows'].append(row);s['sim']=sim;s['next_period']=p+1
+    append(ROOT/'raw_steps'/f'{job}.jsonl',dict(period=p,previous_scored=s['rows'][-2] if len(s['rows'])>1 else None,current=row,
+        completions_in_window=[[r.id,r.arrival.time,r.finish] for r in sim.requests if r.finish is not None and (p-1)*24<r.finish<=sim.now]))
+    charge(job,p,False,tail,seconds=time.perf_counter()-tick,events=sim.events-old_events,inflight=sim.active_requests)
     return row
 
 
@@ -184,8 +201,21 @@ def verify_frozen(L,before,rng,counts):
 def pause_boundary(s,job):
     if (ROOT/'PAUSE_REQUESTED').exists():
         f=ROOT/'paused'/f'{job}.p{s["next_period"]}.pkl';save_snapshot(f,snapshot(s))
-        write(ROOT/'paused'/f'{job}.json',dict(snapshot=f.as_posix(),next_period=s['next_period']))
+        write(ROOT/'paused'/f'{job}.json',dict(snapshot=f.as_posix(),snapshot_sha256=sha(f),next_period=s['next_period'],
+            source_sha256=sha(source(s['case']['seed'])),protocol_sha256=sha(ROOT/'physical_protocol.json'),execution=read(ROOT/'run_source.json')))
         raise SystemExit(75)
+
+
+def restored_pause(job,seed):
+    record=read(ROOT/'paused'/f'{job}.json');s=restore(Path(record['snapshot']).read_bytes())
+    assert record['snapshot_sha256']==sha(record['snapshot'])
+    assert record['source_sha256']==sha(source(seed))
+    assert record['protocol_sha256']==sha(ROOT/'physical_protocol.json')
+    assert record['execution']['files']==read(ROOT/'run_source.json')['files']
+    budget=read(ROOT/'physical_budget.json')
+    assert s['next_period']-1==budget['jobs'][job], 'Pause state cannot skip or repeat charged GS'
+    assert s['case']['seed']==seed
+    return s
 
 
 def run_prefix(seed):
@@ -193,7 +223,7 @@ def run_prefix(seed):
     assert not (out/'summary.json').exists()
     L,case,p=load(seed);rng=random_state();before=m.digest(L.state());counts=L.counts()
     resume=ROOT/'paused'/f'{job}.json'
-    s=restore(Path(read(resume)['snapshot']).read_bytes()) if resume.exists() else new_state(L,case,p)
+    s=restored_pause(job,seed) if resume.exists() else new_state(L,case,p)
     selected=read(ROOT/'physical_protocol.json')['timing_periods'][str(seed)]
     refs=formal(seed)['rows'];ticks=time.perf_counter()
     for period in range(s['next_period'],selected):
@@ -214,13 +244,13 @@ def run_prefix(seed):
     verify_frozen(L,before,rng,counts);write(out/'summary.json',z)
 
 
-def run_full(seed,mode):
+def run_full(seed,mode,attempt=None):
     from scripts.exp122_s_controls import scheduling_control
-    job=f'{mode}.{seed}';out=ROOT/'jobs'/job
+    logical_job=f'{mode}.{seed}';job=logical_job+('.'+attempt if attempt else '');out=ROOT/'jobs'/job
     assert not (out/'summary.json').exists()
     L,case,p=load(seed);rng=random_state();before=m.digest(L.state());counts=L.counts();tick=time.perf_counter()
     resume=ROOT/'paused'/f'{job}.json'
-    s=restore(Path(read(resume)['snapshot']).read_bytes()) if resume.exists() else new_state(L,case,p)
+    s=restored_pause(job,seed) if resume.exists() else new_state(L,case,p)
     refs=formal(seed)['rows'];initial=matrix(refs[0]['active_matrix'])
     if mode=='P4_KEEP_P3':initial=np.asarray(read(f'runs/results/comparison_evaluation/static_placement/solutions/baseline/seed{seed}/solution.json')['matrix'],dtype=bool)
     p3=mode in ('P1_REPLAY_P3','P4_KEEP_P3')
@@ -249,8 +279,16 @@ def run_full(seed,mode):
                         item.update(seed=seed,period=period,snapshot=snap.as_posix())
                         append(ROOT/'schedule_selection.jsonl',item)
             if period%16==0:print(job,period,'GS',round(time.perf_counter()-tick,1),'seconds',flush=True)
+            if period%16==0 and period<168:
+                checkpoint_path=ROOT/'recovery'/job/'current.pkl';data=snapshot(s)
+                m.io.LOG=ROOT/'io_events.jsonl';m.io.atomic(checkpoint_path,lambda f:f.write(data))
+                write(checkpoint_path.with_suffix('.json'),dict(next_period=s['next_period'],sha256=sha(checkpoint_path),job=job,
+                    committed_gs=read(ROOT/'physical_budget.json')['jobs'][job],source_sha256=sha(source(seed)),case=case,
+                    execution=read(ROOT/'run_source.json'),protocol_sha256=sha(ROOT/'physical_protocol.json'),
+                    journal_sha256=sha(ROOT/'raw_steps'/f'{job}.jsonl'),
+                    policy='Evidence checkpoint only: resume requires explicit exact boundary audit; never replay already charged GS invisibly'))
     z=result(s);assert z['request_identity']==formal(seed)['request_identity'],'Exogenous request identity mismatch'
-    z.update(job=job,seed=seed,mode=mode,case=case,seconds=time.perf_counter()-tick,source_sha256=sha(source(seed)),new_gradients=0,learning_before=before)
+    z.update(job=job,logical_job=logical_job,seed=seed,mode=mode,case=case,seconds=time.perf_counter()-tick,source_sha256=sha(source(seed)),new_gradients=0,learning_before=before,execution_source=read(ROOT/'run_source.json'))
     verify_frozen(L,before,rng,counts);z['learning_after']=m.digest(L.state())
     write(out/'summary.json',z)
 
@@ -305,15 +343,16 @@ def run_fork(seed,kind,period,arm,category=None):
 
 
 def cli():
-    a=argparse.ArgumentParser();a.add_argument('command',choices=['prefix','full','fork','status','pause','unpause']);a.add_argument('--seed',type=int,choices=SEEDS);a.add_argument('--mode');a.add_argument('--kind');a.add_argument('--period',type=int);a.add_argument('--arm');a.add_argument('--category');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('command',choices=['prefix','full','fork','status','pause','unpause']);a.add_argument('--seed',type=int,choices=SEEDS);a.add_argument('--mode');a.add_argument('--kind');a.add_argument('--period',type=int);a.add_argument('--arm');a.add_argument('--category');a.add_argument('--attempt');args=a.parse_args()
     if args.command=='status':print(json.dumps(read(ROOT/'physical_budget.json'),indent=2));return
     if args.command=='pause':write(ROOT/'PAUSE_REQUESTED',dict(at=now()));return
     if args.command=='unpause':(ROOT/'PAUSE_REQUESTED').unlink(missing_ok=True);return
     write_guard()
     try:
-        if args.command=='prefix':run_prefix(args.seed)
-        elif args.command=='full':run_full(args.seed,args.mode)
-        else:run_fork(args.seed,args.kind,args.period,args.arm,args.category)
+        with worker_lock():
+            if args.command=='prefix':run_prefix(args.seed)
+            elif args.command=='full':run_full(args.seed,args.mode,args.attempt)
+            else:run_fork(args.seed,args.kind,args.period,args.arm,args.category)
     except Exception:
         z=dict(args=vars(args),at=now(),traceback=traceback.format_exc())
         append(ROOT/'failures.jsonl',z);raise

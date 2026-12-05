@@ -14,9 +14,18 @@ def main():
     assert (ROOT/'physical_protocol.json').exists()
     assert (ROOT/'zero_gs_checks.json').exists() and read(ROOT/'zero_gs_checks.json')['passed']
     plan=read(ROOT/'physical_protocol.json');jobs=[]
+    seal=read(ROOT/'execution_seal.json')
+    from scripts.exp122_diagnosis import sha
+    assert all(sha(f)==h for f,h in seal['files'].items()),'Execution source changed since sealing'
     for seed in SEEDS:jobs.append((f'prefix.{seed}',['prefix','--seed',str(seed)]))
     for mode in ('D0_KEEP_S','P1_REPLAY_P3','P4_KEEP_P3'):
-        for seed in SEEDS:jobs.append((f'{mode}.{seed}',['full','--seed',str(seed),'--mode',mode]))
+        for seed in SEEDS:
+            logical=f'{mode}.{seed}'
+            if logical in plan.get('skipped_jobs',{}):continue
+            job=plan.get('job_aliases',{}).get(logical,logical)
+            args=['full','--seed',str(seed),'--mode',mode]
+            if job!=logical:args+=['--attempt',job.removeprefix(logical+'.')]
+            jobs.append((job,args))
     for seed in SEEDS:
         p=plan['timing_periods'][str(seed)]
         for arm in ('keep','redeploy'):jobs.append((f'timing.{seed}.p{p}.{arm}',['fork','--seed',str(seed),'--kind','timing','--period',str(p),'--arm',arm]))
@@ -24,7 +33,11 @@ def main():
             for arm in ('keep','delete'):jobs.append((f'replica.{seed}.p{p}.{arm}',['fork','--seed',str(seed),'--kind','replica','--period',str(p),'--arm',arm]))
     env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1',OMP_NUM_THREADS='1',MKL_NUM_THREADS='1')
     def run(job,args):
-        if (ROOT/'jobs'/job/'summary.json').exists():return True
+        if (ROOT/'jobs'/job/'summary.json').exists():
+            cached=read(ROOT/'jobs'/job/'summary.json')
+            assert cached['job']==job and cached['new_gradients']==0
+            if cached.get('source_sha256'):assert cached['source_sha256']==plan['models'][str(cached['seed'])]['sha256']
+            return True
         if (ROOT/'PAUSE_REQUESTED').exists():return False
         stdout=ROOT/'process_logs'/f'{job}.stdout.log';stdout.parent.mkdir(parents=True,exist_ok=True)
         stderr=stdout.with_name(f'{job}.stderr.log')

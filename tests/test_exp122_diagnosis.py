@@ -5,6 +5,7 @@ import hashlib
 import json
 import random
 import os
+import tempfile
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import MagicMock, patch
@@ -31,6 +32,51 @@ def row(period, completed, penalized, *, action='KEEP', holding=.1, switch=0):
 
 
 class DiagnosisZeroTests(unittest.TestCase):
+    def test_json_publication_retry_serializes_once_and_is_bounded(self):
+        base=d.ROOT/'zero_gs_publication_tests';base.mkdir(parents=True,exist_ok=True)
+        real_replace=d.m.io.os.replace
+        class Once:
+            count=0
+            def __str__(self):
+                self.count+=1
+                return 'same already serialized bytes'
+        with tempfile.TemporaryDirectory(dir=base) as folder:
+            root=d.Path(folder);target=root/'progress.json'
+            attempts=[];value=Once()
+            def locked_twice(src,dst):
+                attempts.append((str(src),str(dst)))
+                if len(attempts)<3:raise PermissionError('simulated reader lock')
+                return real_replace(src,dst)
+            with patch.object(d,'ROOT',root),patch.object(d.m.io.os,'replace',side_effect=locked_twice), \
+                 patch.object(d.m.io.time,'sleep'),patch.object(d,'step') as physical,patch.object(d,'charge') as charge:
+                d.write(target,dict(value=value))
+                physical.assert_not_called();charge.assert_not_called()
+            self.assertEqual(value.count,1)
+            self.assertEqual(len(attempts),3)
+            self.assertEqual(len({a[0] for a in attempts}),1)
+            self.assertEqual(json.loads(target.read_text())['value'],'same already serialized bytes')
+            committed=target.read_bytes()
+            with patch.object(d,'ROOT',root),patch.object(d.m.io.os,'replace',side_effect=PermissionError('persistent lock')) as replace, \
+                 patch.object(d.m.io.time,'sleep') as sleep,patch.object(d,'step') as physical,patch.object(d,'charge') as charge:
+                with self.assertRaises(PermissionError):d.write(target,dict(value='new uncommitted'))
+                self.assertEqual(replace.call_count,len(d.m.io.DELAYS)+1)
+                self.assertEqual(sleep.call_count,len(d.m.io.DELAYS))
+                physical.assert_not_called();charge.assert_not_called()
+            self.assertEqual(target.read_bytes(),committed)
+            self.assertTrue(any(b'new uncommitted' in f.read_bytes() for f in root.glob('*.tmp')))
+            records=[json.loads(line) for line in (root/'io_events.jsonl').read_text().splitlines()]
+            self.assertEqual(records[-1]['kind'],'save_failed')
+
+    def test_json_publication_non_lock_error_is_not_retried(self):
+        base=d.ROOT/'zero_gs_publication_tests';base.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=base) as folder:
+            root=d.Path(folder);target=root/'progress.json'
+            with patch.object(d,'ROOT',root),patch.object(d.m.io.os,'replace',side_effect=OSError('disk failure')) as replace, \
+                 patch.object(d.m.io.time,'sleep') as sleep:
+                with self.assertRaisesRegex(OSError,'disk failure'):d.write(target,dict(value=1))
+                self.assertEqual(replace.call_count,1)
+                sleep.assert_not_called()
+
     def test_result_cohort_denominator_and_original_score(self):
         # Request 1 finished after its original deadline: real completion and
         # penalized score intentionally differ, exactly as the original metrics.
@@ -100,8 +146,10 @@ class DiagnosisZeroTests(unittest.TestCase):
                     sim.events+=3
                     return sim,dict(period=p),[request(1,0,None)]
                 with patch.object(d.physics,'observation',return_value=dict(candidate=np.ones((28,32),bool))), \
-                     patch.object(d.physics,'step',side_effect=physical_step),patch.object(d,'charge') as charged:
+                     patch.object(d.physics,'step',side_effect=physical_step),patch.object(d,'charge') as charged, \
+                     patch.object(d,'append') as journal:
                     r=d.step(s,learner,'zero-only',action=0)
+                self.assertEqual(journal.call_count,1)
                 self.assertEqual(calls,[(period,0,period==168,True)])
                 self.assertEqual(world.advances,int(period!=168))
                 self.assertEqual(r['arrived_count'],1)

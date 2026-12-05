@@ -1,0 +1,192 @@
+{
+  "passed": false,
+  "checks": {
+    "paired_history_V_Q_MAE_RMSE_better_than_A": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_V_Q_MAE_RMSE_better_than_causal_mean": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_last8_MAE_bias_improved": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_last32_MAE_bias_improved": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_cpu_overload_nonempty": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_cpu_overload_not_worse": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_severe_backlog_nonempty": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "paired_history_severe_backlog_not_worse": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_V_Q_MAE_RMSE_better_than_A": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_V_Q_MAE_RMSE_better_than_causal_mean": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_last8_MAE_bias_improved": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_last32_MAE_bias_improved": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_cpu_overload_nonempty": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_cpu_overload_not_worse": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_severe_backlog_nonempty": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "external_history_severe_backlog_not_worse": {
+      "passed": false,
+      "reason": "At least one fixed inequality or evidence availability condition failed.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "A_exact_R1_reproduction": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "same_parameter_budget": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "same_fixed_optimizer_budget": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "same_sample_presentation_budget": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "same_unique_historical_sample_count": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    },
+    "C_D_nominal_period_weight_balanced": {
+      "passed": true,
+      "reason": "Fixed criterion met.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\value_replay_v2\\comparison.json",
+        "sha256": "7287f2d3c9b95376500ba0b56c37c5d0fdfbb3f7fb855af213125d1d81be2b19"
+      }
+    }
+  },
+  "scope": "EXP125R2 empirical value and sample-weight subgate; parent mathematical/protection gate also required",
+  "protocol": "research/EXP125R2/VALUE_PROTOCOL.md",
+  "protocol_sha256": "261148631312ebd5485f45edcca72cd4d7057ede1b1e997bf171e54aef8c5a4b",
+  "new_physical_GS": 0,
+  "stage_B_authorized": false,
+  "stage_C_authorized": false,
+  "limitations": [
+    "All training and confirmation histories have been seen in earlier project research.",
+    "Only selected actions have factual outcomes; no T counterfactual physical ranking.",
+    "Offline presentation and optimizer counts are not new physical experience."
+  ]
+}

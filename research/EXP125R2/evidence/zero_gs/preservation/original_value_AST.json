@@ -1,0 +1,20 @@
+{
+  "base": "b227c38dc79672b5c4f767cd410549e0b335ff8d",
+  "new_physical_GS": 0,
+  "definitions_unchanged": {
+    "CoreGraphValue": true,
+    "_gradient_vector": true,
+    "CoreValue": true,
+    "deployment_capacity_features": true,
+    "FoundationGraphValueV1": true,
+    "FoundationValueV1": true,
+    "known_settlement_liability": true,
+    "FoundationGraphValue": true,
+    "FoundationValue": true,
+    "ContinuingValue": true
+  },
+  "new_definitions": [
+    "HorizonGraphValue",
+    "R2Value"
+  ]
+}

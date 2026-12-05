@@ -1,0 +1,10 @@
+{"external_completed": "A", "states": 672, "updates": 0, "physical_GS": 0}
+{"external_completed": "B", "states": 672, "updates": 0, "physical_GS": 0}
+{"external_completed": "C", "states": 672, "updates": 0, "physical_GS": 0}
+{"external_completed": "D", "states": 672, "updates": 0, "physical_GS": 0}
+{"completed": "fixed state/horizon diagnostic", "physical_GS": 0, "optimizer_updates": 0}
+{"passed": false, "failures": ["paired_history_V_Q_MAE_RMSE_better_than_causal_mean", "paired_history_last8_MAE_bias_improved", "paired_history_last32_MAE_bias_improved", "external_history_V_Q_MAE_RMSE_better_than_A", "external_history_V_Q_MAE_RMSE_better_than_causal_mean", "external_history_last8_MAE_bias_improved", "external_history_last32_MAE_bias_improved", "external_history_cpu_overload_not_worse", "external_history_severe_backlog_not_worse"], "physical_GS": 0}
+{"figures": 32, "physical_GS": 0}
+{"completed": "target_audit", "output": "runs\\results\\EXP125R2\\value_replay_v2\\target_audit.json", "new_physical_GS": 0, "new_optimizer_updates": 0}
+{"at": "2026-12-05T23:15:38+08:00", "count": 15865, "passed": true, "changed": []}
+{"passed": false, "failures": ["fixed_four_arm_predictive_acceptance"], "tests": 91, "new_physical_GS": 0}

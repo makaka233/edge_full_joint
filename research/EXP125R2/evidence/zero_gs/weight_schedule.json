@@ -1,0 +1,2125 @@
+{
+  "new_physical_GS": 0,
+  "old": {
+    "balanced": false,
+    "simulation_length": 168,
+    "block_size": 8,
+    "observed_through": 168,
+    "true_endpoint_reached": true,
+    "independent_period_records": 168,
+    "sample_presentations": 1848,
+    "optimizer_boundaries": 21,
+    "cumulative_loss_mass": 21.0,
+    "cumulative_weight_ratio": 76.55253280001732,
+    "effective_period_count": 91.98365258699717,
+    "period_weights": [
+      {
+        "period": 1,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 2,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 3,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 4,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 5,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 6,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 7,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 8,
+        "presentations": 21,
+        "cumulative_weight": 0.4556698380953412
+      },
+      {
+        "period": 9,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 10,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 11,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 12,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 13,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 14,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 15,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 16,
+        "presentations": 20,
+        "cumulative_weight": 0.33066983809534123
+      },
+      {
+        "period": 17,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 18,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 19,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 20,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 21,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 22,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 23,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 24,
+        "presentations": 19,
+        "cumulative_weight": 0.2681698380953411
+      },
+      {
+        "period": 25,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 26,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 27,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 28,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 29,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 30,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 31,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 32,
+        "presentations": 18,
+        "cumulative_weight": 0.22650317142867452
+      },
+      {
+        "period": 33,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 34,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 35,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 36,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 37,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 38,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 39,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 40,
+        "presentations": 17,
+        "cumulative_weight": 0.19525317142867452
+      },
+      {
+        "period": 41,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 42,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 43,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 44,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 45,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 46,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 47,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 48,
+        "presentations": 16,
+        "cumulative_weight": 0.17025317142867455
+      },
+      {
+        "period": 49,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 50,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 51,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 52,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 53,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 54,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 55,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 56,
+        "presentations": 15,
+        "cumulative_weight": 0.1494198380953412
+      },
+      {
+        "period": 57,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 58,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 59,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 60,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 61,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 62,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 63,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 64,
+        "presentations": 14,
+        "cumulative_weight": 0.13156269523819836
+      },
+      {
+        "period": 65,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 66,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 67,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 68,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 69,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 70,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 71,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 72,
+        "presentations": 13,
+        "cumulative_weight": 0.11593769523819836
+      },
+      {
+        "period": 73,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 74,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 75,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 76,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 77,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 78,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 79,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 80,
+        "presentations": 12,
+        "cumulative_weight": 0.10204880634930946
+      },
+      {
+        "period": 81,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 82,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 83,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 84,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 85,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 86,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 87,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 88,
+        "presentations": 11,
+        "cumulative_weight": 0.08954880634930945
+      },
+      {
+        "period": 89,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 90,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 91,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 92,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 93,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 94,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 95,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 96,
+        "presentations": 10,
+        "cumulative_weight": 0.0781851699856731
+      },
+      {
+        "period": 97,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 98,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 99,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 100,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 101,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 102,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 103,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 104,
+        "presentations": 9,
+        "cumulative_weight": 0.06776850331900641
+      },
+      {
+        "period": 105,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 106,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 107,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 108,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 109,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 110,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 111,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 112,
+        "presentations": 8,
+        "cumulative_weight": 0.058153118703621796
+      },
+      {
+        "period": 113,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 114,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 115,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 116,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 117,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 118,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 119,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 120,
+        "presentations": 7,
+        "cumulative_weight": 0.049224547275050365
+      },
+      {
+        "period": 121,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 122,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 123,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 124,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 125,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 126,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 127,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 128,
+        "presentations": 6,
+        "cumulative_weight": 0.04089121394171703
+      },
+      {
+        "period": 129,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 130,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 131,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 132,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 133,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 134,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 135,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 136,
+        "presentations": 5,
+        "cumulative_weight": 0.03307871394171703
+      },
+      {
+        "period": 137,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 138,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 139,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 140,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 141,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 142,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 143,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 144,
+        "presentations": 4,
+        "cumulative_weight": 0.02572577276524645
+      },
+      {
+        "period": 145,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 146,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 147,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 148,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 149,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 150,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 151,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 152,
+        "presentations": 3,
+        "cumulative_weight": 0.018781328320802003
+      },
+      {
+        "period": 153,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 154,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 155,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 156,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 157,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 158,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 159,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 160,
+        "presentations": 2,
+        "cumulative_weight": 0.012202380952380952
+      },
+      {
+        "period": 161,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 162,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 163,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 164,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 165,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 166,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 167,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      },
+      {
+        "period": 168,
+        "presentations": 1,
+        "cumulative_weight": 0.005952380952380952
+      }
+    ],
+    "updates": [
+      {
+        "observed_through": 8,
+        "presented": 8,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.125,
+        "maximum_weight": 0.125
+      },
+      {
+        "observed_through": 16,
+        "presented": 16,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.0625,
+        "maximum_weight": 0.0625
+      },
+      {
+        "observed_through": 24,
+        "presented": 24,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.041666666666666664,
+        "maximum_weight": 0.041666666666666664
+      },
+      {
+        "observed_through": 32,
+        "presented": 32,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.03125,
+        "maximum_weight": 0.03125
+      },
+      {
+        "observed_through": 40,
+        "presented": 40,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.025,
+        "maximum_weight": 0.025
+      },
+      {
+        "observed_through": 48,
+        "presented": 48,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.020833333333333332,
+        "maximum_weight": 0.020833333333333332
+      },
+      {
+        "observed_through": 56,
+        "presented": 56,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.017857142857142856,
+        "maximum_weight": 0.017857142857142856
+      },
+      {
+        "observed_through": 64,
+        "presented": 64,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.015625,
+        "maximum_weight": 0.015625
+      },
+      {
+        "observed_through": 72,
+        "presented": 72,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.013888888888888888,
+        "maximum_weight": 0.013888888888888888
+      },
+      {
+        "observed_through": 80,
+        "presented": 80,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.0125,
+        "maximum_weight": 0.0125
+      },
+      {
+        "observed_through": 88,
+        "presented": 88,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.011363636363636364,
+        "maximum_weight": 0.011363636363636364
+      },
+      {
+        "observed_through": 96,
+        "presented": 96,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.010416666666666666,
+        "maximum_weight": 0.010416666666666666
+      },
+      {
+        "observed_through": 104,
+        "presented": 104,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.009615384615384616,
+        "maximum_weight": 0.009615384615384616
+      },
+      {
+        "observed_through": 112,
+        "presented": 112,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.008928571428571428,
+        "maximum_weight": 0.008928571428571428
+      },
+      {
+        "observed_through": 120,
+        "presented": 120,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.008333333333333333,
+        "maximum_weight": 0.008333333333333333
+      },
+      {
+        "observed_through": 128,
+        "presented": 128,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.0078125,
+        "maximum_weight": 0.0078125
+      },
+      {
+        "observed_through": 136,
+        "presented": 136,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.007352941176470588,
+        "maximum_weight": 0.007352941176470588
+      },
+      {
+        "observed_through": 144,
+        "presented": 144,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.006944444444444444,
+        "maximum_weight": 0.006944444444444444
+      },
+      {
+        "observed_through": 152,
+        "presented": 152,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.006578947368421052,
+        "maximum_weight": 0.006578947368421052
+      },
+      {
+        "observed_through": 160,
+        "presented": 160,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.00625,
+        "maximum_weight": 0.00625
+      },
+      {
+        "observed_through": 168,
+        "presented": 168,
+        "loss_mass": 1.0,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.005952380952380952
+      }
+    ],
+    "interpretation": "Nominal critic loss coefficients only, not independent physical samples or actual Adam influence."
+  },
+  "balanced": {
+    "balanced": true,
+    "simulation_length": 168,
+    "block_size": 8,
+    "observed_through": 168,
+    "true_endpoint_reached": true,
+    "independent_period_records": 168,
+    "sample_presentations": 1848,
+    "optimizer_boundaries": 21,
+    "cumulative_loss_mass": 21.0,
+    "cumulative_weight_ratio": 1.0000000000000009,
+    "effective_period_count": 168.0,
+    "period_weights": [
+      {
+        "period": 1,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 2,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 3,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 4,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 5,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 6,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 7,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 8,
+        "presentations": 21,
+        "cumulative_weight": 0.12500000000000006
+      },
+      {
+        "period": 9,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 10,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 11,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 12,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 13,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 14,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 15,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 16,
+        "presentations": 20,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 17,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 18,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 19,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 20,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 21,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 22,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 23,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 24,
+        "presentations": 19,
+        "cumulative_weight": 0.12499999999999994
+      },
+      {
+        "period": 25,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 26,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 27,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 28,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 29,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 30,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 31,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 32,
+        "presentations": 18,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 33,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 34,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 35,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 36,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 37,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 38,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 39,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 40,
+        "presentations": 17,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 41,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 42,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 43,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 44,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 45,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 46,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 47,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 48,
+        "presentations": 16,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 49,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 50,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 51,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 52,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 53,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 54,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 55,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 56,
+        "presentations": 15,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 57,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 58,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 59,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 60,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 61,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 62,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 63,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 64,
+        "presentations": 14,
+        "cumulative_weight": 0.12499999999999996
+      },
+      {
+        "period": 65,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 66,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 67,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 68,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 69,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 70,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 71,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 72,
+        "presentations": 13,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 73,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 74,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 75,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 76,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 77,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 78,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 79,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 80,
+        "presentations": 12,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 81,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 82,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 83,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 84,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 85,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 86,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 87,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 88,
+        "presentations": 11,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 89,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 90,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 91,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 92,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 93,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 94,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 95,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 96,
+        "presentations": 10,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 97,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 98,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 99,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 100,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 101,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 102,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 103,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 104,
+        "presentations": 9,
+        "cumulative_weight": 0.12500000000000003
+      },
+      {
+        "period": 105,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 106,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 107,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 108,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 109,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 110,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 111,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 112,
+        "presentations": 8,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 113,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 114,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 115,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 116,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 117,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 118,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 119,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 120,
+        "presentations": 7,
+        "cumulative_weight": 0.12499999999999997
+      },
+      {
+        "period": 121,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 122,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 123,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 124,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 125,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 126,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 127,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 128,
+        "presentations": 6,
+        "cumulative_weight": 0.12499999999999999
+      },
+      {
+        "period": 129,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 130,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 131,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 132,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 133,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 134,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 135,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 136,
+        "presentations": 5,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 137,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 138,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 139,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 140,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 141,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 142,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 143,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 144,
+        "presentations": 4,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 145,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 146,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 147,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 148,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 149,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 150,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 151,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 152,
+        "presentations": 3,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 153,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 154,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 155,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 156,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 157,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 158,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 159,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 160,
+        "presentations": 2,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 161,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 162,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 163,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 164,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 165,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 166,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 167,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      },
+      {
+        "period": 168,
+        "presentations": 1,
+        "cumulative_weight": 0.125
+      }
+    ],
+    "updates": [
+      {
+        "observed_through": 8,
+        "presented": 8,
+        "loss_mass": 0.047619047619047616,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.005952380952380952
+      },
+      {
+        "observed_through": 16,
+        "presented": 16,
+        "loss_mass": 0.09761904761904762,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.00625
+      },
+      {
+        "observed_through": 24,
+        "presented": 24,
+        "loss_mass": 0.15025062656641602,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.006578947368421052
+      },
+      {
+        "observed_through": 32,
+        "presented": 32,
+        "loss_mass": 0.2058061821219716,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.006944444444444444
+      },
+      {
+        "observed_through": 40,
+        "presented": 40,
+        "loss_mass": 0.26462971153373627,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.007352941176470588
+      },
+      {
+        "observed_through": 48,
+        "presented": 48,
+        "loss_mass": 0.32712971153373627,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.0078125
+      },
+      {
+        "observed_through": 56,
+        "presented": 56,
+        "loss_mass": 0.393796378200403,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.008333333333333333
+      },
+      {
+        "observed_through": 64,
+        "presented": 64,
+        "loss_mass": 0.46522494962897437,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.008928571428571428
+      },
+      {
+        "observed_through": 72,
+        "presented": 72,
+        "loss_mass": 0.5421480265520513,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.009615384615384616
+      },
+      {
+        "observed_through": 80,
+        "presented": 80,
+        "loss_mass": 0.6254813598853847,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.010416666666666666
+      },
+      {
+        "observed_through": 88,
+        "presented": 88,
+        "loss_mass": 0.7163904507944756,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.011363636363636364
+      },
+      {
+        "observed_through": 96,
+        "presented": 96,
+        "loss_mass": 0.8163904507944756,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.0125
+      },
+      {
+        "observed_through": 104,
+        "presented": 104,
+        "loss_mass": 0.9275015619055866,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.013888888888888888
+      },
+      {
+        "observed_through": 112,
+        "presented": 112,
+        "loss_mass": 1.0525015619055866,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.015625
+      },
+      {
+        "observed_through": 120,
+        "presented": 120,
+        "loss_mass": 1.1953587047627294,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.017857142857142856
+      },
+      {
+        "observed_through": 128,
+        "presented": 128,
+        "loss_mass": 1.3620253714293962,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.020833333333333332
+      },
+      {
+        "observed_through": 136,
+        "presented": 136,
+        "loss_mass": 1.5620253714293961,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.025
+      },
+      {
+        "observed_through": 144,
+        "presented": 144,
+        "loss_mass": 1.8120253714293961,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.03125
+      },
+      {
+        "observed_through": 152,
+        "presented": 152,
+        "loss_mass": 2.1453587047627294,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.041666666666666664
+      },
+      {
+        "observed_through": 160,
+        "presented": 160,
+        "loss_mass": 2.6453587047627294,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.0625
+      },
+      {
+        "observed_through": 168,
+        "presented": 168,
+        "loss_mass": 3.6453587047627294,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.125
+      }
+    ],
+    "interpretation": "Nominal critic loss coefficients only, not independent physical samples or actual Adam influence."
+  },
+  "prefix16": {
+    "balanced": true,
+    "simulation_length": 168,
+    "block_size": 8,
+    "observed_through": 16,
+    "true_endpoint_reached": false,
+    "independent_period_records": 16,
+    "sample_presentations": 24,
+    "optimizer_boundaries": 2,
+    "cumulative_loss_mass": 0.14523809523809522,
+    "cumulative_weight_ratio": 1.9047619047619047,
+    "effective_period_count": 14.585007349338557,
+    "period_weights": [
+      {
+        "period": 1,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 2,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 3,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 4,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 5,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 6,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 7,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 8,
+        "presentations": 2,
+        "cumulative_weight": 0.011904761904761904
+      },
+      {
+        "period": 9,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 10,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 11,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 12,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 13,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 14,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 15,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      },
+      {
+        "period": 16,
+        "presentations": 1,
+        "cumulative_weight": 0.00625
+      }
+    ],
+    "updates": [
+      {
+        "observed_through": 8,
+        "presented": 8,
+        "loss_mass": 0.047619047619047616,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.005952380952380952
+      },
+      {
+        "observed_through": 16,
+        "presented": 16,
+        "loss_mass": 0.09761904761904762,
+        "minimum_weight": 0.005952380952380952,
+        "maximum_weight": 0.00625
+      }
+    ],
+    "interpretation": "Nominal critic loss coefficients only, not independent physical samples or actual Adam influence."
+  }
+}

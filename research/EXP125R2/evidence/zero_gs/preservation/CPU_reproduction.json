@@ -1,0 +1,18 @@
+{
+  "experiment": "EXP125R2",
+  "new_physical_GS": 0,
+  "new_independent_samples": 0,
+  "repeated_identities": 48,
+  "prior_panel": "runs\\results\\EXP125R1\\capacity\\panel.jsonl",
+  "prior_sha256": "3690437170dfb7ddbb5ea5699a1e80c3c629043af334cc350e687003f606faf0",
+  "prior_unchanged": true,
+  "exact_reproduction": true,
+  "overloads": 0,
+  "max_rho": 0.8869508758429566,
+  "copy_range": [
+    74,
+    104
+  ],
+  "seconds": 89.99670386314392,
+  "note": "Reused R1 producer is redirected. Its nested experiment label remains R1 as producer provenance; this wrapper is the R2 regression. Fixed historical samples are not independent operational evidence."
+}

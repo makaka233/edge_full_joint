@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="91.836" timestamp="2026-12-05T22:47:34.083621+08:00" hostname="LAPTOP-N21I1M4J"><testcase classname="tests.test_exp125r2_preservation" name="test_D_S_and_credit_sources_preserved_from_verified_R1" time="0.169" /><testcase classname="tests.test_exp125r2_preservation" name="test_all_original_core_value_top_level_definitions_unchanged" time="0.036"><failure message="LookupError: unknown encoding: utf8-sig">def test_all_original_core_value_top_level_definitions_unchanged():
+        name='edge_joint/core_value.py'
+&gt;       before=ast.parse(git_bytes(name).decode('utf8-sig'))
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       LookupError: unknown encoding: utf8-sig
+
+tests\test_exp125r2_preservation.py:62: LookupError</failure></testcase><testcase classname="tests.test_exp125r2_preservation" name="test_exact_48_saved_CPU_candidates_reproduce_under_frozen_decoder" time="91.572" /></testsuite></testsuites>

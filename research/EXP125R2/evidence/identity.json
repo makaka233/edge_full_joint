@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-05T22:36:57+08:00",
+  "base": "b227c38dc79672b5c4f767cd410549e0b335ff8d",
+  "branch": "research/exp125r2-horizon-value",
+  "head": "b227c38dc79672b5c4f767cd410549e0b335ff8d",
+  "status": "?? EXP007_AI_RESEARCH_REVIEW.md\n?? deepseek_workspace/\n?? edge_full_joint.code-workspace\n?? edge_joint/value_weighting.py\n?? research/EXP061/AI_RESEARCH_REVIEW.md\n?? research/EXP062/\n?? research/EXP063/\n?? research/EXP093/TRAINING_PLOTS.md\n?? research/EXP094/\n?? research/EXP095/\n?? research/EXP096/\n?? research/EXP097/\n?? research/EXP098/\n?? research/EXP099/\n?? scripts/exp098_plot20.py\n?? scripts/exp125r2_guard.py\n?? tests/test_exp125r2_weights.py\n",
+  "protected_files": 15865,
+  "protected_bytes": 35278073428,
+  "new_physical_GS": 0
+}

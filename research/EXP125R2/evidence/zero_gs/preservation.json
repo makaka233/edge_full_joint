@@ -1,0 +1,60 @@
+{
+  "experiment": "EXP125R2",
+  "base": "b227c38dc79672b5c4f767cd410549e0b335ff8d",
+  "passed": true,
+  "checks": {
+    "D_S_credit_frozen_bytes": {
+      "passed": true,
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\zero_gs\\preservation\\frozen_sources.json",
+        "sha256": "9a8dfd6374592885157e05a13e80f8658c4d2555f575630382de2bad91ed5968"
+      }
+    },
+    "old_value_definitions_preserved": {
+      "passed": true,
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\zero_gs\\preservation\\original_value_AST.json",
+        "sha256": "342af27a55c1db556ac5fb977740563718809590bd47339d3c4ed46e34219ad2"
+      }
+    },
+    "exact_48_CPU_panel_reproduction": {
+      "passed": true,
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\zero_gs\\preservation\\CPU_reproduction.json",
+        "sha256": "77059683fe0165b5993871e19577192cefb0bf9a0e6cf0826db0b0663c2f6b58"
+      },
+      "max_rho": 0.8869508758429566,
+      "copies": [
+        74,
+        104
+      ],
+      "independent_new_samples": 0
+    },
+    "final_source_and_log_reader_tests": {
+      "passed": true,
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\zero_gs\\preservation_pytest.xml",
+        "sha256": "4b12f8c4802930cef9d6d9a5865bfa90a828d2a201ac6d077decf17c4e9f97ad"
+      }
+    }
+  },
+  "new_physical_GS": 0,
+  "limitation": "48 old fixed state/action identities are exact repetitions, not fresh independent physical validation. Complete original source/physics protection is covered by the parent protection manifest.",
+  "engineering_failures": [
+    {
+      "reason": "First AST test used unknown test-script encoding alias utf8-sig; corrected to utf-8-sig without changing algorithm. CPU solve passed in that same run.",
+      "evidence": {
+        "path": "runs\\results\\EXP125R2\\zero_gs\\preservation_initial_failure_pytest.xml",
+        "sha256": "37533edaf04ef5d67b1173db4d43c01704e9efb712ba2888bfd07d74f9b424f8"
+      }
+    }
+  ],
+  "prior_CPU_source_seal": {
+    "path": "runs\\results\\EXP125R2\\zero_gs\\preservation\\CPU_reproduction\\reproduction_seal.json",
+    "sha256": "443388584bfa7203e7b39679efdc3cb4146e584ca270b6c5de719a573ebd2dc4"
+  },
+  "raw_CPU_results": {
+    "path": "runs\\results\\EXP125R2\\zero_gs\\preservation\\CPU_reproduction\\reproduction.jsonl",
+    "sha256": "78a490a8321599cd2169cc6ead249f96aee4605900b88a97126857b55b7d0fe4"
+  }
+}

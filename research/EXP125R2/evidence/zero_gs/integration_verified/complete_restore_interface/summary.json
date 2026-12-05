@@ -1,0 +1,10 @@
+{
+  "new_physical_GS": 0,
+  "snapshot": "runs\\results\\EXP124\\diagnostic_snapshots\\eval.test.C.20320111.gs336.p9.pt",
+  "snapshot_sha256": "90266c6bde010e2a134d50190b1ff21d3cdc4d1b4f5d531ad734b2de9c6fe8d6",
+  "restored_history_count": 10,
+  "restored_pending_candidates": 2,
+  "next_update_identical": true,
+  "queue_advanced": false,
+  "limitation": "Component serialization fixture combines saved evaluation queue and separate training history; not one new physical rollout"
+}

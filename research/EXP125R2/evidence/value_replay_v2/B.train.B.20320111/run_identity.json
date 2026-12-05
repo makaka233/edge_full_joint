@@ -1,0 +1,10 @@
+{
+  "arm": "B",
+  "job": "train.B.20320111",
+  "seed": 1257101,
+  "started_unix": 1796482598.428161,
+  "source": "runs\\results\\EXP124\\macro_experience\\train.B.20320111.jsonl.gz",
+  "source_sha256": "bce1298efc7109e086c337b4e2872f81ba1232d7f504064506d4d9183a211d48",
+  "trainable_parameters": 24848,
+  "new_physical_GS": 0
+}

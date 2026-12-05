@@ -1,0 +1,52 @@
+{
+  "experiment": "EXP125R2",
+  "at": "2026-12-05T23:15:41+08:00",
+  "state": "postprocessing",
+  "runner_pid": 26656,
+  "new_physical_GS": 0,
+  "stage_B_authorized": false,
+  "stage_C_authorized": false,
+  "steps": [
+    {
+      "module": "scripts.exp125r2_value_replay --external",
+      "seconds": 89.45428013801575,
+      "completed": "2026-12-05T23:10:41+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_value_diagnostics",
+      "seconds": 238.72050094604492,
+      "completed": "2026-12-05T23:14:40+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_value_report",
+      "seconds": 2.11399507522583,
+      "completed": "2026-12-05T23:14:42+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_value_plots",
+      "seconds": 13.123069047927856,
+      "completed": "2026-12-05T23:14:55+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_target_audit",
+      "seconds": 5.532661437988281,
+      "completed": "2026-12-05T23:15:00+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_guard after",
+      "seconds": 37.34275937080383,
+      "completed": "2026-12-05T23:15:38+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_acceptance",
+      "seconds": 1.8789868354797363,
+      "completed": "2026-12-05T23:15:40+08:00"
+    },
+    {
+      "module": "scripts.exp125r2_handoff",
+      "seconds": 1.1947646141052246,
+      "completed": "2026-12-05T23:15:41+08:00"
+    }
+  ],
+  "current": "scripts.exp125r2_package_evidence"
+}

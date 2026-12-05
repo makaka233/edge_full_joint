@@ -1,0 +1,63 @@
+{
+  "execution_source_commit": "03f8b5bb41d8877aedeec063a8cae73fe9802c86",
+  "report_checkout_commit": "7c03f89054261323ff4d90175cb8d7160e675133",
+  "protocol_sha256": "dea3b29995caba00fc2e6279073817b90a533ccce7dc319db29418eeb1ca6eb0",
+  "source_check": {
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp125r2_value_replay.py": {
+      "sealed": "8839bb2698424bb13bc7eb7580b8b001970ef7c660671b73ce7a0a6c7c63308c",
+      "current": "8839bb2698424bb13bc7eb7580b8b001970ef7c660671b73ce7a0a6c7c63308c",
+      "unchanged": true
+    },
+    "edge_joint\\core_value.py": {
+      "sealed": "72157d7d64ad4f5562c9b23d6841faebd1f8b57fbbe65ffe7f010858eb93f0e2",
+      "current": "72157d7d64ad4f5562c9b23d6841faebd1f8b57fbbe65ffe7f010858eb93f0e2",
+      "unchanged": true
+    },
+    "edge_joint\\long_credit.py": {
+      "sealed": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+      "current": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+      "unchanged": true
+    },
+    "edge_joint\\value_weighting.py": {
+      "sealed": "813b7488b34199980f83c9736a5a5599fb24f9ef24c33b62d66bf550c23f9648",
+      "current": "813b7488b34199980f83c9736a5a5599fb24f9ef24c33b62d66bf550c23f9648",
+      "unchanged": true
+    },
+    "edge_joint\\joint_value.py": {
+      "sealed": "1dd814a3fe76ca4d89f2e93d77622415dee650d7f4cb68e20a6567297421bbee",
+      "current": "1dd814a3fe76ca4d89f2e93d77622415dee650d7f4cb68e20a6567297421bbee",
+      "unchanged": true
+    },
+    "scripts\\exp125_train.py": {
+      "sealed": "6a7be69f9703b682f8bdbdd9c7d3cb480388faed4f087d8d54575abf7753c8fb",
+      "current": "6a7be69f9703b682f8bdbdd9c7d3cb480388faed4f087d8d54575abf7753c8fb",
+      "unchanged": true
+    },
+    "scripts\\exp125r1_value_replay.py": {
+      "sealed": "eddaa0adb61047c4317700562462d624b7dd7fe8f18c81b7ec71501bcaed1fad",
+      "current": "eddaa0adb61047c4317700562462d624b7dd7fe8f18c81b7ec71501bcaed1fad",
+      "unchanged": true
+    },
+    "edge_joint\\causal_value.py": {
+      "sealed": "e3a221d602ffc219f9647b9d585ff72238362b64862165a2a3f116a0b2971c3d",
+      "current": "e3a221d602ffc219f9647b9d585ff72238362b64862165a2a3f116a0b2971c3d",
+      "unchanged": true
+    }
+  },
+  "all_execution_source_unchanged": true,
+  "runtime": {
+    "python": "3.11.7",
+    "torch": "2.11.0+cpu",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "total_optimizer_updates": 1008,
+  "total_sample_presentations": 88704,
+  "unique_historical_training_rows": 2016,
+  "external_confirmatory_rows": 672,
+  "network_initialization_seeds": [
+    1257101
+  ],
+  "new_physical_GS": 0,
+  "fitting_wall_seconds": 1305.962543964386
+}

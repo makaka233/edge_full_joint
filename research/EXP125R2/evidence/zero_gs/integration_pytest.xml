@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="86.518" timestamp="2026-12-05T22:41:30.455901+08:00" hostname="LAPTOP-N21I1M4J"><testcase classname="tests.test_exp125r2_integration" name="test_driver_updates_fresh_actor_and_revised_critic_with_causal_history" time="36.462" /><testcase classname="tests.test_exp125r2_integration" name="test_stale_actor_is_rejected_before_critic_or_history_mutation" time="13.865" /><testcase classname="tests.test_exp125r2_integration" name="test_restore_real_queue_ledger_history_fresh_pending_and_rng" time="19.140"><failure message="AssertionError: Execution source differs from seal: edge_joint/core_value.py">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x00000120C755B9D0&gt;
+
+    def test_restore_real_queue_ledger_history_fresh_pending_and_rng(monkeypatch):
+        if not SNAPSHOT.exists():pytest.skip('Protected queue snapshot missing')
+        torch.set_num_threads(1);root=output_root(monkeypatch,'complete_restore_interface')
+        world=cloudpickle.loads(torch.load(SNAPSHOT,map_location='cpu',weights_only=False)['physical'])['state']
+        env,sim=world['e'],world['sim'];unchanged=(sim.events,sim.now,len(sim.heap))
+        protocol=root/'protocol.json';protocol.write_text('{"identity":"zero_GS_component_restore_fixture"}',encoding='utf8')
+        seal=dict(protocol_sha256=driver.r.sha(protocol),files={p:driver.r.sha(p) for p in (
+            'scripts/exp125_train.py','edge_joint/core_value.py','edge_joint/causal_value.py',
+            'edge_joint/value_weighting.py','edge_joint/long_credit.py')})
+        (root/'execution_seal.json').write_text(json.dumps(seal),encoding='utf8')
+        learner=driver.Learners(20350101);learner.begin_world(world);records=history(16)
+        learner.pending=fixture_block(learner,records[:8]);learner.gs=8
+        driver.update_macro({},learner,'zero-gs',terminal=False)
+        learner.pending=fixture_block(learner,records[8:10]);learner.gs=10
+        assert learner.value.history.count==10 and len(learner.value.ledger.entries)==8
+        learner.s.ledger=EventCreditLedger.from_observed_simulator(sim,env.failure_penalty)
+        learner.s.ledger.callback=learner.s._receive_credit
+        current=next(r for r in sim.requests if r.finish is None and r.index&lt;len(env.c.services[r.arrival.service]))
+        central=central_state125(env,sim,current,9,learner.s.ledger)
+        learner.s.set_test_context(time=sim.now,central=central,request=current.id,
+            stage=current.index,global_gs=9,train=True)
+        obs,mask=sim.observation(current);learner.s.act(obs,mask,np.random.default_rng(23));learner.s.request_update()
+        before=driver.tree_digest(learner.state());driver.save_recovery('zero-gs',world,learner)
+&gt;       restored=driver.Learners(20350101);restored_world=driver.restore_recovery('zero-gs',restored)
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_exp125r2_integration.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\exp125_train.py:287: in restore_recovery
+    assert saved['source_sha256']==r.verify_execution()
+                                   ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def verify_execution():
+        seal=read(ROOT/'execution_seal.json')
+        assert seal['protocol_sha256']==sha(ROOT/'protocol.json'),'Protocol differs from execution seal'
+        for filename,digest in seal['files'].items():
+&gt;           assert sha(filename)==digest,'Execution source differs from seal: '+filename
+                   ^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: Execution source differs from seal: edge_joint/core_value.py
+
+scripts\exp124_train.py:92: AssertionError</failure></testcase><testcase classname="tests.test_exp125r2_integration" name="test_prepare_uses_predecision_history_preserves_D_and_does_not_advance_physics" time="14.798" /></testsuite></testsuites>

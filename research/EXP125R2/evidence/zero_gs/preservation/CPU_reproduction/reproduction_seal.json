@@ -1,0 +1,26 @@
+{
+  "experiment": "EXP125R1",
+  "purpose": "Provenance regression of original 48 identities; not fresh evidence or new physics",
+  "sealed_utc": "2026-12-05T14:47:35.770689+00:00",
+  "source_sha256": {
+    "edge_joint\\core_deployment.py": "ec3415b532973890d1f30f7f3bac2b5311b3081b9472609d6ece2a9b2d61c579",
+    "edge_joint\\joint_action_design.py": "687e96bc6a63145033da0382a7a2e180fcb6e3d6bd33eddcfe4d8cae16b8b578",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\scripts\\exp125r1_capacity.py": "dff3ef8b22bd3efa3868c32370e25f86703840649b708878d4d76091de202f32"
+  },
+  "protocol_sha256": "1f16d9fe4df6fa1b851e922af058bdc1e3ae30043f79d1d52a8cb914da8b3da4",
+  "original_panel_sha256": "3690437170dfb7ddbb5ea5699a1e80c3c629043af334cc350e687003f606faf0",
+  "new_physical_GS": 0,
+  "new_independent_samples": 0,
+  "python": "3.11.7",
+  "torch": "2.11.0+cpu",
+  "scipy": "1.17.1",
+  "numpy": "2.4.6",
+  "numerical_tolerances": {
+    "matrix": "exact",
+    "objective_absolute": 1e-06,
+    "flow_absolute": 1e-06,
+    "proxy_absolute": 1e-06,
+    "rho_absolute": 1e-07
+  },
+  "initial_omission": "First panel recorded data/protocol SHA but not source SHA. This later sealed verification must not be described as the initial source seal."
+}

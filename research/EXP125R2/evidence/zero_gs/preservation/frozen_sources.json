@@ -1,0 +1,51 @@
+{
+  "base": "b227c38dc79672b5c4f767cd410549e0b335ff8d",
+  "new_physical_GS": 0,
+  "files": [
+    {
+      "path": "edge_joint/core_deployment.py",
+      "worktree_sha256": "ec3415b532973890d1f30f7f3bac2b5311b3081b9472609d6ece2a9b2d61c579",
+      "git_blob_sha256": "ec3415b532973890d1f30f7f3bac2b5311b3081b9472609d6ece2a9b2d61c579",
+      "same_raw_bytes": true,
+      "same_checkout_normalized_content": true,
+      "R1_recorded_worktree_sha256": "ec3415b532973890d1f30f7f3bac2b5311b3081b9472609d6ece2a9b2d61c579",
+      "matches_R1_recorded_sha": true
+    },
+    {
+      "path": "edge_joint/joint_action_design.py",
+      "worktree_sha256": "687e96bc6a63145033da0382a7a2e180fcb6e3d6bd33eddcfe4d8cae16b8b578",
+      "git_blob_sha256": "687e96bc6a63145033da0382a7a2e180fcb6e3d6bd33eddcfe4d8cae16b8b578",
+      "same_raw_bytes": true,
+      "same_checkout_normalized_content": true,
+      "R1_recorded_worktree_sha256": "687e96bc6a63145033da0382a7a2e180fcb6e3d6bd33eddcfe4d8cae16b8b578",
+      "matches_R1_recorded_sha": true
+    },
+    {
+      "path": "edge_joint/system_scheduler.py",
+      "worktree_sha256": "e67d907bbcc6fbcfbaeeeebe5dc11a148017f0b4b2997aa83a959c5ee3446b1f",
+      "git_blob_sha256": "e67d907bbcc6fbcfbaeeeebe5dc11a148017f0b4b2997aa83a959c5ee3446b1f",
+      "same_raw_bytes": true,
+      "same_checkout_normalized_content": true,
+      "R1_recorded_worktree_sha256": "e67d907bbcc6fbcfbaeeeebe5dc11a148017f0b4b2997aa83a959c5ee3446b1f",
+      "matches_R1_recorded_sha": true
+    },
+    {
+      "path": "edge_joint/long_credit.py",
+      "worktree_sha256": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+      "git_blob_sha256": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+      "same_raw_bytes": true,
+      "same_checkout_normalized_content": true,
+      "R1_recorded_worktree_sha256": "261dd862e5a68d60455d547e1218399aa4b265b85310da920d304d4a97f24e46",
+      "matches_R1_recorded_sha": true
+    },
+    {
+      "path": "edge_joint/joint_value.py",
+      "worktree_sha256": "1dd814a3fe76ca4d89f2e93d77622415dee650d7f4cb68e20a6567297421bbee",
+      "git_blob_sha256": "1dd814a3fe76ca4d89f2e93d77622415dee650d7f4cb68e20a6567297421bbee",
+      "same_raw_bytes": true,
+      "same_checkout_normalized_content": true,
+      "R1_recorded_worktree_sha256": null,
+      "matches_R1_recorded_sha": null
+    }
+  ]
+}

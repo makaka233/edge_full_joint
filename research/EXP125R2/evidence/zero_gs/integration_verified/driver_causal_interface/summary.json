@@ -1,0 +1,32 @@
+{
+  "new_physical_GS": 0,
+  "source": "runs\\results\\EXP124\\macro_experience\\train.C.20320111.jsonl.gz",
+  "source_sha256": "e4592c78b1a1296544f17e46844171bff24c1533b92b650ba7d34200787bb9ce",
+  "blocks": [
+    {
+      "gs": 8,
+      "history_count": 8,
+      "fresh_actor_samples": 8,
+      "retained_critic_samples": 8,
+      "revised_old": 0,
+      "nominal_loss_mass": 0.047619047619047616
+    },
+    {
+      "gs": 16,
+      "history_count": 16,
+      "fresh_actor_samples": 8,
+      "retained_critic_samples": 16,
+      "revised_old": 8,
+      "nominal_loss_mass": 0.09761904761904765
+    },
+    {
+      "gs": 24,
+      "history_count": 24,
+      "fresh_actor_samples": 8,
+      "retained_critic_samples": 24,
+      "revised_old": 16,
+      "nominal_loss_mass": 0.15025062656641602
+    }
+  ],
+  "limitation": "Interface fixture, not causally executed new D candidates"
+}

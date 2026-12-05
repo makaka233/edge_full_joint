@@ -1,4 +1,10 @@
-# EXP125R6 五种子训练准备交接
+# EXP125R6 五种子并发重启交接
+
+负责人确认废弃串行启动的本机运行。新协议使用 `python -m scripts.exp125r6_parallel fresh-five`，同时生成五个从 GS0 随机初始化的独立进程。前 8 GS 是新训练各自的实际前缀。五个烟测通过后，入口同时恢复五个种子并完成正式预算。若从有效的新检查点续跑，使用 `python -m scripts.exp125r6_parallel run --workers 5`。
+
+作废运行的 136 次尝试、135 次确认完成已从新预算分离。旧运行目录及检查点已按授权删除，最小计费记录见 evidence/discarded_serial_run.json。新运行详细状态在 runs/results/EXP125R6/five_start.json。
+
+## 以下为作废运行的历史准备记录
 
 正式长训已完成封存与 40 GS 烟测，停在五个种子各自的 GS8 恢复点，由负责人显式启动。训练预算 25,200 GS 已用 40 GS，固定评价和最终测试均为 0 GS，计划合计剩余 26,910 GS。
 

@@ -168,8 +168,9 @@ def smoke():
 
 def formal(workers):
     proof=read(ROOT/"smoke_report.json")
-    if not 1<=workers<=proof["recommended_workers"]:
-        raise ValueError("Concurrency exceeds the measured recommendation")
+    admitted=proof.get("explicit_parallel_workers",proof.get("recommended_workers",1))
+    if not 1<=workers<=admitted:
+        raise ValueError("Concurrency exceeds this run's registered worker count")
     result=panel(SEEDS,"formal",workers)
     done=[ROOT/f"seed{s}/done.json" for s in SEEDS]
     if not all(p.exists() for p in done):
@@ -180,9 +181,33 @@ def formal(workers):
     write(ROOT/"formal_status.json",dict(state="finished",**result))
 
 
+def fresh_five():
+    """Run all five fresh prefixes together, then continue all five together."""
+    if any((ROOT/f"seed{s}/physical_budget.json").exists() for s in SEEDS):
+        raise FileExistsError("Fresh launch requires five uncharged seed directories")
+    write(ROOT/"five_start.json",dict(state="starting_five_smokes",workers=5,
+        started_unix=time.time(),memory_available=available_memory()))
+    batch=panel(SEEDS,"smoke",5)
+    receipts={}
+    for seed in SEEDS:
+        path=ROOT/f"seed{seed}"
+        b=read(path/"physical_budget.json")
+        receipt=read(path/"smoke.json")
+        assert b["attempted"]==b["completed"]==b["jobs"]["train"]==8
+        assert receipt["resumable"] and receipt["next_period"]==9
+        receipts[str(seed)]=receipt
+    peak=max((r["rss_peak"] for r in receipts.values() if r["rss_peak"]),default=None)
+    write(ROOT/"smoke_report.json",dict(explicit_parallel_workers=5,physical_GS=40,
+        total_GS_per_second=40/batch["wall_seconds"],max_peak_working_set=peak,
+        seconds=batch["wall_seconds"],batch=batch,runs=receipts))
+    write(ROOT/"five_start.json",dict(state="continuing_five_formal_workers",workers=5,smoke_GS=40,
+        started_unix=time.time()))
+    formal(5)
+
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("phase",choices=("seal","smoke","run","child","report"))
+    parser.add_argument("phase",choices=("seal","smoke","run","child","report","fresh-five"))
     parser.add_argument("seed",nargs="?",type=int)
     parser.add_argument("label",nargs="?")
     parser.add_argument("--workers",type=int)
@@ -201,8 +226,11 @@ def main():
     with engine.worker_lock():
         if args.phase=="smoke":
             smoke()
+        elif args.phase=="fresh-five":
+            fresh_five()
         elif args.phase=="run":
-            formal(args.workers or read(ROOT/"smoke_report.json")["recommended_workers"])
+            proof=read(ROOT/"smoke_report.json")
+            formal(args.workers or proof.get("explicit_parallel_workers",proof.get("recommended_workers",1)))
         else:
             from scripts.exp125r6_report import finish
             finish()

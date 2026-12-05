@@ -1,0 +1,39 @@
+﻿{
+    "authorization":  "User confirmed permanent removal and simultaneous five-seed restart",
+    "recorded":  "2026-12-06T01:52:12.7236912+08:00",
+    "deleted_local_root":  "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\EXP125R6",
+    "attempted":  136,
+    "completed":  135,
+    "seeds":  [
+                  {
+                      "seed":  "seed20350111",
+                      "attempted":  104,
+                      "completed":  103,
+                      "train_completed":  78
+                  },
+                  {
+                      "seed":  "seed20350112",
+                      "attempted":  8,
+                      "completed":  8,
+                      "train_completed":  8
+                  },
+                  {
+                      "seed":  "seed20350113",
+                      "attempted":  8,
+                      "completed":  8,
+                      "train_completed":  8
+                  },
+                  {
+                      "seed":  "seed20350114",
+                      "attempted":  8,
+                      "completed":  8,
+                      "train_completed":  8
+                  },
+                  {
+                      "seed":  "seed20350115",
+                      "attempted":  8,
+                      "completed":  8,
+                      "train_completed":  8
+                  }
+              ]
+}

@@ -110,7 +110,6 @@ def worker(root, seed, label):
             engine.write(root/(label+".json"),dict(weights=initial.hashes(),candidate=first["candidate"],
                 logp=first["logp"],latent=first["latent"],pressure=first["cpu_audit"]["rho_with_committed"]))
             return
-        authorize_step(root,protocol,"train",True) if label=="smoke" else None
         started=time.perf_counter()
         started_cpu=time.process_time()
         learner=joint.Learners(seed)

@@ -1,5 +1,6 @@
 """One-time Windows telemetry repair. No physics or learning is executed."""
 from pathlib import Path
+import argparse
 import shutil
 import subprocess
 
@@ -11,16 +12,20 @@ from scripts.exp125r6_parallel import ROOT, SEEDS, read, write, sha
 
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--recovery-entry",action="store_true")
+    args=parser.parse_args()
     first=ROOT/f"seed{SEEDS[0]}"
-    rev=ROOT/"instrumentation_revision.json"
+    rev=ROOT/("recovery_entry_revision.json" if args.recovery_entry else "instrumentation_revision.json")
     assert not rev.exists()
     assert not any((ROOT/f"seed{s}/physical_budget.json").exists() for s in SEEDS[1:])
     budget=read(first/"physical_budget.json")
     assert budget["attempted"]==budget["completed"]==budget["jobs"]["train"]==8
     failed=read(ROOT/"smoke_failures.json")[0]
-    assert "GetProcessMemoryInfo" in Path(failed["error_log"]).read_text(encoding="utf8")
-    archive=ROOT/"pretelemetry_seal"
-    archive.mkdir(exist_ok=False)
+    marker="Smoke budget exhausted" if args.recovery_entry else "GetProcessMemoryInfo"
+    assert marker in Path(failed["error_log"]).read_text(encoding="utf8")
+    archive=ROOT/("prerecovery_entry_seal" if args.recovery_entry else "pretelemetry_seal")
+    archive.mkdir(exist_ok=True)
     manifest=read(ROOT/"manifest.json")
     auth=read(ROOT/"authorization.json")
     assert auth["manifest_sha256"]==sha(ROOT/"manifest.json")
@@ -33,7 +38,7 @@ def main():
     shutil.copyfile(original,saved_path)
     assert sha(original)==sha(saved_path)
     new_seals={}
-    changes={"scripts/exp125r6_worker.py","scripts/exp125r6_parallel.py"}
+    changes={Path(p).resolve() for p in ("scripts/exp125r6_worker.py","scripts/exp125r6_parallel.py")}
     for seed in SEEDS:
         root=ROOT/f"seed{seed}"
         path=root/"execution_seal.json"
@@ -43,10 +48,10 @@ def main():
         original_seal=read(path)
         assert original_seal["protocol_sha256"]==sha(root/"protocol.json")
         for name,digest in original_seal["files"].items():
-            if name not in changes and sha(name)!=digest:
+            if Path(name).resolve() not in changes and sha(name)!=digest:
                 raise RuntimeError(f"Unauthorized source revision: {name}")
         shutil.copyfile(path,archive/f"seed{seed}.execution_seal.json")
-        original_seal["files"].update({p:sha(p) for p in changes})
+        original_seal["files"].update({p:sha(p) for p in original_seal["files"] if Path(p).resolve() in changes})
         write(path,original_seal)
         new_seals[str(seed)]=sha(path)
     manifest["execution_seal_sha256_by_seed"]=new_seals

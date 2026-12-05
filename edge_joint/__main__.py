@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--seed', type=int, choices=experiment.SEEDS)
     parser.add_argument('--checkpoint', type=Path)
     parser.add_argument('--scenario', type=int, choices=range(4), default=0)
-    parser.add_argument('--study', choices=[experiment.BOUNDED_ID,experiment.PRESSURE_STUDY,'EXP120'])
+    parser.add_argument('--study', choices=[experiment.BOUNDED_ID,experiment.PRESSURE_STUDY,'EXP120','EXP121'])
     parser.add_argument('--lane', choices=experiment.BOUNDED_OBJECTIVES)
     parser.add_argument('--study-seed', type=int, choices=experiment.BOUNDED_SEEDS)
     parser.add_argument('--job')
@@ -33,6 +33,9 @@ def main():
     if args.study:
         if root!=(repo/'runs/results'/args.study).resolve():
             parser.error('Use the registered study output directory')
+        if args.study=='EXP121':
+            from scripts.exp121_run import dispatch
+            return dispatch(root,args)
         if args.study=='EXP120':
             from scripts.exp120_run import dispatch
             return dispatch(root,args)

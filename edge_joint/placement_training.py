@@ -257,6 +257,343 @@ class HoldingLearner:
         return result
 
 
+def segment_credit_target(released, gamma, next_value, terminal=False):
+    """A causal semi-Markov target; its discount counts real physical windows."""
+    rewards = np.asarray(released, dtype=np.float64)
+    if (rewards.ndim != 1 or not len(rewards) or not np.isfinite(rewards).all()
+            or not 0 < gamma <= 1 or not np.isfinite(next_value)):
+        raise ValueError('Finite realized rewards and a valid physical discount are required')
+    held = float(rewards @ (gamma ** np.arange(len(rewards))))
+    continuation = 0. if terminal else float(gamma ** len(rewards) * next_value)
+    return dict(held_discounted=held, bootstrap=continuation, target=held+continuation,
+                duration=len(rewards), terminal=bool(terminal))
+
+
+class SegmentHoldingLearner(HoldingLearner):
+    """EXP121 matched MC / segment-TD D learning on the original continuous engine.
+
+    Both arms use this same queue-aware critic and the same actor. A segment-TD
+    update precedes the next sample, so no stored policy graph crosses an actor
+    update. KEEP never generates an actor sample. The physical engine remains
+    frozen; the caller samples the Gaussian and trains outside its no-grad step.
+    """
+
+    critic_inputs = 12 + 32 + 104 + 28*32 + 4
+
+    def __init__(self, seed, source_checkpoint, source_sha256, mode='segment_td'):
+        if mode not in ('mc', 'segment_td'):
+            raise ValueError('EXP121 learning mode must be mc or segment_td')
+        self.mode = mode
+        super().__init__(seed, source_checkpoint, source_sha256)
+        self.baseline.requires_grad_(False)  # Original engine compatibility only.
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(stable_seed('EXP121', seed, 'holding-critic'))
+            self.critic = nn.Sequential(nn.Linear(self.critic_inputs, 64), nn.Tanh(),
+                                        nn.Linear(64, 64), nn.Tanh(), nn.Linear(64, 1))
+        self.copt = torch.optim.Adam(self.critic.parameters(), lr=.001)
+        self.critic_updates = self.worlds = 0
+
+    def hashes(self):
+        from edge_joint import runtime as core
+        result = super().hashes()
+        if hasattr(self, 'critic'):
+            result['critic'] = core.weights_digest(self.critic.state_dict())
+        return result
+
+    def counts(self):
+        return dict(D=self.d_updates, S=0, T=0, baseline=getattr(self, 'critic_updates', 0),
+                    training_gs=self.training_gs, d_samples=self.d_samples)
+
+    def state(self):
+        return dict(format='EXP121.D.v1', seed=self.seed, mode=self.mode,
+                    s_source_sha256=self.source_sha256, d=self.d.state_dict(),
+                    baseline_state=self.baseline.state_dict(), critic=self.critic.state_dict(),
+                    dopt=self.dopt.state_dict(), copt=self.copt.state_dict(), worlds=self.worlds,
+                    hashes=self.hashes(), **self.counts())
+
+    def restore(self, state):
+        if (state['format'], state['seed'], state['s_source_sha256'], state['mode']) != (
+                'EXP121.D.v1', self.seed, self.source_sha256, self.mode):
+            raise ValueError('Incompatible EXP121 learner checkpoint')
+        self.d.load_state_dict(state['d'])
+        self.baseline.load_state_dict(state['baseline_state'])
+        self.critic.load_state_dict(state['critic'])
+        self.dopt.load_state_dict(state['dopt'])
+        self.copt.load_state_dict(state['copt'])
+        self.d_updates, self.critic_updates = state['D'], state['baseline']
+        self.training_gs, self.d_samples, self.worlds = state['training_gs'], state['d_samples'], state['worlds']
+        if self.hashes() != state['hashes'] or state['S'] != 0 or state['T'] != 0:
+            raise ValueError('EXP121 learner checkpoint failed integrity verification')
+
+    @staticmethod
+    def critic_state(env, sim, demand, previous, period, horizon, unpaid):
+        """Current observations only; completed delays are read at the boundary."""
+        from edge_joint.adaptive_training import macro_state
+
+        if sim is not None:
+            if sim.now != period*24.:
+                raise ValueError('A bootstrap observation must be at an ordinary physical boundary')
+            env.old = sim.deployment.copy()
+            cpu = np.asarray([r.outstanding()/r.capacity for r in sim.cpu])
+            wired = np.asarray([r.outstanding()/r.capacity for r in sim.wired])
+            complete = [r for r in unpaid if r.finish is not None and r.finish <= sim.now]
+            unfinished = [r for r in unpaid if r.finish is None or r.finish > sim.now]
+            pending = np.array([len(unpaid), len(unfinished),
+                                sum(r.finish-r.arrival.time for r in complete),
+                                sum(sim.now-r.arrival.time for r in unfinished)], dtype=float)
+        else:
+            if unpaid or period:
+                raise ValueError('A missing simulator is only valid at the empty initial state')
+            cpu, wired, pending = np.zeros(32), np.zeros(104), np.zeros(4)
+        macro = macro_state(env, sim, demand, previous, period, horizon)
+        x = torch.cat((macro, torch.as_tensor(np.log1p(cpu), dtype=torch.float32),
+                       torch.as_tensor(np.log1p(wired), dtype=torch.float32),
+                       torch.as_tensor(env.old.reshape(-1), dtype=torch.float32),
+                       torch.as_tensor(np.log1p(pending), dtype=torch.float32)))
+        if x.shape != (SegmentHoldingLearner.critic_inputs,) or not torch.isfinite(x).all() or np.any(pending < 0):
+            raise ValueError('Nonfinite or malformed causal critic observation')
+        return x, dict(total=int(pending[0]), unfinished=int(pending[1]),
+                       completed_delay_sum=float(pending[2]), unfinished_age_sum=float(pending[3]))
+
+    def _apply_update(self, samples, targets, horizon, gs):
+        """Consume each sampled graph once, before any subsequent policy sample."""
+        from edge_joint import runtime as core
+        from edge_joint.inventory_joint import parameters
+
+        targets = torch.as_tensor(targets, dtype=torch.float32).detach()
+        if (not samples or targets.shape != (len(samples),) or not torch.isfinite(targets).all()
+                or any(s.get('consumed', False) for s in samples)):
+            raise ValueError('An update requires finite targets and unconsumed real D samples')
+        values = torch.stack([s['value'] for s in samples])
+        advantages = targets-values.detach()
+        if not torch.isfinite(values).all():
+            raise ValueError('Nonfinite critic value')
+        # Same fixed-world denominator and absolute physical discount in both arms.
+        # Adam nevertheless takes one step per segment in TD and one per world in MC.
+        actor = torch.stack([-s['logp']*a*self.cfg.gamma**(s['start']-1)
+                             for s,a in zip(samples,advantages,strict=True)]).sum()/horizon
+        critic = torch.nn.functional.smooth_l1_loss(values, targets)
+        if not torch.isfinite(actor) or not torch.isfinite(critic):
+            raise ValueError('Nonfinite EXP121 loss')
+        d_before, c_before = parameters(self.d), parameters(self.critic)
+        before = self.hashes()
+        self.dopt.zero_grad(set_to_none=True)
+        self.copt.zero_grad(set_to_none=True)
+        actor.backward()
+        critic.backward()
+        dg = float(nn.utils.clip_grad_norm_(self.d.parameters(), 5., error_if_nonfinite=True))
+        cg = float(nn.utils.clip_grad_norm_(self.critic.parameters(), 5., error_if_nonfinite=True))
+        norm = lambda net: float(torch.linalg.vector_norm(torch.cat([
+            p.grad.detach().reshape(-1) for p in net.parameters() if p.grad is not None])))
+        d_after_clip, c_after_clip = norm(self.d), norm(self.critic)
+        self.dopt.step()
+        self.copt.step()
+        self.d_updates += 1
+        self.critic_updates += 1
+        after = self.hashes()
+        if before['S_online'] != after['S_online'] or before['S_target'] != after['S_target']:
+            raise AssertionError('A D/critic update changed frozen S')
+        dc, cc = float((parameters(self.d)-d_before).norm()), float((parameters(self.critic)-c_before).norm())
+        if not np.isfinite([dg,cg,dc,cc]).all():
+            raise AssertionError('D or critic took a nonfinite gradient update')
+        for sample,target,adv in zip(samples,targets,advantages,strict=True):
+            sample['consumed'] = True
+            sample['diagnostic'].update(target=float(target), value=float(sample['value'].detach()),
+                                         advantage=float(adv), update=self.d_updates)
+        return dict(gs=gs, update=self.d_updates, start_periods=[s['start'] for s in samples],
+                    end_periods=[s['start']+s['diagnostic']['duration']-1 for s in samples],
+                    d_samples=len(samples), d_gradient=dg, d_gradient_after_clip=d_after_clip,
+                    d_change=dc, effective_update=bool(dc > 0), zero_gradient=bool(dg == 0),
+                    critic_gradient=cg, critic_gradient_after_clip=c_after_clip, critic_change=cc,
+                    baseline_mae=float(advantages.abs().mean()), critic_loss=float(critic.detach()),
+                    actor_loss=float(actor.detach()), targets=targets.tolist(), values=values.detach().tolist(),
+                    advantages=advantages.tolist(), before_D=before['D'], after_D=after['D'],
+                    before_critic=before['critic'], after_critic=after['critic'],
+                    world_denominator=horizon, counts=self.counts())
+
+    def rollout(self, case, candidate, lengths, *, train=False, charge=None, stop_after=None, on_update=None):
+        from edge_joint import adaptive_training as adaptive, runtime as core
+        from edge_joint import timing_physics as physical
+
+        lengths = tuple(lengths)
+        horizon = case['slots']
+        starts = adaptive.holding_starts(lengths, horizon)
+        if train and (case['split'] != 'train' or stop_after is not None):
+            raise ValueError('Training requires a complete registered physical world')
+        if stop_after is not None and not 1 < stop_after < horizon:
+            raise ValueError('A frozen prefix must settle a cohort and stop before the true terminal')
+        periods = horizon if stop_after is None else stop_after
+        terminal = stop_after is None
+        cfg = replace(self.cfg, freeze_ds=True, freeze_s=True, macro_mode='redeploy', d_diagnostics=False)
+        if cfg.gamma != physical.GAMMA or cfg.period_seconds != 24.:
+            raise ValueError('The existing physical release contract requires gamma .99 and 24-second windows')
+        env = core.world(case, candidate)
+        if not 0 < env.tail < cfg.period_seconds:
+            raise ValueError('The previous cohort must settle during the next ordinary window')
+        env.w.t = 0.
+        env.old = np.zeros((env.K, env.N), dtype=bool)
+        sim, ctx = None, physical.context()
+        rows, cohorts, samples, updates = [], [], [], []
+        before = self.hashes()
+        old_counts = self.counts()
+        s_actions = self.s.actions
+        began = time.perf_counter()
+        base_gs = self.training_gs
+        active = None
+        matrix = None
+
+        def record_update(result):
+            updates.append(result)
+            if on_update is not None:
+                on_update(result)
+
+        def finish_segment(next_x=None, terminal_segment=False):
+            if active is None:
+                return
+            segment_rows = rows[active['start']-1:]
+            with torch.no_grad():
+                next_value = 0. if terminal_segment else float(self.critic(next_x).squeeze())
+            credit = segment_credit_target([r['r_train'] for r in segment_rows], cfg.gamma,
+                                           next_value, terminal_segment)
+            if credit['duration'] != starts[active['start']]:
+                raise AssertionError('A normal holding segment was cut short')
+            active['diagnostic'].update(credit, next_value=next_value)
+            if self.mode == 'segment_td':
+                record_update(self._apply_update([active], [credit['target']], horizon,
+                                                  base_gs+len(rows)))
+
+        try:
+            for period in range(1, periods+1):
+                start = period in starts
+                demand = env.w.node_demand()
+                if sim is not None:
+                    env.old = sim.deployment.copy()
+                    sim.refresh_pressure()
+                critic_x = pending = None
+                if start:
+                    critic_x, pending = self.critic_state(env, sim, demand, ctx['previous'], period-1,
+                                                          horizon, cohorts[-1] if cohorts else [])
+                    if train:
+                        finish_segment(critic_x)
+                    decode_began = time.perf_counter()
+                    with torch.set_grad_enabled(train):
+                        mean = self.d(env)
+                        draw = mean.detach()
+                        if train:
+                            rng = np.random.default_rng(stable_seed('EXP019', case['population'],
+                                                                     case['split'], case['scene'], period-1, 'policy'))
+                            if period > 1:
+                                rng.random()  # Match the established hold-schedule innovation.
+                            draw = draw+cfg.sigma*torch.as_tensor(rng.normal(size=mean.shape), dtype=mean.dtype)
+                            logp = torch.distributions.Normal(mean, cfg.sigma).log_prob(draw).sum()
+                            value = self.critic(critic_x).squeeze()
+                            diagnostic = dict(value=float(value.detach()), pending_cohort=pending)
+                            active = dict(start=period, logp=logp, value=value, diagnostic=diagnostic,
+                                          consumed=False, policy_version=self.d_updates)
+                            samples.append(active)
+                            self.d_samples += 1
+                        else:
+                            logp = None
+                    decode_key = stable_seed('EXP019', case['decoder'], case['split'], case['scene'], period-1, 'decode')
+                    if cfg.fixed_decoder_field:
+                        decode_key = stable_seed('EXP086', case['decoder'], case['split'], case['scene'], 'decoder-field')
+                    matrix = adaptive.decode_placement(cfg, env, draw.numpy(), decode_key).matrix
+                    if (matrix.shape != (28,32) or not matrix.any(1).all()
+                            or np.any(matrix.T@env.spec > env.capacity+1e-8)):
+                        raise AssertionError('The original decoder returned an illegal deployment')
+                    decode_seconds = time.perf_counter()-decode_began
+                    d_hash = core.weights_digest(self.d.state_dict())
+                else:
+                    decode_seconds = 0.
+                last = terminal and period == periods
+                tick = time.perf_counter()
+                old_events = sim.events if sim is not None else 0
+                if charge is not None:
+                    charge(period, True, env.tail if last else 0)
+                prepared = dict(candidate=matrix, x=None, audit=None, demand=demand,
+                                decode_seconds=decode_seconds)
+                sim, row, cohort = physical.step(env, sim, ctx, period, case,
+                    (cfg,self.d,self.s,self.baseline), prepared, start, finalize=last)
+                if charge is not None:
+                    charge(period, False, env.tail if last else 0, events=sim.events-old_events,
+                           seconds=time.perf_counter()-tick)
+                rows.append(row)
+                cohorts.append(cohort)
+                if len(rows) > 1:
+                    physical.settle(env, rows[-2], cohorts[-2])
+                if train:
+                    self.training_gs += 1
+                segment_start = max(p for p in starts if p <= period)
+                row.update(gs=base_gs+period if train else None, episode=self.worlds+1,
+                           holding_segment_start=segment_start, holding_segment_length=starts[segment_start],
+                           d_sample=bool(train and start), timing_source='registered_hold_schedule',
+                           d_policy_version=self.d_updates, released_reward=float(row['r_train']))
+                if start:
+                    row.update(d_latent=draw.tolist(), d_mean=mean.detach().tolist(),
+                               d_logp=float(logp.detach()) if logp is not None else None,
+                               proposed_matrix=adaptive.matrix_hex(matrix), D_before_sample=d_hash,
+                               critic_observation=critic_x.tolist(), pending_cohort=pending, decoder_key=int(decode_key))
+                    if train:
+                        row['d_credit'] = active['diagnostic']
+                if start and row['active_matrix'] != adaptive.matrix_hex(matrix):
+                    raise AssertionError('A sampled deployment was not actually installed')
+                if not start and (row['action'] != 'KEEP' or row['switch_cost'] != 0.
+                                  or row['old_matrix'] != row['active_matrix']):
+                    raise AssertionError('External KEEP changed the physical deployment')
+                if last and train:
+                    finish_segment(terminal_segment=True)
+            if sim.now != periods*cfg.period_seconds+(env.tail if terminal else 0) or sim.transitions:
+                raise AssertionError('The physical queue or immutable S collection contract changed')
+            scored = rows if terminal else rows[:-1]
+            if terminal:
+                released, mc_returns = settled_holding_credit(scored,cfg.gamma,env.cost['delay_weight'],env.tail)
+                if not np.allclose(released,[r['r_train'] for r in scored],rtol=0,atol=1e-9):
+                    raise AssertionError('Causal online release differs from the settled original objective')
+                if train and self.mode == 'mc':
+                    for sample in samples:
+                        sample['diagnostic'].update(bootstrap=None, target_kind='world_mc',
+                            continuation_discounted=float(mc_returns[sample['start']-1]-sample['diagnostic']['held_discounted']))
+                    record_update(self._apply_update(samples,[mc_returns[s['start']-1] for s in samples],
+                                                      horizon,base_gs+periods))
+                for sample in samples:
+                    mc = float(mc_returns[sample['start']-1])
+                    sample['diagnostic'].update(posthoc_mc_return=mc,
+                        posthoc_mc_error=float(sample['diagnostic']['value']-mc),
+                        target_minus_posthoc_mc=float(sample['diagnostic']['target']-mc))
+            work_error = core.verify_work(rows)
+            ledger = self._cohort_ledger(scored,sim,cfg.period_seconds)
+            metrics = core.statistics(scored,ledger,sum(r['finish'] is None for r in ledger))
+            if not np.isfinite(metrics['period_mean']):
+                metrics['period_mean'] = None
+            metrics['holding_intervals']['actual_changes_per_day'] = 12*metrics['changes']/len(scored)
+            if not all(np.isfinite(r['reward_raw']) for r in scored):
+                raise ValueError('Nonfinite original physical Reward')
+            if train:
+                if len(samples) != len(starts) or not all(s['consumed'] for s in samples):
+                    raise AssertionError('Real samples and completed gradient updates do not reconcile')
+                self.worlds += 1
+        finally:
+            self.s.actions = s_actions
+            if core.digest(self.s.state_dict()) != self._frozen_s:
+                raise AssertionError('Frozen S network, target, optimizer or version changed')
+        after = self.hashes()
+        if not train and (before != after or old_counts != self.counts()):
+            raise AssertionError('Evaluation changed learner parameters or counters')
+        changes = dict(updates=updates, d_samples=len(samples), d_updates=len(updates),
+                       d_gradient=max((u['d_gradient'] for u in updates),default=0.),
+                       baseline_mae=max((u['baseline_mae'] for u in updates),default=0.),
+                       d_change=sum(u['d_change'] for u in updates),
+                       d_gradient_after_clip=max((u['d_gradient_after_clip'] for u in updates),default=0.))
+        return dict(case=case, rows=scored, ledger=ledger, metrics=metrics, changes=changes,
+                    updates=dict(D=len(updates),S=0,T=0), counts=self.counts(), train=train, mode=self.mode,
+                    request_identity=core.fp([r['arriving_users'] for r in scored]),
+                    physical_request_identity=core.fp([r['arriving_users'] for r in rows]),
+                    before=before,after=after,s_source_sha256=self.source_sha256,holding_lengths=list(lengths),
+                    physical_gs=periods,tail_seconds=env.tail if terminal else 0,true_terminal=terminal,
+                    max_work_conservation_error=work_error,seconds=time.perf_counter()-began,
+                    credit_contract='causal original Reward release; gamma per physical GS; terminal bootstrap zero')
+
+
 @dataclass
 class PlacementConfig:
     seed: int = 20261113

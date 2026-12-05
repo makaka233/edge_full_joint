@@ -1,0 +1,1311 @@
+{
+  "experiment": "EXP124",
+  "registered_at": "2026-12-05T15:55:01+08:00",
+  "baseline": "d2f6cbbd4ab0b5c76926d367660ff846935b577a",
+  "diagnostic": "4295cb816fa14b62cf8e069e44567c98393e86fe",
+  "hard_cap_gs": 3800,
+  "planned_gs": 3608,
+  "reserved_unallocated_failure_gs": 192,
+  "automatic_retry": false,
+  "jobs": {
+    "train.A.20320111": {
+      "mode": "train",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320111.train.0",
+          "seed": 20320111,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 2663471089,
+          "scene": 969014222,
+          "decoder": 1415791674,
+          "traffic": 4065890679,
+          "lifecycle": {
+            "plan_seed": 1396727751,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320111.train.1",
+          "seed": 20320111,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 4194561398,
+          "scene": 1645716814,
+          "decoder": 2670486824,
+          "traffic": 3037977399,
+          "lifecycle": {
+            "plan_seed": 2176386217,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.A.20320111.gs0": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320111.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.A.20320111.gs168": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320111.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.A.20320111.gs336": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320111.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.A.20320111.gs336": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320311.test.0",
+        "seed": 20320311,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3965222699,
+        "scene": 264729115,
+        "decoder": 219338519,
+        "traffic": 3542390492,
+        "lifecycle": {
+          "plan_seed": 2513347180,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320111.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "train.B.20320111": {
+      "mode": "train",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320111.train.0",
+          "seed": 20320111,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 2663471089,
+          "scene": 969014222,
+          "decoder": 1415791674,
+          "traffic": 4065890679,
+          "lifecycle": {
+            "plan_seed": 1396727751,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320111.train.1",
+          "seed": 20320111,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 4194561398,
+          "scene": 1645716814,
+          "decoder": 2670486824,
+          "traffic": 3037977399,
+          "lifecycle": {
+            "plan_seed": 2176386217,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.B.20320111.gs0": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320111.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.B.20320111.gs168": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320111.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.B.20320111.gs336": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320111.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.B.20320111.gs336": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320311.test.0",
+        "seed": 20320311,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3965222699,
+        "scene": 264729115,
+        "decoder": 219338519,
+        "traffic": 3542390492,
+        "lifecycle": {
+          "plan_seed": 2513347180,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320111.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "train.C.20320111": {
+      "mode": "train",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320111.train.0",
+          "seed": 20320111,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 2663471089,
+          "scene": 969014222,
+          "decoder": 1415791674,
+          "traffic": 4065890679,
+          "lifecycle": {
+            "plan_seed": 1396727751,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320111.train.1",
+          "seed": 20320111,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 4194561398,
+          "scene": 1645716814,
+          "decoder": 2670486824,
+          "traffic": 3037977399,
+          "lifecycle": {
+            "plan_seed": 2176386217,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.C.20320111.gs0": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.C.20320111.gs168": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.C.20320111.gs336": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320211.validation.0",
+        "seed": 20320211,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 4140815609,
+        "scene": 1268550949,
+        "decoder": 3017003837,
+        "traffic": 499302079,
+        "lifecycle": {
+          "plan_seed": 3656918265,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.C.20320111.gs336": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320311.test.0",
+        "seed": 20320311,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3965222699,
+        "scene": 264729115,
+        "decoder": 219338519,
+        "traffic": 3542390492,
+        "lifecycle": {
+          "plan_seed": 2513347180,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "train.A.20320112": {
+      "mode": "train",
+      "arm": "A",
+      "seed": 20320112,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320112.train.0",
+          "seed": 20320112,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 4075046083,
+          "scene": 3049411417,
+          "decoder": 742098303,
+          "traffic": 2970548580,
+          "lifecycle": {
+            "plan_seed": 31757487,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320112.train.1",
+          "seed": 20320112,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 3333180343,
+          "scene": 2366042324,
+          "decoder": 3047866529,
+          "traffic": 3369202199,
+          "lifecycle": {
+            "plan_seed": 1518850822,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.A.20320112.gs0": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320112.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.A.20320112.gs168": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320112.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.A.20320112.gs336": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320112.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.A.20320112.gs336": {
+      "mode": "eval",
+      "arm": "A",
+      "seed": 20320112,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320312.test.0",
+        "seed": 20320312,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3875484959,
+        "scene": 3044199225,
+        "decoder": 3753434805,
+        "traffic": 1070723175,
+        "lifecycle": {
+          "plan_seed": 3453096327,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/A.20320112.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "train.B.20320112": {
+      "mode": "train",
+      "arm": "B",
+      "seed": 20320112,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320112.train.0",
+          "seed": 20320112,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 4075046083,
+          "scene": 3049411417,
+          "decoder": 742098303,
+          "traffic": 2970548580,
+          "lifecycle": {
+            "plan_seed": 31757487,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320112.train.1",
+          "seed": 20320112,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 3333180343,
+          "scene": 2366042324,
+          "decoder": 3047866529,
+          "traffic": 3369202199,
+          "lifecycle": {
+            "plan_seed": 1518850822,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.B.20320112.gs0": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320112.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.B.20320112.gs168": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320112.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.B.20320112.gs336": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320112.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.B.20320112.gs336": {
+      "mode": "eval",
+      "arm": "B",
+      "seed": 20320112,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320312.test.0",
+        "seed": 20320312,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3875484959,
+        "scene": 3044199225,
+        "decoder": 3753434805,
+        "traffic": 1070723175,
+        "lifecycle": {
+          "plan_seed": 3453096327,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/B.20320112.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "train.C.20320112": {
+      "mode": "train",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 336,
+      "cases": [
+        {
+          "id": "EXP124.20320112.train.0",
+          "seed": 20320112,
+          "part": "train",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 4075046083,
+          "scene": 3049411417,
+          "decoder": 742098303,
+          "traffic": 2970548580,
+          "lifecycle": {
+            "plan_seed": 31757487,
+            "mode": "stable",
+            "offset": 0
+          }
+        },
+        {
+          "id": "EXP124.20320112.train.1",
+          "seed": 20320112,
+          "part": "train",
+          "index": 1,
+          "slots": 168,
+          "training_start": 168,
+          "split": "train",
+          "population": 3333180343,
+          "scene": 2366042324,
+          "decoder": 3047866529,
+          "traffic": 3369202199,
+          "lifecycle": {
+            "plan_seed": 1518850822,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "eval.val.C.20320112.gs0": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs0.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 0,
+      "select_best": true
+    },
+    "eval.val.C.20320112.gs168": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs168.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 168,
+      "select_best": true
+    },
+    "eval.val.C.20320112.gs336": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 25,
+      "case": {
+        "id": "EXP124.20320212.validation.0",
+        "seed": 20320212,
+        "part": "validation",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "fixed",
+        "population": 36150877,
+        "scene": 41098795,
+        "decoder": 1813476779,
+        "traffic": 11311225,
+        "lifecycle": {
+          "plan_seed": 3232446481,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs336.pt",
+      "scored_steps": 24,
+      "checkpoint_gs": 336,
+      "select_best": true
+    },
+    "eval.test.C.20320112.gs336": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 168,
+      "case": {
+        "id": "EXP124.20320312.test.0",
+        "seed": 20320312,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3875484959,
+        "scene": 3044199225,
+        "decoder": 3753434805,
+        "traffic": 1070723175,
+        "lifecycle": {
+          "plan_seed": 3453096327,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs336.pt",
+      "scored_steps": 168,
+      "checkpoint_gs": 336
+    },
+    "smoke.A.20320111": {
+      "mode": "smoke",
+      "arm": "A",
+      "seed": 20320111,
+      "steps": 16,
+      "cases": [
+        {
+          "id": "EXP124.20320111.smoke.0",
+          "seed": 20320111,
+          "part": "smoke",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 3809822278,
+          "scene": 310879,
+          "decoder": 592585958,
+          "traffic": 2866452750,
+          "lifecycle": {
+            "plan_seed": 850537749,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "smoke.B.20320111": {
+      "mode": "smoke",
+      "arm": "B",
+      "seed": 20320111,
+      "steps": 16,
+      "cases": [
+        {
+          "id": "EXP124.20320111.smoke.0",
+          "seed": 20320111,
+          "part": "smoke",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 3809822278,
+          "scene": 310879,
+          "decoder": 592585958,
+          "traffic": 2866452750,
+          "lifecycle": {
+            "plan_seed": 850537749,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "smoke.C.20320111": {
+      "mode": "smoke",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 16,
+      "cases": [
+        {
+          "id": "EXP124.20320111.smoke.0",
+          "seed": 20320111,
+          "part": "smoke",
+          "index": 0,
+          "slots": 168,
+          "training_start": 0,
+          "split": "train",
+          "population": 3809822278,
+          "scene": 310879,
+          "decoder": 592585958,
+          "traffic": 2866452750,
+          "lifecycle": {
+            "plan_seed": 850537749,
+            "mode": "stable",
+            "offset": 0
+          }
+        }
+      ]
+    },
+    "diag.inference.mean.20320111": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 13,
+      "case": {
+        "id": "EXP124.20320311.test.0",
+        "seed": 20320311,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3965222699,
+        "scene": 264729115,
+        "decoder": 219338519,
+        "traffic": 3542390492,
+        "lifecycle": {
+          "plan_seed": 2513347180,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "scored_steps": 12,
+      "checkpoint_gs": 336,
+      "sample_D": false
+    },
+    "diag.inference.sample.20320111": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 13,
+      "case": {
+        "id": "EXP124.20320311.test.0",
+        "seed": 20320311,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3965222699,
+        "scene": 264729115,
+        "decoder": 219338519,
+        "traffic": 3542390492,
+        "lifecycle": {
+          "plan_seed": 2513347180,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "scored_steps": 12,
+      "checkpoint_gs": 336,
+      "sample_D": true
+    },
+    "diag.inference.mean.20320112": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 13,
+      "case": {
+        "id": "EXP124.20320312.test.0",
+        "seed": 20320312,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3875484959,
+        "scene": 3044199225,
+        "decoder": 3753434805,
+        "traffic": 1070723175,
+        "lifecycle": {
+          "plan_seed": 3453096327,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs336.pt",
+      "scored_steps": 12,
+      "checkpoint_gs": 336,
+      "sample_D": false
+    },
+    "diag.inference.sample.20320112": {
+      "mode": "eval",
+      "arm": "C",
+      "seed": 20320112,
+      "steps": 13,
+      "case": {
+        "id": "EXP124.20320312.test.0",
+        "seed": 20320312,
+        "part": "test",
+        "index": 0,
+        "slots": 168,
+        "training_start": 0,
+        "split": "holdout",
+        "population": 3875484959,
+        "scene": 3044199225,
+        "decoder": 3753434805,
+        "traffic": 1070723175,
+        "lifecycle": {
+          "plan_seed": 3453096327,
+          "mode": "stable",
+          "offset": 0
+        }
+      },
+      "checkpoint": "models/C.20320112.gs336.pt",
+      "scored_steps": 12,
+      "checkpoint_gs": 336,
+      "sample_D": true
+    },
+    "diag.T.p9.keep": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+      "action": 0,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.T.p9.redeploy": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+      "action": 1,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.T.p85.keep": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p85.pt",
+      "action": 0,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.T.p85.redeploy": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p85.pt",
+      "action": 1,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.T.p129.keep": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p129.pt",
+      "action": 0,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.T.p129.redeploy": {
+      "mode": "diagnostic",
+      "kind": "T",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 5,
+      "scored_steps": 4,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p129.pt",
+      "action": 1,
+      "checkpoint": "models/C.20320111.gs336.pt"
+    },
+    "diag.S.learned": {
+      "mode": "diagnostic",
+      "kind": "S",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 2,
+      "scored_steps": 1,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+      "variant": "learned",
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "alternative_checkpoint": "models/B.20320111.gs336.pt"
+    },
+    "diag.S.alternative": {
+      "mode": "diagnostic",
+      "kind": "S",
+      "arm": "C",
+      "seed": 20320111,
+      "steps": 2,
+      "scored_steps": 1,
+      "snapshot": "diagnostic_snapshots/eval.test.C.20320111.gs336.p9.pt",
+      "variant": "alternative",
+      "checkpoint": "models/C.20320111.gs336.pt",
+      "alternative_checkpoint": "models/B.20320111.gs336.pt"
+    }
+  },
+  "job_caps": {
+    "train.A.20320111": 336,
+    "eval.val.A.20320111.gs0": 25,
+    "eval.val.A.20320111.gs168": 25,
+    "eval.val.A.20320111.gs336": 25,
+    "eval.test.A.20320111.gs336": 168,
+    "train.B.20320111": 336,
+    "eval.val.B.20320111.gs0": 25,
+    "eval.val.B.20320111.gs168": 25,
+    "eval.val.B.20320111.gs336": 25,
+    "eval.test.B.20320111.gs336": 168,
+    "train.C.20320111": 336,
+    "eval.val.C.20320111.gs0": 25,
+    "eval.val.C.20320111.gs168": 25,
+    "eval.val.C.20320111.gs336": 25,
+    "eval.test.C.20320111.gs336": 168,
+    "train.A.20320112": 336,
+    "eval.val.A.20320112.gs0": 25,
+    "eval.val.A.20320112.gs168": 25,
+    "eval.val.A.20320112.gs336": 25,
+    "eval.test.A.20320112.gs336": 168,
+    "train.B.20320112": 336,
+    "eval.val.B.20320112.gs0": 25,
+    "eval.val.B.20320112.gs168": 25,
+    "eval.val.B.20320112.gs336": 25,
+    "eval.test.B.20320112.gs336": 168,
+    "train.C.20320112": 336,
+    "eval.val.C.20320112.gs0": 25,
+    "eval.val.C.20320112.gs168": 25,
+    "eval.val.C.20320112.gs336": 25,
+    "eval.test.C.20320112.gs336": 168,
+    "smoke.A.20320111": 16,
+    "smoke.B.20320111": 16,
+    "smoke.C.20320111": 16,
+    "diag.inference.mean.20320111": 13,
+    "diag.inference.sample.20320111": 13,
+    "diag.inference.mean.20320112": 13,
+    "diag.inference.sample.20320112": 13,
+    "diag.T.p9.keep": 5,
+    "diag.T.p9.redeploy": 5,
+    "diag.T.p85.keep": 5,
+    "diag.T.p85.redeploy": 5,
+    "diag.T.p129.keep": 5,
+    "diag.T.p129.redeploy": 5,
+    "diag.S.learned": 2,
+    "diag.S.alternative": 2
+  },
+  "candidate": {
+    "id": "work060",
+    "compute_scale_from_exp081": 0.6
+  },
+  "algorithm": {
+    "gamma": 0.99,
+    "macro_block": 8,
+    "critic_lr": 0.001,
+    "critic_clip": 5.0,
+    "critic_tau": 0.01,
+    "hidden": 24,
+    "A": "original92 D + new unified T + original local-stage DDQN S",
+    "B": "relational 28x32 Gaussian score Actor + exact legal MILP + same T + original S",
+    "C": "same new D/T + masked global-event system-reward Actor-Critic S",
+    "D": "sigma .5 independent scores; exact sampled Gaussian log probability; all candidates including KEEP",
+    "T": "candidate-independent V and Q_KEEP, candidate-related Q_REDEPLOY; one shared critic optimizer; fresh actual action returns only",
+    "S": "A/B unchanged DDQN; C ordered global events, delayed exact discounted rho release, fixed score-sum normalizer4096, no PPO",
+    "credit": "rho_t=-C_t-delay_(t-1)/gamma; true168 terminal adds -delay_t; exact discounted original return",
+    "candidate_independent_baseline": true,
+    "macro_replay_reuse": false
+  },
+  "evaluation": {
+    "validation": "24 scored ordinary windows +1 ordinary settlement, zero tail",
+    "heldout": "168GS+original8s, final336 checkpoint only, never selects best",
+    "best": "highest fixed-validation mean original Reward; ties earliest checkpoint",
+    "inference": "Official D mean MILP/legacy decode; T Q argmax; S greedy. Separate registered sampled-D diagnostic cannot select inference",
+    "diagnostics": "C final checkpoints: same-state T at periods9/85/129; first C/B S disagreement period9; same-flow mean/sample12 scored GS",
+    "improvement_gate": "report both seeds and paired differences; no automatic budget escalation"
+  },
+  "seed_audit": {
+    "protocol_files_checked": 180,
+    "hits": [],
+    "seeds": [
+      20320111,
+      20320112,
+      20320211,
+      20320212,
+      20320311,
+      20320312
+    ],
+    "namespace": "EXP124-v1; shared exogenous keys across A/B/C; never alter after results"
+  }
+}

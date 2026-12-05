@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-05T16:04:36+08:00",
+  "measured_smoke": {
+    "A": {
+      "physical_seconds_per_GS": 0.6597510437504752,
+      "full_smoke_seconds_per_GS": 0.9810682500001349
+    },
+    "B": {
+      "physical_seconds_per_GS": 0.6704996250000477,
+      "full_smoke_seconds_per_GS": 1.0105705375008256
+    },
+    "C": {
+      "physical_seconds_per_GS": 0.928251000000273,
+      "full_smoke_seconds_per_GS": 5.343350693749926
+    }
+  },
+  "remaining_registered_GS": 3560,
+  "seconds_lower": 3773.244325778823,
+  "seconds_upper": 8953.44597895102,
+  "estimated_finish_lower": "2026-12-05T17:08:30.244326+08:00",
+  "estimated_finish_upper": "2026-12-05T18:34:50.445979+08:00",
+  "limits": "Based on real16GS smoke; C includes expensive one-time exact recovery check. Long-queue/MILP/load changes can extend this range. Not a completion guarantee. No manual long polling.",
+  "actual_launcher_started_at": "2026-12-05T16:05:37+08:00"
+}

@@ -1,0 +1,872 @@
+{"job": "train.20350111", "period": 1, "start": true, "tail": 0, "at": "2026-12-05T23:52:27+08:00"}
+{"job": "train.20350111", "period": 1, "start": false, "tail": 0, "at": "2026-12-05T23:52:27+08:00", "seconds": 0.6605798000000505, "events": 3851, "inflight": 3}
+{"job": "train.20350111", "period": 2, "start": true, "tail": 0, "at": "2026-12-05T23:52:28+08:00"}
+{"job": "train.20350111", "period": 2, "start": false, "tail": 0, "at": "2026-12-05T23:52:29+08:00", "seconds": 0.8332165000001623, "events": 4943, "inflight": 12}
+{"job": "train.20350111", "period": 3, "start": true, "tail": 0, "at": "2026-12-05T23:52:30+08:00"}
+{"job": "train.20350111", "period": 3, "start": false, "tail": 0, "at": "2026-12-05T23:52:31+08:00", "seconds": 0.9092552000001888, "events": 5319, "inflight": 5}
+{"job": "train.20350111", "period": 4, "start": true, "tail": 0, "at": "2026-12-05T23:52:31+08:00"}
+{"job": "train.20350111", "period": 4, "start": false, "tail": 0, "at": "2026-12-05T23:52:32+08:00", "seconds": 0.8616558999992776, "events": 5078, "inflight": 10}
+{"job": "train.20350111", "period": 5, "start": true, "tail": 0, "at": "2026-12-05T23:52:33+08:00"}
+{"job": "train.20350111", "period": 5, "start": false, "tail": 0, "at": "2026-12-05T23:52:34+08:00", "seconds": 0.9523969000001671, "events": 5346, "inflight": 6}
+{"job": "train.20350111", "period": 6, "start": true, "tail": 0, "at": "2026-12-05T23:52:35+08:00"}
+{"job": "train.20350111", "period": 6, "start": false, "tail": 0, "at": "2026-12-05T23:52:36+08:00", "seconds": 0.7907616000002236, "events": 4634, "inflight": 8}
+{"job": "train.20350111", "period": 7, "start": true, "tail": 0, "at": "2026-12-05T23:52:37+08:00"}
+{"job": "train.20350111", "period": 7, "start": false, "tail": 0, "at": "2026-12-05T23:52:37+08:00", "seconds": 0.6547306000002209, "events": 3800, "inflight": 2}
+{"job": "train.20350111", "period": 8, "start": true, "tail": 0, "at": "2026-12-05T23:52:38+08:00"}
+{"job": "train.20350111", "period": 8, "start": false, "tail": 0, "at": "2026-12-05T23:52:39+08:00", "seconds": 0.7675263000000996, "events": 3840, "inflight": 4}
+{"job": "train.20350111", "period": 9, "start": true, "tail": 0, "at": "2026-12-05T23:55:08+08:00"}
+{"job": "train.20350111", "period": 9, "start": false, "tail": 0, "at": "2026-12-05T23:55:09+08:00", "seconds": 0.9098062000002756, "events": 4045, "inflight": 2}
+{"job": "train.20350111", "period": 10, "start": true, "tail": 0, "at": "2026-12-05T23:55:09+08:00"}
+{"job": "train.20350111", "period": 10, "start": false, "tail": 0, "at": "2026-12-05T23:55:10+08:00", "seconds": 0.6221671000002971, "events": 3556, "inflight": 1}
+{"job": "train.20350111", "period": 11, "start": true, "tail": 0, "at": "2026-12-05T23:55:11+08:00"}
+{"job": "train.20350111", "period": 11, "start": false, "tail": 0, "at": "2026-12-05T23:55:11+08:00", "seconds": 0.6271900000001551, "events": 3528, "inflight": 6}
+{"job": "train.20350111", "period": 12, "start": true, "tail": 0, "at": "2026-12-05T23:55:12+08:00"}
+{"job": "train.20350111", "period": 12, "start": false, "tail": 0, "at": "2026-12-05T23:55:13+08:00", "seconds": 0.7164077999996152, "events": 4080, "inflight": 4}
+{"job": "train.20350111", "period": 13, "start": true, "tail": 0, "at": "2026-12-05T23:55:13+08:00"}
+{"job": "train.20350111", "period": 13, "start": false, "tail": 0, "at": "2026-12-05T23:55:14+08:00", "seconds": 0.7960126999996646, "events": 4502, "inflight": 7}
+{"job": "train.20350111", "period": 14, "start": true, "tail": 0, "at": "2026-12-05T23:55:15+08:00"}
+{"job": "train.20350111", "period": 14, "start": false, "tail": 0, "at": "2026-12-05T23:55:16+08:00", "seconds": 0.8707525999998325, "events": 5024, "inflight": 8}
+{"job": "train.20350111", "period": 15, "start": true, "tail": 0, "at": "2026-12-05T23:55:17+08:00"}
+{"job": "train.20350111", "period": 15, "start": false, "tail": 0, "at": "2026-12-05T23:55:18+08:00", "seconds": 0.8735820000001695, "events": 4977, "inflight": 5}
+{"job": "train.20350111", "period": 16, "start": true, "tail": 0, "at": "2026-12-05T23:55:19+08:00"}
+{"job": "train.20350111", "period": 16, "start": false, "tail": 0, "at": "2026-12-05T23:55:19+08:00", "seconds": 0.9442619000001287, "events": 4995, "inflight": 4}
+{"job": "train.20350111", "period": 17, "start": true, "tail": 0, "at": "2026-12-05T23:55:22+08:00"}
+{"job": "train.20350111", "period": 17, "start": false, "tail": 0, "at": "2026-12-05T23:55:23+08:00", "seconds": 0.9962573000002521, "events": 4538, "inflight": 4}
+{"job": "train.20350111", "period": 18, "start": true, "tail": 0, "at": "2026-12-05T23:55:24+08:00"}
+{"job": "train.20350111", "period": 18, "start": false, "tail": 0, "at": "2026-12-05T23:55:25+08:00", "seconds": 0.745456199999353, "events": 4115, "inflight": 8}
+{"job": "train.20350111", "period": 19, "start": true, "tail": 0, "at": "2026-12-05T23:55:26+08:00"}
+{"job": "train.20350111", "period": 19, "start": false, "tail": 0, "at": "2026-12-05T23:55:26+08:00", "seconds": 0.643018600000687, "events": 3645, "inflight": 3}
+{"job": "train.20350111", "period": 20, "start": true, "tail": 0, "at": "2026-12-05T23:55:27+08:00"}
+{"job": "train.20350111", "period": 20, "start": false, "tail": 0, "at": "2026-12-05T23:55:27+08:00", "seconds": 0.6522611999998844, "events": 3745, "inflight": 8}
+{"job": "train.20350111", "period": 21, "start": true, "tail": 0, "at": "2026-12-05T23:55:28+08:00"}
+{"job": "train.20350111", "period": 21, "start": false, "tail": 0, "at": "2026-12-05T23:55:29+08:00", "seconds": 0.5657061000001704, "events": 3103, "inflight": 3}
+{"job": "train.20350111", "period": 22, "start": true, "tail": 0, "at": "2026-12-05T23:55:29+08:00"}
+{"job": "train.20350111", "period": 22, "start": false, "tail": 0, "at": "2026-12-05T23:55:30+08:00", "seconds": 0.4906086000000869, "events": 2729, "inflight": 2}
+{"job": "train.20350111", "period": 23, "start": true, "tail": 0, "at": "2026-12-05T23:55:30+08:00"}
+{"job": "train.20350111", "period": 23, "start": false, "tail": 0, "at": "2026-12-05T23:55:31+08:00", "seconds": 0.5396466000001965, "events": 3047, "inflight": 2}
+{"job": "train.20350111", "period": 24, "start": true, "tail": 0, "at": "2026-12-05T23:55:32+08:00"}
+{"job": "train.20350111", "period": 24, "start": false, "tail": 0, "at": "2026-12-05T23:55:32+08:00", "seconds": 0.5422005999998873, "events": 3064, "inflight": 6}
+{"job": "train.20350111", "period": 25, "start": true, "tail": 0, "at": "2026-12-05T23:55:35+08:00"}
+{"job": "train.20350111", "period": 25, "start": false, "tail": 0, "at": "2026-12-05T23:55:35+08:00", "seconds": 0.9020423000001756, "events": 4085, "inflight": 7}
+{"job": "train.20350111", "period": 26, "start": true, "tail": 0, "at": "2026-12-05T23:55:36+08:00"}
+{"job": "train.20350111", "period": 26, "start": false, "tail": 0, "at": "2026-12-05T23:55:37+08:00", "seconds": 0.7690460000003441, "events": 3950, "inflight": 8}
+{"job": "train.20350111", "period": 27, "start": true, "tail": 0, "at": "2026-12-05T23:55:38+08:00"}
+{"job": "train.20350111", "period": 27, "start": false, "tail": 0, "at": "2026-12-05T23:55:39+08:00", "seconds": 0.798939899999823, "events": 4511, "inflight": 8}
+{"job": "train.20350111", "period": 28, "start": true, "tail": 0, "at": "2026-12-05T23:55:39+08:00"}
+{"job": "train.20350111", "period": 28, "start": false, "tail": 0, "at": "2026-12-05T23:55:40+08:00", "seconds": 0.8440282000001389, "events": 4853, "inflight": 6}
+{"job": "train.20350111", "period": 29, "start": true, "tail": 0, "at": "2026-12-05T23:55:41+08:00"}
+{"job": "train.20350111", "period": 29, "start": false, "tail": 0, "at": "2026-12-05T23:55:42+08:00", "seconds": 0.8431219000003694, "events": 4758, "inflight": 7}
+{"job": "train.20350111", "period": 30, "start": true, "tail": 0, "at": "2026-12-05T23:55:43+08:00"}
+{"job": "train.20350111", "period": 30, "start": false, "tail": 0, "at": "2026-12-05T23:55:44+08:00", "seconds": 0.8063994000003731, "events": 4483, "inflight": 9}
+{"job": "train.20350111", "period": 31, "start": true, "tail": 0, "at": "2026-12-05T23:55:45+08:00"}
+{"job": "train.20350111", "period": 31, "start": false, "tail": 0, "at": "2026-12-05T23:55:45+08:00", "seconds": 0.7825158000005104, "events": 4294, "inflight": 10}
+{"job": "train.20350111", "period": 32, "start": true, "tail": 0, "at": "2026-12-05T23:55:46+08:00"}
+{"job": "train.20350111", "period": 32, "start": false, "tail": 0, "at": "2026-12-05T23:55:47+08:00", "seconds": 0.8968104000005042, "events": 4851, "inflight": 6}
+{"job": "train.20350111", "period": 33, "start": true, "tail": 0, "at": "2026-12-05T23:55:50+08:00"}
+{"job": "train.20350111", "period": 33, "start": false, "tail": 0, "at": "2026-12-05T23:55:51+08:00", "seconds": 0.8316060000006473, "events": 3533, "inflight": 11}
+{"job": "train.20350111", "period": 34, "start": true, "tail": 0, "at": "2026-12-05T23:55:52+08:00"}
+{"job": "train.20350111", "period": 34, "start": false, "tail": 0, "at": "2026-12-05T23:55:52+08:00", "seconds": 0.6825486000007004, "events": 3712, "inflight": 6}
+{"job": "train.20350111", "period": 35, "start": true, "tail": 0, "at": "2026-12-05T23:55:53+08:00"}
+{"job": "train.20350111", "period": 35, "start": false, "tail": 0, "at": "2026-12-05T23:55:54+08:00", "seconds": 0.660483500000737, "events": 3673, "inflight": 4}
+{"job": "train.20350111", "period": 36, "start": true, "tail": 0, "at": "2026-12-05T23:55:54+08:00"}
+{"job": "train.20350111", "period": 36, "start": false, "tail": 0, "at": "2026-12-05T23:55:55+08:00", "seconds": 0.6517730999994455, "events": 3539, "inflight": 6}
+{"job": "train.20350111", "period": 37, "start": true, "tail": 0, "at": "2026-12-05T23:55:55+08:00"}
+{"job": "train.20350111", "period": 37, "start": false, "tail": 0, "at": "2026-12-05T23:55:56+08:00", "seconds": 0.7375365999996575, "events": 4215, "inflight": 3}
+{"job": "train.20350111", "period": 38, "start": true, "tail": 0, "at": "2026-12-05T23:55:57+08:00"}
+{"job": "train.20350111", "period": 38, "start": false, "tail": 0, "at": "2026-12-05T23:55:58+08:00", "seconds": 0.8130645000001095, "events": 4206, "inflight": 10}
+{"job": "train.20350111", "period": 39, "start": true, "tail": 0, "at": "2026-12-05T23:55:58+08:00"}
+{"job": "train.20350111", "period": 39, "start": false, "tail": 0, "at": "2026-12-05T23:55:59+08:00", "seconds": 0.8671064000000115, "events": 4778, "inflight": 6}
+{"job": "train.20350111", "period": 40, "start": true, "tail": 0, "at": "2026-12-05T23:56:00+08:00"}
+{"job": "train.20350111", "period": 40, "start": false, "tail": 0, "at": "2026-12-05T23:56:01+08:00", "seconds": 0.8223153999997521, "events": 4877, "inflight": 3}
+{"job": "train.20350111", "period": 41, "start": true, "tail": 0, "at": "2026-12-05T23:56:04+08:00"}
+{"job": "train.20350111", "period": 41, "start": false, "tail": 0, "at": "2026-12-05T23:56:05+08:00", "seconds": 0.9140854999996009, "events": 4409, "inflight": 1}
+{"job": "train.20350111", "period": 42, "start": true, "tail": 0, "at": "2026-12-05T23:56:05+08:00"}
+{"job": "train.20350111", "period": 42, "start": false, "tail": 0, "at": "2026-12-05T23:56:06+08:00", "seconds": 0.7095119999994495, "events": 4334, "inflight": 3}
+{"job": "train.20350111", "period": 43, "start": true, "tail": 0, "at": "2026-12-05T23:56:07+08:00"}
+{"job": "train.20350111", "period": 43, "start": false, "tail": 0, "at": "2026-12-05T23:56:07+08:00", "seconds": 0.619255499999781, "events": 3643, "inflight": 3}
+{"job": "train.20350111", "period": 44, "start": true, "tail": 0, "at": "2026-12-05T23:56:08+08:00"}
+{"job": "train.20350111", "period": 44, "start": false, "tail": 0, "at": "2026-12-05T23:56:09+08:00", "seconds": 0.5652996999997413, "events": 3190, "inflight": 3}
+{"job": "train.20350111", "period": 45, "start": true, "tail": 0, "at": "2026-12-05T23:56:09+08:00"}
+{"job": "train.20350111", "period": 45, "start": false, "tail": 0, "at": "2026-12-05T23:56:10+08:00", "seconds": 0.5134981000001062, "events": 3029, "inflight": 4}
+{"job": "train.20350111", "period": 46, "start": true, "tail": 0, "at": "2026-12-05T23:56:10+08:00"}
+{"job": "train.20350111", "period": 46, "start": false, "tail": 0, "at": "2026-12-05T23:56:11+08:00", "seconds": 0.554157400000804, "events": 2960, "inflight": 3}
+{"job": "train.20350111", "period": 47, "start": true, "tail": 0, "at": "2026-12-05T23:56:12+08:00"}
+{"job": "train.20350111", "period": 47, "start": false, "tail": 0, "at": "2026-12-05T23:56:12+08:00", "seconds": 0.5204507999997077, "events": 2732, "inflight": 1}
+{"job": "train.20350111", "period": 48, "start": true, "tail": 0, "at": "2026-12-05T23:56:13+08:00"}
+{"job": "train.20350111", "period": 48, "start": false, "tail": 0, "at": "2026-12-05T23:56:13+08:00", "seconds": 0.5755527999999686, "events": 3256, "inflight": 2}
+{"job": "train.20350111", "period": 49, "start": true, "tail": 0, "at": "2026-12-05T23:56:16+08:00"}
+{"job": "train.20350111", "period": 49, "start": false, "tail": 0, "at": "2026-12-05T23:56:17+08:00", "seconds": 0.7649474999998347, "events": 3369, "inflight": 4}
+{"job": "train.20350111", "period": 50, "start": true, "tail": 0, "at": "2026-12-05T23:56:17+08:00"}
+{"job": "train.20350111", "period": 50, "start": false, "tail": 0, "at": "2026-12-05T23:56:18+08:00", "seconds": 0.7533157999996547, "events": 4253, "inflight": 6}
+{"job": "train.20350111", "period": 51, "start": true, "tail": 0, "at": "2026-12-05T23:56:19+08:00"}
+{"job": "train.20350111", "period": 51, "start": false, "tail": 0, "at": "2026-12-05T23:56:20+08:00", "seconds": 0.825300900000002, "events": 4707, "inflight": 5}
+{"job": "train.20350111", "period": 52, "start": true, "tail": 0, "at": "2026-12-05T23:56:21+08:00"}
+{"job": "train.20350111", "period": 52, "start": false, "tail": 0, "at": "2026-12-05T23:56:22+08:00", "seconds": 0.9743874000005235, "events": 5705, "inflight": 6}
+{"job": "train.20350111", "period": 53, "start": true, "tail": 0, "at": "2026-12-05T23:56:23+08:00"}
+{"job": "train.20350111", "period": 53, "start": false, "tail": 0, "at": "2026-12-05T23:56:23+08:00", "seconds": 0.9034553999999844, "events": 5289, "inflight": 9}
+{"job": "train.20350111", "period": 54, "start": true, "tail": 0, "at": "2026-12-05T23:56:24+08:00"}
+{"job": "train.20350111", "period": 54, "start": false, "tail": 0, "at": "2026-12-05T23:56:25+08:00", "seconds": 0.8321402000001399, "events": 4816, "inflight": 6}
+{"job": "train.20350111", "period": 55, "start": true, "tail": 0, "at": "2026-12-05T23:56:26+08:00"}
+{"job": "train.20350111", "period": 55, "start": false, "tail": 0, "at": "2026-12-05T23:56:27+08:00", "seconds": 0.7044864999998026, "events": 4055, "inflight": 5}
+{"job": "train.20350111", "period": 56, "start": true, "tail": 0, "at": "2026-12-05T23:56:27+08:00"}
+{"job": "train.20350111", "period": 56, "start": false, "tail": 0, "at": "2026-12-05T23:56:28+08:00", "seconds": 0.6460040000001754, "events": 3637, "inflight": 6}
+{"job": "train.20350111", "period": 57, "start": true, "tail": 0, "at": "2026-12-05T23:56:31+08:00"}
+{"job": "train.20350111", "period": 57, "start": false, "tail": 0, "at": "2026-12-05T23:56:32+08:00", "seconds": 0.7445852999999261, "events": 2977, "inflight": 5}
+{"job": "train.20350111", "period": 58, "start": true, "tail": 0, "at": "2026-12-05T23:56:33+08:00"}
+{"job": "train.20350111", "period": 58, "start": false, "tail": 0, "at": "2026-12-05T23:56:33+08:00", "seconds": 0.5705208999997922, "events": 3112, "inflight": 4}
+{"job": "train.20350111", "period": 59, "start": true, "tail": 0, "at": "2026-12-05T23:56:34+08:00"}
+{"job": "train.20350111", "period": 59, "start": false, "tail": 0, "at": "2026-12-05T23:56:35+08:00", "seconds": 0.5795357999995758, "events": 3271, "inflight": 1}
+{"job": "train.20350111", "period": 60, "start": true, "tail": 0, "at": "2026-12-05T23:56:35+08:00"}
+{"job": "train.20350111", "period": 60, "start": false, "tail": 0, "at": "2026-12-05T23:56:36+08:00", "seconds": 0.6305992999996306, "events": 3572, "inflight": 8}
+{"job": "train.20350111", "period": 61, "start": true, "tail": 0, "at": "2026-12-05T23:56:36+08:00"}
+{"job": "train.20350111", "period": 61, "start": false, "tail": 0, "at": "2026-12-05T23:56:37+08:00", "seconds": 0.6941284000004089, "events": 4139, "inflight": 7}
+{"job": "train.20350111", "period": 62, "start": true, "tail": 0, "at": "2026-12-05T23:56:38+08:00"}
+{"job": "train.20350111", "period": 62, "start": false, "tail": 0, "at": "2026-12-05T23:56:39+08:00", "seconds": 0.9005340000003343, "events": 5465, "inflight": 3}
+{"job": "train.20350111", "period": 63, "start": true, "tail": 0, "at": "2026-12-05T23:56:40+08:00"}
+{"job": "train.20350111", "period": 63, "start": false, "tail": 0, "at": "2026-12-05T23:56:41+08:00", "seconds": 0.851894500000526, "events": 5089, "inflight": 4}
+{"job": "train.20350111", "period": 64, "start": true, "tail": 0, "at": "2026-12-05T23:56:41+08:00"}
+{"job": "train.20350111", "period": 64, "start": false, "tail": 0, "at": "2026-12-05T23:56:42+08:00", "seconds": 0.8916475999994873, "events": 5284, "inflight": 7}
+{"job": "train.20350111", "period": 65, "start": true, "tail": 0, "at": "2026-12-05T23:56:46+08:00"}
+{"job": "train.20350111", "period": 65, "start": false, "tail": 0, "at": "2026-12-05T23:56:47+08:00", "seconds": 1.0299859000006109, "events": 4878, "inflight": 5}
+{"job": "train.20350111", "period": 66, "start": true, "tail": 0, "at": "2026-12-05T23:56:48+08:00"}
+{"job": "train.20350111", "period": 66, "start": false, "tail": 0, "at": "2026-12-05T23:56:49+08:00", "seconds": 0.86358139999993, "events": 5053, "inflight": 8}
+{"job": "train.20350111", "period": 67, "start": true, "tail": 0, "at": "2026-12-05T23:56:49+08:00"}
+{"job": "train.20350111", "period": 67, "start": false, "tail": 0, "at": "2026-12-05T23:56:50+08:00", "seconds": 0.7581779000001916, "events": 4011, "inflight": 10}
+{"job": "train.20350111", "period": 68, "start": true, "tail": 0, "at": "2026-12-05T23:56:51+08:00"}
+{"job": "train.20350111", "period": 68, "start": false, "tail": 0, "at": "2026-12-05T23:56:52+08:00", "seconds": 0.7203987999992023, "events": 3814, "inflight": 6}
+{"job": "train.20350111", "period": 69, "start": true, "tail": 0, "at": "2026-12-05T23:56:52+08:00"}
+{"job": "train.20350111", "period": 69, "start": false, "tail": 0, "at": "2026-12-05T23:56:53+08:00", "seconds": 0.685583299999962, "events": 3670, "inflight": 1}
+{"job": "train.20350111", "period": 70, "start": true, "tail": 0, "at": "2026-12-05T23:56:54+08:00"}
+{"job": "train.20350111", "period": 70, "start": false, "tail": 0, "at": "2026-12-05T23:56:54+08:00", "seconds": 0.6866852999992261, "events": 3805, "inflight": 1}
+{"job": "train.20350111", "period": 71, "start": true, "tail": 0, "at": "2026-12-05T23:56:55+08:00"}
+{"job": "train.20350111", "period": 71, "start": false, "tail": 0, "at": "2026-12-05T23:56:56+08:00", "seconds": 0.6251274000005651, "events": 3385, "inflight": 7}
+{"job": "train.20350111", "period": 72, "start": true, "tail": 0, "at": "2026-12-05T23:56:56+08:00"}
+{"job": "train.20350111", "period": 72, "start": false, "tail": 0, "at": "2026-12-05T23:56:57+08:00", "seconds": 0.7600316999996721, "events": 4118, "inflight": 10}
+{"job": "train.20350111", "period": 73, "start": true, "tail": 0, "at": "2026-12-05T23:57:01+08:00"}
+{"job": "train.20350111", "period": 73, "start": false, "tail": 0, "at": "2026-12-05T23:57:02+08:00", "seconds": 0.9825501000004806, "events": 4086, "inflight": 4}
+{"job": "train.20350111", "period": 74, "start": true, "tail": 0, "at": "2026-12-05T23:57:03+08:00"}
+{"job": "train.20350111", "period": 74, "start": false, "tail": 0, "at": "2026-12-05T23:57:04+08:00", "seconds": 0.863818199999514, "events": 4663, "inflight": 6}
+{"job": "train.20350111", "period": 75, "start": true, "tail": 0, "at": "2026-12-05T23:57:05+08:00"}
+{"job": "train.20350111", "period": 75, "start": false, "tail": 0, "at": "2026-12-05T23:57:06+08:00", "seconds": 0.8973195999997188, "events": 4961, "inflight": 6}
+{"job": "train.20350111", "period": 76, "start": true, "tail": 0, "at": "2026-12-05T23:57:06+08:00"}
+{"job": "train.20350111", "period": 76, "start": false, "tail": 0, "at": "2026-12-05T23:57:07+08:00", "seconds": 1.015536500000053, "events": 5614, "inflight": 6}
+{"job": "train.20350111", "period": 77, "start": true, "tail": 0, "at": "2026-12-05T23:57:08+08:00"}
+{"job": "train.20350111", "period": 77, "start": false, "tail": 0, "at": "2026-12-05T23:57:09+08:00", "seconds": 0.8898605000003954, "events": 4991, "inflight": 6}
+{"job": "train.20350111", "period": 78, "start": true, "tail": 0, "at": "2026-12-05T23:57:10+08:00"}
+{"job": "train.20350111", "period": 78, "start": false, "tail": 0, "at": "2026-12-05T23:57:11+08:00", "seconds": 0.796297400000185, "events": 4177, "inflight": 6}
+{"job": "train.20350111", "period": 79, "start": true, "tail": 0, "at": "2026-12-05T23:57:12+08:00"}
+{"job": "train.20350111", "period": 79, "start": false, "tail": 0, "at": "2026-12-05T23:57:12+08:00", "seconds": 0.6497552999999243, "events": 3381, "inflight": 6}
+{"job": "train.20350111", "period": 80, "start": true, "tail": 0, "at": "2026-12-05T23:57:13+08:00"}
+{"job": "train.20350111", "period": 80, "start": false, "tail": 0, "at": "2026-12-05T23:57:14+08:00", "seconds": 0.6985025999993013, "events": 3735, "inflight": 10}
+{"job": "train.20350111", "period": 81, "start": true, "tail": 0, "at": "2026-12-05T23:57:18+08:00"}
+{"job": "train.20350111", "period": 81, "start": false, "tail": 0, "at": "2026-12-05T23:57:18+08:00", "seconds": 0.9054553000005399, "events": 3376, "inflight": 2}
+{"job": "train.20350111", "period": 82, "start": true, "tail": 0, "at": "2026-12-05T23:57:19+08:00"}
+{"job": "train.20350111", "period": 82, "start": false, "tail": 0, "at": "2026-12-05T23:57:20+08:00", "seconds": 0.5455836000001, "events": 2682, "inflight": 0}
+{"job": "train.20350111", "period": 83, "start": true, "tail": 0, "at": "2026-12-05T23:57:20+08:00"}
+{"job": "train.20350111", "period": 83, "start": false, "tail": 0, "at": "2026-12-05T23:57:21+08:00", "seconds": 0.5990443000000596, "events": 3166, "inflight": 4}
+{"job": "train.20350111", "period": 84, "start": true, "tail": 0, "at": "2026-12-05T23:57:22+08:00"}
+{"job": "train.20350111", "period": 84, "start": false, "tail": 0, "at": "2026-12-05T23:57:22+08:00", "seconds": 0.8139467999999397, "events": 4265, "inflight": 8}
+{"job": "train.20350111", "period": 85, "start": true, "tail": 0, "at": "2026-12-05T23:57:23+08:00"}
+{"job": "train.20350111", "period": 85, "start": false, "tail": 0, "at": "2026-12-05T23:57:24+08:00", "seconds": 0.8824861000002784, "events": 4809, "inflight": 8}
+{"job": "train.20350111", "period": 86, "start": true, "tail": 0, "at": "2026-12-05T23:57:25+08:00"}
+{"job": "train.20350111", "period": 86, "start": false, "tail": 0, "at": "2026-12-05T23:57:26+08:00", "seconds": 1.0294973999998547, "events": 5653, "inflight": 8}
+{"job": "train.20350111", "period": 87, "start": true, "tail": 0, "at": "2026-12-05T23:57:27+08:00"}
+{"job": "train.20350111", "period": 87, "start": false, "tail": 0, "at": "2026-12-05T23:57:28+08:00", "seconds": 0.9236436000001049, "events": 4958, "inflight": 5}
+{"job": "train.20350111", "period": 88, "start": true, "tail": 0, "at": "2026-12-05T23:57:29+08:00"}
+{"job": "train.20350111", "period": 88, "start": false, "tail": 0, "at": "2026-12-05T23:57:30+08:00", "seconds": 1.1669498999999632, "events": 6627, "inflight": 9}
+{"job": "train.20350111", "period": 89, "start": true, "tail": 0, "at": "2026-12-05T23:57:34+08:00"}
+{"job": "train.20350111", "period": 89, "start": false, "tail": 0, "at": "2026-12-05T23:57:36+08:00", "seconds": 1.2022560999994312, "events": 5310, "inflight": 9}
+{"job": "train.20350111", "period": 90, "start": true, "tail": 0, "at": "2026-12-05T23:57:36+08:00"}
+{"job": "train.20350111", "period": 90, "start": false, "tail": 0, "at": "2026-12-05T23:57:37+08:00", "seconds": 0.9273309000000154, "events": 4961, "inflight": 13}
+{"job": "train.20350111", "period": 91, "start": true, "tail": 0, "at": "2026-12-05T23:57:38+08:00"}
+{"job": "train.20350111", "period": 91, "start": false, "tail": 0, "at": "2026-12-05T23:57:39+08:00", "seconds": 1.0363568000002488, "events": 5803, "inflight": 8}
+{"job": "train.20350111", "period": 92, "start": true, "tail": 0, "at": "2026-12-05T23:57:40+08:00"}
+{"job": "train.20350111", "period": 92, "start": false, "tail": 0, "at": "2026-12-05T23:57:41+08:00", "seconds": 0.9297960000003513, "events": 4929, "inflight": 7}
+{"job": "train.20350111", "period": 93, "start": true, "tail": 0, "at": "2026-12-05T23:57:42+08:00"}
+{"job": "train.20350111", "period": 93, "start": false, "tail": 0, "at": "2026-12-05T23:57:43+08:00", "seconds": 0.7558727999994517, "events": 4272, "inflight": 4}
+{"job": "train.20350111", "period": 94, "start": true, "tail": 0, "at": "2026-12-05T23:57:43+08:00"}
+{"job": "train.20350111", "period": 94, "start": false, "tail": 0, "at": "2026-12-05T23:57:44+08:00", "seconds": 0.7330062000000908, "events": 3891, "inflight": 3}
+{"job": "train.20350111", "period": 95, "start": true, "tail": 0, "at": "2026-12-05T23:57:45+08:00"}
+{"job": "train.20350111", "period": 95, "start": false, "tail": 0, "at": "2026-12-05T23:57:46+08:00", "seconds": 0.7816734999996697, "events": 4071, "inflight": 7}
+{"job": "train.20350111", "period": 96, "start": true, "tail": 0, "at": "2026-12-05T23:57:46+08:00"}
+{"job": "train.20350111", "period": 96, "start": false, "tail": 0, "at": "2026-12-05T23:57:47+08:00", "seconds": 0.9157921000005445, "events": 4770, "inflight": 7}
+{"job": "train.20350111", "period": 97, "start": true, "tail": 0, "at": "2026-12-05T23:57:52+08:00"}
+{"job": "train.20350111", "period": 97, "start": false, "tail": 0, "at": "2026-12-05T23:57:53+08:00", "seconds": 1.2162631999999576, "events": 5250, "inflight": 7}
+{"job": "train.20350111", "period": 98, "start": true, "tail": 0, "at": "2026-12-05T23:57:54+08:00"}
+{"job": "train.20350111", "period": 98, "start": false, "tail": 0, "at": "2026-12-05T23:57:55+08:00", "seconds": 1.066287800000282, "events": 5621, "inflight": 5}
+{"job": "train.20350111", "period": 99, "start": true, "tail": 0, "at": "2026-12-05T23:57:56+08:00"}
+{"job": "train.20350111", "period": 99, "start": false, "tail": 0, "at": "2026-12-05T23:57:57+08:00", "seconds": 1.0464047999994364, "events": 5985, "inflight": 12}
+{"job": "train.20350111", "period": 100, "start": true, "tail": 0, "at": "2026-12-05T23:57:58+08:00"}
+{"job": "train.20350111", "period": 100, "start": false, "tail": 0, "at": "2026-12-05T23:57:59+08:00", "seconds": 1.1792340000001786, "events": 6626, "inflight": 4}
+{"job": "train.20350111", "period": 101, "start": true, "tail": 0, "at": "2026-12-05T23:58:00+08:00"}
+{"job": "train.20350111", "period": 101, "start": false, "tail": 0, "at": "2026-12-05T23:58:01+08:00", "seconds": 0.9517986000000747, "events": 5422, "inflight": 6}
+{"job": "train.20350111", "period": 102, "start": true, "tail": 0, "at": "2026-12-05T23:58:02+08:00"}
+{"job": "train.20350111", "period": 102, "start": false, "tail": 0, "at": "2026-12-05T23:58:03+08:00", "seconds": 0.8661791000004087, "events": 4637, "inflight": 10}
+{"job": "train.20350111", "period": 103, "start": true, "tail": 0, "at": "2026-12-05T23:58:04+08:00"}
+{"job": "train.20350111", "period": 103, "start": false, "tail": 0, "at": "2026-12-05T23:58:04+08:00", "seconds": 0.7417697999999291, "events": 4030, "inflight": 3}
+{"job": "train.20350111", "period": 104, "start": true, "tail": 0, "at": "2026-12-05T23:58:05+08:00"}
+{"job": "train.20350111", "period": 104, "start": false, "tail": 0, "at": "2026-12-05T23:58:06+08:00", "seconds": 0.7469683999997869, "events": 4279, "inflight": 5}
+{"job": "train.20350111", "period": 105, "start": true, "tail": 0, "at": "2026-12-05T23:58:11+08:00"}
+{"job": "train.20350111", "period": 105, "start": false, "tail": 0, "at": "2026-12-05T23:58:12+08:00", "seconds": 1.0287023999999292, "events": 3998, "inflight": 8}
+{"job": "train.20350111", "period": 106, "start": true, "tail": 0, "at": "2026-12-05T23:58:12+08:00"}
+{"job": "train.20350111", "period": 106, "start": false, "tail": 0, "at": "2026-12-05T23:58:13+08:00", "seconds": 0.8072691000006671, "events": 4329, "inflight": 9}
+{"job": "train.20350111", "period": 107, "start": true, "tail": 0, "at": "2026-12-05T23:58:14+08:00"}
+{"job": "train.20350111", "period": 107, "start": false, "tail": 0, "at": "2026-12-05T23:58:15+08:00", "seconds": 0.7382603000005474, "events": 3952, "inflight": 5}
+{"job": "train.20350111", "period": 108, "start": true, "tail": 0, "at": "2026-12-05T23:58:16+08:00"}
+{"job": "train.20350111", "period": 108, "start": false, "tail": 0, "at": "2026-12-05T23:58:16+08:00", "seconds": 0.7220523999994839, "events": 4061, "inflight": 6}
+{"job": "train.20350111", "period": 109, "start": true, "tail": 0, "at": "2026-12-05T23:58:17+08:00"}
+{"job": "train.20350111", "period": 109, "start": false, "tail": 0, "at": "2026-12-05T23:58:18+08:00", "seconds": 0.747209500000281, "events": 3923, "inflight": 10}
+{"job": "train.20350111", "period": 110, "start": true, "tail": 0, "at": "2026-12-05T23:58:19+08:00"}
+{"job": "train.20350111", "period": 110, "start": false, "tail": 0, "at": "2026-12-05T23:58:20+08:00", "seconds": 0.840023900000233, "events": 4572, "inflight": 6}
+{"job": "train.20350111", "period": 111, "start": true, "tail": 0, "at": "2026-12-05T23:58:20+08:00"}
+{"job": "train.20350111", "period": 111, "start": false, "tail": 0, "at": "2026-12-05T23:58:21+08:00", "seconds": 0.846631399999751, "events": 4783, "inflight": 9}
+{"job": "train.20350111", "period": 112, "start": true, "tail": 0, "at": "2026-12-05T23:58:22+08:00"}
+{"job": "train.20350111", "period": 112, "start": false, "tail": 0, "at": "2026-12-05T23:58:23+08:00", "seconds": 0.8072574999996505, "events": 4356, "inflight": 5}
+{"job": "train.20350111", "period": 113, "start": true, "tail": 0, "at": "2026-12-05T23:58:27+08:00"}
+{"job": "train.20350111", "period": 113, "start": false, "tail": 0, "at": "2026-12-05T23:58:28+08:00", "seconds": 0.9980958999994982, "events": 4166, "inflight": 6}
+{"job": "train.20350111", "period": 114, "start": true, "tail": 0, "at": "2026-12-05T23:58:29+08:00"}
+{"job": "train.20350111", "period": 114, "start": false, "tail": 0, "at": "2026-12-05T23:58:30+08:00", "seconds": 0.9520790000005945, "events": 5092, "inflight": 10}
+{"job": "train.20350111", "period": 115, "start": true, "tail": 0, "at": "2026-12-05T23:58:31+08:00"}
+{"job": "train.20350111", "period": 115, "start": false, "tail": 0, "at": "2026-12-05T23:58:32+08:00", "seconds": 0.8365136000002167, "events": 4494, "inflight": 10}
+{"job": "train.20350111", "period": 116, "start": true, "tail": 0, "at": "2026-12-05T23:58:33+08:00"}
+{"job": "train.20350111", "period": 116, "start": false, "tail": 0, "at": "2026-12-05T23:58:34+08:00", "seconds": 0.7337600000000748, "events": 4239, "inflight": 13}
+{"job": "train.20350111", "period": 117, "start": true, "tail": 0, "at": "2026-12-05T23:58:34+08:00"}
+{"job": "train.20350111", "period": 117, "start": false, "tail": 0, "at": "2026-12-05T23:58:35+08:00", "seconds": 0.6766170000000784, "events": 3849, "inflight": 7}
+{"job": "train.20350111", "period": 118, "start": true, "tail": 0, "at": "2026-12-05T23:58:36+08:00"}
+{"job": "train.20350111", "period": 118, "start": false, "tail": 0, "at": "2026-12-05T23:58:36+08:00", "seconds": 0.64864420000049, "events": 3713, "inflight": 6}
+{"job": "train.20350111", "period": 119, "start": true, "tail": 0, "at": "2026-12-05T23:58:37+08:00"}
+{"job": "train.20350111", "period": 119, "start": false, "tail": 0, "at": "2026-12-05T23:58:38+08:00", "seconds": 0.7230603999996674, "events": 3747, "inflight": 8}
+{"job": "train.20350111", "period": 120, "start": true, "tail": 0, "at": "2026-12-05T23:58:38+08:00"}
+{"job": "train.20350111", "period": 120, "start": false, "tail": 0, "at": "2026-12-05T23:58:39+08:00", "seconds": 0.7328068999995594, "events": 4002, "inflight": 5}
+{"job": "train.20350111", "period": 121, "start": true, "tail": 0, "at": "2026-12-05T23:58:44+08:00"}
+{"job": "train.20350111", "period": 121, "start": false, "tail": 0, "at": "2026-12-05T23:58:45+08:00", "seconds": 1.0227334999999584, "events": 3977, "inflight": 2}
+{"job": "train.20350111", "period": 122, "start": true, "tail": 0, "at": "2026-12-05T23:58:46+08:00"}
+{"job": "train.20350111", "period": 122, "start": false, "tail": 0, "at": "2026-12-05T23:58:47+08:00", "seconds": 0.881629200000134, "events": 4631, "inflight": 4}
+{"job": "train.20350111", "period": 123, "start": true, "tail": 0, "at": "2026-12-05T23:58:48+08:00"}
+{"job": "train.20350111", "period": 123, "start": false, "tail": 0, "at": "2026-12-05T23:58:48+08:00", "seconds": 0.8247476000005918, "events": 4345, "inflight": 8}
+{"job": "train.20350111", "period": 124, "start": true, "tail": 0, "at": "2026-12-05T23:58:49+08:00"}
+{"job": "train.20350111", "period": 124, "start": false, "tail": 0, "at": "2026-12-05T23:58:50+08:00", "seconds": 0.937858999999662, "events": 4893, "inflight": 10}
+{"job": "train.20350111", "period": 125, "start": true, "tail": 0, "at": "2026-12-05T23:58:51+08:00"}
+{"job": "train.20350111", "period": 125, "start": false, "tail": 0, "at": "2026-12-05T23:58:52+08:00", "seconds": 0.9776590999999826, "events": 5058, "inflight": 10}
+{"job": "train.20350111", "period": 126, "start": true, "tail": 0, "at": "2026-12-05T23:58:53+08:00"}
+{"job": "train.20350111", "period": 126, "start": false, "tail": 0, "at": "2026-12-05T23:58:54+08:00", "seconds": 0.9139187999999194, "events": 4798, "inflight": 13}
+{"job": "train.20350111", "period": 127, "start": true, "tail": 0, "at": "2026-12-05T23:58:55+08:00"}
+{"job": "train.20350111", "period": 127, "start": false, "tail": 0, "at": "2026-12-05T23:58:56+08:00", "seconds": 0.8675234000002092, "events": 4314, "inflight": 7}
+{"job": "train.20350111", "period": 128, "start": true, "tail": 0, "at": "2026-12-05T23:58:58+08:00"}
+{"job": "train.20350111", "period": 128, "start": false, "tail": 0, "at": "2026-12-05T23:58:59+08:00", "seconds": 0.91049860000021, "events": 4515, "inflight": 12}
+{"job": "train.20350111", "period": 129, "start": true, "tail": 0, "at": "2026-12-05T23:59:04+08:00"}
+{"job": "train.20350111", "period": 129, "start": false, "tail": 0, "at": "2026-12-05T23:59:05+08:00", "seconds": 0.9247435999996014, "events": 3327, "inflight": 2}
+{"job": "train.20350111", "period": 130, "start": true, "tail": 0, "at": "2026-12-05T23:59:06+08:00"}
+{"job": "train.20350111", "period": 130, "start": false, "tail": 0, "at": "2026-12-05T23:59:07+08:00", "seconds": 0.7257031999997707, "events": 3859, "inflight": 9}
+{"job": "train.20350111", "period": 131, "start": true, "tail": 0, "at": "2026-12-05T23:59:07+08:00"}
+{"job": "train.20350111", "period": 131, "start": false, "tail": 0, "at": "2026-12-05T23:59:08+08:00", "seconds": 0.877380699999776, "events": 4266, "inflight": 9}
+{"job": "train.20350111", "period": 132, "start": true, "tail": 0, "at": "2026-12-05T23:59:09+08:00"}
+{"job": "train.20350111", "period": 132, "start": false, "tail": 0, "at": "2026-12-05T23:59:10+08:00", "seconds": 0.9263075999997454, "events": 4961, "inflight": 11}
+{"job": "train.20350111", "period": 133, "start": true, "tail": 0, "at": "2026-12-05T23:59:14+08:00"}
+{"job": "train.20350111", "period": 133, "start": false, "tail": 0, "at": "2026-12-05T23:59:15+08:00", "seconds": 0.9900987999999415, "events": 5146, "inflight": 12}
+{"job": "train.20350111", "period": 134, "start": true, "tail": 0, "at": "2026-12-05T23:59:16+08:00"}
+{"job": "train.20350111", "period": 134, "start": false, "tail": 0, "at": "2026-12-05T23:59:18+08:00", "seconds": 1.0769117999998343, "events": 5705, "inflight": 7}
+{"job": "train.20350111", "period": 135, "start": true, "tail": 0, "at": "2026-12-05T23:59:19+08:00"}
+{"job": "train.20350111", "period": 135, "start": false, "tail": 0, "at": "2026-12-05T23:59:20+08:00", "seconds": 1.2633339000003616, "events": 7302, "inflight": 13}
+{"job": "train.20350111", "period": 136, "start": true, "tail": 0, "at": "2026-12-05T23:59:21+08:00"}
+{"job": "train.20350111", "period": 136, "start": false, "tail": 0, "at": "2026-12-05T23:59:23+08:00", "seconds": 1.6764541999991707, "events": 8635, "inflight": 18}
+{"job": "train.20350111", "period": 137, "start": true, "tail": 0, "at": "2026-12-05T23:59:32+08:00"}
+{"job": "train.20350111", "period": 137, "start": false, "tail": 0, "at": "2026-12-05T23:59:34+08:00", "seconds": 1.881010399999468, "events": 9080, "inflight": 14}
+{"job": "train.20350111", "period": 138, "start": true, "tail": 0, "at": "2026-12-05T23:59:36+08:00"}
+{"job": "train.20350111", "period": 138, "start": false, "tail": 0, "at": "2026-12-05T23:59:37+08:00", "seconds": 1.4720080999995844, "events": 8385, "inflight": 14}
+{"job": "train.20350111", "period": 139, "start": true, "tail": 0, "at": "2026-12-05T23:59:38+08:00"}
+{"job": "train.20350111", "period": 139, "start": false, "tail": 0, "at": "2026-12-05T23:59:40+08:00", "seconds": 1.2625136999995448, "events": 7050, "inflight": 8}
+{"job": "train.20350111", "period": 140, "start": true, "tail": 0, "at": "2026-12-05T23:59:41+08:00"}
+{"job": "train.20350111", "period": 140, "start": false, "tail": 0, "at": "2026-12-05T23:59:42+08:00", "seconds": 1.0801558000002842, "events": 6084, "inflight": 11}
+{"job": "train.20350111", "period": 141, "start": true, "tail": 0, "at": "2026-12-05T23:59:43+08:00"}
+{"job": "train.20350111", "period": 141, "start": false, "tail": 0, "at": "2026-12-05T23:59:44+08:00", "seconds": 0.94771800000035, "events": 5014, "inflight": 10}
+{"job": "train.20350111", "period": 142, "start": true, "tail": 0, "at": "2026-12-05T23:59:45+08:00"}
+{"job": "train.20350111", "period": 142, "start": false, "tail": 0, "at": "2026-12-05T23:59:46+08:00", "seconds": 1.0995453999994425, "events": 6164, "inflight": 9}
+{"job": "train.20350111", "period": 143, "start": true, "tail": 0, "at": "2026-12-05T23:59:47+08:00"}
+{"job": "train.20350111", "period": 143, "start": false, "tail": 0, "at": "2026-12-05T23:59:48+08:00", "seconds": 1.0259874000003038, "events": 5857, "inflight": 8}
+{"job": "train.20350111", "period": 144, "start": true, "tail": 0, "at": "2026-12-05T23:59:50+08:00"}
+{"job": "train.20350111", "period": 144, "start": false, "tail": 0, "at": "2026-12-05T23:59:51+08:00", "seconds": 1.0261992999994618, "events": 5440, "inflight": 6}
+{"job": "train.20350111", "period": 145, "start": true, "tail": 0, "at": "2026-12-05T23:59:57+08:00"}
+{"job": "train.20350111", "period": 145, "start": false, "tail": 0, "at": "2026-12-05T23:59:59+08:00", "seconds": 1.5015193999997791, "events": 6249, "inflight": 4}
+{"job": "train.20350111", "period": 146, "start": true, "tail": 0, "at": "2026-12-06T00:00:00+08:00"}
+{"job": "train.20350111", "period": 146, "start": false, "tail": 0, "at": "2026-12-06T00:00:02+08:00", "seconds": 1.2826660999999149, "events": 6903, "inflight": 23}
+{"job": "train.20350111", "period": 147, "start": true, "tail": 0, "at": "2026-12-06T00:00:04+08:00"}
+{"job": "train.20350111", "period": 147, "start": false, "tail": 0, "at": "2026-12-06T00:00:06+08:00", "seconds": 1.392789200000152, "events": 8099, "inflight": 13}
+{"job": "train.20350111", "period": 148, "start": true, "tail": 0, "at": "2026-12-06T00:00:07+08:00"}
+{"job": "train.20350111", "period": 148, "start": false, "tail": 0, "at": "2026-12-06T00:00:09+08:00", "seconds": 1.4179277000002912, "events": 8068, "inflight": 20}
+{"job": "train.20350111", "period": 149, "start": true, "tail": 0, "at": "2026-12-06T00:00:10+08:00"}
+{"job": "train.20350111", "period": 149, "start": false, "tail": 0, "at": "2026-12-06T00:00:11+08:00", "seconds": 1.4155860999999277, "events": 7721, "inflight": 17}
+{"job": "train.20350111", "period": 150, "start": true, "tail": 0, "at": "2026-12-06T00:00:12+08:00"}
+{"job": "train.20350111", "period": 150, "start": false, "tail": 0, "at": "2026-12-06T00:00:14+08:00", "seconds": 1.2518867999997383, "events": 7055, "inflight": 15}
+{"job": "train.20350111", "period": 151, "start": true, "tail": 0, "at": "2026-12-06T00:00:15+08:00"}
+{"job": "train.20350111", "period": 151, "start": false, "tail": 0, "at": "2026-12-06T00:00:16+08:00", "seconds": 1.154005500000494, "events": 6543, "inflight": 9}
+{"job": "train.20350111", "period": 152, "start": true, "tail": 0, "at": "2026-12-06T00:00:18+08:00"}
+{"job": "train.20350111", "period": 152, "start": false, "tail": 0, "at": "2026-12-06T00:00:19+08:00", "seconds": 1.0470279999999548, "events": 5914, "inflight": 7}
+{"job": "train.20350111", "period": 153, "start": true, "tail": 0, "at": "2026-12-06T00:00:25+08:00"}
+{"job": "train.20350111", "period": 153, "start": false, "tail": 0, "at": "2026-12-06T00:00:27+08:00", "seconds": 1.3235413000002154, "events": 5181, "inflight": 8}
+{"job": "train.20350111", "period": 154, "start": true, "tail": 0, "at": "2026-12-06T00:00:28+08:00"}
+{"job": "train.20350111", "period": 154, "start": false, "tail": 0, "at": "2026-12-06T00:00:29+08:00", "seconds": 0.9383262999999715, "events": 5143, "inflight": 10}
+{"job": "train.20350111", "period": 155, "start": true, "tail": 0, "at": "2026-12-06T00:00:30+08:00"}
+{"job": "train.20350111", "period": 155, "start": false, "tail": 0, "at": "2026-12-06T00:00:31+08:00", "seconds": 0.933940299999449, "events": 5248, "inflight": 10}
+{"job": "train.20350111", "period": 156, "start": true, "tail": 0, "at": "2026-12-06T00:00:32+08:00"}
+{"job": "train.20350111", "period": 156, "start": false, "tail": 0, "at": "2026-12-06T00:00:33+08:00", "seconds": 1.1743384000001242, "events": 6523, "inflight": 14}
+{"job": "train.20350111", "period": 157, "start": true, "tail": 0, "at": "2026-12-06T00:00:34+08:00"}
+{"job": "train.20350111", "period": 157, "start": false, "tail": 0, "at": "2026-12-06T00:00:36+08:00", "seconds": 1.3309371999994255, "events": 7435, "inflight": 11}
+{"job": "train.20350111", "period": 158, "start": true, "tail": 0, "at": "2026-12-06T00:00:37+08:00"}
+{"job": "train.20350111", "period": 158, "start": false, "tail": 0, "at": "2026-12-06T00:00:38+08:00", "seconds": 1.3914150999999038, "events": 7262, "inflight": 16}
+{"job": "train.20350111", "period": 159, "start": true, "tail": 0, "at": "2026-12-06T00:00:42+08:00"}
+{"job": "train.20350111", "period": 159, "start": false, "tail": 0, "at": "2026-12-06T00:00:44+08:00", "seconds": 1.5120833000000857, "events": 8527, "inflight": 25}
+{"job": "train.20350111", "period": 160, "start": true, "tail": 0, "at": "2026-12-06T00:00:48+08:00"}
+{"job": "train.20350111", "period": 160, "start": false, "tail": 0, "at": "2026-12-06T00:00:50+08:00", "seconds": 1.4506843999997727, "events": 7452, "inflight": 12}
+{"job": "train.20350111", "period": 161, "start": true, "tail": 0, "at": "2026-12-06T00:00:57+08:00"}
+{"job": "train.20350111", "period": 161, "start": false, "tail": 0, "at": "2026-12-06T00:00:59+08:00", "seconds": 1.5877194000004238, "events": 7272, "inflight": 12}
+{"job": "train.20350111", "period": 162, "start": true, "tail": 0, "at": "2026-12-06T00:01:00+08:00"}
+{"job": "train.20350111", "period": 162, "start": false, "tail": 0, "at": "2026-12-06T00:01:02+08:00", "seconds": 1.2062667999998666, "events": 6671, "inflight": 15}
+{"job": "train.20350111", "period": 163, "start": true, "tail": 0, "at": "2026-12-06T00:01:03+08:00"}
+{"job": "train.20350111", "period": 163, "start": false, "tail": 0, "at": "2026-12-06T00:01:04+08:00", "seconds": 1.2563209999998435, "events": 7095, "inflight": 12}
+{"job": "train.20350111", "period": 164, "start": true, "tail": 0, "at": "2026-12-06T00:01:06+08:00"}
+{"job": "train.20350111", "period": 164, "start": false, "tail": 0, "at": "2026-12-06T00:01:07+08:00", "seconds": 0.9425682999999481, "events": 5267, "inflight": 13}
+{"job": "train.20350111", "period": 165, "start": true, "tail": 0, "at": "2026-12-06T00:01:08+08:00"}
+{"job": "train.20350111", "period": 165, "start": false, "tail": 0, "at": "2026-12-06T00:01:09+08:00", "seconds": 1.0200574999998935, "events": 5506, "inflight": 9}
+{"job": "train.20350111", "period": 166, "start": true, "tail": 0, "at": "2026-12-06T00:01:10+08:00"}
+{"job": "train.20350111", "period": 166, "start": false, "tail": 0, "at": "2026-12-06T00:01:11+08:00", "seconds": 1.0521441000000777, "events": 5687, "inflight": 6}
+{"job": "train.20350111", "period": 167, "start": true, "tail": 0, "at": "2026-12-06T00:01:12+08:00"}
+{"job": "train.20350111", "period": 167, "start": false, "tail": 0, "at": "2026-12-06T00:01:13+08:00", "seconds": 1.1119338999997126, "events": 6022, "inflight": 5}
+{"job": "train.20350111", "period": 168, "start": true, "tail": 8, "at": "2026-12-06T00:01:14+08:00"}
+{"job": "train.20350111", "period": 168, "start": false, "tail": 8, "at": "2026-12-06T00:01:16+08:00", "seconds": 1.2167246999997587, "events": 6578, "inflight": 0}
+{"job": "eval.20350111.gs0", "period": 1, "start": true, "tail": 0, "at": "2026-12-06T00:01:24+08:00"}
+{"job": "eval.20350111.gs0", "period": 1, "start": false, "tail": 0, "at": "2026-12-06T00:01:24+08:00", "seconds": 0.8246655000002647, "events": 5058, "inflight": 12}
+{"job": "eval.20350111.gs0", "period": 2, "start": true, "tail": 0, "at": "2026-12-06T00:01:25+08:00"}
+{"job": "eval.20350111.gs0", "period": 2, "start": false, "tail": 0, "at": "2026-12-06T00:01:26+08:00", "seconds": 0.9635528999997405, "events": 5290, "inflight": 8}
+{"job": "eval.20350111.gs0", "period": 3, "start": true, "tail": 0, "at": "2026-12-06T00:01:26+08:00"}
+{"job": "eval.20350111.gs0", "period": 3, "start": false, "tail": 0, "at": "2026-12-06T00:01:27+08:00", "seconds": 0.8529385000001639, "events": 4999, "inflight": 2}
+{"job": "eval.20350111.gs0", "period": 4, "start": true, "tail": 0, "at": "2026-12-06T00:01:28+08:00"}
+{"job": "eval.20350111.gs0", "period": 4, "start": false, "tail": 0, "at": "2026-12-06T00:01:29+08:00", "seconds": 1.0069480000001931, "events": 5966, "inflight": 12}
+{"job": "eval.20350111.gs0", "period": 5, "start": true, "tail": 0, "at": "2026-12-06T00:01:29+08:00"}
+{"job": "eval.20350111.gs0", "period": 5, "start": false, "tail": 0, "at": "2026-12-06T00:01:30+08:00", "seconds": 0.8234462000000349, "events": 4867, "inflight": 6}
+{"job": "eval.20350111.gs0", "period": 6, "start": true, "tail": 0, "at": "2026-12-06T00:01:31+08:00"}
+{"job": "eval.20350111.gs0", "period": 6, "start": false, "tail": 0, "at": "2026-12-06T00:01:32+08:00", "seconds": 0.8869557999996687, "events": 5046, "inflight": 9}
+{"job": "eval.20350111.gs0", "period": 7, "start": true, "tail": 0, "at": "2026-12-06T00:01:32+08:00"}
+{"job": "eval.20350111.gs0", "period": 7, "start": false, "tail": 0, "at": "2026-12-06T00:01:33+08:00", "seconds": 0.9520776999997906, "events": 5239, "inflight": 6}
+{"job": "eval.20350111.gs0", "period": 8, "start": true, "tail": 0, "at": "2026-12-06T00:01:34+08:00"}
+{"job": "eval.20350111.gs0", "period": 8, "start": false, "tail": 0, "at": "2026-12-06T00:01:35+08:00", "seconds": 0.8467122000001837, "events": 4340, "inflight": 4}
+{"job": "eval.20350111.gs0", "period": 9, "start": true, "tail": 0, "at": "2026-12-06T00:01:35+08:00"}
+{"job": "eval.20350111.gs0", "period": 9, "start": false, "tail": 0, "at": "2026-12-06T00:01:36+08:00", "seconds": 0.7607407000004969, "events": 4342, "inflight": 7}
+{"job": "eval.20350111.gs0", "period": 10, "start": true, "tail": 0, "at": "2026-12-06T00:01:36+08:00"}
+{"job": "eval.20350111.gs0", "period": 10, "start": false, "tail": 0, "at": "2026-12-06T00:01:37+08:00", "seconds": 0.7182880000000296, "events": 4099, "inflight": 5}
+{"job": "eval.20350111.gs0", "period": 11, "start": true, "tail": 0, "at": "2026-12-06T00:01:37+08:00"}
+{"job": "eval.20350111.gs0", "period": 11, "start": false, "tail": 0, "at": "2026-12-06T00:01:38+08:00", "seconds": 0.6786588000004485, "events": 3801, "inflight": 2}
+{"job": "eval.20350111.gs0", "period": 12, "start": true, "tail": 0, "at": "2026-12-06T00:01:38+08:00"}
+{"job": "eval.20350111.gs0", "period": 12, "start": false, "tail": 0, "at": "2026-12-06T00:01:39+08:00", "seconds": 0.8100102999997034, "events": 4843, "inflight": 4}
+{"job": "eval.20350111.gs0", "period": 13, "start": true, "tail": 0, "at": "2026-12-06T00:01:40+08:00"}
+{"job": "eval.20350111.gs0", "period": 13, "start": false, "tail": 0, "at": "2026-12-06T00:01:41+08:00", "seconds": 0.854673200000434, "events": 5216, "inflight": 5}
+{"job": "eval.20350111.gs0", "period": 14, "start": true, "tail": 0, "at": "2026-12-06T00:01:41+08:00"}
+{"job": "eval.20350111.gs0", "period": 14, "start": false, "tail": 0, "at": "2026-12-06T00:01:42+08:00", "seconds": 0.9289807000004657, "events": 5421, "inflight": 10}
+{"job": "eval.20350111.gs0", "period": 15, "start": true, "tail": 0, "at": "2026-12-06T00:01:43+08:00"}
+{"job": "eval.20350111.gs0", "period": 15, "start": false, "tail": 0, "at": "2026-12-06T00:01:44+08:00", "seconds": 1.0820541999992201, "events": 6220, "inflight": 13}
+{"job": "eval.20350111.gs0", "period": 16, "start": true, "tail": 0, "at": "2026-12-06T00:01:44+08:00"}
+{"job": "eval.20350111.gs0", "period": 16, "start": false, "tail": 0, "at": "2026-12-06T00:01:45+08:00", "seconds": 1.2383504999997967, "events": 7039, "inflight": 5}
+{"job": "eval.20350111.gs0", "period": 17, "start": true, "tail": 0, "at": "2026-12-06T00:01:46+08:00"}
+{"job": "eval.20350111.gs0", "period": 17, "start": false, "tail": 0, "at": "2026-12-06T00:01:47+08:00", "seconds": 1.213448900000003, "events": 7312, "inflight": 14}
+{"job": "eval.20350111.gs0", "period": 18, "start": true, "tail": 0, "at": "2026-12-06T00:01:48+08:00"}
+{"job": "eval.20350111.gs0", "period": 18, "start": false, "tail": 0, "at": "2026-12-06T00:01:49+08:00", "seconds": 1.1379143999993175, "events": 6309, "inflight": 9}
+{"job": "eval.20350111.gs0", "period": 19, "start": true, "tail": 0, "at": "2026-12-06T00:01:49+08:00"}
+{"job": "eval.20350111.gs0", "period": 19, "start": false, "tail": 0, "at": "2026-12-06T00:01:50+08:00", "seconds": 1.0110595999994985, "events": 5904, "inflight": 8}
+{"job": "eval.20350111.gs0", "period": 20, "start": true, "tail": 0, "at": "2026-12-06T00:01:50+08:00"}
+{"job": "eval.20350111.gs0", "period": 20, "start": false, "tail": 0, "at": "2026-12-06T00:01:51+08:00", "seconds": 0.9805833999998868, "events": 5429, "inflight": 5}
+{"job": "eval.20350111.gs0", "period": 21, "start": true, "tail": 0, "at": "2026-12-06T00:01:52+08:00"}
+{"job": "eval.20350111.gs0", "period": 21, "start": false, "tail": 0, "at": "2026-12-06T00:01:53+08:00", "seconds": 0.8408104000000094, "events": 4862, "inflight": 2}
+{"job": "eval.20350111.gs0", "period": 22, "start": true, "tail": 0, "at": "2026-12-06T00:01:53+08:00"}
+{"job": "eval.20350111.gs0", "period": 22, "start": false, "tail": 0, "at": "2026-12-06T00:01:54+08:00", "seconds": 0.8452774999996109, "events": 4820, "inflight": 10}
+{"job": "eval.20350111.gs0", "period": 23, "start": true, "tail": 0, "at": "2026-12-06T00:01:55+08:00"}
+{"job": "eval.20350111.gs0", "period": 23, "start": false, "tail": 0, "at": "2026-12-06T00:01:58+08:00", "seconds": 2.4335047000004124, "events": 13003, "inflight": 344}
+{"job": "eval.20350111.gs0", "period": 24, "start": true, "tail": 0, "at": "2026-12-06T00:02:02+08:00"}
+{"job": "eval.20350111.gs0", "period": 24, "start": false, "tail": 0, "at": "2026-12-06T00:02:05+08:00", "seconds": 3.485154999999395, "events": 12185, "inflight": 563}
+{"job": "eval.20350111.gs0", "period": 25, "start": true, "tail": 0, "at": "2026-12-06T00:02:07+08:00"}
+{"job": "eval.20350111.gs0", "period": 25, "start": false, "tail": 0, "at": "2026-12-06T00:02:11+08:00", "seconds": 4.223626699999841, "events": 13398, "inflight": 832}
+{"job": "eval.20350111.gs168", "period": 1, "start": true, "tail": 0, "at": "2026-12-06T00:02:13+08:00"}
+{"job": "eval.20350111.gs168", "period": 1, "start": false, "tail": 0, "at": "2026-12-06T00:02:14+08:00", "seconds": 0.8480724999999438, "events": 5053, "inflight": 7}
+{"job": "eval.20350111.gs168", "period": 2, "start": true, "tail": 0, "at": "2026-12-06T00:02:14+08:00"}
+{"job": "eval.20350111.gs168", "period": 2, "start": false, "tail": 0, "at": "2026-12-06T00:02:15+08:00", "seconds": 0.9152131000000736, "events": 5432, "inflight": 8}
+{"job": "eval.20350111.gs168", "period": 3, "start": true, "tail": 0, "at": "2026-12-06T00:02:16+08:00"}
+{"job": "eval.20350111.gs168", "period": 3, "start": false, "tail": 0, "at": "2026-12-06T00:02:17+08:00", "seconds": 0.8666322999997647, "events": 5083, "inflight": 3}
+{"job": "eval.20350111.gs168", "period": 4, "start": true, "tail": 0, "at": "2026-12-06T00:02:17+08:00"}
+{"job": "eval.20350111.gs168", "period": 4, "start": false, "tail": 0, "at": "2026-12-06T00:02:18+08:00", "seconds": 1.0243034000004627, "events": 6190, "inflight": 13}
+{"job": "eval.20350111.gs168", "period": 5, "start": true, "tail": 0, "at": "2026-12-06T00:02:18+08:00"}
+{"job": "eval.20350111.gs168", "period": 5, "start": false, "tail": 0, "at": "2026-12-06T00:02:19+08:00", "seconds": 0.8487606999997297, "events": 5113, "inflight": 6}
+{"job": "eval.20350111.gs168", "period": 6, "start": true, "tail": 0, "at": "2026-12-06T00:02:20+08:00"}
+{"job": "eval.20350111.gs168", "period": 6, "start": false, "tail": 0, "at": "2026-12-06T00:02:20+08:00", "seconds": 0.8737001999998029, "events": 5287, "inflight": 9}
+{"job": "eval.20350111.gs168", "period": 7, "start": true, "tail": 0, "at": "2026-12-06T00:02:21+08:00"}
+{"job": "eval.20350111.gs168", "period": 7, "start": false, "tail": 0, "at": "2026-12-06T00:02:22+08:00", "seconds": 0.9553456999992704, "events": 5773, "inflight": 5}
+{"job": "eval.20350111.gs168", "period": 8, "start": true, "tail": 0, "at": "2026-12-06T00:02:22+08:00"}
+{"job": "eval.20350111.gs168", "period": 8, "start": false, "tail": 0, "at": "2026-12-06T00:02:23+08:00", "seconds": 0.829086499999903, "events": 4911, "inflight": 3}
+{"job": "eval.20350111.gs168", "period": 9, "start": true, "tail": 0, "at": "2026-12-06T00:02:23+08:00"}
+{"job": "eval.20350111.gs168", "period": 9, "start": false, "tail": 0, "at": "2026-12-06T00:02:24+08:00", "seconds": 0.7587756000002628, "events": 4414, "inflight": 7}
+{"job": "eval.20350111.gs168", "period": 10, "start": true, "tail": 0, "at": "2026-12-06T00:02:24+08:00"}
+{"job": "eval.20350111.gs168", "period": 10, "start": false, "tail": 0, "at": "2026-12-06T00:02:25+08:00", "seconds": 0.7242480000004434, "events": 4162, "inflight": 5}
+{"job": "eval.20350111.gs168", "period": 11, "start": true, "tail": 0, "at": "2026-12-06T00:02:26+08:00"}
+{"job": "eval.20350111.gs168", "period": 11, "start": false, "tail": 0, "at": "2026-12-06T00:02:26+08:00", "seconds": 0.6612991000001784, "events": 3733, "inflight": 4}
+{"job": "eval.20350111.gs168", "period": 12, "start": true, "tail": 0, "at": "2026-12-06T00:02:27+08:00"}
+{"job": "eval.20350111.gs168", "period": 12, "start": false, "tail": 0, "at": "2026-12-06T00:02:28+08:00", "seconds": 0.8071701000008034, "events": 4690, "inflight": 4}
+{"job": "eval.20350111.gs168", "period": 13, "start": true, "tail": 0, "at": "2026-12-06T00:02:28+08:00"}
+{"job": "eval.20350111.gs168", "period": 13, "start": false, "tail": 0, "at": "2026-12-06T00:02:29+08:00", "seconds": 0.8788303999999698, "events": 5079, "inflight": 4}
+{"job": "eval.20350111.gs168", "period": 14, "start": true, "tail": 0, "at": "2026-12-06T00:02:29+08:00"}
+{"job": "eval.20350111.gs168", "period": 14, "start": false, "tail": 0, "at": "2026-12-06T00:02:30+08:00", "seconds": 0.8960672000002887, "events": 5281, "inflight": 9}
+{"job": "eval.20350111.gs168", "period": 15, "start": true, "tail": 0, "at": "2026-12-06T00:02:31+08:00"}
+{"job": "eval.20350111.gs168", "period": 15, "start": false, "tail": 0, "at": "2026-12-06T00:02:32+08:00", "seconds": 1.0579195999998774, "events": 6262, "inflight": 12}
+{"job": "eval.20350111.gs168", "period": 16, "start": true, "tail": 0, "at": "2026-12-06T00:02:32+08:00"}
+{"job": "eval.20350111.gs168", "period": 16, "start": false, "tail": 0, "at": "2026-12-06T00:02:33+08:00", "seconds": 1.1978447999999844, "events": 7066, "inflight": 5}
+{"job": "eval.20350111.gs168", "period": 17, "start": true, "tail": 0, "at": "2026-12-06T00:02:34+08:00"}
+{"job": "eval.20350111.gs168", "period": 17, "start": false, "tail": 0, "at": "2026-12-06T00:02:35+08:00", "seconds": 1.2911279999998442, "events": 7370, "inflight": 9}
+{"job": "eval.20350111.gs168", "period": 18, "start": true, "tail": 0, "at": "2026-12-06T00:02:36+08:00"}
+{"job": "eval.20350111.gs168", "period": 18, "start": false, "tail": 0, "at": "2026-12-06T00:02:37+08:00", "seconds": 1.0814777000005051, "events": 6206, "inflight": 8}
+{"job": "eval.20350111.gs168", "period": 19, "start": true, "tail": 0, "at": "2026-12-06T00:02:37+08:00"}
+{"job": "eval.20350111.gs168", "period": 19, "start": false, "tail": 0, "at": "2026-12-06T00:02:38+08:00", "seconds": 0.985048900000038, "events": 5867, "inflight": 7}
+{"job": "eval.20350111.gs168", "period": 20, "start": true, "tail": 0, "at": "2026-12-06T00:02:38+08:00"}
+{"job": "eval.20350111.gs168", "period": 20, "start": false, "tail": 0, "at": "2026-12-06T00:02:39+08:00", "seconds": 0.9783789000002798, "events": 5521, "inflight": 5}
+{"job": "eval.20350111.gs168", "period": 21, "start": true, "tail": 0, "at": "2026-12-06T00:02:40+08:00"}
+{"job": "eval.20350111.gs168", "period": 21, "start": false, "tail": 0, "at": "2026-12-06T00:02:41+08:00", "seconds": 0.8338176999995994, "events": 4938, "inflight": 2}
+{"job": "eval.20350111.gs168", "period": 22, "start": true, "tail": 0, "at": "2026-12-06T00:02:41+08:00"}
+{"job": "eval.20350111.gs168", "period": 22, "start": false, "tail": 0, "at": "2026-12-06T00:02:42+08:00", "seconds": 0.8311385999995764, "events": 4882, "inflight": 9}
+{"job": "eval.20350111.gs168", "period": 23, "start": true, "tail": 0, "at": "2026-12-06T00:02:45+08:00"}
+{"job": "eval.20350111.gs168", "period": 23, "start": false, "tail": 0, "at": "2026-12-06T00:02:47+08:00", "seconds": 2.4273253000001205, "events": 16450, "inflight": 24}
+{"job": "eval.20350111.gs168", "period": 24, "start": true, "tail": 0, "at": "2026-12-06T00:02:49+08:00"}
+{"job": "eval.20350111.gs168", "period": 24, "start": false, "tail": 0, "at": "2026-12-06T00:02:51+08:00", "seconds": 2.373348199999782, "events": 16381, "inflight": 25}
+{"job": "eval.20350111.gs168", "period": 25, "start": true, "tail": 0, "at": "2026-12-06T00:02:55+08:00"}
+{"job": "eval.20350111.gs168", "period": 25, "start": false, "tail": 0, "at": "2026-12-06T00:02:57+08:00", "seconds": 2.539100099999814, "events": 16264, "inflight": 22}
+{"job": "train.20350112", "period": 1, "start": true, "tail": 0, "at": "2026-12-06T00:02:59+08:00"}
+{"job": "train.20350112", "period": 1, "start": false, "tail": 0, "at": "2026-12-06T00:03:00+08:00", "seconds": 1.1038103000000774, "events": 6887, "inflight": 10}
+{"job": "train.20350112", "period": 2, "start": true, "tail": 0, "at": "2026-12-06T00:03:01+08:00"}
+{"job": "train.20350112", "period": 2, "start": false, "tail": 0, "at": "2026-12-06T00:03:02+08:00", "seconds": 1.1841614999993908, "events": 7041, "inflight": 16}
+{"job": "train.20350112", "period": 3, "start": true, "tail": 0, "at": "2026-12-06T00:03:03+08:00"}
+{"job": "train.20350112", "period": 3, "start": false, "tail": 0, "at": "2026-12-06T00:03:05+08:00", "seconds": 1.233129199999894, "events": 6838, "inflight": 14}
+{"job": "train.20350112", "period": 4, "start": true, "tail": 0, "at": "2026-12-06T00:03:06+08:00"}
+{"job": "train.20350112", "period": 4, "start": false, "tail": 0, "at": "2026-12-06T00:03:07+08:00", "seconds": 0.9708175000005212, "events": 5658, "inflight": 8}
+{"job": "train.20350112", "period": 5, "start": true, "tail": 0, "at": "2026-12-06T00:03:07+08:00"}
+{"job": "train.20350112", "period": 5, "start": false, "tail": 0, "at": "2026-12-06T00:03:08+08:00", "seconds": 0.9050139999999374, "events": 5250, "inflight": 10}
+{"job": "train.20350112", "period": 6, "start": true, "tail": 0, "at": "2026-12-06T00:03:09+08:00"}
+{"job": "train.20350112", "period": 6, "start": false, "tail": 0, "at": "2026-12-06T00:03:10+08:00", "seconds": 0.7584410999997999, "events": 4416, "inflight": 7}
+{"job": "train.20350112", "period": 7, "start": true, "tail": 0, "at": "2026-12-06T00:03:11+08:00"}
+{"job": "train.20350112", "period": 7, "start": false, "tail": 0, "at": "2026-12-06T00:03:12+08:00", "seconds": 0.8684878000003664, "events": 5140, "inflight": 10}
+{"job": "train.20350112", "period": 8, "start": true, "tail": 0, "at": "2026-12-06T00:03:13+08:00"}
+{"job": "train.20350112", "period": 8, "start": false, "tail": 0, "at": "2026-12-06T00:03:14+08:00", "seconds": 0.9192372999996223, "events": 5563, "inflight": 10}
+{"job": "train.20350112", "period": 9, "start": true, "tail": 0, "at": "2026-12-06T00:03:18+08:00"}
+{"job": "train.20350112", "period": 9, "start": false, "tail": 0, "at": "2026-12-06T00:03:19+08:00", "seconds": 1.2307031999998799, "events": 5674, "inflight": 9}
+{"job": "train.20350112", "period": 10, "start": true, "tail": 0, "at": "2026-12-06T00:03:23+08:00"}
+{"job": "train.20350112", "period": 10, "start": false, "tail": 0, "at": "2026-12-06T00:03:24+08:00", "seconds": 1.0591997999999876, "events": 6288, "inflight": 13}
+{"job": "train.20350112", "period": 11, "start": true, "tail": 0, "at": "2026-12-06T00:03:25+08:00"}
+{"job": "train.20350112", "period": 11, "start": false, "tail": 0, "at": "2026-12-06T00:03:27+08:00", "seconds": 1.1448670999998285, "events": 7036, "inflight": 13}
+{"job": "train.20350112", "period": 12, "start": true, "tail": 0, "at": "2026-12-06T00:03:28+08:00"}
+{"job": "train.20350112", "period": 12, "start": false, "tail": 0, "at": "2026-12-06T00:03:29+08:00", "seconds": 1.1584431000001132, "events": 7023, "inflight": 29}
+{"job": "train.20350112", "period": 13, "start": true, "tail": 0, "at": "2026-12-06T00:03:30+08:00"}
+{"job": "train.20350112", "period": 13, "start": false, "tail": 0, "at": "2026-12-06T00:03:31+08:00", "seconds": 1.2834978000000774, "events": 7454, "inflight": 10}
+{"job": "train.20350112", "period": 14, "start": true, "tail": 0, "at": "2026-12-06T00:03:32+08:00"}
+{"job": "train.20350112", "period": 14, "start": false, "tail": 0, "at": "2026-12-06T00:03:33+08:00", "seconds": 1.1526395000000775, "events": 6962, "inflight": 10}
+{"job": "train.20350112", "period": 15, "start": true, "tail": 0, "at": "2026-12-06T00:03:34+08:00"}
+{"job": "train.20350112", "period": 15, "start": false, "tail": 0, "at": "2026-12-06T00:03:35+08:00", "seconds": 1.1382666999998037, "events": 6196, "inflight": 11}
+{"job": "train.20350112", "period": 16, "start": true, "tail": 0, "at": "2026-12-06T00:03:36+08:00"}
+{"job": "train.20350112", "period": 16, "start": false, "tail": 0, "at": "2026-12-06T00:03:37+08:00", "seconds": 1.0292325999998866, "events": 5649, "inflight": 14}
+{"job": "train.20350112", "period": 17, "start": true, "tail": 0, "at": "2026-12-06T00:03:41+08:00"}
+{"job": "train.20350112", "period": 17, "start": false, "tail": 0, "at": "2026-12-06T00:03:42+08:00", "seconds": 1.341476600000533, "events": 5606, "inflight": 15}
+{"job": "train.20350112", "period": 18, "start": true, "tail": 0, "at": "2026-12-06T00:03:43+08:00"}
+{"job": "train.20350112", "period": 18, "start": false, "tail": 0, "at": "2026-12-06T00:03:44+08:00", "seconds": 0.9531594000000041, "events": 5012, "inflight": 8}
+{"job": "train.20350112", "period": 19, "start": true, "tail": 0, "at": "2026-12-06T00:03:45+08:00"}
+{"job": "train.20350112", "period": 19, "start": false, "tail": 0, "at": "2026-12-06T00:03:46+08:00", "seconds": 1.0466374999996333, "events": 5787, "inflight": 11}
+{"job": "train.20350112", "period": 20, "start": true, "tail": 0, "at": "2026-12-06T00:03:47+08:00"}
+{"job": "train.20350112", "period": 20, "start": false, "tail": 0, "at": "2026-12-06T00:03:49+08:00", "seconds": 1.0915417000005618, "events": 5669, "inflight": 9}
+{"job": "train.20350112", "period": 21, "start": true, "tail": 0, "at": "2026-12-06T00:03:49+08:00"}
+{"job": "train.20350112", "period": 21, "start": false, "tail": 0, "at": "2026-12-06T00:03:51+08:00", "seconds": 1.0439811999995072, "events": 5854, "inflight": 13}
+{"job": "train.20350112", "period": 22, "start": true, "tail": 0, "at": "2026-12-06T00:03:53+08:00"}
+{"job": "train.20350112", "period": 22, "start": false, "tail": 0, "at": "2026-12-06T00:03:54+08:00", "seconds": 1.186417199999596, "events": 6646, "inflight": 16}
+{"job": "train.20350112", "period": 23, "start": true, "tail": 0, "at": "2026-12-06T00:03:55+08:00"}
+{"job": "train.20350112", "period": 23, "start": false, "tail": 0, "at": "2026-12-06T00:03:57+08:00", "seconds": 1.3469426999999996, "events": 7434, "inflight": 20}
+{"job": "train.20350112", "period": 24, "start": true, "tail": 0, "at": "2026-12-06T00:04:00+08:00"}
+{"job": "train.20350112", "period": 24, "start": false, "tail": 0, "at": "2026-12-06T00:04:02+08:00", "seconds": 1.3922324000004664, "events": 7211, "inflight": 15}
+{"job": "train.20350112", "period": 25, "start": true, "tail": 0, "at": "2026-12-06T00:04:06+08:00"}
+{"job": "train.20350112", "period": 25, "start": false, "tail": 0, "at": "2026-12-06T00:04:08+08:00", "seconds": 1.6895987999996578, "events": 7878, "inflight": 8}
+{"job": "train.20350112", "period": 26, "start": true, "tail": 0, "at": "2026-12-06T00:04:09+08:00"}
+{"job": "train.20350112", "period": 26, "start": false, "tail": 0, "at": "2026-12-06T00:04:11+08:00", "seconds": 1.250522500000443, "events": 7092, "inflight": 7}
+{"job": "train.20350112", "period": 27, "start": true, "tail": 0, "at": "2026-12-06T00:04:12+08:00"}
+{"job": "train.20350112", "period": 27, "start": false, "tail": 0, "at": "2026-12-06T00:04:13+08:00", "seconds": 1.2020175999996354, "events": 6760, "inflight": 6}
+{"job": "train.20350112", "period": 28, "start": true, "tail": 0, "at": "2026-12-06T00:04:14+08:00"}
+{"job": "train.20350112", "period": 28, "start": false, "tail": 0, "at": "2026-12-06T00:04:15+08:00", "seconds": 1.1633638000002975, "events": 6279, "inflight": 14}
+{"job": "train.20350112", "period": 29, "start": true, "tail": 0, "at": "2026-12-06T00:04:16+08:00"}
+{"job": "train.20350112", "period": 29, "start": false, "tail": 0, "at": "2026-12-06T00:04:18+08:00", "seconds": 1.0949094999996305, "events": 6085, "inflight": 22}
+{"job": "train.20350112", "period": 30, "start": true, "tail": 0, "at": "2026-12-06T00:04:19+08:00"}
+{"job": "train.20350112", "period": 30, "start": false, "tail": 0, "at": "2026-12-06T00:04:20+08:00", "seconds": 0.9923859999998967, "events": 5474, "inflight": 10}
+{"job": "train.20350112", "period": 31, "start": true, "tail": 0, "at": "2026-12-06T00:04:21+08:00"}
+{"job": "train.20350112", "period": 31, "start": false, "tail": 0, "at": "2026-12-06T00:04:22+08:00", "seconds": 1.037858900000174, "events": 5680, "inflight": 4}
+{"job": "train.20350112", "period": 32, "start": true, "tail": 0, "at": "2026-12-06T00:04:23+08:00"}
+{"job": "train.20350112", "period": 32, "start": false, "tail": 0, "at": "2026-12-06T00:04:24+08:00", "seconds": 0.9565470999996251, "events": 5382, "inflight": 12}
+{"job": "train.20350112", "period": 33, "start": true, "tail": 0, "at": "2026-12-06T00:04:28+08:00"}
+{"job": "train.20350112", "period": 33, "start": false, "tail": 0, "at": "2026-12-06T00:04:29+08:00", "seconds": 1.4871434999995472, "events": 6017, "inflight": 10}
+{"job": "train.20350112", "period": 34, "start": true, "tail": 0, "at": "2026-12-06T00:04:30+08:00"}
+{"job": "train.20350112", "period": 34, "start": false, "tail": 0, "at": "2026-12-06T00:04:31+08:00", "seconds": 1.2385243999997329, "events": 6722, "inflight": 13}
+{"job": "train.20350112", "period": 35, "start": true, "tail": 0, "at": "2026-12-06T00:04:32+08:00"}
+{"job": "train.20350112", "period": 35, "start": false, "tail": 0, "at": "2026-12-06T00:04:34+08:00", "seconds": 1.078437799999847, "events": 6060, "inflight": 13}
+{"job": "train.20350112", "period": 36, "start": true, "tail": 0, "at": "2026-12-06T00:04:35+08:00"}
+{"job": "train.20350112", "period": 36, "start": false, "tail": 0, "at": "2026-12-06T00:04:37+08:00", "seconds": 1.3405975000005128, "events": 7502, "inflight": 16}
+{"job": "train.20350112", "period": 37, "start": true, "tail": 0, "at": "2026-12-06T00:04:38+08:00"}
+{"job": "train.20350112", "period": 37, "start": false, "tail": 0, "at": "2026-12-06T00:04:39+08:00", "seconds": 1.2744354000005842, "events": 6681, "inflight": 8}
+{"job": "train.20350112", "period": 38, "start": true, "tail": 0, "at": "2026-12-06T00:04:40+08:00"}
+{"job": "train.20350112", "period": 38, "start": false, "tail": 0, "at": "2026-12-06T00:04:41+08:00", "seconds": 1.292861300000368, "events": 7424, "inflight": 11}
+{"job": "train.20350112", "period": 39, "start": true, "tail": 0, "at": "2026-12-06T00:04:43+08:00"}
+{"job": "train.20350112", "period": 39, "start": false, "tail": 0, "at": "2026-12-06T00:04:44+08:00", "seconds": 1.2423087999995914, "events": 7349, "inflight": 14}
+{"job": "train.20350112", "period": 40, "start": true, "tail": 0, "at": "2026-12-06T00:04:45+08:00"}
+{"job": "train.20350112", "period": 40, "start": false, "tail": 0, "at": "2026-12-06T00:04:46+08:00", "seconds": 1.0600029000006543, "events": 6106, "inflight": 10}
+{"job": "train.20350112", "period": 41, "start": true, "tail": 0, "at": "2026-12-06T00:04:51+08:00"}
+{"job": "train.20350112", "period": 41, "start": false, "tail": 0, "at": "2026-12-06T00:04:52+08:00", "seconds": 1.3542150000002948, "events": 5441, "inflight": 14}
+{"job": "train.20350112", "period": 42, "start": true, "tail": 0, "at": "2026-12-06T00:04:53+08:00"}
+{"job": "train.20350112", "period": 42, "start": false, "tail": 0, "at": "2026-12-06T00:04:54+08:00", "seconds": 0.9996544000005088, "events": 5367, "inflight": 10}
+{"job": "train.20350112", "period": 43, "start": true, "tail": 0, "at": "2026-12-06T00:04:55+08:00"}
+{"job": "train.20350112", "period": 43, "start": false, "tail": 0, "at": "2026-12-06T00:04:56+08:00", "seconds": 0.9578597999998237, "events": 5237, "inflight": 11}
+{"job": "train.20350112", "period": 44, "start": true, "tail": 0, "at": "2026-12-06T00:04:57+08:00"}
+{"job": "train.20350112", "period": 44, "start": false, "tail": 0, "at": "2026-12-06T00:04:58+08:00", "seconds": 0.9676006999998208, "events": 5667, "inflight": 8}
+{"job": "train.20350112", "period": 45, "start": true, "tail": 0, "at": "2026-12-06T00:04:59+08:00"}
+{"job": "train.20350112", "period": 45, "start": false, "tail": 0, "at": "2026-12-06T00:05:00+08:00", "seconds": 1.0877378999994107, "events": 6599, "inflight": 18}
+{"job": "train.20350112", "period": 46, "start": true, "tail": 0, "at": "2026-12-06T00:05:01+08:00"}
+{"job": "train.20350112", "period": 46, "start": false, "tail": 0, "at": "2026-12-06T00:05:02+08:00", "seconds": 1.3787281999993866, "events": 7835, "inflight": 15}
+{"job": "train.20350112", "period": 47, "start": true, "tail": 0, "at": "2026-12-06T00:05:04+08:00"}
+{"job": "train.20350112", "period": 47, "start": false, "tail": 0, "at": "2026-12-06T00:05:06+08:00", "seconds": 1.3096519000000626, "events": 7201, "inflight": 14}
+{"job": "train.20350112", "period": 48, "start": true, "tail": 0, "at": "2026-12-06T00:05:07+08:00"}
+{"job": "train.20350112", "period": 48, "start": false, "tail": 0, "at": "2026-12-06T00:05:08+08:00", "seconds": 1.2199762999998711, "events": 6543, "inflight": 12}
+{"job": "train.20350112", "period": 49, "start": true, "tail": 0, "at": "2026-12-06T00:05:12+08:00"}
+{"job": "train.20350112", "period": 49, "start": false, "tail": 0, "at": "2026-12-06T00:05:14+08:00", "seconds": 1.5887038999999277, "events": 7011, "inflight": 11}
+{"job": "train.20350112", "period": 50, "start": true, "tail": 0, "at": "2026-12-06T00:05:15+08:00"}
+{"job": "train.20350112", "period": 50, "start": false, "tail": 0, "at": "2026-12-06T00:05:17+08:00", "seconds": 1.271105400000124, "events": 7285, "inflight": 12}
+{"job": "train.20350112", "period": 51, "start": true, "tail": 0, "at": "2026-12-06T00:05:18+08:00"}
+{"job": "train.20350112", "period": 51, "start": false, "tail": 0, "at": "2026-12-06T00:05:19+08:00", "seconds": 0.9905956000002334, "events": 5736, "inflight": 5}
+{"job": "train.20350112", "period": 52, "start": true, "tail": 0, "at": "2026-12-06T00:05:20+08:00"}
+{"job": "train.20350112", "period": 52, "start": false, "tail": 0, "at": "2026-12-06T00:05:21+08:00", "seconds": 1.0320240000000922, "events": 5890, "inflight": 13}
+{"job": "train.20350112", "period": 53, "start": true, "tail": 0, "at": "2026-12-06T00:05:22+08:00"}
+{"job": "train.20350112", "period": 53, "start": false, "tail": 0, "at": "2026-12-06T00:05:22+08:00", "seconds": 0.9148182999997516, "events": 5026, "inflight": 4}
+{"job": "train.20350112", "period": 54, "start": true, "tail": 0, "at": "2026-12-06T00:05:23+08:00"}
+{"job": "train.20350112", "period": 54, "start": false, "tail": 0, "at": "2026-12-06T00:05:24+08:00", "seconds": 0.8973409999998694, "events": 5293, "inflight": 8}
+{"job": "train.20350112", "period": 55, "start": true, "tail": 0, "at": "2026-12-06T00:05:25+08:00"}
+{"job": "train.20350112", "period": 55, "start": false, "tail": 0, "at": "2026-12-06T00:05:26+08:00", "seconds": 0.9241042999992715, "events": 5361, "inflight": 1}
+{"job": "train.20350112", "period": 56, "start": true, "tail": 0, "at": "2026-12-06T00:05:27+08:00"}
+{"job": "train.20350112", "period": 56, "start": false, "tail": 0, "at": "2026-12-06T00:05:28+08:00", "seconds": 0.8621359999997367, "events": 4867, "inflight": 9}
+{"job": "train.20350112", "period": 57, "start": true, "tail": 0, "at": "2026-12-06T00:05:32+08:00"}
+{"job": "train.20350112", "period": 57, "start": false, "tail": 0, "at": "2026-12-06T00:05:33+08:00", "seconds": 1.2167613999999958, "events": 5153, "inflight": 12}
+{"job": "train.20350112", "period": 58, "start": true, "tail": 0, "at": "2026-12-06T00:05:34+08:00"}
+{"job": "train.20350112", "period": 58, "start": false, "tail": 0, "at": "2026-12-06T00:05:35+08:00", "seconds": 0.9376211999997395, "events": 5071, "inflight": 5}
+{"job": "train.20350112", "period": 59, "start": true, "tail": 0, "at": "2026-12-06T00:05:36+08:00"}
+{"job": "train.20350112", "period": 59, "start": false, "tail": 0, "at": "2026-12-06T00:05:37+08:00", "seconds": 0.9994709999991755, "events": 5801, "inflight": 13}
+{"job": "train.20350112", "period": 60, "start": true, "tail": 0, "at": "2026-12-06T00:05:38+08:00"}
+{"job": "train.20350112", "period": 60, "start": false, "tail": 0, "at": "2026-12-06T00:05:39+08:00", "seconds": 1.0687444000004689, "events": 6079, "inflight": 12}
+{"job": "train.20350112", "period": 61, "start": true, "tail": 0, "at": "2026-12-06T00:05:40+08:00"}
+{"job": "train.20350112", "period": 61, "start": false, "tail": 0, "at": "2026-12-06T00:05:41+08:00", "seconds": 1.00879040000018, "events": 6008, "inflight": 6}
+{"job": "train.20350112", "period": 62, "start": true, "tail": 0, "at": "2026-12-06T00:05:42+08:00"}
+{"job": "train.20350112", "period": 62, "start": false, "tail": 0, "at": "2026-12-06T00:05:43+08:00", "seconds": 1.04358670000056, "events": 5716, "inflight": 11}
+{"job": "train.20350112", "period": 63, "start": true, "tail": 0, "at": "2026-12-06T00:05:44+08:00"}
+{"job": "train.20350112", "period": 63, "start": false, "tail": 0, "at": "2026-12-06T00:05:45+08:00", "seconds": 1.1361347000001842, "events": 6251, "inflight": 12}
+{"job": "train.20350112", "period": 64, "start": true, "tail": 0, "at": "2026-12-06T00:05:47+08:00"}
+{"job": "train.20350112", "period": 64, "start": false, "tail": 0, "at": "2026-12-06T00:05:47+08:00", "seconds": 0.9127994000000399, "events": 4961, "inflight": 8}
+{"job": "train.20350112", "period": 65, "start": true, "tail": 0, "at": "2026-12-06T00:05:52+08:00"}
+{"job": "train.20350112", "period": 65, "start": false, "tail": 0, "at": "2026-12-06T00:05:53+08:00", "seconds": 1.33270469999934, "events": 5503, "inflight": 9}
+{"job": "train.20350112", "period": 66, "start": true, "tail": 0, "at": "2026-12-06T00:05:54+08:00"}
+{"job": "train.20350112", "period": 66, "start": false, "tail": 0, "at": "2026-12-06T00:05:55+08:00", "seconds": 0.9522097999997641, "events": 5106, "inflight": 10}
+{"job": "train.20350112", "period": 67, "start": true, "tail": 0, "at": "2026-12-06T00:05:56+08:00"}
+{"job": "train.20350112", "period": 67, "start": false, "tail": 0, "at": "2026-12-06T00:05:57+08:00", "seconds": 0.8899081999998089, "events": 4507, "inflight": 5}
+{"job": "train.20350112", "period": 68, "start": true, "tail": 0, "at": "2026-12-06T00:05:58+08:00"}
+{"job": "train.20350112", "period": 68, "start": false, "tail": 0, "at": "2026-12-06T00:05:59+08:00", "seconds": 0.9695593000005829, "events": 5325, "inflight": 8}
+{"job": "train.20350112", "period": 69, "start": true, "tail": 0, "at": "2026-12-06T00:06:00+08:00"}
+{"job": "train.20350112", "period": 69, "start": false, "tail": 0, "at": "2026-12-06T00:06:01+08:00", "seconds": 1.1022489999995742, "events": 6080, "inflight": 8}
+{"job": "train.20350112", "period": 70, "start": true, "tail": 0, "at": "2026-12-06T00:06:02+08:00"}
+{"job": "train.20350112", "period": 70, "start": false, "tail": 0, "at": "2026-12-06T00:06:04+08:00", "seconds": 1.3076609999998254, "events": 7659, "inflight": 6}
+{"job": "train.20350112", "period": 71, "start": true, "tail": 0, "at": "2026-12-06T00:06:05+08:00"}
+{"job": "train.20350112", "period": 71, "start": false, "tail": 0, "at": "2026-12-06T00:06:06+08:00", "seconds": 1.4736381000002439, "events": 8825, "inflight": 20}
+{"job": "train.20350112", "period": 72, "start": true, "tail": 0, "at": "2026-12-06T00:06:08+08:00"}
+{"job": "train.20350112", "period": 72, "start": false, "tail": 0, "at": "2026-12-06T00:06:10+08:00", "seconds": 1.489574100000027, "events": 8497, "inflight": 25}
+{"job": "train.20350112", "period": 73, "start": true, "tail": 0, "at": "2026-12-06T00:06:16+08:00"}
+{"job": "train.20350112", "period": 73, "start": false, "tail": 0, "at": "2026-12-06T00:06:17+08:00", "seconds": 1.9126375000005282, "events": 8413, "inflight": 18}
+{"job": "train.20350112", "period": 74, "start": true, "tail": 0, "at": "2026-12-06T00:06:20+08:00"}
+{"job": "train.20350112", "period": 74, "start": false, "tail": 0, "at": "2026-12-06T00:06:22+08:00", "seconds": 1.527396000000408, "events": 8832, "inflight": 23}
+{"job": "train.20350112", "period": 75, "start": true, "tail": 0, "at": "2026-12-06T00:06:23+08:00"}
+{"job": "train.20350112", "period": 75, "start": false, "tail": 0, "at": "2026-12-06T00:06:25+08:00", "seconds": 1.6312330000000657, "events": 9693, "inflight": 23}
+{"job": "train.20350112", "period": 76, "start": true, "tail": 0, "at": "2026-12-06T00:06:27+08:00"}
+{"job": "train.20350112", "period": 76, "start": false, "tail": 0, "at": "2026-12-06T00:06:28+08:00", "seconds": 1.5531521000002613, "events": 9308, "inflight": 28}
+{"job": "train.20350112", "period": 77, "start": true, "tail": 0, "at": "2026-12-06T00:06:34+08:00"}
+{"job": "train.20350112", "period": 77, "start": false, "tail": 0, "at": "2026-12-06T00:06:36+08:00", "seconds": 1.7568729000004168, "events": 10572, "inflight": 34}
+{"job": "train.20350112", "period": 78, "start": true, "tail": 0, "at": "2026-12-06T00:06:38+08:00"}
+{"job": "train.20350112", "period": 78, "start": false, "tail": 0, "at": "2026-12-06T00:06:39+08:00", "seconds": 1.4928880999996181, "events": 8754, "inflight": 16}
+{"job": "train.20350112", "period": 79, "start": true, "tail": 0, "at": "2026-12-06T00:06:41+08:00"}
+{"job": "train.20350112", "period": 79, "start": false, "tail": 0, "at": "2026-12-06T00:06:42+08:00", "seconds": 1.4015050999996674, "events": 8153, "inflight": 13}
+{"job": "train.20350112", "period": 80, "start": true, "tail": 0, "at": "2026-12-06T00:06:47+08:00"}
+{"job": "train.20350112", "period": 80, "start": false, "tail": 0, "at": "2026-12-06T00:06:48+08:00", "seconds": 1.5455001999998785, "events": 9352, "inflight": 29}
+{"job": "train.20350112", "period": 81, "start": true, "tail": 0, "at": "2026-12-06T00:06:55+08:00"}
+{"job": "train.20350112", "period": 81, "start": false, "tail": 0, "at": "2026-12-06T00:06:57+08:00", "seconds": 2.2022266000003583, "events": 10185, "inflight": 30}
+{"job": "train.20350112", "period": 82, "start": true, "tail": 0, "at": "2026-12-06T00:06:59+08:00"}
+{"job": "train.20350112", "period": 82, "start": false, "tail": 0, "at": "2026-12-06T00:07:01+08:00", "seconds": 1.5787270000000717, "events": 9178, "inflight": 16}
+{"job": "train.20350112", "period": 83, "start": true, "tail": 0, "at": "2026-12-06T00:07:03+08:00"}
+{"job": "train.20350112", "period": 83, "start": false, "tail": 0, "at": "2026-12-06T00:07:05+08:00", "seconds": 1.6729925999998159, "events": 10330, "inflight": 18}
+{"job": "train.20350112", "period": 84, "start": true, "tail": 0, "at": "2026-12-06T00:07:06+08:00"}
+{"job": "train.20350112", "period": 84, "start": false, "tail": 0, "at": "2026-12-06T00:07:08+08:00", "seconds": 1.7695932000005996, "events": 10484, "inflight": 14}
+{"job": "train.20350112", "period": 85, "start": true, "tail": 0, "at": "2026-12-06T00:07:10+08:00"}
+{"job": "train.20350112", "period": 85, "start": false, "tail": 0, "at": "2026-12-06T00:07:12+08:00", "seconds": 1.8620034000005035, "events": 11061, "inflight": 20}
+{"job": "train.20350112", "period": 86, "start": true, "tail": 0, "at": "2026-12-06T00:07:13+08:00"}
+{"job": "train.20350112", "period": 86, "start": false, "tail": 0, "at": "2026-12-06T00:07:15+08:00", "seconds": 1.5306399999999485, "events": 9302, "inflight": 16}
+{"job": "train.20350112", "period": 87, "start": true, "tail": 0, "at": "2026-12-06T00:07:16+08:00"}
+{"job": "train.20350112", "period": 87, "start": false, "tail": 0, "at": "2026-12-06T00:07:18+08:00", "seconds": 1.6193241000000853, "events": 9849, "inflight": 23}
+{"job": "train.20350112", "period": 88, "start": true, "tail": 0, "at": "2026-12-06T00:07:20+08:00"}
+{"job": "train.20350112", "period": 88, "start": false, "tail": 0, "at": "2026-12-06T00:07:22+08:00", "seconds": 1.668212599999606, "events": 9397, "inflight": 15}
+{"job": "train.20350112", "period": 89, "start": true, "tail": 0, "at": "2026-12-06T00:07:28+08:00"}
+{"job": "train.20350112", "period": 89, "start": false, "tail": 0, "at": "2026-12-06T00:07:30+08:00", "seconds": 1.933014700000058, "events": 8043, "inflight": 7}
+{"job": "train.20350112", "period": 90, "start": true, "tail": 0, "at": "2026-12-06T00:07:32+08:00"}
+{"job": "train.20350112", "period": 90, "start": false, "tail": 0, "at": "2026-12-06T00:07:33+08:00", "seconds": 1.355675699999665, "events": 8211, "inflight": 12}
+{"job": "train.20350112", "period": 91, "start": true, "tail": 0, "at": "2026-12-06T00:07:34+08:00"}
+{"job": "train.20350112", "period": 91, "start": false, "tail": 0, "at": "2026-12-06T00:07:36+08:00", "seconds": 1.2636471999994683, "events": 7831, "inflight": 13}
+{"job": "train.20350112", "period": 92, "start": true, "tail": 0, "at": "2026-12-06T00:07:37+08:00"}
+{"job": "train.20350112", "period": 92, "start": false, "tail": 0, "at": "2026-12-06T00:07:38+08:00", "seconds": 1.3731793999995716, "events": 8736, "inflight": 17}
+{"job": "train.20350112", "period": 93, "start": true, "tail": 0, "at": "2026-12-06T00:07:40+08:00"}
+{"job": "train.20350112", "period": 93, "start": false, "tail": 0, "at": "2026-12-06T00:07:42+08:00", "seconds": 1.6805326000003333, "events": 10490, "inflight": 23}
+{"job": "train.20350112", "period": 94, "start": true, "tail": 0, "at": "2026-12-06T00:07:43+08:00"}
+{"job": "train.20350112", "period": 94, "start": false, "tail": 0, "at": "2026-12-06T00:07:45+08:00", "seconds": 1.573580100000072, "events": 9144, "inflight": 21}
+{"job": "train.20350112", "period": 95, "start": true, "tail": 0, "at": "2026-12-06T00:07:46+08:00"}
+{"job": "train.20350112", "period": 95, "start": false, "tail": 0, "at": "2026-12-06T00:07:48+08:00", "seconds": 1.7973763999998482, "events": 11287, "inflight": 29}
+{"job": "train.20350112", "period": 96, "start": true, "tail": 0, "at": "2026-12-06T00:07:51+08:00"}
+{"job": "train.20350112", "period": 96, "start": false, "tail": 0, "at": "2026-12-06T00:07:53+08:00", "seconds": 1.9691258999991987, "events": 12317, "inflight": 13}
+{"job": "train.20350112", "period": 97, "start": true, "tail": 0, "at": "2026-12-06T00:08:00+08:00"}
+{"job": "train.20350112", "period": 97, "start": false, "tail": 0, "at": "2026-12-06T00:08:02+08:00", "seconds": 2.240160399999695, "events": 10597, "inflight": 24}
+{"job": "train.20350112", "period": 98, "start": true, "tail": 0, "at": "2026-12-06T00:08:03+08:00"}
+{"job": "train.20350112", "period": 98, "start": false, "tail": 0, "at": "2026-12-06T00:08:06+08:00", "seconds": 2.1208005999997113, "events": 11856, "inflight": 26}
+{"job": "train.20350112", "period": 99, "start": true, "tail": 0, "at": "2026-12-06T00:08:08+08:00"}
+{"job": "train.20350112", "period": 99, "start": false, "tail": 0, "at": "2026-12-06T00:08:10+08:00", "seconds": 1.8256805000000895, "events": 11092, "inflight": 15}
+{"job": "train.20350112", "period": 100, "start": true, "tail": 0, "at": "2026-12-06T00:08:11+08:00"}
+{"job": "train.20350112", "period": 100, "start": false, "tail": 0, "at": "2026-12-06T00:08:13+08:00", "seconds": 2.103052800000114, "events": 11615, "inflight": 16}
+{"job": "train.20350112", "period": 101, "start": true, "tail": 0, "at": "2026-12-06T00:08:15+08:00"}
+{"job": "train.20350112", "period": 101, "start": false, "tail": 0, "at": "2026-12-06T00:08:17+08:00", "seconds": 1.5954265999998825, "events": 9701, "inflight": 13}
+{"job": "train.20350112", "period": 102, "start": true, "tail": 0, "at": "2026-12-06T00:08:18+08:00"}
+{"job": "train.20350112", "period": 102, "start": false, "tail": 0, "at": "2026-12-06T00:08:20+08:00", "seconds": 1.5464896000003137, "events": 9508, "inflight": 17}
+{"job": "train.20350112", "period": 103, "start": true, "tail": 0, "at": "2026-12-06T00:08:22+08:00"}
+{"job": "train.20350112", "period": 103, "start": false, "tail": 0, "at": "2026-12-06T00:08:23+08:00", "seconds": 1.5067335999992792, "events": 8968, "inflight": 16}
+{"job": "train.20350112", "period": 104, "start": true, "tail": 0, "at": "2026-12-06T00:08:25+08:00"}
+{"job": "train.20350112", "period": 104, "start": false, "tail": 0, "at": "2026-12-06T00:08:26+08:00", "seconds": 1.6718018000001393, "events": 9614, "inflight": 11}
+{"job": "train.20350112", "period": 105, "start": true, "tail": 0, "at": "2026-12-06T00:08:34+08:00"}
+{"job": "train.20350112", "period": 105, "start": false, "tail": 0, "at": "2026-12-06T00:08:36+08:00", "seconds": 2.084794100000181, "events": 9448, "inflight": 18}
+{"job": "train.20350112", "period": 106, "start": true, "tail": 0, "at": "2026-12-06T00:08:38+08:00"}
+{"job": "train.20350112", "period": 106, "start": false, "tail": 0, "at": "2026-12-06T00:08:40+08:00", "seconds": 2.0013380000000325, "events": 11083, "inflight": 22}
+{"job": "train.20350112", "period": 107, "start": true, "tail": 0, "at": "2026-12-06T00:08:42+08:00"}
+{"job": "train.20350112", "period": 107, "start": false, "tail": 0, "at": "2026-12-06T00:08:44+08:00", "seconds": 2.055452900000091, "events": 12302, "inflight": 23}
+{"job": "train.20350112", "period": 108, "start": true, "tail": 0, "at": "2026-12-06T00:08:48+08:00"}
+{"job": "train.20350112", "period": 108, "start": false, "tail": 0, "at": "2026-12-06T00:08:51+08:00", "seconds": 2.108126899999661, "events": 12063, "inflight": 36}
+{"job": "train.20350112", "period": 109, "start": true, "tail": 0, "at": "2026-12-06T00:08:54+08:00"}
+{"job": "train.20350112", "period": 109, "start": false, "tail": 0, "at": "2026-12-06T00:08:57+08:00", "seconds": 2.4075478000004296, "events": 12880, "inflight": 29}
+{"job": "train.20350112", "period": 110, "start": true, "tail": 0, "at": "2026-12-06T00:09:00+08:00"}
+{"job": "train.20350112", "period": 110, "start": false, "tail": 0, "at": "2026-12-06T00:09:02+08:00", "seconds": 2.071558399999958, "events": 11737, "inflight": 16}
+{"job": "train.20350112", "period": 111, "start": true, "tail": 0, "at": "2026-12-06T00:09:04+08:00"}
+{"job": "train.20350112", "period": 111, "start": false, "tail": 0, "at": "2026-12-06T00:09:06+08:00", "seconds": 1.9495206999999937, "events": 11291, "inflight": 26}
+{"job": "train.20350112", "period": 112, "start": true, "tail": 0, "at": "2026-12-06T00:09:08+08:00"}
+{"job": "train.20350112", "period": 112, "start": false, "tail": 0, "at": "2026-12-06T00:09:10+08:00", "seconds": 1.936118599999645, "events": 9944, "inflight": 18}
+{"job": "train.20350112", "period": 113, "start": true, "tail": 0, "at": "2026-12-06T00:09:21+08:00"}
+{"job": "train.20350112", "period": 113, "start": false, "tail": 0, "at": "2026-12-06T00:09:23+08:00", "seconds": 2.187545599999794, "events": 9371, "inflight": 29}
+{"job": "train.20350112", "period": 114, "start": true, "tail": 0, "at": "2026-12-06T00:09:25+08:00"}
+{"job": "train.20350112", "period": 114, "start": false, "tail": 0, "at": "2026-12-06T00:09:27+08:00", "seconds": 1.8187338999996427, "events": 9013, "inflight": 24}
+{"job": "train.20350112", "period": 115, "start": true, "tail": 0, "at": "2026-12-06T00:09:32+08:00"}
+{"job": "train.20350112", "period": 115, "start": false, "tail": 0, "at": "2026-12-06T00:09:33+08:00", "seconds": 1.4724417999996149, "events": 7684, "inflight": 22}
+{"job": "train.20350112", "period": 116, "start": true, "tail": 0, "at": "2026-12-06T00:09:38+08:00"}
+{"job": "train.20350112", "period": 116, "start": false, "tail": 0, "at": "2026-12-06T00:09:39+08:00", "seconds": 1.577723600000354, "events": 8191, "inflight": 15}
+{"job": "train.20350112", "period": 117, "start": true, "tail": 0, "at": "2026-12-06T00:09:44+08:00"}
+{"job": "train.20350112", "period": 117, "start": false, "tail": 0, "at": "2026-12-06T00:09:46+08:00", "seconds": 1.884803699999793, "events": 10342, "inflight": 29}
+{"job": "train.20350112", "period": 118, "start": true, "tail": 0, "at": "2026-12-06T00:09:51+08:00"}
+{"job": "train.20350112", "period": 118, "start": false, "tail": 0, "at": "2026-12-06T00:09:53+08:00", "seconds": 1.8833255999998073, "events": 9350, "inflight": 13}
+{"job": "train.20350112", "period": 119, "start": true, "tail": 0, "at": "2026-12-06T00:10:00+08:00"}
+{"job": "train.20350112", "period": 119, "start": false, "tail": 0, "at": "2026-12-06T00:10:02+08:00", "seconds": 1.929095000000416, "events": 10683, "inflight": 39}
+{"job": "train.20350112", "period": 120, "start": true, "tail": 0, "at": "2026-12-06T00:10:07+08:00"}
+{"job": "train.20350112", "period": 120, "start": false, "tail": 0, "at": "2026-12-06T00:10:09+08:00", "seconds": 1.9419778000001315, "events": 10133, "inflight": 26}
+{"job": "train.20350112", "period": 121, "start": true, "tail": 0, "at": "2026-12-06T00:10:19+08:00"}
+{"job": "train.20350112", "period": 121, "start": false, "tail": 0, "at": "2026-12-06T00:10:22+08:00", "seconds": 2.6382344000003286, "events": 11749, "inflight": 44}
+{"job": "train.20350112", "period": 122, "start": true, "tail": 0, "at": "2026-12-06T00:10:25+08:00"}
+{"job": "train.20350112", "period": 122, "start": false, "tail": 0, "at": "2026-12-06T00:10:28+08:00", "seconds": 2.0693311999993966, "events": 11144, "inflight": 29}
+{"job": "train.20350112", "period": 123, "start": true, "tail": 0, "at": "2026-12-06T00:10:32+08:00"}
+{"job": "train.20350112", "period": 123, "start": false, "tail": 0, "at": "2026-12-06T00:10:34+08:00", "seconds": 1.9471669999993537, "events": 10138, "inflight": 39}
+{"job": "train.20350112", "period": 124, "start": true, "tail": 0, "at": "2026-12-06T00:10:36+08:00"}
+{"job": "train.20350112", "period": 124, "start": false, "tail": 0, "at": "2026-12-06T00:10:38+08:00", "seconds": 1.8776615000006132, "events": 9285, "inflight": 11}
+{"job": "train.20350112", "period": 125, "start": true, "tail": 0, "at": "2026-12-06T00:10:41+08:00"}
+{"job": "train.20350112", "period": 125, "start": false, "tail": 0, "at": "2026-12-06T00:10:43+08:00", "seconds": 1.5214286000000357, "events": 8445, "inflight": 23}
+{"job": "train.20350112", "period": 126, "start": true, "tail": 0, "at": "2026-12-06T00:10:48+08:00"}
+{"job": "train.20350112", "period": 126, "start": false, "tail": 0, "at": "2026-12-06T00:10:49+08:00", "seconds": 1.6041262999997343, "events": 8207, "inflight": 19}
+{"job": "train.20350112", "period": 127, "start": true, "tail": 0, "at": "2026-12-06T00:10:54+08:00"}
+{"job": "train.20350112", "period": 127, "start": false, "tail": 0, "at": "2026-12-06T00:10:55+08:00", "seconds": 1.6366204999994807, "events": 8602, "inflight": 36}
+{"job": "train.20350112", "period": 128, "start": true, "tail": 0, "at": "2026-12-06T00:11:01+08:00"}
+{"job": "train.20350112", "period": 128, "start": false, "tail": 0, "at": "2026-12-06T00:11:02+08:00", "seconds": 1.6052872999998726, "events": 8260, "inflight": 26}
+{"job": "train.20350112", "period": 129, "start": true, "tail": 0, "at": "2026-12-06T00:11:14+08:00"}
+{"job": "train.20350112", "period": 129, "start": false, "tail": 0, "at": "2026-12-06T00:11:17+08:00", "seconds": 2.1928516999996646, "events": 9832, "inflight": 27}
+{"job": "train.20350112", "period": 130, "start": true, "tail": 0, "at": "2026-12-06T00:11:19+08:00"}
+{"job": "train.20350112", "period": 130, "start": false, "tail": 0, "at": "2026-12-06T00:11:21+08:00", "seconds": 1.8061595999997735, "events": 9948, "inflight": 29}
+{"job": "train.20350112", "period": 131, "start": true, "tail": 0, "at": "2026-12-06T00:11:26+08:00"}
+{"job": "train.20350112", "period": 131, "start": false, "tail": 0, "at": "2026-12-06T00:11:27+08:00", "seconds": 1.7834193000007872, "events": 9795, "inflight": 19}
+{"job": "train.20350112", "period": 132, "start": true, "tail": 0, "at": "2026-12-06T00:11:33+08:00"}
+{"job": "train.20350112", "period": 132, "start": false, "tail": 0, "at": "2026-12-06T00:11:35+08:00", "seconds": 2.0171723000003112, "events": 11005, "inflight": 42}
+{"job": "train.20350112", "period": 133, "start": true, "tail": 0, "at": "2026-12-06T00:11:40+08:00"}
+{"job": "train.20350112", "period": 133, "start": false, "tail": 0, "at": "2026-12-06T00:11:42+08:00", "seconds": 1.9402344000000085, "events": 9908, "inflight": 26}
+{"job": "train.20350112", "period": 134, "start": true, "tail": 0, "at": "2026-12-06T00:11:46+08:00"}
+{"job": "train.20350112", "period": 134, "start": false, "tail": 0, "at": "2026-12-06T00:11:48+08:00", "seconds": 1.9144470999999612, "events": 9958, "inflight": 19}
+{"job": "train.20350112", "period": 135, "start": true, "tail": 0, "at": "2026-12-06T00:11:51+08:00"}
+{"job": "train.20350112", "period": 135, "start": false, "tail": 0, "at": "2026-12-06T00:11:53+08:00", "seconds": 2.0372213999999076, "events": 10277, "inflight": 15}
+{"job": "train.20350112", "period": 136, "start": true, "tail": 0, "at": "2026-12-06T00:11:57+08:00"}
+{"job": "train.20350112", "period": 136, "start": false, "tail": 0, "at": "2026-12-06T00:11:59+08:00", "seconds": 1.6660163999995348, "events": 9410, "inflight": 20}
+{"job": "train.20350112", "period": 137, "start": true, "tail": 0, "at": "2026-12-06T00:12:12+08:00"}
+{"job": "train.20350112", "period": 137, "start": false, "tail": 0, "at": "2026-12-06T00:12:14+08:00", "seconds": 2.0201106000004074, "events": 8636, "inflight": 21}
+{"job": "train.20350112", "period": 138, "start": true, "tail": 0, "at": "2026-12-06T00:12:17+08:00"}
+{"job": "train.20350112", "period": 138, "start": false, "tail": 0, "at": "2026-12-06T00:12:19+08:00", "seconds": 1.521127200000592, "events": 8242, "inflight": 23}
+{"job": "train.20350112", "period": 139, "start": true, "tail": 0, "at": "2026-12-06T00:12:21+08:00"}
+{"job": "train.20350112", "period": 139, "start": false, "tail": 0, "at": "2026-12-06T00:12:22+08:00", "seconds": 1.41622229999939, "events": 7835, "inflight": 14}
+{"job": "train.20350112", "period": 140, "start": true, "tail": 0, "at": "2026-12-06T00:12:27+08:00"}
+{"job": "train.20350112", "period": 140, "start": false, "tail": 0, "at": "2026-12-06T00:12:29+08:00", "seconds": 1.3369204999999056, "events": 7414, "inflight": 22}
+{"job": "train.20350112", "period": 141, "start": true, "tail": 0, "at": "2026-12-06T00:12:31+08:00"}
+{"job": "train.20350112", "period": 141, "start": false, "tail": 0, "at": "2026-12-06T00:12:33+08:00", "seconds": 1.629100200000721, "events": 9110, "inflight": 37}
+{"job": "train.20350112", "period": 142, "start": true, "tail": 0, "at": "2026-12-06T00:12:36+08:00"}
+{"job": "train.20350112", "period": 142, "start": false, "tail": 0, "at": "2026-12-06T00:12:38+08:00", "seconds": 1.8476531999995132, "events": 9833, "inflight": 12}
+{"job": "train.20350112", "period": 143, "start": true, "tail": 0, "at": "2026-12-06T00:12:44+08:00"}
+{"job": "train.20350112", "period": 143, "start": false, "tail": 0, "at": "2026-12-06T00:12:46+08:00", "seconds": 1.8581041000006735, "events": 10741, "inflight": 38}
+{"job": "train.20350112", "period": 144, "start": true, "tail": 0, "at": "2026-12-06T00:12:50+08:00"}
+{"job": "train.20350112", "period": 144, "start": false, "tail": 0, "at": "2026-12-06T00:12:52+08:00", "seconds": 2.013553800000409, "events": 10941, "inflight": 40}
+{"job": "train.20350112", "period": 145, "start": true, "tail": 0, "at": "2026-12-06T00:13:04+08:00"}
+{"job": "train.20350112", "period": 145, "start": false, "tail": 0, "at": "2026-12-06T00:13:06+08:00", "seconds": 2.376603400000022, "events": 10747, "inflight": 30}
+{"job": "train.20350112", "period": 146, "start": true, "tail": 0, "at": "2026-12-06T00:13:11+08:00"}
+{"job": "train.20350112", "period": 146, "start": false, "tail": 0, "at": "2026-12-06T00:13:13+08:00", "seconds": 1.940483200000017, "events": 11159, "inflight": 39}
+{"job": "train.20350112", "period": 147, "start": true, "tail": 0, "at": "2026-12-06T00:13:16+08:00"}
+{"job": "train.20350112", "period": 147, "start": false, "tail": 0, "at": "2026-12-06T00:13:18+08:00", "seconds": 2.1419538000000102, "events": 11843, "inflight": 34}
+{"job": "train.20350112", "period": 148, "start": true, "tail": 0, "at": "2026-12-06T00:13:26+08:00"}
+{"job": "train.20350112", "period": 148, "start": false, "tail": 0, "at": "2026-12-06T00:13:27+08:00", "seconds": 1.7267095999995945, "events": 9548, "inflight": 22}
+{"job": "train.20350112", "period": 149, "start": true, "tail": 0, "at": "2026-12-06T00:13:32+08:00"}
+{"job": "train.20350112", "period": 149, "start": false, "tail": 0, "at": "2026-12-06T00:13:34+08:00", "seconds": 1.6278613000004043, "events": 9071, "inflight": 29}
+{"job": "train.20350112", "period": 150, "start": true, "tail": 0, "at": "2026-12-06T00:13:36+08:00"}
+{"job": "train.20350112", "period": 150, "start": false, "tail": 0, "at": "2026-12-06T00:13:38+08:00", "seconds": 1.7942072000005282, "events": 10065, "inflight": 30}
+{"job": "train.20350112", "period": 151, "start": true, "tail": 0, "at": "2026-12-06T00:13:41+08:00"}
+{"job": "train.20350112", "period": 151, "start": false, "tail": 0, "at": "2026-12-06T00:13:42+08:00", "seconds": 1.842753900000389, "events": 9916, "inflight": 20}
+{"job": "train.20350112", "period": 152, "start": true, "tail": 0, "at": "2026-12-06T00:13:46+08:00"}
+{"job": "train.20350112", "period": 152, "start": false, "tail": 0, "at": "2026-12-06T00:13:48+08:00", "seconds": 1.8902720000005502, "events": 10481, "inflight": 15}
+{"job": "train.20350112", "period": 153, "start": true, "tail": 0, "at": "2026-12-06T00:14:01+08:00"}
+{"job": "train.20350112", "period": 153, "start": false, "tail": 0, "at": "2026-12-06T00:14:04+08:00", "seconds": 2.370036700000128, "events": 11743, "inflight": 22}
+{"job": "train.20350112", "period": 154, "start": true, "tail": 0, "at": "2026-12-06T00:14:07+08:00"}
+{"job": "train.20350112", "period": 154, "start": false, "tail": 0, "at": "2026-12-06T00:14:09+08:00", "seconds": 1.861892999999327, "events": 10905, "inflight": 43}
+{"job": "train.20350112", "period": 155, "start": true, "tail": 0, "at": "2026-12-06T00:14:13+08:00"}
+{"job": "train.20350112", "period": 155, "start": false, "tail": 0, "at": "2026-12-06T00:14:15+08:00", "seconds": 2.045311599999877, "events": 11853, "inflight": 28}
+{"job": "train.20350112", "period": 156, "start": true, "tail": 0, "at": "2026-12-06T00:14:18+08:00"}
+{"job": "train.20350112", "period": 156, "start": false, "tail": 0, "at": "2026-12-06T00:14:20+08:00", "seconds": 2.032704499999454, "events": 11938, "inflight": 28}
+{"job": "train.20350112", "period": 157, "start": true, "tail": 0, "at": "2026-12-06T00:14:25+08:00"}
+{"job": "train.20350112", "period": 157, "start": false, "tail": 0, "at": "2026-12-06T00:14:27+08:00", "seconds": 2.0370553000002474, "events": 11403, "inflight": 29}
+{"job": "train.20350112", "period": 158, "start": true, "tail": 0, "at": "2026-12-06T00:14:30+08:00"}
+{"job": "train.20350112", "period": 158, "start": false, "tail": 0, "at": "2026-12-06T00:14:33+08:00", "seconds": 2.068558099999791, "events": 11385, "inflight": 27}
+{"job": "train.20350112", "period": 159, "start": true, "tail": 0, "at": "2026-12-06T00:14:35+08:00"}
+{"job": "train.20350112", "period": 159, "start": false, "tail": 0, "at": "2026-12-06T00:14:37+08:00", "seconds": 2.0177874000000884, "events": 10683, "inflight": 20}
+{"job": "train.20350112", "period": 160, "start": true, "tail": 0, "at": "2026-12-06T00:14:43+08:00"}
+{"job": "train.20350112", "period": 160, "start": false, "tail": 0, "at": "2026-12-06T00:14:44+08:00", "seconds": 1.7237657999994553, "events": 9338, "inflight": 22}
+{"job": "train.20350112", "period": 161, "start": true, "tail": 0, "at": "2026-12-06T00:14:56+08:00"}
+{"job": "train.20350112", "period": 161, "start": false, "tail": 0, "at": "2026-12-06T00:14:59+08:00", "seconds": 2.208107899999959, "events": 9621, "inflight": 22}
+{"job": "train.20350112", "period": 162, "start": true, "tail": 0, "at": "2026-12-06T00:15:00+08:00"}
+{"job": "train.20350112", "period": 162, "start": false, "tail": 0, "at": "2026-12-06T00:15:02+08:00", "seconds": 1.5466145999998844, "events": 8167, "inflight": 13}
+{"job": "train.20350112", "period": 163, "start": true, "tail": 0, "at": "2026-12-06T00:15:07+08:00"}
+{"job": "train.20350112", "period": 163, "start": false, "tail": 0, "at": "2026-12-06T00:15:09+08:00", "seconds": 1.6993636000006518, "events": 9320, "inflight": 15}
+{"job": "train.20350112", "period": 164, "start": true, "tail": 0, "at": "2026-12-06T00:15:11+08:00"}
+{"job": "train.20350112", "period": 164, "start": false, "tail": 0, "at": "2026-12-06T00:15:13+08:00", "seconds": 1.7294409999994969, "events": 9344, "inflight": 20}
+{"job": "train.20350112", "period": 165, "start": true, "tail": 0, "at": "2026-12-06T00:15:17+08:00"}
+{"job": "train.20350112", "period": 165, "start": false, "tail": 0, "at": "2026-12-06T00:15:19+08:00", "seconds": 1.8634273999996367, "events": 10028, "inflight": 27}
+{"job": "train.20350112", "period": 166, "start": true, "tail": 0, "at": "2026-12-06T00:15:21+08:00"}
+{"job": "train.20350112", "period": 166, "start": false, "tail": 0, "at": "2026-12-06T00:15:23+08:00", "seconds": 1.9354122999993706, "events": 10354, "inflight": 18}
+{"job": "train.20350112", "period": 167, "start": true, "tail": 0, "at": "2026-12-06T00:15:26+08:00"}
+{"job": "train.20350112", "period": 167, "start": false, "tail": 0, "at": "2026-12-06T00:15:28+08:00", "seconds": 1.8262628000002223, "events": 10705, "inflight": 25}
+{"job": "train.20350112", "period": 168, "start": true, "tail": 8, "at": "2026-12-06T00:15:33+08:00"}
+{"job": "train.20350112", "period": 168, "start": false, "tail": 8, "at": "2026-12-06T00:15:35+08:00", "seconds": 1.8757636000000275, "events": 9592, "inflight": 0}
+{"job": "eval.20350112.gs0", "period": 1, "start": true, "tail": 0, "at": "2026-12-06T00:15:44+08:00"}
+{"job": "eval.20350112.gs0", "period": 1, "start": false, "tail": 0, "at": "2026-12-06T00:15:46+08:00", "seconds": 1.8531173999999737, "events": 13675, "inflight": 21}
+{"job": "eval.20350112.gs0", "period": 2, "start": true, "tail": 0, "at": "2026-12-06T00:15:49+08:00"}
+{"job": "eval.20350112.gs0", "period": 2, "start": false, "tail": 0, "at": "2026-12-06T00:15:51+08:00", "seconds": 2.24096499999996, "events": 13710, "inflight": 30}
+{"job": "eval.20350112.gs0", "period": 3, "start": true, "tail": 0, "at": "2026-12-06T00:15:59+08:00"}
+{"job": "eval.20350112.gs0", "period": 3, "start": false, "tail": 0, "at": "2026-12-06T00:16:01+08:00", "seconds": 2.4329050000005736, "events": 15387, "inflight": 29}
+{"job": "eval.20350112.gs0", "period": 4, "start": true, "tail": 0, "at": "2026-12-06T00:16:05+08:00"}
+{"job": "eval.20350112.gs0", "period": 4, "start": false, "tail": 0, "at": "2026-12-06T00:16:08+08:00", "seconds": 2.87217629999941, "events": 16920, "inflight": 17}
+{"job": "eval.20350112.gs0", "period": 5, "start": true, "tail": 0, "at": "2026-12-06T00:16:11+08:00"}
+{"job": "eval.20350112.gs0", "period": 5, "start": false, "tail": 0, "at": "2026-12-06T00:16:14+08:00", "seconds": 2.306942799999888, "events": 14763, "inflight": 23}
+{"job": "eval.20350112.gs0", "period": 6, "start": true, "tail": 0, "at": "2026-12-06T00:16:17+08:00"}
+{"job": "eval.20350112.gs0", "period": 6, "start": false, "tail": 0, "at": "2026-12-06T00:16:19+08:00", "seconds": 2.18602379999993, "events": 14368, "inflight": 33}
+{"job": "eval.20350112.gs0", "period": 7, "start": true, "tail": 0, "at": "2026-12-06T00:16:24+08:00"}
+{"job": "eval.20350112.gs0", "period": 7, "start": false, "tail": 0, "at": "2026-12-06T00:16:26+08:00", "seconds": 1.9230219000000943, "events": 12786, "inflight": 18}
+{"job": "eval.20350112.gs0", "period": 8, "start": true, "tail": 0, "at": "2026-12-06T00:16:29+08:00"}
+{"job": "eval.20350112.gs0", "period": 8, "start": false, "tail": 0, "at": "2026-12-06T00:16:31+08:00", "seconds": 1.92184989999987, "events": 12867, "inflight": 16}
+{"job": "eval.20350112.gs0", "period": 9, "start": true, "tail": 0, "at": "2026-12-06T00:16:36+08:00"}
+{"job": "eval.20350112.gs0", "period": 9, "start": false, "tail": 0, "at": "2026-12-06T00:16:38+08:00", "seconds": 1.7205180000000837, "events": 10964, "inflight": 14}
+{"job": "eval.20350112.gs0", "period": 10, "start": true, "tail": 0, "at": "2026-12-06T00:16:38+08:00"}
+{"job": "eval.20350112.gs0", "period": 10, "start": false, "tail": 0, "at": "2026-12-06T00:16:40+08:00", "seconds": 1.6252069000001939, "events": 9297, "inflight": 12}
+{"job": "eval.20350112.gs0", "period": 11, "start": true, "tail": 0, "at": "2026-12-06T00:16:43+08:00"}
+{"job": "eval.20350112.gs0", "period": 11, "start": false, "tail": 0, "at": "2026-12-06T00:16:45+08:00", "seconds": 1.6578349000001253, "events": 9400, "inflight": 7}
+{"job": "eval.20350112.gs0", "period": 12, "start": true, "tail": 0, "at": "2026-12-06T00:16:47+08:00"}
+{"job": "eval.20350112.gs0", "period": 12, "start": false, "tail": 0, "at": "2026-12-06T00:16:48+08:00", "seconds": 1.5861832999999024, "events": 9245, "inflight": 17}
+{"job": "eval.20350112.gs0", "period": 13, "start": true, "tail": 0, "at": "2026-12-06T00:16:52+08:00"}
+{"job": "eval.20350112.gs0", "period": 13, "start": false, "tail": 0, "at": "2026-12-06T00:16:54+08:00", "seconds": 2.113412199999402, "events": 11654, "inflight": 23}
+{"job": "eval.20350112.gs0", "period": 14, "start": true, "tail": 0, "at": "2026-12-06T00:16:58+08:00"}
+{"job": "eval.20350112.gs0", "period": 14, "start": false, "tail": 0, "at": "2026-12-06T00:17:01+08:00", "seconds": 2.638224600000285, "events": 13415, "inflight": 14}
+{"job": "eval.20350112.gs0", "period": 15, "start": true, "tail": 0, "at": "2026-12-06T00:17:04+08:00"}
+{"job": "eval.20350112.gs0", "period": 15, "start": false, "tail": 0, "at": "2026-12-06T00:17:06+08:00", "seconds": 2.5511822999997094, "events": 14719, "inflight": 36}
+{"job": "eval.20350112.gs0", "period": 16, "start": true, "tail": 0, "at": "2026-12-06T00:17:10+08:00"}
+{"job": "eval.20350112.gs0", "period": 16, "start": false, "tail": 0, "at": "2026-12-06T00:17:13+08:00", "seconds": 2.848932799999602, "events": 17123, "inflight": 36}
+{"job": "eval.20350112.gs0", "period": 17, "start": true, "tail": 0, "at": "2026-12-06T00:17:18+08:00"}
+{"job": "eval.20350112.gs0", "period": 17, "start": false, "tail": 0, "at": "2026-12-06T00:17:21+08:00", "seconds": 2.8544561999997313, "events": 19008, "inflight": 23}
+{"job": "eval.20350112.gs0", "period": 18, "start": true, "tail": 0, "at": "2026-12-06T00:17:25+08:00"}
+{"job": "eval.20350112.gs0", "period": 18, "start": false, "tail": 0, "at": "2026-12-06T00:17:28+08:00", "seconds": 2.536019600000145, "events": 16641, "inflight": 23}
+{"job": "eval.20350112.gs0", "period": 19, "start": true, "tail": 0, "at": "2026-12-06T00:17:30+08:00"}
+{"job": "eval.20350112.gs0", "period": 19, "start": false, "tail": 0, "at": "2026-12-06T00:17:32+08:00", "seconds": 2.451219800000217, "events": 16513, "inflight": 22}
+{"job": "eval.20350112.gs0", "period": 20, "start": true, "tail": 0, "at": "2026-12-06T00:17:34+08:00"}
+{"job": "eval.20350112.gs0", "period": 20, "start": false, "tail": 0, "at": "2026-12-06T00:17:36+08:00", "seconds": 1.6428892000003543, "events": 10218, "inflight": 8}
+{"job": "eval.20350112.gs0", "period": 21, "start": true, "tail": 0, "at": "2026-12-06T00:17:40+08:00"}
+{"job": "eval.20350112.gs0", "period": 21, "start": false, "tail": 0, "at": "2026-12-06T00:17:41+08:00", "seconds": 1.3665280000004714, "events": 8860, "inflight": 12}
+{"job": "eval.20350112.gs0", "period": 22, "start": true, "tail": 0, "at": "2026-12-06T00:17:42+08:00"}
+{"job": "eval.20350112.gs0", "period": 22, "start": false, "tail": 0, "at": "2026-12-06T00:17:43+08:00", "seconds": 1.5630058000006102, "events": 9531, "inflight": 10}
+{"job": "eval.20350112.gs0", "period": 23, "start": true, "tail": 0, "at": "2026-12-06T00:17:45+08:00"}
+{"job": "eval.20350112.gs0", "period": 23, "start": false, "tail": 0, "at": "2026-12-06T00:17:46+08:00", "seconds": 1.4406370000006063, "events": 9018, "inflight": 8}
+{"job": "eval.20350112.gs0", "period": 24, "start": true, "tail": 0, "at": "2026-12-06T00:17:49+08:00"}
+{"job": "eval.20350112.gs0", "period": 24, "start": false, "tail": 0, "at": "2026-12-06T00:17:51+08:00", "seconds": 1.6384914999998728, "events": 10449, "inflight": 15}
+{"job": "eval.20350112.gs0", "period": 25, "start": true, "tail": 0, "at": "2026-12-06T00:17:55+08:00"}
+{"job": "eval.20350112.gs0", "period": 25, "start": false, "tail": 0, "at": "2026-12-06T00:17:57+08:00", "seconds": 1.7866005000005316, "events": 11758, "inflight": 15}
+{"job": "eval.20350112.gs168", "period": 1, "start": true, "tail": 0, "at": "2026-12-06T00:18:00+08:00"}
+{"job": "eval.20350112.gs168", "period": 1, "start": false, "tail": 0, "at": "2026-12-06T00:18:01+08:00", "seconds": 1.7844168999999965, "events": 13499, "inflight": 21}
+{"job": "eval.20350112.gs168", "period": 2, "start": true, "tail": 0, "at": "2026-12-06T00:18:03+08:00"}
+{"job": "eval.20350112.gs168", "period": 2, "start": false, "tail": 0, "at": "2026-12-06T00:18:05+08:00", "seconds": 2.1849969999993846, "events": 13110, "inflight": 28}
+{"job": "eval.20350112.gs168", "period": 3, "start": true, "tail": 0, "at": "2026-12-06T00:18:09+08:00"}
+{"job": "eval.20350112.gs168", "period": 3, "start": false, "tail": 0, "at": "2026-12-06T00:18:12+08:00", "seconds": 2.424170000000231, "events": 15426, "inflight": 30}
+{"job": "eval.20350112.gs168", "period": 4, "start": true, "tail": 0, "at": "2026-12-06T00:18:13+08:00"}
+{"job": "eval.20350112.gs168", "period": 4, "start": false, "tail": 0, "at": "2026-12-06T00:18:16+08:00", "seconds": 2.929171099999621, "events": 17190, "inflight": 30}
+{"job": "eval.20350112.gs168", "period": 5, "start": true, "tail": 0, "at": "2026-12-06T00:18:19+08:00"}
+{"job": "eval.20350112.gs168", "period": 5, "start": false, "tail": 0, "at": "2026-12-06T00:18:22+08:00", "seconds": 2.2844733000001725, "events": 14728, "inflight": 27}
+{"job": "eval.20350112.gs168", "period": 6, "start": true, "tail": 0, "at": "2026-12-06T00:18:24+08:00"}
+{"job": "eval.20350112.gs168", "period": 6, "start": false, "tail": 0, "at": "2026-12-06T00:18:26+08:00", "seconds": 2.0930764000004274, "events": 13507, "inflight": 34}
+{"job": "eval.20350112.gs168", "period": 7, "start": true, "tail": 0, "at": "2026-12-06T00:18:28+08:00"}
+{"job": "eval.20350112.gs168", "period": 7, "start": false, "tail": 0, "at": "2026-12-06T00:18:30+08:00", "seconds": 1.915216800000053, "events": 12113, "inflight": 17}
+{"job": "eval.20350112.gs168", "period": 8, "start": true, "tail": 0, "at": "2026-12-06T00:18:33+08:00"}
+{"job": "eval.20350112.gs168", "period": 8, "start": false, "tail": 0, "at": "2026-12-06T00:18:35+08:00", "seconds": 1.9190253999995548, "events": 12172, "inflight": 16}
+{"job": "eval.20350112.gs168", "period": 9, "start": true, "tail": 0, "at": "2026-12-06T00:18:35+08:00"}
+{"job": "eval.20350112.gs168", "period": 9, "start": false, "tail": 0, "at": "2026-12-06T00:18:37+08:00", "seconds": 1.7147248999999647, "events": 10516, "inflight": 13}
+{"job": "eval.20350112.gs168", "period": 10, "start": true, "tail": 0, "at": "2026-12-06T00:18:38+08:00"}
+{"job": "eval.20350112.gs168", "period": 10, "start": false, "tail": 0, "at": "2026-12-06T00:18:39+08:00", "seconds": 1.6203270000005432, "events": 10010, "inflight": 13}
+{"job": "eval.20350112.gs168", "period": 11, "start": true, "tail": 0, "at": "2026-12-06T00:18:40+08:00"}
+{"job": "eval.20350112.gs168", "period": 11, "start": false, "tail": 0, "at": "2026-12-06T00:18:41+08:00", "seconds": 1.6600576000000729, "events": 10118, "inflight": 10}
+{"job": "eval.20350112.gs168", "period": 12, "start": true, "tail": 0, "at": "2026-12-06T00:18:45+08:00"}
+{"job": "eval.20350112.gs168", "period": 12, "start": false, "tail": 0, "at": "2026-12-06T00:18:46+08:00", "seconds": 1.6067209999991974, "events": 10096, "inflight": 20}
+{"job": "eval.20350112.gs168", "period": 13, "start": true, "tail": 0, "at": "2026-12-06T00:18:47+08:00"}
+{"job": "eval.20350112.gs168", "period": 13, "start": false, "tail": 0, "at": "2026-12-06T00:18:49+08:00", "seconds": 2.0446744999999282, "events": 12405, "inflight": 21}
+{"job": "eval.20350112.gs168", "period": 14, "start": true, "tail": 0, "at": "2026-12-06T00:18:52+08:00"}
+{"job": "eval.20350112.gs168", "period": 14, "start": false, "tail": 0, "at": "2026-12-06T00:18:54+08:00", "seconds": 2.2901050999998915, "events": 14169, "inflight": 13}
+{"job": "eval.20350112.gs168", "period": 15, "start": true, "tail": 0, "at": "2026-12-06T00:18:56+08:00"}
+{"job": "eval.20350112.gs168", "period": 15, "start": false, "tail": 0, "at": "2026-12-06T00:18:58+08:00", "seconds": 2.6142933999999514, "events": 15860, "inflight": 30}
+{"job": "eval.20350112.gs168", "period": 16, "start": true, "tail": 0, "at": "2026-12-06T00:19:02+08:00"}
+{"job": "eval.20350112.gs168", "period": 16, "start": false, "tail": 0, "at": "2026-12-06T00:19:05+08:00", "seconds": 2.994283899999573, "events": 18108, "inflight": 34}
+{"job": "eval.20350112.gs168", "period": 17, "start": true, "tail": 0, "at": "2026-12-06T00:19:10+08:00"}
+{"job": "eval.20350112.gs168", "period": 17, "start": false, "tail": 0, "at": "2026-12-06T00:19:13+08:00", "seconds": 2.8789942000003066, "events": 18130, "inflight": 35}
+{"job": "eval.20350112.gs168", "period": 18, "start": true, "tail": 0, "at": "2026-12-06T00:19:17+08:00"}
+{"job": "eval.20350112.gs168", "period": 18, "start": false, "tail": 0, "at": "2026-12-06T00:19:20+08:00", "seconds": 2.5837076999996498, "events": 16074, "inflight": 41}
+{"job": "eval.20350112.gs168", "period": 19, "start": true, "tail": 0, "at": "2026-12-06T00:19:20+08:00"}
+{"job": "eval.20350112.gs168", "period": 19, "start": false, "tail": 0, "at": "2026-12-06T00:19:23+08:00", "seconds": 2.453740199999629, "events": 13579, "inflight": 17}
+{"job": "eval.20350112.gs168", "period": 20, "start": true, "tail": 0, "at": "2026-12-06T00:19:24+08:00"}
+{"job": "eval.20350112.gs168", "period": 20, "start": false, "tail": 0, "at": "2026-12-06T00:19:26+08:00", "seconds": 1.6392647000002398, "events": 8838, "inflight": 7}
+{"job": "eval.20350112.gs168", "period": 21, "start": true, "tail": 0, "at": "2026-12-06T00:19:29+08:00"}
+{"job": "eval.20350112.gs168", "period": 21, "start": false, "tail": 0, "at": "2026-12-06T00:19:30+08:00", "seconds": 1.3786002999995617, "events": 7489, "inflight": 10}
+{"job": "eval.20350112.gs168", "period": 22, "start": true, "tail": 0, "at": "2026-12-06T00:19:31+08:00"}
+{"job": "eval.20350112.gs168", "period": 22, "start": false, "tail": 0, "at": "2026-12-06T00:19:32+08:00", "seconds": 1.516128799999933, "events": 8102, "inflight": 9}
+{"job": "eval.20350112.gs168", "period": 23, "start": true, "tail": 0, "at": "2026-12-06T00:19:33+08:00"}
+{"job": "eval.20350112.gs168", "period": 23, "start": false, "tail": 0, "at": "2026-12-06T00:19:34+08:00", "seconds": 1.443433699999332, "events": 7560, "inflight": 6}
+{"job": "eval.20350112.gs168", "period": 24, "start": true, "tail": 0, "at": "2026-12-06T00:19:35+08:00"}
+{"job": "eval.20350112.gs168", "period": 24, "start": false, "tail": 0, "at": "2026-12-06T00:19:37+08:00", "seconds": 1.6567610000001878, "events": 8863, "inflight": 15}
+{"job": "eval.20350112.gs168", "period": 25, "start": true, "tail": 0, "at": "2026-12-06T00:19:42+08:00"}
+{"job": "eval.20350112.gs168", "period": 25, "start": false, "tail": 0, "at": "2026-12-06T00:19:44+08:00", "seconds": 1.8434174000003622, "events": 9737, "inflight": 14}

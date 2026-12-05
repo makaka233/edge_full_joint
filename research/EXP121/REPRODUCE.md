@@ -30,6 +30,7 @@ python -B -m edge_joint --study EXP121 --output runs/results/EXP121 --phase repo
 | `lanes/<组>.<seed>/compact/` | 逐 GS 紧凑指标、真实学习更新与配对身份 |
 | `lanes/<组>.<seed>/attempts.jsonl` | 包括失败和未提交步骤的物理尝试预算 |
 | `workers.jsonl` / `batch.json` / `logs/` | 独立进程身份、运行状态、ETA 与错误日志 |
+| `zero_gs_failure.json` / `protocol_amendment.json` | 物理运行前的轨迹标签断言失败及更正；保留原协议，种子与请求轨迹未变 |
 | `lightweight_evidence.json` / `paired_differences.json` | 完整指标、逐种子配对差异和登记门槛判定 |
 | 顶层 `01_*.png` 至 `08_*.png` | 未平滑原始曲线与学习证据 |
 

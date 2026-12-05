@@ -297,9 +297,20 @@ def render(plan, evidence, records):
         f"源码提交 `{plan.get('source_commit', '待封存')}`；分支 `research/exp121-segment-credit`。"
         f"成熟 S 文件 `{plan.get('source_checkpoint', '见协议')}`，SHA256 `{plan.get('source_sha256', '待核验')}`。",
         '训练种子 20261231、20270101；测试分别配对 20270111、20270112 的两条独立需求轨迹。'
-        '轨迹 1 核验发生区域热点变化；轨迹 0 是常规抽样，不保证没有热点变化。它们不构成有无热点的受控物理条件。'
+        '零 GS 核验的区域变化次数依次为测试种子 20270111 的轨迹 0/1：2/0，20270112 的轨迹 0/1：2/4。'
+        '两条轨迹均为冻结生成器的独立抽样；各测试种子至少一条具有区域变化，它们不构成有无热点的受控物理条件。'
         '共同测试使用固定 GS336 的确定性均值策略与登记持有日程，不由测试选 best。'
         '每条训练路线含两条独立 168 GS 世界，图上分段绘制；每条世界内部真实队列连续。', '']
+    preparation = evidence.get('preparation_audit', {})
+    if preparation.get('zero_gs_failure') or preparation.get('protocol_amendment'):
+        lines += ['### 物理运行前的协议更正', '',
+            '首次零 GS 核验错误地要求每个测试种子的编号 1（第二条）轨迹均有区域变化；'
+            '20270111 的该轨迹实际变化为 0，因此断言失败。此时尚未执行物理 GS。'
+            '随后按实际生成轨迹更正元数据断言与任务标签，改为各测试种子至少一条轨迹发生区域变化。'
+            '种子、请求随机键、case 身份、需求参数与四条轨迹均未更换，未查看训练或物理评价表现。'
+            '本项作为已解决的准备期审计记录保留，不计为算法性能失败，也不删除任何已发生物理预算。', '',
+            '[原始零 GS 失败记录](../../runs/results/EXP121/zero_gs_failure.json) · '
+            '[协议更正记录](../../runs/results/EXP121/protocol_amendment.json)', '']
     train = [r for r in records if phase_of(r) == 'train']
     group = defaultdict(list)
     for r in train: group[r['seed'], r['arm']].append(r)
@@ -376,7 +387,10 @@ def report(root=ROOT, handoff=HANDOFF):
         physical_budget=actual.get('attempted') == actual.get('completed') == plan.get('planned_gs') == sum(physical.values()))
     passed = (complete and all(integrity.values()) and len(paired) == expected_pairs and all(p['passed'] for p in paired)
               and len(initialized) == len(plan['train_seeds']) and all(p['passed'] for p in initialized))
+    preparation = dict(zero_gs_failure=load_if_present(root/'zero_gs_failure.json'),
+                       protocol_amendment=load_if_present(root/'protocol_amendment.json'))
     evidence = dict(experiment='EXP121', complete=complete, protocol_sha256=core.sha(root/'protocol.json'),
+        preparation_audit=preparation,
         physical_gs_in_receipts=dict(physical), physical_attempts=actual, protection_after=protected, batch_status=batch,
         missing_outputs=missing, problems=problems, holdout_pairs=paired, training_pairs=training,
         promotion=dict(passed=bool(passed), expected_pairs=expected_pairs, independent_pairs=[p['checks'] for p in paired],

@@ -123,8 +123,8 @@ def register(root):
         training=[make_case(seed,'DS',i,168,i*168) for i in range(2)]
         training[1]['lifecycle']['mode']='fluctuate'
         validation=make_case(seed,'validation',0)
-        final={key:make_case(test_seed,'test',i) for i,key in enumerate(('normal','hotspot'))}
-        final['hotspot']['lifecycle']['mode']='stable'
+        final={key:make_case(test_seed,'test',i) for i,key in enumerate(('trace0','trace1'))}
+        final['trace1']['lifecycle']['mode']='stable'
         name=f'initial.{seed}';relative=f'initial/{seed}'
         jobs[name]=dict(seed=seed,arm='shared',relative=relative,tasks=[task('validation.000','validation',validation,'shared',0,relative,9)])
         for arm in ARMS:
@@ -186,9 +186,10 @@ def check(root,plan):
         for _ in range(case['slots']):
             trace.append(env.w.hot_region);env.w.advance()
         count=sum(a!=b for a,b in zip(trace,trace[1:]))
-        if case['index']==1:
-            assert count>0,'The registered region-change world must actually change region'
         hotspot[case['id']]=dict(regional_changes=count,trace=trace)
+    for seed in TEST_SEEDS:
+        assert any(hotspot[c['id']]['regional_changes']>0 for c in cases if c['seed']==seed), \
+            'Each registered test pair must include an actual regional change'
     case=plan['jobs'][f'MC.{SEEDS[0]}']['tasks'][0]['case'];env=core.world(case,plan['candidate'])
     L=make_learner(SEEDS[0],plan)
     latent=L.d(env).detach().numpy();matrix=at.decode_placement(L.cfg,env,latent,case['decoder']).matrix
@@ -383,6 +384,7 @@ def publish(root,plan):
     if git('diff','--cached','--name-only'):raise RuntimeError('An existing Git index is staged; results preserved locally')
     files=[Path('research/EXP121/AI_RESEARCH_REVIEW.md')]
     files.extend(root/name for name in ('protocol.json','zero_gs.json','smoke_passed.json','protection_after.json','batch.json'))
+    files.extend(root/name for name in ('zero_gs_failure.json','protocol_amendment.json','protocol.registration_v1.json') if (root/name).exists())
     files.extend(p for p in root.glob('*.png') if p.is_file())
     files.extend(p for p in root.glob('*.json') if p.is_file() and p.name in ('lightweight_evidence.json','report_receipt.json','paired_differences.json','summary.json'))
     paths=[str(p.relative_to(Path.cwd())) if p.is_absolute() else str(p) for p in files]

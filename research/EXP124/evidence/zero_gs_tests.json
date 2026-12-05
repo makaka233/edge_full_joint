@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-05T16:00:10.471683+08:00",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "tests/test_exp124_deployment.py",
+    "tests/test_exp124_value.py",
+    "tests/test_exp124_scheduler.py",
+    "tests/test_exp124_diagnostics.py",
+    "tests/test_exp124_finalize.py",
+    "tests/test_exp124_training.py",
+    "tests/test_exp123_training.py",
+    "tests/test_exp123_value.py",
+    "tests/test_exp123_action_design.py",
+    "-q"
+  ],
+  "exit_code": 0,
+  "stdout": ".............................................................            [100%]\n61 passed in 4.80s\n",
+  "stderr": "",
+  "physical_GS": 0
+}

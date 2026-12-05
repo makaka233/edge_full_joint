@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-05T15:55:35+08:00",
+  "head": "b1787e1097c14930c09705dc3cec87c8ca703748",
+  "branch": "research/exp124-core-joint-learning",
+  "status": "?? EXP007_AI_RESEARCH_REVIEW.md\n?? deepseek_workspace/\n?? edge_full_joint.code-workspace\n?? edge_joint/core_deployment.py\n?? edge_joint/core_value.py\n?? edge_joint/system_scheduler.py\n?? research/EXP061/AI_RESEARCH_REVIEW.md\n?? research/EXP062/\n?? research/EXP063/\n?? research/EXP093/TRAINING_PLOTS.md\n?? research/EXP094/\n?? research/EXP095/\n?? research/EXP096/\n?? research/EXP097/\n?? research/EXP098/\n?? research/EXP099/\n?? research/EXP124/\n?? scripts/exp098_plot20.py\n?? scripts/exp124_d_zero.py\n?? scripts/exp124_diagnostics.py\n?? scripts/exp124_finalize.py\n?? scripts/exp124_history_audit.py\n?? scripts/exp124_run.py\n?? scripts/exp124_train.py\n?? tests/test_exp124_deployment.py\n?? tests/test_exp124_diagnostics.py\n?? tests/test_exp124_finalize.py\n?? tests/test_exp124_scheduler.py\n?? tests/test_exp124_value.py\n",
+  "protected_count": 14641,
+  "protected_bytes": 28948584255,
+  "protocol_sha256": "4dbc1917874cde1ee6c1b44f3c78e16b28274ca09c4405a9114637b5459faab5"
+}

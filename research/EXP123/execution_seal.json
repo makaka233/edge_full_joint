@@ -1,11 +1,13 @@
 {
-  "at": "2026-12-05T14:41:47+08:00",
-  "source_commit": "6be9db6d8c77e67f82212a55d16fffa009c33e18",
+  "at": "2026-12-05T14:49:59+08:00",
+  "source_commit": "dac111cbad7ba82fdf501ad89816afff9dc7968f",
   "protocol_sha256": "c6b0927db83627014006d1bb6c164da366e185cd007711d3b0421986d24647a7",
   "files": {
-    "scripts/exp123_train.py": "24eb2af50a187d6f07ff6b85742f6b2f383ad297ea8bb39032016240aa0c8e42",
+    "scripts/exp123_train.py": "5b4349ae88635ef46dc6d9fefb259bac1abbb1e18a2a3c4d1ab0c969c554682c",
     "scripts/exp123_run.py": "a62a9124c31f46eb253e70d72dc1ea666f92f0acdaa3a3effc0d8118e5d04784",
     "edge_joint/joint_value.py": "1dd814a3fe76ca4d89f2e93d77622415dee650d7f4cb68e20a6567297421bbee"
   },
-  "published": true
+  "published": true,
+  "revision": 2,
+  "prior_physical_GS": 132
 }

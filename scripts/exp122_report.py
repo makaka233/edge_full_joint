@@ -161,6 +161,103 @@ def ledger_penalties(record, penalty):
     return values
 
 
+def dispatch_matrix(row):
+    raw=np.asarray(row['dispatch_stage_node'],dtype=np.int64)
+    if raw.shape==(28,32):
+        result=raw
+    else:
+        result=np.zeros((28,32),dtype=np.int64)
+        assert raw.ndim==2 and raw.shape[1]==3,'Unknown stage-node dispatch format'
+        for stage,node,count in raw:
+            result[stage,node]+=count
+    assert (result>=0).all()
+    return result
+
+
+def replica_evidence(keep,delete,stage,node):
+    """Observed dispatch/use and inventory only; removing a copy does not free CPU."""
+    tables=read('runs/results/EXP114/resource_tables.json')
+    spec=np.asarray([[v['ram'],v['ssd']] for v in tables['stages']])
+    capacity=np.asarray([[v['available_ram'],v['available_ssd']] for v in tables['nodes']])
+    def matrix(record):
+        return np.unpackbits(np.frombuffer(bytes.fromhex(record['layout']),dtype=np.uint8)).reshape(28,32).astype(bool)
+    old,new=matrix(keep),matrix(delete)
+    assert old[stage,node] and not new[stage,node]
+    assert np.count_nonzero(old!=new)==1 and new.any(1).all()
+    assert np.all(old.T@spec<=capacity+1e-7) and np.all(new.T@spec<=capacity+1e-7)
+    inventory=[]
+    for record,layout in ((keep,old),(delete,new)):
+        assert all(r['active_matrix']==record['layout'] for r in record['rows'])
+        used=layout.T@spec
+        inventory.append(dict(arm=record['arm'],node_RAM_SSD_GiB=used[node].tolist(),
+                              node_RAM_SSD_utilization=(used[node]/capacity[node]).tolist(),
+                              total_RAM_SSD_GiB=used.sum(0).tolist(),
+                              stage_copies=int(layout[stage].sum())))
+    horizons={}
+    for h in keep['horizons']:
+        count=int(h);arms={}
+        for record in (keep,delete):
+            rows=record['rows'][:count]
+            assert len(rows)==count
+            dispatch=sum((dispatch_matrix(r) for r in rows),start=np.zeros((28,32),dtype=np.int64))
+            peak=[r.get('cpu_distinct_stage_peak_at_dispatch') for r in rows]
+            present=all(x is not None and len(x)==32 for x in peak)
+            final=rows[-1]
+            arms[record['arm']]=dict(
+                target_copy_dispatches=int(dispatch[stage,node]),
+                same_node_other_stage_dispatches=int(dispatch[:,node].sum()-dispatch[stage,node]),
+                same_node_dispatches_by_stage=dispatch[:,node].tolist(),
+                target_stage_dispatches_all_nodes=int(dispatch[stage].sum()),
+                observed_distinct_stage_peak_before_S_dispatch=int(max(x[node] for x in peak)) if present else None,
+                shared_CPU_peak_available=present,
+                boundary_period=final['period'],boundary_time=final['end'],
+                boundary_target_node_CPU_work_pending=float(final['cpu'][node]['work_pending']),
+                boundary_all_CPU_work_pending=float(sum(v['work_pending'] for v in final['cpu'])),
+                boundary_wired_total_work_pending=float(sum(v['work_pending'] for v in final['wired'])),
+                per_window=[dict(period=r['period'],target_copy_dispatches=int(dispatch_matrix(r)[stage,node]),
+                    same_node_other_stage_dispatches=int(dispatch_matrix(r)[:,node].sum()-dispatch_matrix(r)[stage,node]),
+                    observed_distinct_stage_peak_before_S_dispatch=(r['cpu_distinct_stage_peak_at_dispatch'][node]
+                        if r.get('cpu_distinct_stage_peak_at_dispatch') is not None else None),
+                    node_CPU_pending=float(r['cpu'][node]['work_pending']),
+                    wired_total_pending=float(sum(v['work_pending'] for v in r['wired']))) for r in rows])
+        assert arms['delete']['target_copy_dispatches']==0,'Deleted copy was newly dispatched to'
+        horizons[h]=dict(keep=arms['keep'],delete=arms['delete'],
+            interpretation='Counts cover the H ordinary action windows, and boundary work is at the Hth window end. H+1 is only for original cohort completion/penalty settlement.')
+    used_difference=(new.T@spec-old.T@spec)[node]
+    assert np.allclose(used_difference,-spec[stage])
+    return dict(stage=stage,node=node,indexing='zero-based',horizons=horizons,inventory=inventory,
+                delete_minus_keep_node_RAM_SSD_GiB=used_difference.tolist(),
+                physical_CPU_capacity_change=0,
+                retained_inflight_jobs_not_removed=True,
+                CPU_peak_scope='Distinct stages present immediately before recorded S dispatches; not a continuous event-time maximum or finish_pf concurrency optimum.',
+                mechanism='A deployed copy holds RAM/SSD only. Deleting it does not directly release CPU capacity or erase existing CPU/link jobs. Any CPU/backlog/E2E change occurs through subsequent legal dispatch choices and real queue evolution.',
+                selection_limit='Copy selected using prior historical dynamic-P1 usage; reported here is actual use in the new static-layout fork, not a presumption of uselessness.')
+
+
+def schedule_sign_diagnostics(focal,others,total,reward,tol=1e-10):
+    """All deltas are P3 minus learned S; reward alone is larger-is-better."""
+    p3_externality=bool(focal < -tol and others > tol)
+    s_externality=bool(focal > tol and others < -tol)
+    return dict(
+        numerical_tolerance_seconds_or_reward=tol,
+        delta_orientation='P3 minus learned S; negative latency/penalty delta favors P3, positive raw Reward delta favors P3.',
+        current_faster_but_others_slower=p3_externality,
+        original_externality_field_direction='current_faster_but_others_slower means P3 focal faster but other requests slower; symmetric S case is separately reported.',
+        p3_focal_faster_but_others_slower=p3_externality,
+        learned_focal_faster_but_others_slower=s_externality,
+        focal_vs_total_penalty_reversal=dict(
+            p3_focal_faster_but_total_penalty_worse=bool(focal < -tol and total > tol),
+            learned_focal_faster_but_total_penalty_worse=bool(focal > tol and total < -tol)),
+        focal_vs_original_reward_reversal=dict(
+            p3_focal_faster_but_raw_reward_worse=bool(focal < -tol and reward < -tol),
+            learned_focal_faster_but_raw_reward_worse=bool(focal > tol and reward > tol)),
+        total_penalty_vs_original_reward_reversal=dict(
+            p3_total_penalty_lower_but_raw_reward_worse=bool(total < -tol and reward < -tol),
+            learned_total_penalty_lower_but_raw_reward_worse=bool(total > tol and reward > tol)),
+        winner_by_total_penalty='p3' if total < -tol else 'learned' if total > tol else 'tie',
+        winner_by_original_reward='p3' if reward > tol else 'learned' if reward < -tol else 'tie')
+
+
 def pair_effect(name, left, right, condition, *, same_layout=False, fork=False, penalty=10.):
     audit = pair_check(left, right, same_layout=same_layout, fork=fork)
     out = dict(name=name, left=left['_label'], right=right['_label'],
@@ -193,16 +290,16 @@ def pair_effect(name, left, right, condition, *, same_layout=False, fork=False, 
                 close(right['focal']['penalized'],rp[focal_id],'Right focal penalty')
             all_delta = sum(rp.values())-sum(lp.values())
             others_delta=all_delta-focal_delta if focal_in_affected else all_delta
+            raw_reward_delta=ra['metrics']['reward_sum']-la['metrics']['reward_sum']
             out['schedule_externality'] = dict(
                 focal_request_id=focal_id, focal_penalized_delta_seconds=focal_delta,
                 focal_in_affected_scoring_cohorts=focal_in_affected,
                 other_requests_penalized_delta_seconds=others_delta,
                 total_penalized_delta_seconds=all_delta, affected_requests=len(lp),
-                affected_original_reward_sum_delta=ra['metrics']['reward_sum']-la['metrics']['reward_sum'],
+                affected_original_reward_sum_delta=raw_reward_delta,
                 focal_left=left['focal'],focal_right=right['focal'],
-                current_faster_but_others_slower=bool(focal_delta<0 and others_delta>1e-10),
                 any_other_request_changed=sum(abs(rp[k]-lp[k])>1e-10 for k in lp if k!=focal_id),
-                winner_by_total_penalty='p3' if all_delta < -1e-10 else 'learned' if all_delta > 1e-10 else 'tie')
+                **schedule_sign_diagnostics(focal_delta,others_delta,all_delta,raw_reward_delta))
     return out
 
 
@@ -457,7 +554,11 @@ def build(root=ROOT,plots=True):
         if left not in records or right not in records:
             return
         try:
-            pairs.append(pair_effect(name,records[left],records[right],condition,penalty=penalty,**kw))
+            effect=pair_effect(name,records[left],records[right],condition,penalty=penalty,**kw)
+            if records[left].get('kind')=='replica':
+                stage,node=protocol['replicas'][str(records[left]['_seed'])]
+                effect['replica_use_and_resource_evidence']=replica_evidence(records[left],records[right],stage,node)
+            pairs.append(effect)
         except Exception as exc:
             errors.append(dict(pair=name,error=repr(exc)))
 
@@ -493,14 +594,25 @@ def build(root=ROOT,plots=True):
                 limitation='An arithmetic telescoping identity for this ordered intervention path; not universal independent module effects, not additive causal main effects.'))
     scheduling=[p for p in pairs if 'schedule_externality' in p]
     schedule_summary=[]
-    for seed in SEEDS:
-        sample=[p for p in scheduling if records[p['left']]['_seed']==seed]
+    for seed in (*SEEDS,'pooled_selected_cases'):
+        sample=[p for p in scheduling if seed=='pooled_selected_cases' or records[p['left']]['_seed']==seed]
         counts={k:sum(p['schedule_externality']['winner_by_total_penalty']==k for p in sample) for k in ('p3','learned','tie')}
+        reward_counts={k:sum(p['schedule_externality']['winner_by_original_reward']==k for p in sample) for k in ('p3','learned','tie')}
+        matching_selections=[r for r in selections if seed=='pooled_selected_cases' or r['seed']==seed]
         schedule_summary.append(dict(seed=seed,pairs=len(sample),winner_counts=counts,
             winner_fractions={k:(v/len(sample) if sample else None) for k,v in counts.items()},
-            categories_observed=[r['category'] for r in selections if r['seed']==seed],
-            categories_not_observed=[c for c in STRATA if not any(r['seed']==seed and r['category']==c for r in selections)],
-            limitation='Conditional first-disagreement strata on D0_KEEP_S p2..16, at most one per stratum; no general optimality or population win-rate claim.'))
+            raw_reward_winner_counts=reward_counts,
+            raw_reward_winner_fractions={k:(v/len(sample) if sample else None) for k,v in reward_counts.items()},
+            externality_counts={k:sum(p['schedule_externality'][k] for p in sample) for k in
+                ('p3_focal_faster_but_others_slower','learned_focal_faster_but_others_slower')},
+            reversal_counts={group:{key:sum(p['schedule_externality'][group][key] for p in sample)
+                for key in (sample[0]['schedule_externality'][group] if sample else {})} for group in
+                ('focal_vs_total_penalty_reversal','focal_vs_original_reward_reversal','total_penalty_vs_original_reward_reversal')},
+            categories_observed=[dict(seed=r['seed'],category=r['category']) for r in matching_selections],
+            categories_not_observed=[dict(seed=s,category=c) for s in SEEDS if seed=='pooled_selected_cases' or s==seed
+                                     for c in STRATA if not any(r['seed']==s and r['category']==c for r in selections)],
+            numerical_tolerance=1e-10,
+            limitation='Conditional first-disagreement strata on D0_KEEP_S p2..16, at most one per seed/stratum; pooled counts are descriptive, not independent random samples or a population win rate. No general optimality claim.'))
     if protocol is None:warnings.append('No sealed physical protocol found; cannot declare experiment complete.')
     budget=read(root/'physical_budget.json') if (root/'physical_budget.json').exists() else None
     if budget:
@@ -570,11 +682,19 @@ def selftest():
     assert status['complete'] and not status['original_protocol_complete']
     assert set(status['original_protocol_missing_jobs'])=={'required','secondary'}
     assert not completion_state(resolution,{},amendment,dict(attempted=135,completed=135),[],{})['complete']
+    p3= schedule_sign_diagnostics(-.1,.2,.1,-.01)
+    learned= schedule_sign_diagnostics(.1,-.2,-.1,.01)
+    tiny= schedule_sign_diagnostics(-7e-15,7e-15,0.,7e-15)
+    assert p3['current_faster_but_others_slower'] and p3['focal_vs_total_penalty_reversal']['p3_focal_faster_but_total_penalty_worse']
+    assert learned['learned_focal_faster_but_others_slower'] and learned['focal_vs_original_reward_reversal']['learned_focal_faster_but_raw_reward_worse']
+    assert not tiny['current_faster_but_others_slower'] and not tiny['learned_focal_faster_but_others_slower']
+    assert tiny['winner_by_total_penalty']==tiny['winner_by_original_reward']=='tie'
     out=dict(physical_GS=0,new_gradients=0,synthetic_unit_checks_only=True,
              mismatches_rejected=rejected,empty_discovery_is_not_complete=True,
              identity_contract='compact JSON no newline',not_physical_experiment_success=True,
              explicit_retry_alias_resolved=True,skipped_secondary_remains_unverified=True,
-             original_protocol_complete_stays_false=True,aborted135GS_retained=True)
+             original_protocol_complete_stays_false=True,aborted135GS_retained=True,
+             symmetric_externality_and_reversal_checks=True,floating_noise_7e_15_ignored=True)
     write(ROOT/'report_zero_tests.json',out)
     return out
 

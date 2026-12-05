@@ -1,0 +1,224 @@
+[
+  {
+    "seed": 20261113,
+    "period": 7,
+    "source_sha256": "657162537f6e0d59d6fb8a5953013e35f6248126f6c19baa3812a50ceb1220ad",
+    "opening_fingerprint": "f7020d75ef8a2a55f271f128264f6757a305e1375066bd84760f1405326139a1",
+    "snapshot_sha256": "94a52aa23e07546bf8a438e4e1c124c9fb7f069bc5b4e7e2ac9e557df5cb4022",
+    "request_identity": "bf7cbe412b93961d348ffc1c10382437b91d688cd4d1832eb6cbc8f622c1d8c7",
+    "request_trace_equal": true,
+    "raw_journal_credit_reconciled": true,
+    "old_layout_matches": true,
+    "candidate_matches": true,
+    "online_gap": -0.006723314523696899,
+    "online_action": 0,
+    "request_trace_length": 6946,
+    "scales": {
+      "C0": 11.270071706203979,
+      "P0": 32207.76539863632,
+      "A0": 653.4987814590692,
+      "bA": -0.005988023952095809,
+      "mean_cost_C0": 0.005988023952095809,
+      "mean_P_P0": 0.005988023952095809,
+      "b0": -0.011976047904191617,
+      "source_steps": 5040,
+      "source": "this seed DS base training only"
+    },
+    "rows": [
+      {
+        "H": 1,
+        "observed_until": 192,
+        "last_original_deadline": 176,
+        "requests": 786,
+        "delta_reward_sum": -0.07762930680990898,
+        "delta_reward_mean": -0.03881465340495449,
+        "delta_cost": 0.00743611259516766,
+        "delta_penalized_sum": 2.8199561824413877,
+        "delta_T_utility": -0.0007473657481141833,
+        "keep_e2e_ms": 348.58598359348554,
+        "redeploy_e2e_ms": 352.1737141054975,
+        "keep_current_e2e_ms": 350.8583313845488,
+        "redeploy_current_e2e_ms": 357.77708275095097,
+        "delta_p99_ms": 17.15322151579479,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.3644462943545097,
+        "delta_link_peak": 0,
+        "current_requests": 402,
+        "delta_current_reward": -0.07662362625918906
+      },
+      {
+        "H": 4,
+        "observed_until": 264,
+        "last_original_deadline": 248,
+        "requests": 2105,
+        "delta_reward_sum": -0.26551999004545834,
+        "delta_reward_mean": -0.053103998009091935,
+        "delta_cost": 0.012403703443592373,
+        "delta_penalized_sum": 10.84075981651165,
+        "delta_T_utility": -0.0014371761890280864,
+        "keep_e2e_ms": 350.51674498771376,
+        "redeploy_e2e_ms": 355.66674965113975,
+        "keep_current_e2e_ms": 351.4783348699864,
+        "redeploy_current_e2e_ms": 357.7550005779259,
+        "delta_p99_ms": 27.898690021687543,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.3644462943545097,
+        "delta_link_peak": -1.9858477814412332,
+        "current_requests": 1721,
+        "delta_current_reward": -0.26451430949473576
+      },
+      {
+        "H": 12,
+        "observed_until": 456,
+        "last_original_deadline": 440,
+        "requests": 4871,
+        "delta_reward_sum": -0.6240401541149438,
+        "delta_reward_mean": -0.04800308877807202,
+        "delta_cost": 0.025650612372725368,
+        "delta_penalized_sum": 22.843246623931464,
+        "delta_T_utility": -0.002985240269250524,
+        "keep_e2e_ms": 346.4392779631389,
+        "redeploy_e2e_ms": 351.12892005386595,
+        "keep_current_e2e_ms": 346.4591462158589,
+        "redeploy_current_e2e_ms": 351.54152386033934,
+        "delta_p99_ms": 23.76259451892515,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.3644462943545097,
+        "delta_link_peak": -1.9858477814412332,
+        "current_requests": 4487,
+        "delta_current_reward": -0.6230344735642177
+      }
+    ],
+    "source_files": {
+      "runs\\results\\EXP122\\jobs\\timing.20261113.p7.keep\\summary.json": "d46ddbf1d7768d67f4cbcd7d3894c4e42b481e9789a709776d4887c6543389b4",
+      "runs\\results\\EXP122\\jobs\\timing.20261113.p7.redeploy\\summary.json": "671b90009fd4793f45986d1f96f96949202b1bbd240c2f32de3079db67c36de8",
+      "runs\\results\\EXP122\\raw_steps\\timing.20261113.p7.keep.jsonl": "5b350a45d68c972b23a7700d40b949acdff20faddf08709eb0d552867cc6fabd",
+      "runs\\results\\EXP122\\raw_steps\\timing.20261113.p7.redeploy.jsonl": "ba0578bdbacc55f71b004d3963c2ab30f3765c7201c26d20463db01f98a698d4"
+    },
+    "executed_cost": {
+      "keep": 1.0391446543791478,
+      "redeploy": 1.0664511303680149
+    },
+    "interpretation": "Finite held-layout score contrast, including previous unresolved cohort; different continuation/horizon from autonomous T Q; not calibration error or independent generalization."
+  },
+  {
+    "seed": 20261117,
+    "period": 6,
+    "source_sha256": "07dc7039ff1a56c9204016019e003488fad6da21d0136fea0b45f44449b139c3",
+    "opening_fingerprint": "cd6f04133bc59345a2c6819515691b9abe6878ae3be0d6ee354273cc6c631b11",
+    "snapshot_sha256": "e8fa4416b25a306b4d24a43d423fae1daf1bb2fa0f421554263078772828eb9d",
+    "request_identity": "5e818fe3998004be3cd60c8066cbbca4d2049b4bfc029410c1819a485f6cdd39",
+    "request_trace_equal": true,
+    "raw_journal_credit_reconciled": true,
+    "old_layout_matches": true,
+    "candidate_matches": true,
+    "online_gap": 0.0008455216884613037,
+    "online_action": 1,
+    "request_trace_length": 13408,
+    "scales": {
+      "C0": 16.890034698539765,
+      "P0": 31067.500511869912,
+      "A0": 638.5922766583285,
+      "bA": -0.005988023952095809,
+      "mean_cost_C0": 0.005988023952095809,
+      "mean_P_P0": 0.005988023952095809,
+      "b0": -0.011976047904191617,
+      "source_steps": 5040,
+      "source": "this seed DS base training only"
+    },
+    "rows": [
+      {
+        "H": 1,
+        "observed_until": 168,
+        "last_original_deadline": 152,
+        "requests": 1427,
+        "current_requests": 675,
+        "delta_reward_sum": 0.002955111250731335,
+        "delta_reward_mean": 0.0014775556253656674,
+        "delta_cost": 0.0017295464727816456,
+        "delta_penalized_sum": -0.31941809081058636,
+        "delta_T_utility": -9.211898744496064e-05,
+        "keep_e2e_ms": 392.82595742943886,
+        "redeploy_e2e_ms": 392.60211854309654,
+        "keep_current_e2e_ms": 387.7250865149508,
+        "redeploy_current_e2e_ms": 387.29822716433404,
+        "delta_current_reward": 0.0025390470333865878,
+        "delta_p99_ms": 3.5434485013852157,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.0,
+        "delta_link_peak": 0.0
+      },
+      {
+        "H": 4,
+        "observed_until": 240,
+        "last_original_deadline": 224,
+        "requests": 3289,
+        "current_requests": 2537,
+        "delta_reward_sum": 0.010527564842771397,
+        "delta_reward_mean": 0.002105512968554102,
+        "delta_cost": 0.0017842618061900684,
+        "delta_penalized_sum": -0.6452759773305843,
+        "delta_T_utility": -8.486978511145273e-05,
+        "keep_e2e_ms": 387.010974110295,
+        "redeploy_e2e_ms": 386.8147819615171,
+        "keep_current_e2e_ms": 383.9301876210259,
+        "redeploy_current_e2e_ms": 383.6881742397936,
+        "delta_current_reward": 0.010111500625427539,
+        "delta_p99_ms": -1.801272306987678,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.0,
+        "delta_link_peak": 0.0
+      },
+      {
+        "H": 12,
+        "observed_until": 432,
+        "last_original_deadline": 416,
+        "requests": 9304,
+        "current_requests": 8552,
+        "delta_reward_sum": 0.02864246517431468,
+        "delta_reward_mean": 0.002203266551870975,
+        "delta_cost": 0.0019301693619466764,
+        "delta_penalized_sum": -2.2639717876295435,
+        "delta_T_utility": -4.1405918266205994e-05,
+        "keep_e2e_ms": 394.12971775938405,
+        "redeploy_e2e_ms": 393.88638459218396,
+        "keep_current_e2e_ms": 393.84175469820997,
+        "redeploy_current_e2e_ms": 393.580683164243,
+        "delta_current_reward": 0.028226400956974373,
+        "delta_p99_ms": -2.744971536674301,
+        "censored": [
+          0,
+          0
+        ],
+        "delta_cpu_peak": 0.0,
+        "delta_link_peak": 0.0
+      }
+    ],
+    "executed_cost": {
+      "keep": 1.5850018889561113,
+      "redeploy": 1.5869502967625273
+    },
+    "source_files": {
+      "runs\\results\\EXP122\\jobs\\timing.20261117.p6.keep\\summary.json": "f6132c0a9cd8d81f169670b1f4969e511dcaa3e840e39a5bf11fce17c633756d",
+      "runs\\results\\EXP122\\jobs\\timing.20261117.p6.redeploy\\summary.json": "2d4d6f0cbf934219ca785ff15e540dfe5f98b8ffb585c0312eaa52fe39d5ca54",
+      "runs\\results\\EXP122\\raw_steps\\timing.20261117.p6.keep.jsonl": "dc4e9c07a9a0e81fb55ab4a091b5eaa81f138d0a99d47b440b5ecf72973e8df4",
+      "runs\\results\\EXP122\\raw_steps\\timing.20261117.p6.redeploy.jsonl": "78fa1e82b107155ca210483e5dc9dfd81abaa91ad6479044884336a9c1700688"
+    },
+    "interpretation": "Finite held-layout score contrast, including previous unresolved cohort; different continuation/horizon from autonomous T Q; not calibration error or independent generalization."
+  }
+]

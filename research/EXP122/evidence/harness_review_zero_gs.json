@@ -1,0 +1,61 @@
+{
+  "at": "2026-12-05T05:29:00.595334+00:00",
+  "physical_gs": 0,
+  "gradients": 0,
+  "unit_tests": {
+    "command": "python -B -m unittest tests.test_exp122_diagnosis -v",
+    "tests": 7,
+    "status": "passed"
+  },
+  "model_load_attempts": [
+    {
+      "seed": 20261113,
+      "status": "failed_before_world",
+      "error": "FileNotFoundError: No usable temporary directory under write guard; torch optimizer initialization imports dynamo; needs TMP/TEMP/TORCHINDUCTOR_CACHE_DIR under EXP122"
+    },
+    {
+      "zero_gs_model_load": true,
+      "seed": 20261113,
+      "case": "EXP115.20261113.test.0",
+      "counts": {
+        "episodes": 672,
+        "steps": 5376,
+        "D": 672,
+        "baseline": 672,
+        "S": 43008,
+        "S_actions": 7418025,
+        "S_replay": 25000,
+        "T": 3214,
+        "T_decisions": 1670,
+        "T_replay": 1670
+      },
+      "physical_gs": 0,
+      "gradients": 0,
+      "source_sha256": "657162537f6e0d59d6fb8a5953013e35f6248126f6c19baa3812a50ceb1220ad",
+      "status": "passed_no_world_constructed"
+    }
+  ],
+  "source_sha256": {
+    "scripts/exp122_diagnosis.py": "c756081d533a22480fa919bd49b8f6dcdc25da0b39ca9ddc6df57b4d9f88ce7b",
+    "tests/test_exp122_diagnosis.py": "9c62e0e68353b0cd5aef524694881b202a03ed028eee5cc87af0dd5582974909",
+    "scripts/exp112_checkpoint_io.py": "d5974d08ebb51b24b68ab87d06dbf13f60643870203ee36968e2e79aba4fbb2c"
+  },
+  "recovery_review": {
+    "at": "2026-12-05T05:43:25.220418+00:00",
+    "physical_gs": 0,
+    "gradient_steps": 0,
+    "observed_failure_job": "P1_REPLAY_P3.20261117",
+    "completed_original_failed_GS": 135,
+    "budget_observed": 650,
+    "attempt_start_end_1_to_135_exact": true,
+    "recommended_retained_allocation": 1150,
+    "hard_cap_unchanged": 1200,
+    "conditional_approval": "same-seed r2 allowed after preregistered amendment, old failed cap135, cancelled P4_KEEP_P3.seed17 cap0; no hidden replay of previously charged steps",
+    "known_missing_evidence": "original failed 135GS numerical raw rows were not persisted; do not replace their identity with rerun rows",
+    "unit_tests_after_IO_fix": 9,
+    "unit_tests_status": "passed",
+    "publication_replace_attempt_bound": 10,
+    "retry_sleep_seconds_bound": 12.75,
+    "temporary_mock_fixture": "runs/results/EXP122/zero_gs_publication_tests/mocked_step_journal.jsonl; fake step data only, excluded from physical outcomes"
+  }
+}

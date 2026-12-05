@@ -120,7 +120,10 @@ class ContinuousSimulator(r.AuditedSimulator):
 
 def physical_step(s,L,prepared,job,train):
     protocol=r.read(ROOT/'protocol.json')
-    if protocol.get('stage')=='bounded_joint':
+    if protocol.get('stage')=='long_joint':
+        from scripts.exp125r6_worker import authorize_step
+        authorize_step(ROOT,protocol,job,train)
+    elif protocol.get('stage')=='bounded_joint':
         from scripts.exp125r4_joint import authorize_step
         authorize_step(ROOT,protocol,job,train)
     else:

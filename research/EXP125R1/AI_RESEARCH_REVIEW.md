@@ -2,6 +2,8 @@
 
 本轮从EXP125提交 `8d880169df0c8713e8530b2f65d9e1da52e7205a` 在同一checkout建立独立分支 `research/exp125-capacity-long-value`。没有改写EXP125历史源码提交、报告、模型或失败证据。原EXP124失败复核提交仍为 `42d935762597b9ef284c27bbcacd68dc769b2f3b`。
 
+本轮源码与完整证据提交为 `2b18637`，完整SHA见 [source_revision.json](evidence/source_revision.json)。后续提交仅补充该身份记录，不改变已经验证的算法。GitHub分支：[research/exp125-capacity-long-value](https://github.com/makaka233/edge_full_joint/tree/research/exp125-capacity-long-value)。
+
 ## 研究状态
 
 实际修复已进入 `scripts/exp125_train.py`，不是旁路接口：D使用 `CoordinatedPlacementPolicy`，D/T使用 `ContinuingValue`。新增物理GS为0。阶段B、阶段C尚未获准；最终门槛由证据脚本计算，不能手工改为通过。

@@ -3,7 +3,7 @@ from copy import deepcopy
 import numpy as np
 import torch
 
-from scripts.exp123_train import GAMMA, Learners, causal_reward, nstep_targets
+from scripts.exp123_train import GAMMA, Learners, causal_reward, nstep_targets, audited_scheduler
 from edge_joint.adaptive_storage import random_state, restore_random
 
 
@@ -63,3 +63,23 @@ def test_rejected_candidate_still_has_score_function_gradient():
     loss=-logp*2.5
     a.dopt.zero_grad();loss.backward()
     assert action_keep==0 and sum(float(p.grad.abs().sum()) for p in a.d.parameters())>0
+
+
+def test_behavior_audit_preserves_actions_and_random_stream():
+    a=Learners(20310111,'J0');obs=np.zeros((32,24),dtype=np.float32)
+    mask=np.zeros(32,dtype=bool);mask[:5]=True;obs[:,0]=.8;obs[:5,7]=1;obs[:,8]=.2
+    for epsilon in (0.,.2,1.):
+        first=np.random.default_rng(991);second=np.random.default_rng(991);records=[]
+        original=a.s.scheduler(first,epsilon)
+        audited=audited_scheduler(a.s,a.s.scheduler,second,epsilon,records.append,dict(request=1,stage=2))
+        for _ in range(30):assert original(obs,mask)==audited(obs,mask)
+        assert first.bit_generator.state==second.bit_generator.state
+        assert all(abs(r['behavior_probability']-(epsilon/5+(1-epsilon)*int(r['action']==r['greedy'])))<1e-12 for r in records)
+
+
+def test_gs_checkpoint_is_not_overwritten(tmp_path,monkeypatch):
+    from scripts import exp123_train as driver
+    monkeypatch.setattr(driver,'ROOT',tmp_path)
+    a=Learners(20310111,'J0');p=driver.save_model(a,'gs0');before=p.read_bytes()
+    driver.save_model(a,'gs0')
+    assert p.read_bytes()==before

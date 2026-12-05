@@ -56,6 +56,10 @@ def append(p,z):
     p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
     with p.open('a',encoding='utf8') as f:
         f.write(json.dumps(z,ensure_ascii=False,allow_nan=False,default=serial)+'\n');f.flush();os.fsync(f.fileno())
+def compressed_append(p,z):
+    p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
+    with gzip.open(p,'at',encoding='utf8') as f:
+        f.write(json.dumps(z,ensure_ascii=False,allow_nan=False,default=serial)+'\n')
 def tensor_hash(state):return m.c.r.old.weights_digest(state)
 
 
@@ -212,6 +216,35 @@ def prepare(s,L,train):
         S_version=L.s.version,period=p,world=s['case']['id'],demand=e.w.node_demand().copy())
 
 
+def audited_scheduler(agent,base,rng,epsilon,emit,context):
+    """Observe original epsilon-greedy behavior without consuming its RNG."""
+    choose=base(rng,epsilon);shadow=np.random.default_rng(0)
+    def select(obs,mask):
+        shadow.bit_generator.state=deepcopy(rng.bit_generator.state)
+        explored=bool(shadow.random()<epsilon)
+        action=int(choose(obs,mask))
+        if explored:
+            assert int(shadow.choice(np.flatnonzero(mask)))==action
+            with torch.no_grad():
+                q=agent.team_q(torch.as_tensor(obs[None],device=agent.device))
+                greedy=int(q.masked_fill(~torch.as_tensor(mask[None],device=agent.device),-1e9).argmax(1).item())
+        else:greedy=action
+        assert shadow.bit_generator.state==rng.bit_generator.state,'Audit changed policy RNG'
+        emit(dict(**context,action=action,greedy=greedy,epsilon=float(epsilon),explored=explored,
+            behavior_probability=float(epsilon/np.count_nonzero(mask)+(1-epsilon)*int(action==greedy)),
+            legal=np.flatnonzero(mask).tolist(),observation_sha256=hashlib.sha256(np.asarray(obs).tobytes()).hexdigest()))
+        return action
+    return select
+
+
+class AuditedSimulator(m.c.r.ForkableMeasuredSimulator):
+    """Read-only stage identity hook; super.ready performs every physical action."""
+    def ready(self,request,previous=None):
+        self._exp123_audit.update(request=request.id,stage=request.index,time=float(self.now),
+            collection_gs=self.collection_step,S_version=self.version)
+        return super().ready(request,previous)
+
+
 def physical_step(s,L,prepared,job,train):
     e,sim,p,case=s['e'],s['sim'],s['period'],s['case'];terminal=p==168
     old_events=sim.events if sim is not None else 0;tick=time.perf_counter()
@@ -222,13 +255,24 @@ def physical_step(s,L,prepared,job,train):
     def boundary(env,physical,period,phase):
         if phase=='end':holder.append(physical)
     external=at.ExternalCollection(L.gs+1,168,s['previous_demand'],s['completed_transitions']) if train else None
-    with torch.no_grad():
-        rows,_,_=at.episode(cfg,e,L.d,L.s,L.gate,case['scene'],case['split'],case['index']+1,
-            recorded_matrices=[None]*(p-1)+[target],continuation=(p-1,sim) if sim is not None else None,
-            control=at.RolloutControl(environment_seed=case['population'],sample_d=False,
-                epsilon=None if train else 0.,fixed_decoder_key=case['decoder'],observe_period=1),
-            boundary=boundary,profile=True,simulator_factory=m.c.r.ForkableMeasuredSimulator,
-            finalize=terminal,external_collection=external)
+    audit=dict(world=case['id'],D_version=prepared['D_version'],T_version=prepared['T_version'])
+    if sim is not None:sim._exp123_audit=audit
+    def factory(*args,**kw):
+        created=AuditedSimulator(*args,**kw);created._exp123_audit=audit;return created
+    base_scheduler=L.s.scheduler
+    stream=ROOT/'stage_decisions'/f'{job}.jsonl.gz';stream.parent.mkdir(parents=True,exist_ok=True)
+    with gzip.open(stream,'at',encoding='utf8') as log:
+        def emit(z):log.write(json.dumps(z)+'\n')
+        L.s.scheduler=lambda rng,epsilon=0.:audited_scheduler(L.s,base_scheduler,rng,epsilon,emit,audit)
+        try:
+            with torch.no_grad():
+                rows,_,_=at.episode(cfg,e,L.d,L.s,L.gate,case['scene'],case['split'],case['index']+1,
+                    recorded_matrices=[None]*(p-1)+[target],continuation=(p-1,sim) if sim is not None else None,
+                    control=at.RolloutControl(environment_seed=case['population'],sample_d=False,
+                        epsilon=None if train else 0.,fixed_decoder_key=case['decoder'],observe_period=1),
+                    boundary=boundary,profile=True,simulator_factory=factory,
+                    finalize=terminal,external_collection=external)
+        finally:L.s.scheduler=base_scheduler
     assert len(rows)==1
     sim=holder[0];row=rows[0]
     if s['rows']:
@@ -246,6 +290,15 @@ def physical_step(s,L,prepared,job,train):
         reward_settlement=dict(previous_cohort_deadline=(p-1)*24+8 if p>1 else None,current_deadline=p*24+8),
         world=case['id'],true_terminal=terminal)
     s['rows'].append(row);s['sim']=sim;s['period']=p+1;s['previous_demand']=prepared['demand'].copy()
+    if train:
+        compressed_append(ROOT/'macro_experience'/f'{job}.jsonl.gz',dict(
+            world=case['id'],period=p,global_gs=L.gs+1,before=prepared['state'],
+            after=None if terminal else extract_state(e,sim,p+1,168),
+            D_features=prepared['features'],D_latent=prepared['latent'],D_mean=prepared['mean'],
+            D_logp=prepared['logp'],candidate=prepared['candidate'],old_matrix=row['old_matrix'],active_matrix=row['active_matrix'],
+            T_action=prepared['action'],T_probability=prepared['probability'],T_epsilon=prepared['epsilon'],
+            q_macro=prepared['q'],D_version=prepared['D_version'],T_version=prepared['T_version'],S_version=prepared['S_version'],
+            rho=rho,settlement=row['reward_settlement'],terminal=terminal))
     # This is the completed physical attempt; optimizer failure must not hide it.
     append(ROOT/'raw_steps'/f'{job}.jsonl',dict(row=row,previous_scored=s['rows'][-2] if p>1 else None))
     charge(job,p,False,8 if terminal else 0,seconds=time.perf_counter()-tick,events=sim.events-old_events,inflight=sim.active_requests)
@@ -313,7 +366,12 @@ def model_path(L,label,smoke=False):
 
 
 def save_model(L,label,smoke=False):
-    f=model_path(L,label,smoke);io.publish(f,dict(experiment='EXP123',state=L.state(),gs=L.gs,
+    f=model_path(L,label,smoke)
+    if label.startswith('gs') and f.exists():
+        previous=torch.load(f,map_location='cpu',weights_only=False)
+        assert previous['gs']==L.gs and previous['state']['hashes']==L.hashes(),'Immutable checkpoint identity differs'
+        return f
+    io.publish(f,dict(experiment='EXP123',state=L.state(),gs=L.gs,
         source=read(ROOT/'execution_seal.json') if (ROOT/'execution_seal.json').exists() else None,at=now()))
     write(f.with_suffix('.json'),dict(gs=L.gs,sha256=sha(f),hashes=L.hashes(),counts=L.counts(),path=f.as_posix()))
     return f
@@ -379,9 +437,16 @@ def train_job(job,cfg,protocol,until=None):
         b=read(ROOT/'physical_budget.json') if (ROOT/'physical_budget.json').exists() else {}
         assert not b.get('jobs',{}).get(job,0),'Existing uncommitted attempt cannot restart'
         s=None;world_index=0;finished=[]
-        save_model(L,'gs0',smoke);save_model(L,'last',smoke)
-        write(ROOT/'initialization'/f'{job}.json',dict(at=now(),hashes=L.hashes(),counts=L.counts(),
-            from_random=True,loaded_mature_checkpoint=False,D_optimizer_states=len(L.dopt.state),S_optimizer_states=len(L.s.optimizer.state)))
+        initial=model_path(L,'gs0',smoke)
+        if initial.exists():
+            saved=torch.load(initial,map_location='cpu',weights_only=False)
+            assert saved['gs']==0 and saved['state']['hashes']==L.hashes(),'Existing initialization differs from sealed random seed'
+            L.restore(saved['state'])
+        else:
+            save_model(L,'gs0',smoke)
+            write(ROOT/'initialization'/f'{job}.json',dict(at=now(),hashes=L.hashes(),counts=L.counts(),
+                from_random=True,loaded_mature_checkpoint=False,D_optimizer_states=len(L.dopt.state),S_optimizer_states=len(L.s.optimizer.state)))
+        save_model(L,'last',smoke)
     assert L.gs<=limit
     tick=time.perf_counter();start=L.gs
     while L.gs<limit:

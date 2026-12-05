@@ -1,0 +1,11 @@
+{
+  "experiment": "EXP125",
+  "at": "2026-12-05T21:24:35+08:00",
+  "base_commit": "42d935762597b9ef284c27bbcacd68dc769b2f3b",
+  "verification_and_reproduction_code_commit": "065a5ae3d726d5d51c272c8fe557a7d8f779e387",
+  "branch": "research/exp125-foundation-repair",
+  "execution_seal_sha256": "a2d7237919e46df2e2176d6dc53403a9c639ffc9aa4717e58a348f0afcdda190",
+  "physical_GS": 0,
+  "provenance": "Zero-GS fitting was performed during development with explicitly separated v1/v2 schemas and fixed protocols. The committed code preserves both variants; this is the final verification/reproduction revision, not a claim that every earlier development pass ran from an already committed checkout.",
+  "latest_handoff_commit": "Resolve Git HEAD; the subsequent documentation-only commit records this source identity."
+}

@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-05T21:23:10+08:00",
+  "at": "2026-12-05T21:25:00+08:00",
   "root": "runs\\results\\EXP125",
   "physical_GS": 0,
-  "artifact_manifest_sha256": "42759c76e3b9e81725a1da35258e4cbacc6e1231e8e65095ff492e3d2c3c6391",
+  "artifact_manifest_sha256": "9439b8d5bc2f9b3f7042c27233a8516160482af21ba79c39d11a1fba5b0b8ab7",
   "files": {
     "runs/results/EXP125/credit_replay.json": {
       "bytes": 921423,
@@ -26,11 +26,15 @@
     },
     "runs/results/EXP125/protection_after.json": {
       "bytes": 97,
-      "sha256": "6a6d3daa5f1b7274e3062131baa39bb3b0cffd41746d27f4f0dcb3c36673259f"
+      "sha256": "ddbca5d0f479495fc007b6ba5adb98351c2a6a9849c3e035283e5e012009c741"
     },
     "runs/results/EXP125/protocol.json": {
       "bytes": 597,
       "sha256": "d6ec0a932b77c3a439d9abd271d1f01f91d654adc554c991863f2f5074559696"
+    },
+    "runs/results/EXP125/source_revision.json": {
+      "bytes": 825,
+      "sha256": "63093e1d15c068825b9469ad1d96fdfa3dd89e120ddfa792925031c347f4c8e8"
     },
     "runs/results/EXP125/stage_a_gate.json": {
       "bytes": 1201,

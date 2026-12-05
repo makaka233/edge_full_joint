@@ -101,7 +101,7 @@ def timing_input(env,sim,candidate,context,period,horizon=168):
     This is an input adapter only. For K=28, the first 53 features must match
     EXP088/085 exactly. No candidate or future random request is generated here.
     """
-    from edge_joint.timing_physics import features,slog
+    from scripts.exp084_run import features,slog
     raw,audit=features(env,sim,env.w.node_demand(),candidate,context,period)
     x=np.asarray(raw);x=np.sign(x)*np.expm1(abs(x))
     end=92+env.K*10;st=x[92:end].reshape(env.K,10)

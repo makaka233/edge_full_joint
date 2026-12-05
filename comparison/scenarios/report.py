@@ -1,162 +1,105 @@
-"""Only complete paired observations become comparison curves; missing stays missing."""
-import gzip
-import json
+"""Only recorded physical results; missing/infeasible are not synthetic curves."""
 from pathlib import Path
-import shutil
 import numpy as np
-from edge_joint import runtime as core
-from comparison.evaluate import REPO
-from .registry import REPORT
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from . import environment as e
+from .learning import SCHEMES,m
 
-NAMES={'proposed':'Learned D/S/T','deterministic':'Frozen D/T + deterministic scheduling'}
+def setup():
+    plt.rcParams.update({'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False,'font.size':9})
 
+def raw_figure(z,path):
+    rows=z['rows'];x=[r.get('gs') or r['period'] for r in rows]
+    fig,ax=plt.subplots(4,1,figsize=(12,10),sharex=True)
+    ax[0].plot(x,[r['reward_raw'] for r in rows],lw=.7,marker='.',ms=2);ax[0].set_ylabel('原始Reward')
+    def mean(r):return 1000*r.get('true_completed_sum',0)/r['true_completed'] if r.get('true_completed') else np.nan
+    ax[1].plot(x,[mean(r) for r in rows],label='真实完成',lw=.8)
+    ax[1].plot(x,[r['e2e_penalized']*1000 for r in rows],label='惩罚',lw=.8);ax[1].set_ylabel('E2E(ms)');ax[1].legend()
+    ax[2].plot(x,[r['lifecycle']['active_users'] for r in rows],label='活跃用户')
+    for i in range(4):ax[2].plot(x,[r['lifecycle']['region_users'][i] for r in rows],lw=.7,label=f'区域{i}')
+    ax[2].set_ylabel('人数');ax[2].legend(ncol=5)
+    ax[3].plot(x,[r['backlog_out'] for r in rows],label='期末在途请求')
+    ax[3].plot(x,[sum(n['work_pending'] for n in r['cpu']) for r in rows],label='CPU积压(CU)')
+    ax[3].scatter(x,[int(r['active_matrix']!=r['old_matrix']) for r in rows],label='真实布局变化',s=5)
+    ax[3].set_xlabel('本物理回合GS（24秒业务窗口／2小时宏观周期）');ax[3].legend()
+    fig.suptitle(z['scheme_name']+'\n'+z['run']+'；工程烟测，非正式学习结论；回合边界不连线')
+    fig.tight_layout();fig.savefig(path,dpi=130);plt.close(fig)
 
-def completed(root):
-    result={}
-    for f in (root/'jobs').glob('*/receipt.json'):
-        receipt=core.read(f);z=f.parent/'summary.json'
-        assert core.sha(z)==receipt['summary_sha256']
-        value=core.read(z);assert value['complete'] and value['physical_gs']==168 and value['physical_seconds']==4040
-        result[value['job']['id']]=value
-    return result
-
-
-def pair(root,environment,seed,results):
-    names=[f'{environment}.{method}.{seed}' for method in ('proposed','deterministic')]
-    if not all(n in results for n in names):return None
-    a,b=(results[n] for n in names)
-    assert a['request_identity']==b['request_identity'] and a['plan_identity']==b['plan_identity']
-    traces=[]
-    for n in names:
-        with gzip.open(root/f'jobs/{n}/request_identity.json.gz','rt',encoding='utf8') as f:traces.append(json.load(f))
-    assert traces[0]==traces[1],'Same seed alone is insufficient: request tuples differ'
-    assert core.fp(core.read(root/f'jobs/{names[0]}/effective_runtime.json'))==core.fp(core.read(root/f'jobs/{names[1]}/effective_runtime.json'))
-    am,bm=a['metrics'],b['metrics']
-    return dict(environment=environment,seed=seed,request_identity=a['request_identity'],exact_requests_paired=len(traces[0]),
-        delta_pct={k:100*(bm[k]/am[k]-1) if am[k] else None for k in ('task_e2e','task_penalized','completed_p99','total','switch')},
-        delta_reward=bm['reward']-am['reward'],
-        P1={k:am[k] for k in ('requests','completed','task_e2e','task_penalized','completed_p95','completed_p99','reward','severe','censored','dropped','terminal','total','holding','switch','changes','keep','redeploy')},
-        P3={k:bm[k] for k in ('requests','completed','task_e2e','task_penalized','completed_p95','completed_p99','reward','severe','censored','dropped','terminal','total','holding','switch','changes','keep','redeploy')},
-        S_Q_audit=a['q_diagnostics'])
-
-
-def baseline_gate(root):
-    p=core.read(root/'protocol.json');results=completed(root);checks=[]
-    for seed in p['seeds']:
-        paired=pair(root,'baseline',seed,results);assert paired is not None
-        name=f'baseline.proposed.{seed}';z=results[name]
-        oldpath=REPO/f'runs/results/EXP115/multi/seed{seed}/episodes/test.0.last.json'
-        old=core.read(oldpath);assert len(old['rows'])==168
-        for row,reference in zip(z['rows'],old['rows']):
-            for key in ('action','active_matrix','candidate_matrix','t_action'):
-                if key in reference:assert row[key]==reference[key],(seed,row['period'],key)
-            for key in ('reward_raw','e2e_completed','e2e_penalized','holding_cost','switch_cost'):
-                np.testing.assert_allclose(row[key],reference[key],atol=1e-10,rtol=0,err_msg=f'{seed} {row["period"]} {key}')
-        with gzip.open(root/f'jobs/{name}/request_identity.json.gz','rt',encoding='utf8') as f:trace=json.load(f)
-        expected=[[i,int(u[0]),u[3],int(u[2]),int(u[1])] for i,u in enumerate(u for row in old['rows'] for u in row['arriving_users'])]
-        assert trace==expected
-        checks.append(dict(seed=seed,passed=True,original_result_sha256=core.sha(oldpath),source=oldpath.relative_to(REPO).as_posix(),
-                           all_168_rows_and_requests_equal=True,tolerance=dict(atol=1e-10,rtol=0),pair=paired))
-    core.write(root/'baseline_gate.json',dict(passed=True,physical_gs=672,checks=checks))
-
-
-def generate(root):
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    p=core.read(root/'protocol.json');results=completed(root);public=root/'public';public.mkdir(exist_ok=True)
-    pairs=[]
-    for env in p['environments']:
-        for seed in p['seeds']:
-            paired=pair(root,env['key'],seed,results)
-            if paired:pairs.append(paired)
-    lookup={(v['environment'],v['seed']):v for v in pairs}
-    attempted=finished=0
-    for f in (root/'jobs').glob('*/attempts.jsonl'):
-        for line in f.read_text().splitlines():
-            r=json.loads(line);attempted+=bool(r['start']);finished+=not r['start']
-    assert attempted<=p['hard_limit']
-    remaining=[j for j in p['jobs'] if j['id'] not in results]
-    failures={f.parent.name:core.read(f) for f in (root/'jobs').glob('*/failure.json')}
-    z=dict(complete=len(results)==len(p['jobs']),nominal_points=len(p['points']),unique_environments=len(p['environments']),
-        jobs_complete=len(results),jobs_registered=len(p['jobs']),attempted_gs=attempted,finished_gs=finished,
-        hard_limit=p['hard_limit'],new_gradients=0,pairs=pairs,remaining=remaining,failures=failures)
-    core.write(root/'summary.json',z);core.write(public/'summary.json',z)
-    for f in ('protocol.json','execution_manifest.json','runtime_zero.json','baseline_gate.json','protection_after.json','progress.json'):
-        if (root/f).exists():shutil.copyfile(root/f,public/f)
-    zero=core.read(root/'preflight.json')
-    core.write(public/'preflight.json',zero)
-    for name,value in results.items():core.write(public/f'results/{name}.json',value)
-    # Main graphs: two model seeds remain separate panels; no mean hides failures.
+def scenario_figures(results,out,mode='engineering'):
+    # Future formal results must carry mode; never mix retraining/generalization.
     for family in ('S1','S2','S3','S4','S5','S6','S7','S8'):
-        axes_keys=[k for k in p['levels'] if k.startswith('S5')] if family=='S5' else [family]
-        for metric,label in [('task_e2e','Completed E2E (ms)'),('task_penalized','Penalty E2E (ms)'),
-                             ('reward','Original Reward'),('completed_p99','Completed P99 (ms)'),('severe','Severe Reward periods')]:
-            fig,axes=plt.subplots(2,len(axes_keys),figsize=(7*len(axes_keys),8),squeeze=False);count=0
-            for i,seed in enumerate(p['seeds']):
-                for j,axis in enumerate(axes_keys):
-                    rows=[]
-                    for point in p['points']:
-                        if point['axis']!=axis:continue
-                        env=next(e for e in p['environments'] if e['fingerprint']==point['fingerprint'])
-                        paired=lookup.get((env['key'],seed))
-                        if not paired:continue
-                        x=point['value']
-                        if axis=='S6':x=next(r['stage_cv_mean'] for r in zero['reports'] if r['seed']==seed and r['key']==env['key'])
-                        rows.append((x,paired));count+=1
-                    rows.sort(key=lambda a:a[0])
-                    for method,tag in (('proposed','P1'),('deterministic','P3')):
-                        axes[i,j].plot([r[0] for r in rows],[r[1][tag][metric]*(1000 if metric in ('task_e2e','task_penalized','completed_p99') else 1) for r in rows],'.-',label=NAMES[method])
-                    axes[i,j].set_title(f'{axis}; seed {seed}; completed pairs only')
-                    axes[i,j].set_xlabel('Mean within-service CPU CV' if axis=='S6' else axis+' registered level')
-                    axes[i,j].set_ylabel(label);axes[i,j].legend(fontsize=7);axes[i,j].grid(alpha=.2)
-            if count:
-                fig.tight_layout();fig.savefig(public/f'{family}.{metric}.png',dpi=140)
-            plt.close(fig)
-    for env in p['environments']:
-        if not all((env['key'],seed) in lookup for seed in p['seeds']):continue
-        fig,axes=plt.subplots(2,2,figsize=(13,8))
-        for i,seed in enumerate(p['seeds']):
-            for method in ('proposed','deterministic'):
-                rows=results[f"{env['key']}.{method}.{seed}"]['rows'];xs=[r['period'] for r in rows]
-                axes[i,0].plot(xs,[r['reward_raw'] for r in rows],label=NAMES[method],linewidth=.8)
-                axes[i,1].plot(xs,[1000*r['true_completed_sum']/r['true_completed'] if r['true_completed'] else np.nan for r in rows],label=NAMES[method],linewidth=.8)
-                axes[i,1].plot(xs,[1000*r['e2e_penalized'] for r in rows],':',linewidth=.8,label=NAMES[method]+' penalty')
-            for j,title in enumerate(('Raw Reward','Request-cohort E2E (ms)')):
-                axes[i,j].set_title(f"{env['key']} seed {seed}: {title}");axes[i,j].set_xlabel('GS (continuous 168)');axes[i,j].legend(fontsize=6);axes[i,j].grid(alpha=.2)
-        fig.tight_layout();fig.savefig(public/f"raw.{env['key']}.png",dpi=140);plt.close(fig)
-    wins=sum(r['P3']['task_e2e']<r['P1']['task_e2e'] for r in pairs)
-    lines=['# 八场景冻结模型长期评价：研究交接报告','',
-        f"更新时间：{core.now().isoformat()}；完成 {len(results)}/{len(p['jobs'])} 项。",
-        f"新增物理尝试 {attempted}/{p['hard_limit']} GS；完成物理窗口 {finished}；新增梯度0。",
-        '**当前状态：'+('全部预登记评价完成。' if z['complete'] else '尚未完成全部参数点，不声明正式比较完成。')+'**','',
-        '## 方法和保护','',
-        '基准为EXP114冻结环境及EXP115两种子last。生产训练代码、Reward、KKT及确定性评分不改动。每环境/方案/种子独立进程，所有学习状态冻结。S1～S8配置在World、用户计划或长期需求初始化前应用。',
-        'P1为成熟学习型D/S/T；P3仅替换S，保留同种子D/T。本结果是冻结模型敏感性比较，不是各环境独立匹配训练，也不包含P2/P4/P5虚构结果。','',
-        '## 参数和预算','',
-        '实际43个参数点，包括S5的4个RAM及5个SSD点；9个基准引用经配置、运行时、模型和请求协议核验，合并为35个唯一环境。140项×168GS=23520GS，无自动重试预算。',
-        'S3按level/3500同比缩放initial/minimum/maximum/target_max_step，其他活动时间分布及20/3500人均请求率不变。本轮同配对历史test.0是stable模式，因此各水平实际总人数恒定、个体持续更替；配置上下界并不等于本流遍历了全部范围。',
-        'S4使用同一随机创新与用户活动区间；接入改变可通过原接入节点条件偏好分布改变服务构成，不能解释为完全固定业务构成下的纯集中度效应。',
-        'S6仅将CPU工作重新分配到本服务阶段，利用至多几个ULP的舍入补偿保持每服务Python求和与基准完全相等；alpha=1不做算术变换。原RAM/SSD和通信保持。S8在原long_demand初始化前缩放幅度，独立核验无额外归一化消除效应。','',
-        '## 完整配对结果','',
-        '|环境|种子|P1 E2E ms|P3 E2E ms|差异%|P1/P3严重负峰|P1/P3截尾|P1/P3总费用|',
-        '|---|---:|---:|---:|---:|---:|---:|---:|']
-    for r in pairs:
-        a,b=r['P1'],r['P3'];lines.append(f"|{r['environment']}|{r['seed']}|{a['task_e2e']*1000:.4f}|{b['task_e2e']*1000:.4f}|{r['delta_pct']['task_e2e']:.4f}|{a['severe']}/{b['severe']}|{a['censored']}/{b['censored']}|{a['total']:.5f}/{b['total']:.5f}|")
-    lines+=['','## 解释边界与下一阶段','',f'当前完整配对中，P3完成E2E较低的数量为{wins}/{len(pairs)}。必须同时比较惩罚E2E、费用、可靠性及逐种子结果。',
-        '学习型S的全部实际合法Q排序、与当前工作量估计器的选择差异和Q差保存在逐动作压缩日志；该估计器不是物理最优真值。状态已包含CPU容量、当前与在途CPU工作、链路状态；有这些输入不等于Q估计准确。调度导致队列和D/T反馈分化，不能把全部最终差异归于单步Q误差。',
-        '如果完整结果持续支持确定性调度优势，则已有学习型S未证明额外收益；价值估计误差、与共享KKT下长期后果的匹配程度、D/T联动及24秒代表窗口造成的决策空间限制仍需独立因果验证。本轮不改变算法或重新挑选模型。',
-        '原Reward仍按既定环境公式，任务E2E按请求分子分母汇总；原始168点曲线不平滑、不删负峰，不跨回合连线。完整末端为4032秒普通窗口加8秒tail，不以167GS替代终局。','',
-        '## 运行和恢复','',
-        '```powershell','python -B -m comparison.scenarios.evaluate --phase prepare',
-        'python -B -m comparison.scenarios.evaluate --phase preflight',
-        'python -B -m comparison.scenarios.evaluate --phase run --workers 4 --backup-on-complete',
-        'python -B -m comparison.scenarios.evaluate --phase pause',
-        'python -B -m comparison.scenarios.evaluate --phase resume --workers 4 --backup-on-complete',
-        'python -B -m comparison.scenarios.evaluate --phase report','```','',
-        '每8GS保存完整连续物理状态，模型以校验哈希的只读源引用恢复，无需反复复制成熟权重。每项首8GS真实快照往返不增加GS。暂停在安全边界生效，已完成receipt经核验后跳过。工程失败禁止自动重试；有限性能失败完整保留。',
-        '本地结果：runs/results/comparison_evaluation/eight_scenarios/。完整请求账本、物理快照和逐动作日志不上传；public目录保存轻量统计和图。源码及协议见comparison/scenarios/。',
-        '','## 尚未完成','',*['- '+j['id'] for j in remaining],
-        '','## 工程失败记录','',json.dumps(failures,ensure_ascii=False,indent=2)]
-    REPORT.mkdir(parents=True,exist_ok=True);(REPORT/'AI_RESEARCH_REVIEW.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
-    return z
+        groups=['S5-A','S5-B'] if family=='S5' else [family]
+        fig,axs=plt.subplots(1,len(groups),figsize=(11 if len(groups)>1 else 8,4.5),squeeze=False)
+        for ax,f in zip(axs[0],groups):
+            any_data=False
+            for scheme,d in SCHEMES.items():
+                rr=[r for r in results if r.get('comparison_mode','engineering')==mode and r['scheme']==scheme and r['scenario_identity'].get('family')==f]
+                if not rr:continue
+                xx=[r['scenario_identity']['level'] for r in rr]
+                if f=='S6':
+                    audit=e.read(e.ROOT/'parameter_audit.json');xx=[next(q['mean_stage_cv'] for q in audit if q['family']==f and q['level']==v) for v in xx]
+                ax.scatter(xx,[r['metrics']['task_e2e']*1000 for r in rr],label=d['name'],s=25);any_data=True
+            ax.set_xlabel(e.levels()[f]['name']+('（实际平均CV）' if f=='S6' else ''));ax.set_ylabel('请求加权完成E2E(ms)')
+            if any_data:ax.legend(fontsize=7)
+            else:ax.text(.5,.5,'尚无正式评价数据',ha='center',transform=ax.transAxes)
+        fig.suptitle(family+' — '+('工程烟测：未完成五方案正式比较' if mode=='engineering' else mode))
+        fig.tight_layout();fig.savefig(out/f'{family}.{mode}.png',dpi=140);plt.close(fig)
+
+def report(p):
+    setup();out=e.ROOT/'figures';out.mkdir(parents=True,exist_ok=True)
+    results=[]
+    for f in (e.ROOT/'smoke').rglob('compact/*.json'):
+        z=e.read(f)
+        if 'rows' not in z or not z['rows']:continue
+        results.append(z);raw_figure(z,out/(str(f.relative_to(e.ROOT)).replace('/','_').replace('\\','_').replace('.json','.png')))
+    if results:scenario_figures(results,out)
+    pre=e.read(e.ROOT/'preflight.json') if (e.ROOT/'preflight.json').exists() else {}
+    stat=e.read(e.ROOT/'static.json') if (e.ROOT/'static.json').exists() else []
+    receipt=e.read(e.ROOT/'smoke/receipt.json') if (e.ROOT/'smoke/receipt.json').exists() else {}
+    lines=['# EXP116研究交接报告','',f"生成时间：{m.now().isoformat()}。基准EXP115：`{p['base_head']}`。",
+        '', '**本轮为环境与训练工程验收，不是五方案正式性能或收敛验收。没有启动完整长训。**','',
+        '## 研究边界与隔离','',
+        'EXP114冻结配置、EXP115训练源码及原训练调用链均未修改。适配只在comparison/scenarios和exp116_compare入口启用；所有新状态位于EXP116。场景变化不写回原配置。进程内适配不得用多线程并发，独立实验应使用独立进程。',
+        '旧模型只支持冻结跨场景评价；新三方案从随机参数构造。新增三方案的短训权重禁止作为正式从零起点。固定模型泛化与针对场景训练须分开登记、绘图。','',
+        '## 五种方案','']
+    for k,d in SCHEMES.items():lines.append(f"- {d['name']}（命令标识`{k}`）：学习{','.join(d['learn'])}；部署规则{d['cycle']}。")
+    lines+=['','静态方案只在真实168步回合起点采样一个Gaussian部署动作，后续不再生成/执行候选。D与既有小价值基线在真实终点以全回合折扣实际Reward更新，S按原在线经验机制持续更新。此信用方式对齐静态物理语义，但单回合烟测不证明其长期学习效果。',
+        '确定性调度直接复用LoadAwareHeuristic，只使用当前S观察；不创建S网络、优化器、target或Replay。T保留归一化效用、版本化Replay、DDQN目标与更新频率；归一化尺度只从本烟测D训练数据登记，不能用于正式结论。','',
+        '## 八场景与参数生效','',f"零GS结果：{pre.get('passed','未完成')}，实际核验水平数：{pre.get('levels',0)}。详细前后数值见`runs/results/EXP116/parameter_audit.json`。",'']
+    for f,d in e.levels().items():lines.append(f"- {f} {d['name']}：{d['levels']}；基准{d['baseline']}；单位{d['unit']}。")
+    lines+=['','S3固定3500属于明确的人口控制场景；其物理资源恢复原基准，但不声称与EXP115波动用户计划相同。S4保存相同用户ID、活动区间、个人偏好，仅改变接入位置及由此产生的区域业务混合；sigma不是实际人数CV。S8更改真实LongDemandWorld振幅，保留原宏观初态和需求创新。',
+        'S6保持服务总CPU量，聚合后的总量使用原始求和标识，避免浮点运算顺序造成假差异。S7只改变内部相邻消息，入口和末端不变。两者要求聚合方案同模型同请求的事件物理结果不变。',
+        'S5-B是多租户可部署SSD逻辑预算，并非硬件SSD容量变化。RAM/SSD费用公式沿用原规则，预算进入容量分母。SSD硬约束较弱时如实报告。','',
+        '## 整数规划','',
+        '二值变量x[k,n]；每单元Σn x[k,n]≥1；每节点Σk RAM[k]x[k,n]≤RAM[n]、Σk SSD[k]x[k,n]≤SSD[n]。复用EXP113/114 scipy MILP求解器，目标最小总副本用于证明覆盖；不把这一证明矩阵当作学习策略副本配额。求解超时无解证书时记unknown，不冒充不可行。','',
+        '|场景|水平|组织|结果|求解状态|','|---|---:|---|---|---:|']
+    for s in stat:lines.append(f"|{s['family']}|{s['level']}|{s['organization']}|{s['status']}|{s['solver']['status']}|")
+    lines+=['','完整矩阵、单节点适配阻碍、RAM/SSD独立与共同阻碍、剩余空间新增副本阻碍及区域覆盖见static.json。','',
+        '## 真实执行与结果','',f"预算：{e.read(e.ROOT/'budget.json')}；预登记600GS，硬上限640GS。烟测完整结束：{receipt.get('complete',False)}。",'',
+        '|运行|GS|真实更新|完成E2E ms|惩罚E2E ms|P99 ms|严重负峰|截尾|终局残留|总费用|',
+        '|---|---:|---|---:|---:|---:|---:|---:|---:|---:|']
+    for z in results:
+        a=z['metrics'];lines.append(f"|{z['run']}|{len(z['rows'])}|{z['updates']}|{a['task_e2e']*1000:.4f}|{a['task_penalized']*1000:.4f}|{a['completed_p99']*1000:.4f}|{a['severe']}|{a['censored']}|{a['terminal']}|{a['total']:.6f}|")
+    lines+=['','所有平均值保留请求分子分母。完整请求数据与物理快照只在本机。负峰、截尾及有限性能失败完整保留，不以此自动重试或重新挑选参数。原始逐点图位于runs/results/EXP116/figures，各独立物理回合分别绘图；八场景图中的点明确标为工程烟测，缺失方案不填示例数据。','',
+        '## 完成程度与后续准入','',
+        '必须分别判断场景接口、物理正确性、方案训练闭环与正式学习效果。当前未进行新三方案7056GS训练，未形成五方案正式八场景结果，不能声称哪种方案更好或收敛。',
+        '下一轮应先登记新三方案两个种子的训练GS与D/S/T更新机会、静态D单次回合动作的样本数，以及全水平固定模型泛化和逐场景再训练的完整矩阵；不得看结果后挑水平。EXP115仅复用已核验last模型，best需要单独登记一致比较规则。','',
+        '## 复现入口','',
+        '从项目根目录运行；prepare/preflight/static/report不推进物理时间。smoke已完成时复用已提交任务，不重算。',
+        '```powershell',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase prepare',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase preflight',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase static',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase smoke',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase report',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase execute --manifest research/EXP116/job_example.json',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase pause',
+        'C:\\tool\\python\\python.exe scripts/exp116_compare.py --phase resume --manifest research/EXP116/job_example.json',
+        '```','',
+        'execute/resume要求明确、封存的任务清单，不存在自动正式长训默认值。连续静态/T任务在保存的完整物理状态恢复；中断但未提交的短8步任务拒绝自动重跑，须核账。pause只在安全边界响应。',
+        '比较物理接口与原训练隔离：environment.world显式接收family/level，原EXP115入口从不导入该模块。输出身份含有效运行时资源、计划和源码哈希。',
+        'GitHub仅提交源码、轻量协议、参数证据、原始图与本报告，不上传权重/完整用户计划/请求账本/物理快照。最终提交凭据见archive_receipt.json。']
+    doc=Path('research/EXP116/AI_RESEARCH_REVIEW.md');doc.parent.mkdir(exist_ok=True);doc.write_text('\n'.join(lines)+'\n',encoding='utf8')
+    e.write(e.ROOT/'report_receipt.json',dict(report=str(doc),sha256=e.sha(doc),physical_results=len(results),at=m.now().isoformat()))

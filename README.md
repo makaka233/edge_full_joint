@@ -1,81 +1,68 @@
-# 协同边缘计算：当前主工程
+# 协同边缘计算：原始物理系统 + 原始 Agent-S + 改进 Agent-D 的完整研究工程
 
-物理基准为 **EXP114**，两种服务组织与训练协议来自 **EXP115**。本分支是工程解耦，不改变Reward、KKT、任务队列、部署解码或学习算法。EXP116暂停，本轮没有启动正式训练。
+## 当前研究起点 · EXP019 固定重部署
 
-|方案|物理语义|学习模块|
-|---|---|---|
-|分阶段服务冗余部署与动态任务调度|28×32合法部署；逐请求逐阶段调度；自主KEEP/REDEPLOY|D/S/T|
-|完整服务聚合部署与动态任务调度|10×32合法部署；每请求一次整体计算；无内部阶段通信；固定2小时部署|D/S，无T|
+当前主工作区从 EXP019 双种子各 3000 GS 的瞬时矩阵切换版本继续研究。正式对照使用库存协调高斯 Agent-D、原 Adam 更新和原始 Masked Dueling Double DQN。每个业务期提交完整部署，训练时显式指定 `--macro-mode redeploy`。历史接口中的 KEEP 和学习门仍可用于各自的对照。
 
-32节点、52无向链路/104有向资源、10服务、28原始阶段、2500～4500动态用户。每GS为24秒代表性物理业务窗口，对应2小时宏观周期，二者不能混同。
+运行入口为 `python -m edge_d.cli adaptive`。训练、恢复和评价命令见 [EXP019 运行指南](research/EXP019/README_RUN.md)，正式结果见 [双种子长训审核](research/EXP019/AI_RESEARCH_REVIEW.md#固定-redeploy-双种子-gs3000--完整日志审核)。项目目录规则见 [项目与实验管理](docs/RESEARCH_WORKFLOW.md)。
 
-## 安装与零GS核验
+当前五种子 5000 GS 复验使用 [EXP023 运行与交接说明](research/EXP023/AI_RESEARCH_REVIEW.md)。
 
-从项目根目录执行，使用当前Python环境，无机器专属路径：
+联合训练稳定性、共同环境冻结归因及逐期 DDQN 候选见 [EXP024 单文件交接](research/EXP024/AI_RESEARCH_REVIEW.md)。
+
+Agent-D 的实时资源观测审计及三臂对照见 [EXP025 单文件交接](research/EXP025/AI_RESEARCH_REVIEW.md)。
+
+## 其他已完成研究
+
+库存协调 Agent-D 与原始 DDQN 的 BUILD-only 联合训练见 [EXP016 单文件交接](research/EXP016/AI_RESEARCH_REVIEW.md) 与 [连续训练复现](research/EXP016/REPRODUCE.md)。训练需求分布对照见 [EXP015](research/EXP015/AI_RESEARCH_REVIEW.md)。
+
+初始调度探索与影子排空见 [EXP017 单文件交接](research/EXP017/AI_RESEARCH_REVIEW.md)。
+
+低约束资源感知探索、双种子验收与 EXP016 续训见 [EXP018 单文件交接](research/EXP018/AI_RESEARCH_REVIEW.md)及[复现命令](research/EXP018/REPRODUCE.md)。
+
+## 2026-11-19 研究交接：有界整矩阵策略
+
+本轮新增 `placement-train`：随机初始化的条件部署策略直接生成完整合法矩阵，继续使用原始事件引擎、Reward 与 Masked Dueling DDQN。原 EDIT、原 S 独立入口和两个历史联合入口仍可运行。参见 [本轮实验报告](docs/PLACEMENT_RESEARCH.md)、[算法与训练协议](docs/PLACEMENT_METHOD.md)、[物理与 R12 审计](docs/TAKEOVER_AUDIT.md) 和 `runs/archive/legacy/evidence/research_20261119/`。下文的旧命令及非声明是交接基线说明。
+
+```powershell
+python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode d-only --out runs/placement_d_13
+python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode s-only --out runs/placement_s_13
+python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode joint --out runs/placement_joint_13
+python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode periodic --periods 4 --fixed-scenes 2 --holdout-scenes 4 --out runs/placement_periodic_13
+```
+
+对种子 `20261114` 重复，输出路径后缀改为 `_14`。新实验的 `--gs` 是真实训练矩阵提交数（周期模式含 KEEP），不是参数更新数、连续物理周期或天。全部算法对照使用默认 CPU `finish_pf`。
+
+**本工程完整保留原始资源仿真和原始 Agent-S 算法，实现后来研究的 ADD/REMOVE/RELOCATE/FINISH Agent-D 与同一仿真器上的 D/S 联合训练。**
+它是能够运行的研究工程，**不是**已经证明收敛的最终算法，也不是原始 R12 联合训练在信用设计上的完全等价实现。
+
+## 开始
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m edge_joint --phase prepare --output runs/results/mainline
-python -m edge_joint --phase check --output runs/results/mainline
-python -m unittest discover -s tests -p test_mainline.py -v
-python -m unittest discover -s tests -p test_original_fidelity.py -v
+python -m unittest discover -s tests -v
+python -m scripts.verify_allocator_modes
+python -m edge_d.cli smoke
+python -m edge_d.cli joint-smoke
 ```
 
-`prepare`只登记协议，`check`不推进物理时间。普通运行只需要正式源码与`configs/frozen/`，不读取历史EXP结果目录。
-
-## 烟测与明确启动
+**主入口** `python -m edge_d.cli`：
 
 ```powershell
-# 隔离烟测112GS；不把烟测权重用于正式训练。
-python -m edge_joint --phase smoke --output runs/results/mainline
-
-# 以下命令会正式训练，本轮维护没有执行。
-python -m edge_joint --phase train --arm multi --seed 20261113 --output runs/results/mainline
-python -m edge_joint --phase train --arm mono --seed 20261113 --output runs/results/mainline
-# 明确需要两方案、两种子时：
-python -m edge_joint --phase train --arm both --output runs/results/mainline
+# 原始 S（完整版 DDQN）+ 冻结当前 D 的训练
+python -m edge_d.cli s-train --seed 20261113 --updates 64 --out runs/s
+# 后续改进 D 的 BUILD-only 训练
+python -m edge_d.cli train --seed 20261113 --updates 64 --out runs/d
+# 改进 D 与原始 S 的真实联合训练
+python -m edge_d.cli joint-train --seed 20261113 --updates 64 --out runs/joint
+# KEEP/BUILD + D/S 长期研究性训练（不保证收敛）
+python -m edge_d.cli periodic-train --seed 20261113 --updates 64 --periods 3 --out runs/periodic
 ```
 
-`multi`、`mono`仅为命令行组织类型，分别对应表中两种完整方案。两种子为20261113、20261117；每方案每种子训练7056GS。相同GS不代表D/S更新机会相同。
+`--updates` 是优化器更新次数，**不是**逻辑天/GS。请在正式训练前检查物理预算与构造终止风险。
 
-适配包含进程内全局状态；CLI在**独立子进程**中依次执行任务，不在同一进程用多线程混跑。不会自动启动四进程并发。
+**源代码导航：** `edge_d/` 改进后的部署构造与策略、`edge_s/agent.py` 原始 S 薄适配层、`edge_d/_engine/edge_rl/agents.py` 原始 S 网络与 DDQN 核心（逐字节保留）、`edge_d/_engine/edge_rl/replay.py` 原始年龄过滤回放（逐字节保留）、`edge_d/_engine/edge_rl/physics.py` 原始事件仿真/KKT、`edge_d/_engine/edge_rl/cpu_allocation.py` 原始 CPU 调度模式、`edge_joint/` 新联动训练编排、`reference/original_project/` 完整原始可追溯代码、`runs/archive/legacy/evidence/` 原始实验记录。
 
-## 暂停、恢复、冻结评价和报告
+**请首先阅读：** [完整交接](docs/MASTER_HANDOVER.md)、[逐模块来源](docs/MODULE_PROVENANCE.md)、[物理分配合同](docs/RESOURCE_CONTRACT.md)、[限制与风险](docs/KNOWN_LIMITATIONS.md)、[运行与复现](docs/REPRODUCE.md)。
 
-```powershell
-python -m edge_joint --phase pause --output runs/results/mainline
-python -m edge_joint --phase resume --arm both --output runs/results/mainline
-python -m edge_joint --phase report --output runs/results/mainline
-
-# 新目录内评价现有成熟模型，源模型只读，不更新参数；执行168GS。
-python -m edge_joint --phase evaluate --arm multi --seed 20261113 --scenario 0 --checkpoint runs/results/EXP115/multi/seed20261113/models/last.pt --output runs/results/frozen_evaluation
-```
-
-聚合评价改用`--arm mono`及相应checkpoint。暂停在安全边界保存：D/S为完整8步回合，T为完整物理步；冻结评价在完整回合后暂停。暂停完成前不要关机。恢复检查模型、target、优化器、Replay、RNG、物理状态与已记账执行量；不自动重试不一致的失败工作。
-
-包装入口为`./run.ps1 --phase check`，Unix为`bash run.sh --phase check`。当前电脑要求PowerShell脚本签名，未签名的`.ps1`会被系统拒绝；请直接运行上面的`python -m edge_joint ...`命令，本轮不改变系统执行策略。默认入口不再指向EXP019。
-
-## 当前源码
-
-- `edge_joint/experiment.py`：阶段、预算、固定验证、测试、任务提交。
-- `edge_joint/matched_service.py`：两方案适配、模型、D/S训练；聚合不创建T。
-- `edge_joint/service_engine.py`、`physical_checkpoint.py`、`timing_physics.py`：T连续环境、结算和物理恢复。
-- `edge_joint/runtime.py`、`checkpoint_io.py`、`runtime_io.py`：冻结配置、统计、持久化与进程锁。
-- `edge_joint/adaptive_training.py`及已有依赖：原D/S算法。
-- `edge_d/user_lifecycle.py`、`long_demand.py`、`calibrated_demand.py`：生命周期和需求。
-- `edge_d/placement.py`、`resource_catalog.py`：合法部署和资源适配。
-- `edge_d/_engine/edge_rl/physics.py`、`cpu_allocation.py`：原事件引擎与资源分配。
-- `comparison/monolithic_service/environment.py`：聚合物理语义，共用底层引擎。
-- `edge_joint/reporting.py`：原始逐点曲线；回合断线，不平滑或删除失败。
-
-## 历史成果与维护证据
-
-详见[工程清理报告](research/ENGINEERING_CLEANUP/AI_RESEARCH_REVIEW.md)及[冻结配置来源](configs/frozen/identity.json)。
-
-清理前远程恢复分支为`backup/pre-engineering-cleanup-20261204`，提交`8a00af7285533d33826b3cba3da1b70122990601`。历史脚本已退出活动目录，本机归档在`runs/archive/legacy/engineering_cleanup_20261204/`，[路径索引](runs/archive/PATH_INDEX.csv)记录迁移。
-
-历史`runs/`解除当前分支跟踪，**没有因此删除本地文件**。EXP115四个正式模型及结果仍在`runs/results/EXP115/`。旧实验应使用历史提交，不混用当前源码。
-
-此前独立、经授权的磁盘清理已删除部分EXP112大型模型/账本；源码不能恢复原始二进制。本轮不声称这些历史数据全部存在。
-
-维护证据位于`runs/results/ENGINEERING_CLEANUP/`；它证明工程等价和可运行性，不代表新的收敛或性能提升。
+当前 benchmark CPU 分配默认 `finish_pf`（来自交接包配置），而不是 KKT。逐跳有线带宽始终使用原始 `sqrt(KKT)`；要验证 CPU KKT，可在 `configs/experiment.json` 将 `cpu_allocator` 改为 `kkt`，**注意这构成新的物理实验条件，不得与旧默认结果混为一谈**。

@@ -5,10 +5,9 @@ from pathlib import Path
 import time
 import numpy as np
 import torch
-from edge_joint import service_engine, runtime as core, physical_checkpoint
-from edge_joint.runtime_io import atomic_json,file_lock
-from edge_joint.timing_physics import ForkableMeasuredSimulator
-base_world=core.world
+from scripts import exp112_engine as old112
+from scripts import exp107_engine as old107
+from scripts import exp105_common as c
 from edge_joint import adaptive_training as at
 from edge_joint.adaptive_storage import random_state,restore_random
 from edge_joint.inventory_joint import replay_snapshot,restore_replay
@@ -19,11 +18,11 @@ from edge_d.resource_catalog import adapt
 from edge_s.agent import SchedulingAgent,resource_advantage
 from edge_d._engine.edge_rl.agents import SchedulingAgent as OriginalS
 from comparison.monolithic_service.environment import MeasuredMonolithicSimulator,MONO_COLUMNS,aggregate
-from edge_joint import checkpoint_io as io
+from scripts import exp112_checkpoint_io as io
 
-ROOT=Path('runs/results/mainline');ARM='multi';WORKER_ROOT=None
-read,write,sha,digest,now=core.read,core.write,core.sha,core.digest,core.now
-key=lambda *x:core.stable_seed('EXP115-v1',*x)
+ROOT=Path('runs/results/EXP115');ARM='multi';WORKER_ROOT=None
+read,write,sha,digest,now=c.read,c.write,c.sha,c.digest,c.now
+key=lambda *x:c.r.stable_seed('EXP115-v1',*x)
 
 class PairedDemand(LifecycleDemandWorld):
     def arrivals(self,start,end,rng):
@@ -31,16 +30,17 @@ class PairedDemand(LifecycleDemandWorld):
         return super().arrivals(start,end,np.random.default_rng(key(self.traffic_key,self.plan_period,'traffic')))
 
 def world(case,candidate,diagnostic=None):
-    with file_lock(ROOT/f"plan_locks/{case['lifecycle']['plan_seed']}.lock"):
+    from scripts.exp115_parallel import plan_guard
+    with plan_guard(case['lifecycle']['plan_seed']):
         return _world(case,candidate,diagnostic)
 
 def _world(case,candidate,diagnostic=None):
-    env=base_world(case,candidate,diagnostic);spec=case['lifecycle']
-    path=ROOT/f"plans/{spec['plan_seed']}.json";cfg=read(core.FROZEN/'user_lifecycle.json')
+    env=old112.original_world(case,candidate,diagnostic);spec=case['lifecycle']
+    path=ROOT/f"plans/{spec['plan_seed']}.json";cfg=read('configs/exp112_lifecycle.json')
     if path.exists():plan=UserPlan.load(path)
     else:plan=UserPlan.generate(cfg,spec['plan_seed'],spec['mode'],env.w.regions);plan.save(path)
     assert plan.config==cfg and plan.seed==spec['plan_seed'] and plan.mode==spec['mode']
-    env=adapt(env,read(core.FROZEN/'resources.json'),plan,spec['offset'],ARM)
+    env=adapt(env,read('runs/results/EXP114/resource_tables.json'),plan,spec['offset'],ARM)
     env.w.__class__=PairedDemand;env.w.traffic_key=case['traffic']
     for _ in range(case.get('demand_offset',0)):env.w.advance()
     f=ROOT/f"plan_identities/{spec['plan_seed']}.json"
@@ -68,33 +68,22 @@ class MonolithicSchedulingAgent(SchedulingAgent):
         return q
 
 class Learners:
-    def __init__(self,seed,scales=None,mode='current_version',arm=None,timing_objective='normalized',timing_prior='none'):
-        self.arm=arm or ARM;self.seed=seed;self.cfg=core.settings(seed)
+    def __init__(self,seed,scales=None,mode='current_version',arm=None):
+        self.arm=arm or ARM;self.seed=seed;self.cfg=c.r.settings(seed)
         self.d,self.s,self.dopt,self.sreplay,self.gate,self.gopt=at.components(self.cfg)
         with torch.random.fork_rng(devices=[]):torch.manual_seed(key(seed,'D'));self.d=PlannedPlacementPolicy()
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=self.cfg.d_lr)
         if self.arm=='mono':self.s=MonolithicSchedulingAgent(seed,self.cfg.s_resource_q_prior)
         else:
-            from edge_joint.runtime import placeholder_scales
-            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),
-                                 sampling_mode=mode,objective=timing_objective,prior=timing_prior)
+            from scripts.exp105_staged import placeholder_scales
+            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),sampling_mode=mode)
         self.drng=np.random.default_rng(key(seed,'D_sampling'));self.srng=np.random.default_rng(key(seed,'S_sampling'))
         self.offset=torch.zeros(8);self.steps=self.episodes=self.d_updates=self.value_updates=0
         assert all(not x.state for x in (self.dopt,self.gopt,self.s.optimizer))
         assert not hasattr(self,'t') if self.arm=='mono' else not self.t.optimizer.state
-
-    @classmethod
-    def from_state(cls,seed,state):
-        timing=state.get('t',{})
-        learner=cls(seed,timing.get('meta',{}).get('scales'),
-                    mode=timing.get('versioning',{}).get('mode','current_version'),arm=state['arm'],
-                    timing_objective=timing.get('objective','normalized'),timing_prior=timing.get('prior','none'))
-        learner.restore(state)
-        return learner
-
     def hashes(self):
-        h=dict(**core.hashes(self.d,self.s),baseline=core.weights_digest(self.gate.state_dict()))
-        if hasattr(self,'t'):h.update(T=core.weights_digest(self.t.online.state_dict()),T_target=core.weights_digest(self.t.target.state_dict()))
+        h=dict(**c.r.hashes(self.d,self.s),baseline=c.r.old.weights_digest(self.gate.state_dict()))
+        if hasattr(self,'t'):h.update(T=c.r.old.weights_digest(self.t.online.state_dict()),T_target=c.r.old.weights_digest(self.t.target.state_dict()))
         return h
     def counts(self):
         z=dict(episodes=self.episodes,steps=self.steps,D=self.d_updates,baseline=self.value_updates,S=self.s.updates,S_actions=self.s.actions,S_replay=len(self.sreplay))
@@ -119,14 +108,15 @@ class Learners:
 
 class MonoSimulator(MeasuredMonolithicSimulator):
     def __init__(self,*args,**kw):super().__init__(*args,**kw);self.owners={}
-    snapshot=ForkableMeasuredSimulator.snapshot
+    snapshot=c.r.ForkableMeasuredSimulator.snapshot
 
 def install(arm,seed=None):
     global ARM,WORKER_ROOT,write
     assert arm in ('multi','mono');ARM=arm
-    WORKER_ROOT=ROOT/arm/f'seed{seed}' if seed is not None else None
-    write=core.write=atomic_json
-    core.world=world
+    WORKER_ROOT=ROOT/arm/f'seed{seed}' if seed is not None and (ROOT/'parallel_revision/revision.json').exists() else None
+    from scripts.exp115_parallel import atomic_json
+    write=c.write=atomic_json
+    old112.ROOT=WORKER_ROOT or ROOT;old107.random_learners=Learners;c.r.world=world
     io.LOG=(WORKER_ROOT or ROOT)/'checkpoint_io.jsonl'
 
 def annotate(engine,L,z,name,train):
@@ -141,33 +131,33 @@ def annotate(engine,L,z,name,train):
         z['no_T_network_optimizer_replay']=True
     rows=z['rows'];flow=[]
     for r in rows:
-        flow.append(core.fp([[a[0],a[1],a[2],round(a[3]-r['start'],9)] for a in r['arriving_users']]))
+        flow.append(c.r.fp([[a[0],a[1],a[2],round(a[3]-r['start'],9)] for a in r['arriving_users']]))
     z['external_step_hashes']=flow
-    core.publish_result(engine.root,engine.plan,name,z)
+    c.legacy.ROOT=engine.root;c.legacy.publish_result(engine.plan,name,z)
     light=read(engine.root/f'compact/{name}.json')
     for r in light['rows']:r.pop('arriving_users',None)
     write(engine.root/f'compact/{name}.json',light)
     return z
 
-class Engine(service_engine.ServiceEngine):
+class Engine(old112.Engine):
     def __init__(self,root,p):super().__init__(root,p,WORKER_ROOT or ROOT)
     def charge(self,p,name,period,start,tail=0,**more):
         if start and WORKER_ROOT is not None:
-            allocation=p['planned_training_per_arm_seed']+168*(len(p['validation'][ARM])+4*len(p['tests'][ARM]))
-            assert self.budget()['attempted']<allocation,'Worker physical allocation exhausted; audit required'
+            from scripts.exp115_parallel import worker_limit
+            assert self.budget()['attempted']<worker_limit(p,ARM,self.seed),'Worker physical allocation exhausted; no automatic retries'
         return super().charge(p,name,period,start,tail,**more)
     def cached(self,name):
         z=super().cached(name)
         return None if z is not None and z.get('complete_episode') is False else z
     def save(self,L,name,**meta):
-        io.publish(self.root/f'models/{name}.pt',dict(identity=core.fp(self.plan),seed=L.seed,arm=L.arm,state=L.state(),**meta))
+        io.publish(self.root/f'models/{name}.pt',dict(identity=c.r.fp(self.plan),seed=L.seed,arm=L.arm,state=L.state(),**meta))
     def load(self,name):
         z=torch.load(self.root/f'models/{name}.pt',map_location='cpu',weights_only=False)
-        assert z['identity']==core.fp(self.plan) and z['arm']==ARM==z['state']['arm']
-        L=Learners.from_state(z['seed'],z['state'])
+        assert z['identity']==c.r.fp(self.plan) and z['arm']==ARM
+        L=Learners(z['seed'],z['state'].get('t',{}).get('meta',{}).get('scales'));L.restore(z['state'])
         assert digest(L.state())==digest(z['state']);return L,z
     def ds_episode(self,L,case,name,engineering=False,train=True):
-        if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise service_engine.Paused('Safe episode boundary')
+        if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise old112.Paused('Safe episode boundary')
         assert not self.cached(name),'Complete result must be restored via pending checkpoint'
         cfg=replace(L.cfg,periods=case['slots'],freeze_ds=not train)
         assert not train or cfg.periods==8
@@ -181,7 +171,7 @@ class Engine(service_engine.ServiceEngine):
                 holder['sim']=sim
                 if period<cfg.periods:self.charge(self.plan,name,period,False,events=sim.events-starts[period][1],seconds=time.perf_counter()-starts[period][0])
         up=at.PeriodUpdates(cfg,L.s,L.sreplay,index) if train else None;audit={} if train else None
-        factory=ForkableMeasuredSimulator if ARM=='multi' else MonoSimulator
+        factory=c.r.ForkableMeasuredSimulator if ARM=='multi' else MonoSimulator
         rows,credit,trans=at.episode(cfg,env,L.d,L.s,L.gate,case['scene'],case['split'],index,
             control=at.RolloutControl(environment_seed=case['population'],decoder_seed=case['decoder'],fixed_decoder_key=None if train else case['decoder'],sample_d=None if train else False,epsilon=None if train else 0.),
             period_updates=up,d_audit=audit,boundary=boundary,profile=True,simulator_factory=factory)
@@ -196,7 +186,7 @@ class Engine(service_engine.ServiceEngine):
             assert L.s.updates-before['S']==64 and all(L.hashes()[k]!=hashes[k] for k in ('D','baseline','S_online'))
         else:L.s.actions=before['S_actions'];restore_random(rng);assert L.hashes()==hashes
         if hasattr(L,'t'):assert digest(L.t.state())==tstate
-        ledger=core.attach_real_completions(rows,sim);m=core.statistics(rows,ledger,sim.active_requests)
+        ledger=c.legacy.ds.attach_real_completions(rows,sim);m=c.legacy.statistics(rows,ledger,sim.active_requests)
         m['completion_rate']=m['completed']/m['requests']
         if ARM=='mono':
             assert sim.internal_wire==0 and all(q.index<=1 for q in sim.requests)
@@ -204,8 +194,8 @@ class Engine(service_engine.ServiceEngine):
         z=dict(case=case,run=name,stage='DS' if train else 'evaluation',seed=L.seed,train=train,rows=rows,ledger=ledger,metrics=m,changes=changes,
             counts=L.counts(),before=hashes,after=L.hashes(),true_terminal=True,bootstrap_used=False,seconds=time.perf_counter()-tick,
             internal_wire_mbit_hops=sim.internal_wire,entry_wire_mbit_hops=sim.entry_wire,
-            updates=dict(D=int(train),baseline=int(train),S=L.s.updates-before['S'],T=0),protocol=core.fp(self.plan))
-        core.publish_result(self.root,self.plan,name,z);annotate(self,L,z,name,train)
+            updates=dict(D=int(train),baseline=int(train),S=L.s.updates-before['S'],T=0),protocol=c.r.fp(self.plan))
+        c.legacy.ROOT=self.root;c.legacy.publish_result(self.plan,name,z);annotate(self,L,z,name,train)
         if train:self.pending(L,name)
         return z
     def long_episode(self,L,case,name,train=False,policy=None,stop_after=None,engineering=False):
@@ -217,7 +207,7 @@ class Engine(service_engine.ServiceEngine):
         if train and active.exists() and read(active)['job']==name:
             rng=random_state()
             try:
-                s=physical_checkpoint.load_state(self.root/'states/current.pkl',self.plan)
+                s=old112.physical.load_state(self.root/'states/current.pkl',self.plan)
                 from edge_joint.lifecycle_recovery import assert_no_uncommitted_work
                 assert_no_uncommitted_work(s,self.broot)
             finally:restore_random(rng)
@@ -226,13 +216,13 @@ class Engine(service_engine.ServiceEngine):
         annotate(self,actual,z,name,train)
         if train:self.pending(actual,name)
         return z
-    def frozen_evaluation(self,L,case,name,policy,*,stop_after=168):
+    def frozen_evaluation(self,L,case,name,policy):
         # Same EXP106 physics/observations/actions/settlement. Only pause granularity differs.
         from functools import partial
         from edge_joint.versioned_timing import VersionedTransition
         from edge_joint.constrained_timing import fingerprint
-        physical=physical_checkpoint;before=digest(L.state());rng=random_state()
-        v=fingerprint(service_engine.version(L,self.plan))
+        physical=old112.physical;before=digest(L.state());rng=random_state()
+        v=fingerprint(old107.version(L,self.plan))
         saved={k:getattr(physical,k) for k in ('ROOT','charge','record_gradient','save_state','append','Transition')}
         failed=self.root/f'failed_attempts/io_read_pause/{name}.jsonl';expected={};matched=[]
         if failed.exists():
@@ -243,8 +233,8 @@ class Engine(service_engine.ServiceEngine):
             if Path(path).parent.name=='prefix' and z['period'] in expected:
                 previous=expected[z['period']]['previous_scored'];current=z['previous_scored']
                 fields=('period','old_matrix','proposed_matrix','active_matrix','trace_sha256','requests','reward_raw','penalized_delays','holding_cost','switch_cost','backlog_out','t_action','q_centered')
-                assert all(core.fp(previous.get(k))==core.fp(current.get(k)) for k in fields),'Recovered evaluation physical prefix differs'
-                assert core.fp(expected[z['period']]['credit'])==core.fp(z['credit']),'Recovered evaluation credit differs'
+                assert all(c.r.fp(previous.get(k))==c.r.fp(current.get(k)) for k in fields),'Recovered evaluation physical prefix differs'
+                assert c.r.fp(expected[z['period']]['credit'])==c.r.fp(z['credit']),'Recovered evaluation credit differs'
                 matched.append(z['period'])
             saved['append'](path,z)
         def gradient(*args,**kwargs):raise AssertionError('Frozen evaluation attempted a gradient update')
@@ -253,13 +243,13 @@ class Engine(service_engine.ServiceEngine):
         physical.append=append;physical.Transition=partial(VersionedTransition,ds_version=v)
         try:
             state=physical.initial(self.plan,L,case)
-            z=physical.execute(self.plan,state,name,stop_after,train=False,policy=policy)
+            z=physical.execute(self.plan,state,name,168,train=False,policy=policy)
             L.s.actions=state['initial_S_actions'];restore_random(rng)
             assert digest(L.state())==before,'Frozen evaluation altered complete learning state'
             z.update(run=name,stage='evaluation',seed=L.seed,policy=policy,train=False,ds_version=v,
                      full_DS_state_frozen=True,true_reset=True,pause_boundary='complete168-step evaluation')
-            core.publish_result(self.root,self.plan,name,z);annotate(self,L,z,name,False)
-            service_engine.enforce_result_safety(z,False)
+            c.legacy.ROOT=self.root;c.legacy.publish_result(self.plan,name,z);annotate(self,L,z,name,False)
+            old112.enforce_result_safety(z,False)
             if expected:
                 assert set(matched)==set(expected)
                 write(self.root/f'recovery/{name}.json',dict(matched_scored_prefixes=len(matched),frozen_state_preserved=True,failed_prefix_sha=sha(failed),physical_flow_reward_credit_match=True,at=now().isoformat()))

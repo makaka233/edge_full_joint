@@ -1,0 +1,30 @@
+{
+ "passed": true,
+ "physical_gs": 0,
+ "models": [
+  {
+   "arm": "multi",
+   "seed": 20261113,
+   "path": "runs/results/EXP115/multi/seed20261113/models/last.pt",
+   "hashes_match": true
+  },
+  {
+   "arm": "multi",
+   "seed": 20261117,
+   "path": "runs/results/EXP115/multi/seed20261117/models/last.pt",
+   "hashes_match": true
+  },
+  {
+   "arm": "mono",
+   "seed": 20261113,
+   "path": "runs/results/EXP115/mono/seed20261113/models/last.pt",
+   "hashes_match": true
+  },
+  {
+   "arm": "mono",
+   "seed": 20261117,
+   "path": "runs/results/EXP115/mono/seed20261117/models/last.pt",
+   "hashes_match": true
+  }
+ ]
+}

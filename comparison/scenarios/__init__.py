@@ -1,1 +1,1 @@
-"""Frozen-model sensitivity evaluation; never imported by production training."""
+"""EXP116 opt-in controlled experiments. Historical entry points are untouched."""

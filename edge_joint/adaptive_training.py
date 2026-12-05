@@ -37,7 +37,7 @@ class Config(BaseConfig):
 
 @dataclass(frozen=True)
 class RolloutControl:
-    """Independent random sources and opt-in interventions for physical rollouts."""
+    """Independent random sources and optional interventions for frozen evaluation."""
     environment_seed: int | None = None
     decoder_seed: int | None = None
     # Optional frozen-evaluation control; None preserves every historical key.
@@ -51,7 +51,6 @@ class RolloutControl:
     observe_period: int | None = None
     trace_requests: bool = False
     arrival_innovation: int | None = None
-    holding_lengths: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -213,20 +212,6 @@ def known_cohort_reward(requests, boundary, delay_weight, holding, switching):
     return -(delay_weight*(float(np.mean(elapsed)) if elapsed else 0.)+holding+switching)
 
 
-def holding_starts(lengths, horizon):
-    """Model-independent segment starts, with the final duration already clipped."""
-    starts = {}
-    start = 1
-    for length in lengths:
-        if type(length) is not int or length < 1:
-            raise ValueError('Hold lengths must be positive integers')
-        starts[start] = length
-        start += length
-    if not starts or start != horizon + 1:
-        raise ValueError('Hold lengths must partition the entire world')
-    return starts
-
-
 def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_matrices=None,
             control=RolloutControl(), period_updates=None, d_audit=None,
             simulator_factory=PeriodSimulator, boundary=None, profile=False,
@@ -237,15 +222,6 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
     online = split == 'train'
     external = external_collection is not None
     collect = online and not cfg.freeze_ds and (recorded_matrices is None or external)
-    holding = None
-    if control.holding_lengths:
-        horizon = sum(control.holding_lengths)
-        holding = holding_starts(control.holding_lengths, horizon)
-        if ((finalize and horizon != cfg.periods) or (not finalize and horizon <= cfg.periods)
-                or any(x is not None for x in (recorded_matrices, timing_policy, external_collection,
-                                              initial_deployment, continuation, d_audit, control.focal_latent))
-                or (collect and not getattr(cfg, 'freeze_s', False))):
-            raise ValueError('External hold schedule requires an isolated full-world D rollout or a frozen prefix')
     if external and (not collect or recorded_matrices is None or timing_policy is not None
                      or external_collection.global_step < 1 or cfg.periods > external_collection.horizon):
         raise ValueError('Invalid external continuous collection contract')
@@ -311,8 +287,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             boundary(env, sim, period, 'start')
         if profile:
             resource_tick = time.perf_counter()
-        x = macro_state(env, sim, demand, previous, i,
-                        external_collection.horizon if external else horizon if holding else cfg.periods)
+        x = macro_state(env, sim, demand, previous, i, external_collection.horizon if external else cfg.periods)
         capture = d_audit is not None or cfg.d_observation != 'original' or control.observe_period == period
         base = d.features(env) if capture else None
         live = capture_resources(env, sim) if capture else None
@@ -334,11 +309,6 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         fallback = None
         if sim is None:
             action = 'BOOTSTRAP'
-        elif holding is not None:
-            # Keep the historical per-window Gaussian innovation at shared starts.
-            if online:
-                rng.random()
-            action = 'REDEPLOY' if period in holding else 'KEEP'
         elif recorded_matrices is not None:
             action = 'KEEP' if target is None else 'REDEPLOY'
         elif timing_policy is not None:
@@ -473,7 +443,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                 offset += 1
         rows.append(dict(seed=cfg.seed, episode=index, period=period, gs=gs, scene=scene, split=split, mode=mode,
                          start=start, end=end, epsilon=epsilon, s_policy_version=s.version,
-                         action=action, redeploy_probability=p if holding is None and recorded_matrices is None and timing_policy is None and action != 'BOOTSTRAP'
+                         action=action, redeploy_probability=p if recorded_matrices is None and timing_policy is None and action != 'BOOTSTRAP'
                          else None,
                          macro_state=x.tolist(), gate_logp=float(gate_logp.detach()) if gate_logp is not None else None,
                          d_logp=float(d_logp.detach()) if d_logp is not None else None,

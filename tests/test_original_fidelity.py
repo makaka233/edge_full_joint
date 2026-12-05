@@ -1,8 +1,4 @@
-"""Frozen EXP115 source identity and unchanged resource-allocation checks.
-
-The older docs manifest predates accepted S/replay changes. Keep that historical
-manifest intact; compare this maintenance round against its declared baseline.
-"""
+"""Non-substitutable original-module and resource-allocation regression checks."""
 import hashlib
 import json
 import unittest
@@ -20,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class OriginalFidelity(unittest.TestCase):
     def setUp(self):torch.set_num_threads(1)
     def test_unchanged_original_sources(self):
-        expected=json.loads((ROOT/'tests/fixtures/exp115_sources.json').read_text())
+        expected=json.loads((ROOT/'docs/ORIGINAL_PHYSICS_AND_S_SHA256.json').read_text())
         path=ROOT/'edge_d/_engine'
         for name in ('agents.py','replay.py','physics.py','cpu_allocation.py','config.py','model.py','deployment.py'):
             target=path/'edge_rl'/name

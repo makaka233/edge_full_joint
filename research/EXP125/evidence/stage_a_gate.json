@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-05T21:17:12+08:00",
+  "passed": false,
+  "structural_tests_passed": true,
+  "physical_GS": 0,
+  "execution_seal_sha256": "a2d7237919e46df2e2176d6dc53403a9c639ffc9aa4717e58a348f0afcdda190",
+  "reasons": [
+    "D: 2 of 24 fixed candidate draws retain avoidable ideal CPU overload (1.101 and 1.071); no filtering or beta tuning.",
+    "D/T: pressure return prediction and conditional action ranking remain unvalidated; value-fit v2 MAE 52.849, RMSE 124.930.",
+    "Archived targets have large finite-backup horizon variation and near-zero bootstraps; fitting them is insufficient evidence of long-horizon value learning."
+  ],
+  "verified_repairs": [
+    "Relative stage-node/count parameterization; soft CPU flow in actual decoder; identical train/deploy random policy.",
+    "Candidate-invariant KEEP, exact no-op delta zero, internal PopArt and known accrued liability decomposition.",
+    "S known credit state and physical clock, causal event residence/deadline ledger, full state restore."
+  ],
+  "not_claimed": [
+    "Reliable deployment, physical recovery, learned S ranking, independent Reward/E2E benefit, convergence"
+  ],
+  "next_stage_allowed": false
+}

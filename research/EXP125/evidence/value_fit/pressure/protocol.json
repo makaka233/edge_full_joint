@@ -1,0 +1,36 @@
+{
+  "physical_GS": 0,
+  "jobs": [
+    "train.A.20320111",
+    "train.A.20320112"
+  ],
+  "fit_rule": "Each job GS 1..252",
+  "holdout_rule": "Each job GS 253..336",
+  "limitations": [
+    "Adjacent time holdout shares physical worlds and policies; not an independent demand test.",
+    "Targets are archived eight-step factual bootstrapped returns, not true infinite-horizon values.",
+    "Only selected Q is labelled; this fit cannot establish KEEP/REDEPLOY counterfactual ordering.",
+    "Relative variants change no-op structure and CPU features as well as normalization; use relative_raw vs relative_popart for scale contrast."
+  ],
+  "optimizer_steps": 512,
+  "batch_size": 8,
+  "distinct_fit_states": 504,
+  "distinct_holdout_states": 168,
+  "offline_sample_presentations": 4096,
+  "normalization": "Statistics admitted from fit targets only; heldout never read by optimizer/statistics.",
+  "paired_initial_seed": 1256001,
+  "paired_batch_seed": 1256002,
+  "learning_rate": 0.001,
+  "variants": [
+    "historical_tanh",
+    "readout_uncompressed",
+    "relative_raw",
+    "relative_popart"
+  ],
+  "sources_sha256": {
+    "runs\\results\\EXP124\\updates\\train.A.20320111.jsonl": "5ea9815aea69e8c724181ebfe7c38c080e5d89b67c1ff3099ca5697bb4d7fdc5",
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320111.jsonl.gz": "45448999d91e829204b4ad728fcd64ab757db0946d6bf219cfee8f83e9b40adc",
+    "runs\\results\\EXP124\\updates\\train.A.20320112.jsonl": "a25cde1984945bda85ef6d20d388ce9515537c94d62c438c43cbba6545ba2a8e",
+    "runs\\results\\EXP124\\macro_experience\\train.A.20320112.jsonl.gz": "d5a25e86fb8f8dc476bb8e0191036fe56667c15b570ae589d130dd8b4a69300d"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-05T20:56:58+08:00",
+  "base": "42d935762597b9ef284c27bbcacd68dc769b2f3b",
+  "branch": "research/exp125-foundation-repair",
+  "head": "42d935762597b9ef284c27bbcacd68dc769b2f3b",
+  "status": "?? EXP007_AI_RESEARCH_REVIEW.md\n?? deepseek_workspace/\n?? edge_full_joint.code-workspace\n?? research/EXP061/AI_RESEARCH_REVIEW.md\n?? research/EXP062/\n?? research/EXP063/\n?? research/EXP093/TRAINING_PLOTS.md\n?? research/EXP094/\n?? research/EXP095/\n?? research/EXP096/\n?? research/EXP097/\n?? research/EXP098/\n?? research/EXP099/\n?? scripts/exp098_plot20.py\n?? scripts/exp125_guard.py\n",
+  "protected_files": 15273,
+  "protected_bytes": 35167831761,
+  "physical_GS": 0
+}

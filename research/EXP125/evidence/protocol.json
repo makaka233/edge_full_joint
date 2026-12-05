@@ -1,0 +1,16 @@
+{
+  "experiment": "EXP125",
+  "stage": "A",
+  "base": "42d935762597b9ef284c27bbcacd68dc769b2f3b",
+  "hard_cap_gs": 0,
+  "planned_gs": 0,
+  "job_caps": {},
+  "jobs": {},
+  "stage_B_maximum_if_later_passed": 100,
+  "stage_C_authorized": false,
+  "automatic_retry": false,
+  "automatic_long_training": false,
+  "policy": "Training and official deployment use the same structured random D policy; no switch to mean decoding.",
+  "data": "Protected EXP124 historical states/requests only. All development validation is seen historical data.",
+  "physical_experiments_registered": false
+}

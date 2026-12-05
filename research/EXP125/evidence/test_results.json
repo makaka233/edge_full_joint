@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-05T21:23:06+08:00",
+  "passed": 95,
+  "failed": 0,
+  "seconds": 7.78,
+  "physical_GS": 0,
+  "command": "python -X utf8 -B -m pytest -q tests/test_exp123_action_design.py tests/test_exp123_value.py tests/test_exp123_training.py tests/test_exp124_deployment.py tests/test_exp124_value.py tests/test_exp124_scheduler.py tests/test_exp124_training.py tests/test_exp124_diagnostics.py tests/test_exp124_finalize.py tests/test_exp125_deployment.py tests/test_exp125_value.py tests/test_exp125_scheduler.py tests/test_exp125_training.py tests/test_exp125_integration.py -p no:cacheprovider --basetemp runs/results/EXP125/tmp/final_verification_2",
+  "observed_stdout": "........................................................................ [ 75%]\n.......................                                                  [100%]\n95 passed in 7.78s\n",
+  "limit": "Zero-GS mathematics/interface/regression tests, not evidence of learned physical performance.",
+  "stdout_sha256": "da1528e25c65e3203efde9dde31f5360c710a4bd2b83bab4ba9bdd5f11d32201",
+  "prior_setup_failure": "test_setup_failure_1.json"
+}

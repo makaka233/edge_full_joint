@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-05T21:22:19+08:00",
+  "passed": 88,
+  "setup_errors": 7,
+  "physical_GS": 0,
+  "reason": "Explicit pytest basetemp parent did not exist. Failure occurred during tmp_path fixture setup, not engine execution.",
+  "correction": "Create designated EXP125/tmp parent and rerun unchanged model tests with a fresh temp identity.",
+  "stdout_sha256": "1eb671cf0d007e08e09cee2523ef1830e1ee1940dc411b0a5ed402d3e93a9760"
+}

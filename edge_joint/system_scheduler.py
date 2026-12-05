@@ -362,3 +362,336 @@ transition before changing S parameters; no fake boundary successor is created.
                   'publications','publication_ids','prefix_discounted','discounted_releases','discounted_assigned',
                   'update_history','transition_audit','last_decision'):setattr(self,k,deepcopy(z[k]))
         self._world_time=z['world_time'];self.context=None
+
+
+# EXP125 is opt-in. The EXP124 class and its saved-model format above are kept
+# byte-for-byte compatible with the historical experiment.
+CREDIT_FEATURES_PER_COHORT = 12
+CREDIT_STATE_DIM = 3 * CREDIT_FEATURES_PER_COHORT
+CENTRAL_DIM125 = CENTRAL_DIM + CREDIT_STATE_DIM
+
+
+@dataclass
+class _CreditCohort:
+    index: int
+    count: int = 0
+    active: dict = None
+    integral: float = 0.
+    completed_count: int = 0
+    completed_delay: float = 0.
+    published_delay: float = 0.
+    censored: int = 0
+    finalized: bool = False
+
+    def __post_init__(self):
+        if self.active is None:self.active = {}
+
+
+class EventCreditLedger:
+    """Causal residence accounting with a denominator revealed at window close.
+
+    Before the cohort closes no normalized delay is published. Afterwards every
+    observed event can publish the newly accumulated residence. Original-deadline
+    failure penalties are added exactly once. No future completion is required.
+    The callback receives an ORIGINAL-discounted contribution, not a duplicate
+    macro reward: gamma**cohort_index * (-10 * delta_delay / actual_N).
+    """
+    def __init__(self, penalty, gamma=GAMMA, window=24., tail=8., callback=None):
+        if penalty < 0 or window <= 0 or tail < 0 or not 0 < gamma <= 1:
+            raise ValueError('Invalid credit ledger configuration')
+        self.penalty=float(penalty);self.gamma=float(gamma)
+        self.window=float(window);self.tail=float(tail);self.callback=callback
+        self.time=0.;self.cohorts={};self.cost_ids=set();self.serial=0;self.arrival_ids=set()
+        self.discounted_delay=0.;self.discounted_cost=0.;self.records=[]
+
+    def _cohort(self,index):
+        if index not in self.cohorts:self.cohorts[index]=_CreditCohort(index)
+        return self.cohorts[index]
+
+    def _emit(self, amount, index, kind, time, details):
+        if not amount:return
+        self.serial+=1
+        discounted=self.gamma**index*float(amount)
+        record=dict(id=self.serial,cohort=index,kind=kind,time=float(time),
+                    amount=float(amount),discounted=discounted,
+                    released=discounted/self.gamma**(float(time)/self.window),**details)
+        self.records.append(record)
+        if self.callback is not None:self.callback(record)
+        if kind=='delay':self.discounted_delay+=discounted
+        else:self.discounted_cost+=discounted
+
+    def advance(self,time,*,after_events=False):
+        """Observe time, without advancing or editing the physical simulator.
+
+        At an exact deadline the failure outcome is deferred until all events at
+        that timestamp have executed. A completion exactly on the deadline is
+        therefore counted as on-time, independent of callback order.
+        """
+        time=float(time)
+        if time < self.time-1e-8:raise ValueError('Credit event time reversed')
+        for k,c in self.cohorts.items():
+            if c.finalized:continue
+            end=(k+1)*self.window;deadline=end+self.tail
+            elapsed=max(0.,min(time,deadline)-min(self.time,deadline))
+            c.integral+=len(c.active)*elapsed
+            final=time>deadline+1e-9 or (after_events and time>=deadline-1e-9)
+            if final:
+                c.censored=len(c.active);c.finalized=True
+            if time>=end-1e-9 and c.count:
+                accrued=c.integral+(self.penalty*c.censored if c.finalized else 0.)
+                increment=accrued-c.published_delay
+                if increment < -1e-7:raise AssertionError('Known delay decreased')
+                self._emit(-10*max(0.,increment)/c.count,k,'delay',time,
+                           dict(denominator=c.count,delay_increment=max(0.,increment),
+                                residence=c.integral,censored=c.censored,settled=c.finalized))
+                c.published_delay=accrued
+            if final:c.active.clear()
+        self.time=time
+
+    def register_arrival(self,request,time=None):
+        time=float(request.arrival.time if time is None else time)
+        if abs(float(request.arrival.time)-time)>1e-7:
+            raise ValueError('Arrivals must be registered at their actual event')
+        self.advance(time)
+        k=int(math.floor(float(request.arrival.time)/self.window))
+        c=self._cohort(k)
+        if c.finalized or request.id in self.arrival_ids:raise ValueError('Duplicate or late arrival')
+        self.arrival_ids.add(int(request.id));c.count+=1;c.active[int(request.id)]=float(request.arrival.time)
+
+    def complete(self,request,time=None):
+        time=float(request.finish if time is None else time)
+        if request.finish is None or abs(float(request.finish)-time)>1e-7:
+            raise ValueError('Only an actually observed completion may be credited')
+        self.advance(time)
+        k=int(math.floor(float(request.arrival.time)/self.window));c=self.cohorts[k]
+        deadline=(k+1)*self.window+self.tail
+        if c.finalized:return  # Late completion never rewrites the frozen score.
+        if request.id not in c.active:raise ValueError('Completion missing an arrival')
+        c.active.pop(request.id)
+        if time<=deadline+1e-9:
+            c.completed_count+=1;c.completed_delay+=time-float(request.arrival.time)
+
+    def publish_cost(self,cost,index,time):
+        if index in self.cost_ids:raise ValueError('Macro cost already published')
+        if time < (index+1)*self.window-1e-8:raise ValueError('Cost published before window close')
+        self.advance(time,after_events=True)
+        self.cost_ids.add(int(index));self._emit(-float(cost),int(index),'cost',time,{})
+
+    def features(self,time=None):
+        time=self.time if time is None else float(time)
+        if abs(time-self.time)>1e-7:raise ValueError('Advance the ledger before reading its features')
+        current=int(math.floor(time/self.window));features=[]
+        for k in range(current-2,current+1):
+            c=self.cohorts.get(k);end=(k+1)*self.window;deadline=end+self.tail
+            if c is None:features.extend([0.]*CREDIT_FEATURES_PER_COHORT);continue
+            # log1p retains sign-free accumulated values; no clipping hides a
+            # severe pending return. N_so_far is distinguished from known N.
+            features.extend([1.,np.log1p(c.count),float(time>=end),
+                np.log1p(c.completed_count),np.log1p(c.completed_delay),
+                np.log1p(len(c.active)),np.log1p(c.integral),np.log1p(c.published_delay),
+                max(0.,end-time)/self.window,max(0.,deadline-time)/self.window,
+                float(c.finalized),np.log1p(c.censored)])
+        return np.asarray(features,dtype=np.float32)
+
+    def audit(self):
+        unpaid=sum(c.integral-c.published_delay for c in self.cohorts.values() if not c.finalized)
+        return dict(time=self.time,publications=self.serial,discounted_delay=self.discounted_delay,
+                    discounted_cost=self.discounted_cost,discounted_total=self.discounted_delay+self.discounted_cost,
+                    unresolved_cohorts=[k for k,c in self.cohorts.items() if not c.finalized],
+                    unnormalized_unpublished_residence=float(unpaid),
+                    closed_denominators={str(k):c.count for k,c in self.cohorts.items() if self.time>=(k+1)*self.window})
+
+    def drain_records(self):
+        records=self.records;self.records=[];return records
+
+    def state_dict(self):
+        return deepcopy({k:v for k,v in vars(self).items() if k!='callback'})
+
+    def load_state_dict(self,state):
+        callback=self.callback;self.__dict__.update(deepcopy(state));self.callback=callback
+
+    @classmethod
+    def from_observed_simulator(cls,sim,penalty,gamma=GAMMA):
+        """Read-only reconstruction for an OLD snapshot, never future arrivals.
+
+        This supplies an observation, not new training experience. A resumed
+        EXP125 run restores its serialized ledger instead of reconstructing it.
+        """
+        ledger=cls(penalty,gamma);events=[];now=float(sim.now)
+        for r in sim.requests:
+            if float(r.arrival.time)>now:continue
+            events.append((float(r.arrival.time),0,r))
+            if r.finish is not None and float(r.finish)<=now:events.append((float(r.finish),1,r))
+        for time,kind,r in sorted(events,key=lambda x:(x[0],x[1],x[2].id)):
+            if kind==0:ledger.register_arrival(r,time)
+            else:ledger.complete(r,time)
+        ledger.advance(now,after_events=True);ledger.records=[]
+        return ledger
+
+
+def central_state125(env,sim,request,global_gs,ledger=None):
+    """Identity-ordered physical state plus legally known scoring liabilities."""
+    ledger=ledger or EventCreditLedger.from_observed_simulator(sim,env.failure_penalty)
+    physical=central_state(env,sim,request,global_gs)
+    # EXP124 used cumulative learning GS here. During frozen evaluation that
+    # counter stays constant, although physical time continues to advance.
+    # A critic observation must not change merely because another training
+    # checkpoint is being evaluated at the very same physical state.
+    physical[-1]=min(max(float(sim.now),0.),4032.)/4032.
+    x=np.r_[physical,ledger.features(float(sim.now))]
+    assert x.shape==(CENTRAL_DIM125,)
+    if not np.isfinite(x).all():raise ValueError('Nonfinite EXP125 system observation')
+    return x.astype(np.float32)
+
+
+class ScaledCentralValue(nn.Module):
+    """Unbounded SiLU value, internally standardized with output preservation."""
+    def __init__(self):
+        super().__init__()
+        self.features=nn.Sequential(nn.Linear(CENTRAL_DIM125,64),nn.SiLU(),nn.Linear(64,32),nn.SiLU())
+        self.head=nn.Linear(32,1)
+        self.register_buffer('location',torch.tensor(0.))
+        self.register_buffer('scale',torch.tensor(1.))
+        self.register_buffer('count',torch.tensor(0.,dtype=torch.float64))
+        self.register_buffer('sum_target',torch.tensor(0.,dtype=torch.float64))
+        self.register_buffer('sum_square',torch.tensor(0.,dtype=torch.float64))
+
+    def normalized(self,x):return self.head(self.features(x)).squeeze(-1)
+    def forward(self,x):return self.location+self.scale*self.normalized(x)
+
+    @torch.no_grad()
+    def update_statistics(self,targets,optimizer=None):
+        target=torch.as_tensor(targets,dtype=torch.float64)
+        if not torch.isfinite(target).all():raise ValueError('Nonfinite value target')
+        self.count.add_(target.numel());self.sum_target.add_(target.sum());self.sum_square.add_((target*target).sum())
+        new_location=(self.sum_target/self.count).float()
+        new_scale=((self.sum_square/self.count-(self.sum_target/self.count).square()).clamp_min(1.)).sqrt().float()
+        ratio=self.scale/new_scale
+        self.head.weight.mul_(ratio)
+        self.head.bias.copy_((self.scale*self.head.bias+self.location-new_location)/new_scale)
+        # Moment reset is explicit after a coordinate change; it does not reset
+        # network predictions, features, actor parameters or physical state.
+        if optimizer is not None:
+            for p in self.head.parameters():optimizer.state.pop(p,None)
+        self.location.copy_(new_location);self.scale.copy_(new_scale)
+
+
+class DenseSystemSchedulingAgent(SystemSchedulingAgent):
+    """EXP125 same event policy with causal residence credit and known liabilities."""
+    def __init__(self,seed,resource_q_prior=True,learning_rate=.0003,gamma=GAMMA):
+        super().__init__(seed,resource_q_prior,learning_rate,gamma)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(int(seed)+125941);self.critic=ScaledCentralValue()
+        self.critic_optimizer=torch.optim.Adam(self.critic.parameters(),lr=learning_rate)
+        self.ledger=None
+
+    def attach_ledger(self,penalty):
+        if self.ledger is not None:raise ValueError('Cannot replace a live credit ledger')
+        self.ledger=EventCreditLedger(penalty,self.gamma,callback=self._receive_credit)
+
+    def begin_world(self,world_id):
+        super().begin_world(world_id);self.ledger=None
+
+    def advance_credit(self,time,after_events=False):
+        if self.ledger is None:raise ValueError('Attach the causal credit ledger first')
+        self.ledger.advance(time,after_events=after_events)
+
+    def _receive_credit(self,record):
+        time=record['time'];discounted=record['discounted']
+        if time<self._world_time-1e-8:raise ValueError('Reward release reversed event time')
+        if self.pending is None:self.prefix_discounted+=discounted
+        else:self.pending.reward+=discounted/self.gamma**(self.pending.time/24)
+        self.discounted_releases+=discounted;self._world_time=time
+        # The ledger's strictly increasing serial and once-only cohort/cost
+        # accounting replace a growing set of millions of publication IDs.
+        self.publication_ids={(self.world,record['id'])}
+        self.publications.append(dict(world=self.world,**record))
+        self.assert_credit_identity()
+
+    def publish(self,*args,**kwargs):
+        raise RuntimeError('EXP125 uses residence ledger + publish_cost; publishing macro rho would double-count delay')
+
+    def publish_cost(self,cost,macro_index,time):
+        if self.ledger is None:raise ValueError('Missing causal ledger')
+        self.ledger.publish_cost(cost,macro_index,time)
+
+    def drain_credit_records(self):
+        records=self.publications;self.publications=[]
+        if self.ledger is not None:self.ledger.drain_records()
+        return records
+
+    def _context(self):
+        if self.context is None:raise ValueError('A true global ready context is required')
+        c=self.context
+        if 'sim' not in c:return super()._context()
+        sim,r=c['sim'],c['request'];self.advance_credit(float(sim.now))
+        return float(sim.now),central_state125(c['env'],sim,r,c['global_gs'],self.ledger),r.id,r.index,c
+
+    @torch.enable_grad()
+    def _update(self,bootstrap,at_time):
+        data=self.buffer
+        if not data:return None
+        if len({x.versions[1] for x in data})!=1 or data[0].versions[1]!=self.version:
+            raise AssertionError('Fresh actor batch contains stale policy versions')
+        targets=[];g=float(bootstrap)
+        for tr in reversed(data):g=tr.reward+(0. if tr.terminal else tr.discount*g);targets.append(g)
+        targets=np.asarray(targets[::-1],dtype=np.float32)
+        before=torch.cat([p.detach().flatten().clone() for p in self.online.parameters()])
+        cbefore=torch.cat([p.detach().flatten().clone() for p in self.critic.parameters()])
+        self.critic.update_statistics(targets,self.critic_optimizer)
+        self.optimizer.zero_grad(set_to_none=True);self.critic_optimizer.zero_grad(set_to_none=True)
+        loss_total=value_total=error_total=entropy_total=0.;max_logp_error=0.;n=len(data)
+        for start in range(0,n,512):
+            chunk=data[start:start+512];obs=torch.from_numpy(np.stack([x.obs for x in chunk]));mask=torch.from_numpy(np.stack([x.mask for x in chunk]))
+            central=torch.from_numpy(np.stack([x.central for x in chunk]));act=torch.tensor([x.action for x in chunk])
+            dist=torch.distributions.Categorical(logits=self.online(obs,mask));logp=dist.log_prob(act)
+            old=torch.tensor([x.logp for x in chunk],dtype=torch.float32)
+            max_logp_error=max(max_logp_error,float((logp.detach()-old).abs().max()))
+            target=torch.from_numpy(targets[start:start+len(chunk)]);baseline=torch.tensor([x.value for x in chunk])
+            weight=torch.tensor([self.gamma**(x.time/24) for x in chunk],dtype=torch.float32)
+            aloss=-(weight*logp*(target-baseline)).sum()/POLICY_NORMALIZER
+            normalized=self.critic.normalized(central)
+            normalized_target=(target-self.critic.location)/self.critic.scale
+            vloss=F.mse_loss(normalized,normalized_target,reduction='sum')/n
+            aloss.backward();vloss.backward()
+            value=self.critic.location+self.critic.scale*normalized.detach()
+            loss_total+=float(aloss.detach());value_total+=float(vloss.detach())
+            error_total+=float((value-target).abs().sum())/n
+            entropy_total+=float(dist.entropy().detach().sum())/n
+        if max_logp_error>2e-5:raise AssertionError(('Stale S on-policy batch',max_logp_error))
+        grad=float(torch.nn.utils.clip_grad_norm_(self.online.parameters(),5.))
+        cgrad=float(torch.nn.utils.clip_grad_norm_(self.critic.parameters(),5.))
+        if not np.isfinite([loss_total,value_total,grad,cgrad]).all():raise FloatingPointError('Nonfinite S gradient')
+        self.optimizer.step();self.critic_optimizer.step();self.updates+=1;self.version+=1;self.trained_samples+=n
+        after=torch.cat([p.detach().flatten() for p in self.online.parameters()]);cafter=torch.cat([p.detach().flatten() for p in self.critic.parameters()])
+        z=dict(world=self.world,at_time=float(at_time),updates=self.updates,version=self.version,samples=n,total_samples=self.trained_samples,
+            first_global_gs=data[0].global_gs,last_global_gs=data[-1].global_gs,actor_loss=loss_total,value_loss=value_total,
+            grad_norm=grad,critic_grad_norm=cgrad,parameter_delta=float(torch.linalg.vector_norm(after-before)),
+            critic_parameter_delta=float(torch.linalg.vector_norm(cafter-cbefore)),entropy=entropy_total,value_MAE=error_total,
+            max_behavior_logp_error=max_logp_error,bootstrap=float(bootstrap),reward_nonzero=sum(x.reward!=0 for x in data),
+            different_request_successors=sum(x.next_request is not None and x.next_request!=x.request for x in data),
+            target_location=float(self.critic.location),target_scale=float(self.critic.scale),
+            normalized_value_loss=True,head_optimizer_moments_reset_on_rescaling=True,
+            policy_normalizer=POLICY_NORMALIZER,
+            approximations='finite block bootstrap, clipping, changing D/T; causal denominator delay remains before cohort close')
+        self.update_history.append(z);self.buffer=[];self.update_due=False
+        return z
+
+    def for_evaluation(self):
+        result=DenseSystemSchedulingAgent(self.config.seed,self.resource_q_prior,self.optimizer.param_groups[0]['lr'],self.gamma)
+        result.online.load_state_dict(deepcopy(self.online.state_dict()));result.critic.load_state_dict(deepcopy(self.critic.state_dict()))
+        for name in ('actions','updates','version','completed','trained_samples'):setattr(result,name,getattr(self,name))
+        return result
+
+    def state_dict(self):
+        z=super().state_dict();z['algorithm']='EXP125_causal_residence_actor_critic'
+        z['ledger']=None if self.ledger is None else self.ledger.state_dict()
+        return z
+
+    def load_state_dict(self,z):
+        if z['algorithm']!='EXP125_causal_residence_actor_critic':raise ValueError('Wrong S model identity')
+        base=deepcopy(z);base['algorithm']='EXP124_global_event_actor_critic';super().load_state_dict(base)
+        self.ledger=None
+        if z['ledger'] is not None:
+            self.ledger=EventCreditLedger(z['ledger']['penalty'],self.gamma,callback=self._receive_credit)
+            self.ledger.load_state_dict(z['ledger'])

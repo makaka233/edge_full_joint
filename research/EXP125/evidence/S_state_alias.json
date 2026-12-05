@@ -1,0 +1,17 @@
+{
+  "physical_GS": 0,
+  "snapshot": "runs\\results\\EXP124\\diagnostic_snapshots\\eval.test.C.20320111.gs336.p9.pt",
+  "time": 192.0,
+  "input_dimension": 1417,
+  "old_alias": true,
+  "new_alias": false,
+  "changed_features": [
+    1397,
+    1399,
+    1400
+  ],
+  "maximum_state_change": 8.7738037109375e-05,
+  "future_data_ignored": true,
+  "historical_file_modified": false,
+  "limit": "Synthetic alteration of already completed history in memory; not a physical causal fork."
+}

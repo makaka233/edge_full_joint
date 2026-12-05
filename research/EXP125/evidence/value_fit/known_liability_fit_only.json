@@ -1,0 +1,50 @@
+{
+  "train.A.20320111": {
+    "fit_count": 252,
+    "known_liability_min": -79.73893029433474,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": 0.6637540277393925,
+    "target_std": 123.93593554561879,
+    "residual_target_std": 115.37553073878571
+  },
+  "train.A.20320112": {
+    "fit_count": 252,
+    "known_liability_min": -86.18850440093846,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": 0.8230907948149572,
+    "target_std": 102.85286255764333,
+    "residual_target_std": 94.18453143047752
+  },
+  "train.B.20320111": {
+    "fit_count": 252,
+    "known_liability_min": -4.976973300951277,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": -0.015812029457932687,
+    "target_std": 9.386391597153736,
+    "residual_target_std": 9.407029895886255
+  },
+  "train.B.20320112": {
+    "fit_count": 252,
+    "known_liability_min": -4.836417475581246,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": 0.13487164610310567,
+    "target_std": 8.731063166001356,
+    "residual_target_std": 8.674914348434841
+  },
+  "train.C.20320111": {
+    "fit_count": 252,
+    "known_liability_min": -13.641515444541414,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": 0.16527681587334084,
+    "target_std": 16.63924331001769,
+    "residual_target_std": 16.462602522922936
+  },
+  "train.C.20320112": {
+    "fit_count": 252,
+    "known_liability_min": -9.403683109629283,
+    "known_liability_max": 0.0,
+    "Pearson_b_target": 0.2850120837659601,
+    "target_std": 14.689519751120285,
+    "residual_target_std": 14.38788451844979
+  }
+}

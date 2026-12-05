@@ -126,3 +126,273 @@ class CoreValue:
         if z['arm']!=self.online.arm or z['hidden']!=self.online.hidden:raise ValueError('Critic architecture identity mismatch')
         self.online.load_state_dict(z['online']);self.target.load_state_dict(z['target'])
         self.optimizer.load_state_dict(z['optimizer']);self.updates=z['updates'];self.samples=z['samples'];self.tau=z['tau']
+
+
+# EXP125 is opt-in. The historical CoreValue and its state identity stay intact.
+def deployment_capacity_features(state, matrix):
+    """Known-demand ideal-flow lower bounds, never a future CPU observation.
+
+    The saved EXP123/124 graph stores CPU/20, stage work/2 and arrival rate/8.
+    Queue and in-flight work are already committed work, amortized over one
+    unchanged 24-second window for the second diagnostic lower bound. Neither
+    bound restricts legal actions or determines the timing action.
+    """
+    import numpy as np
+    from scipy.optimize import linprog
+    x=np.asarray(torch.as_tensor(matrix).detach().cpu(),dtype=bool)
+    cpu=np.asarray(state.get('cpu_capacity',state['node'][:,0]*20.).detach().cpu(),dtype=float)
+    work=np.asarray(state.get('stage_work_rate',state['stage'][:,0]*2*state['stage'][:,16]*8).detach().cpu(),dtype=float)
+    relation=np.asarray(state['relation'].detach().cpu(),dtype=float)
+    committed=(np.asarray(state['cpu_committed'].detach().cpu(),dtype=float)/24. if 'cpu_committed' in state else
+               ((np.expm1(relation[...,1])+np.expm1(relation[...,3]))*cpu).sum(0)/24.)
+    k,n=x.shape;covered=x.any(1);ij=np.argwhere(x);count=len(ij)
+    eq=np.zeros((k,count+1));ub=np.zeros((n,count+1))
+    for j,(stage,node) in enumerate(ij):eq[stage,j]=1.;ub[node,j]=1.
+    ub[:,-1]=-cpu
+    # An empty/uncovered initial layout is explicitly represented, not silently
+    # called feasible. No uncovered work enters a fictitious flow variable.
+    demands=work*covered
+    def rho(extra):
+        fit=linprog(np.r_[np.zeros(count),1.],A_ub=ub,b_ub=-extra,
+                    A_eq=eq,b_eq=demands,bounds=[(0,None)]*(count+1),method='highs')
+        if not fit.success:raise RuntimeError('EXP125 value CPU LP: '+fit.message)
+        return float(fit.x[-1])
+    share=x*work[:,None]/np.maximum(x.sum(1,keepdims=True),1)
+    equal=(share.sum(0)+committed)/cpu
+    spec=np.asarray(state['stage_spec'].detach().cpu(),dtype=float)
+    cap=np.asarray(state['capacity'].detach().cpu(),dtype=float)
+    used=(x.T@spec)/cap
+    result=np.array([np.log1p(rho(np.zeros(n))),np.log1p(rho(committed)),
+        np.log1p(equal.max()),np.log1p(equal.std()),
+        work[~covered].sum()/max(work.sum(),1e-12),x.mean(),
+        used[:,0].mean(),used[:,0].max(),used[:,1].mean(),used[:,1].max()],dtype=np.float32)
+    if not np.isfinite(result).all():raise ValueError('Nonfinite deployment capacity features')
+    return state['node'].new_tensor(result)
+
+
+class FoundationGraphValueV1(nn.Module):
+    """EXP125 relative timing value with a candidate-free state baseline.
+
+    In normalized units, q_R=q_K+f(s,Xc)-f(s,Xold). The exact subtraction
+    enforces no-op equivalence; it does not label a changed candidate as good.
+    CPU LP outputs are input features learned from factual physical returns.
+    """
+    def __init__(self,seed=0,hidden=24):
+        super().__init__();self.hidden=int(hidden);self.arm='EXP125'
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed)
+            self.encoder=RelationalEncoder(hidden)
+            self.encoder.output[-1]=nn.Identity()
+            self.v_head=nn.Linear(hidden*2,1)
+            self.keep_head=nn.Linear(hidden*2,1)
+            self.delta_head=nn.Linear(hidden*2+10,1,bias=False)
+        self.register_buffer('return_mean',torch.tensor(0.,dtype=torch.float64))
+        self.register_buffer('return_scale',torch.tensor(1.,dtype=torch.float64))
+        self._feature_cache={}
+
+    def _capacity(self,state,candidate):
+        # Cache only immutable contents, not object identity: checkpoints and
+        # diagnostic states can be copied or updated by their callers.
+        import hashlib
+        h=hashlib.sha256()
+        for value in (state['node'],state['stage'],state['relation'],state['stage_spec'],state['capacity'],torch.as_tensor(candidate)):
+            h.update(value.detach().cpu().contiguous().numpy().tobytes())
+        for name in ('cpu_capacity','stage_work_rate','cpu_committed'):
+            if name in state:h.update(state[name].detach().cpu().contiguous().numpy().tobytes())
+        key=h.digest()
+        if key not in self._feature_cache:
+            if len(self._feature_cache)>4096:self._feature_cache.clear()
+            self._feature_cache[key]=deployment_capacity_features(state,candidate).detach().cpu()
+        return self._feature_cache[key].to(state['node'])
+
+    def _layout_value(self,state,layout):
+        return self.delta_head(torch.cat((self.encoder(state,layout),self._capacity(state,layout)))).squeeze(-1)
+
+    def normalized(self,state,candidate):
+        old_features=self.encoder(state,None)
+        v=self.v_head(old_features).squeeze(-1)
+        keep=self.keep_head(old_features).squeeze(-1)
+        old=state['relation'][...,0]
+        proposed=torch.as_tensor(candidate,dtype=old.dtype,device=old.device)
+        # Besides bit-exact equality, this avoids needless LP and encoder calls.
+        # No-op has zero added switching cost in the frozen environment.
+        delta=keep.new_zeros(()) if torch.equal(proposed,old) else self._layout_value(state,proposed)-self._layout_value(state,old)
+        return v,torch.stack((keep,keep+delta))
+
+    def forward(self,state,candidate):
+        v,q=self.normalized(state,candidate)
+        return v*self.return_scale.to(v)+self.return_mean.to(v),q*self.return_scale.to(q)+self.return_mean.to(q)
+
+    def value(self,state):
+        v=self.v_head(self.encoder(state,None)).squeeze(-1)
+        return v*self.return_scale.to(v)+self.return_mean.to(v)
+
+    def q_values(self,state,candidate):return self(state,candidate)[1]
+    def selected(self,state,candidate,action):
+        v,q=self(state,candidate);return v,q[int(action)]
+    def parameter_count(self):return sum(p.numel() for p in self.parameters())
+    def optimizer_parameters(self):return list(self.parameters())
+
+
+class FoundationValueV1:
+    """Causal running PopArt with one optimizer and fresh factual samples.
+
+    Welford moments use only targets supplied to a completed update. Rescaling
+    preserves online and target predictions in original Reward units. Optimizer
+    moments of transformed heads are rescaled in the corresponding coordinates.
+    The environment, actor advantage units, and reporting units are unchanged.
+    """
+    graph_type=FoundationGraphValueV1
+
+    def __init__(self,seed,hidden=24,learning_rate=.001,tau=.01,normalize=True):
+        if not 0<=tau<=1:raise ValueError('tau must be in [0,1]')
+        self.online=self.graph_type(seed,hidden)
+        self.target=deepcopy(self.online).requires_grad_(False)
+        self.optimizer=torch.optim.Adam(self.online.parameters(),lr=learning_rate)
+        self.tau=float(tau);self.normalize=bool(normalize)
+        self.updates=0;self.samples=0;self.moment_count=0;self.moment_mean=0.;self.moment_m2=0.
+        ids=[id(p) for group in self.optimizer.param_groups for p in group['params']]
+        assert len(ids)==len(set(ids))
+
+    @torch.no_grad()
+    def _rescale(self,mean,scale):
+        if not scale>0:raise ValueError('Positive return scale required')
+        for model in (self.online,self.target):
+            old_mean=float(model.return_mean);old_scale=float(model.return_scale);ratio=old_scale/scale
+            for head in (model.v_head,model.keep_head,model.delta_head):
+                head.weight.mul_(ratio)
+                if head.bias is not None:head.bias.mul_(ratio).add_((old_mean-mean)/scale)
+                if model is self.online:
+                    for p in head.parameters():
+                        state=self.optimizer.state.get(p,{})
+                        if 'exp_avg' in state:state['exp_avg'].mul_(ratio)
+                        if 'exp_avg_sq' in state:state['exp_avg_sq'].mul_(ratio*ratio)
+                        if 'max_exp_avg_sq' in state:state['max_exp_avg_sq'].mul_(ratio*ratio)
+            model.return_mean.fill_(mean);model.return_scale.fill_(scale)
+
+    def observe_targets(self,targets):
+        """Update statistics once per newly admitted factual target, never holdout."""
+        values=torch.as_tensor(targets,dtype=torch.float64)
+        if not values.numel() or not torch.isfinite(values).all():raise ValueError('Finite target batch required')
+        if not self.normalize:return
+        count=values.numel();mean=float(values.mean());m2=float(((values-mean)**2).sum())
+        delta=mean-self.moment_mean;total=self.moment_count+count
+        self.moment_m2+=m2+delta*delta*self.moment_count*count/total
+        self.moment_mean+=delta*count/total;self.moment_count=total
+        self._rescale(self.moment_mean,max((self.moment_m2/total)**.5,1.))
+
+    @torch.no_grad()
+    def value(self,state,target=False):return float((self.target if target else self.online).value(state))
+    @torch.no_grad()
+    def q_values(self,state,candidate,target=False):return (self.target if target else self.online).q_values(state,candidate).cpu().numpy()
+
+    def target_offsets(self,batch):return torch.zeros(len(batch),dtype=torch.float32)
+
+    def update(self,batch,*,update_statistics=True):
+        if not batch or len({id(t) for t in batch})!=len(batch):raise ValueError('Fresh distinct factual samples required')
+        if any(int(t['action']) not in (0,1) for t in batch):raise ValueError('Unknown timing action')
+        targets=torch.tensor([float(t['target']) for t in batch],dtype=torch.float32)
+        if not torch.isfinite(targets).all():raise ValueError('Nonfinite return target')
+        offsets=self.target_offsets(batch)
+        if update_statistics:self.observe_targets(targets-offsets)
+        before=torch.cat([p.detach().flatten().clone() for p in self.online.parameters()])
+        vals=[];qs=[]
+        for t in batch:
+            v,q=self.online.normalized(t['state'],t['candidate']);vals.append(v);qs.append(q[int(t['action'])])
+        vals=torch.stack(vals);qs=torch.stack(qs)
+        mean=self.online.return_mean.to(vals);scale=self.online.return_scale.to(vals)
+        normalized=(targets-offsets-mean)/scale
+        # Squared standardized errors retain information in large residuals;
+        # the old raw-unit Huber derivative saturated on almost every target.
+        vl=F.mse_loss(vals,normalized);ql=F.mse_loss(qs,normalized);loss=(vl+ql)/2
+        shared=list(self.online.encoder.parameters())
+        vg=_gradient_vector(vl,shared);qg=_gradient_vector(ql,shared)
+        cosine=float(torch.dot(vg,qg)/(torch.linalg.vector_norm(vg)*torch.linalg.vector_norm(qg)).clamp_min(1e-30))
+        self.optimizer.zero_grad(set_to_none=True);loss.backward()
+        grad=torch.nn.utils.clip_grad_norm_(self.online.parameters(),5.)
+        if not torch.isfinite(grad):raise FloatingPointError('Nonfinite EXP125 critic gradient')
+        self.optimizer.step()
+        with torch.no_grad():
+            for dest,source in zip(self.target.parameters(),self.online.parameters()):dest.lerp_(source,self.tau)
+        self.updates+=1;self.samples+=len(batch)
+        after=torch.cat([p.detach().flatten() for p in self.online.parameters()])
+        return dict(loss=float(loss.detach()),value_loss=float(vl.detach()),q_loss=float(ql.detach()),
+            value_MAE=float((vals.detach()*scale+mean+offsets-targets).abs().mean()),
+            q_MAE=float((qs.detach()*scale+mean+offsets-targets).abs().mean()),gradnorm=float(grad),
+            parameter_delta=float(torch.linalg.vector_norm(after-before)),shared_V_Q_gradient_cosine=cosine,
+            return_mean=float(mean),return_scale=float(scale),target_min=float(targets.min()),target_max=float(targets.max()),
+            known_offset_min=float(offsets.min()),known_offset_max=float(offsets.max()),
+            residual_target_min=float((targets-offsets).min()),residual_target_max=float((targets-offsets).max()),
+            actual_samples=len(batch),actual_KEEP_samples=sum(t['action']==0 for t in batch),
+            actual_REDEPLOY_samples=sum(t['action']==1 for t in batch),updates=self.updates,total_samples=self.samples)
+
+    def state(self):
+        return deepcopy(dict(arm=self.online.arm,hidden=self.online.hidden,online=self.online.state_dict(),
+            target=self.target.state_dict(),optimizer=self.optimizer.state_dict(),updates=self.updates,samples=self.samples,
+            tau=self.tau,normalize=self.normalize,moment_count=self.moment_count,moment_mean=self.moment_mean,moment_m2=self.moment_m2))
+
+    def restore(self,z):
+        if z['arm']!=self.online.arm or z['hidden']!=self.online.hidden:raise ValueError('EXP125 value architecture mismatch')
+        self.online.load_state_dict(z['online']);self.target.load_state_dict(z['target']);self.optimizer.load_state_dict(z['optimizer'])
+        for name in ('updates','samples','tau','normalize','moment_count','moment_mean','moment_m2'):setattr(self,name,z[name])
+
+
+def known_settlement_liability(state,gamma=.99):
+    """Candidate-independent, already incurred part of the next rho release.
+
+    At macro t, cohort t-1's arrivals have closed. Its accrued residence cannot
+    be undone. Future residence and fixed deadline penalties are NOT guessed.
+    This is an algebraic value decomposition, not an added reward or a label
+    for an unexecuted timing action.
+    """
+    g=state['global_features'];count=torch.expm1(g[24])
+    return torch.where(count>0,-10.*torch.expm1(g[26])/(gamma*count.clamp_min(1e-12)),g.new_zeros(()))
+
+
+class FoundationGraphValue(FoundationGraphValueV1):
+    """EXP125 v2: known liability + learned residual, with direct queue inputs.
+
+    V1 remains loadable for the already completed negative fit audit. The direct
+    state path is linear, uses no Tanh, and does not add an independent optimizer.
+    """
+    def __init__(self,seed=0,hidden=24):
+        super().__init__(seed,hidden);self.arm='EXP125-value-v2'
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed+1)
+            self.v_head=nn.Linear(hidden*2+22,1)
+            self.keep_head=nn.Linear(hidden*2+22,1)
+
+    def direct_state_features(self,state):
+        g=state['global_features'];count=torch.expm1(g[24]);den=count.clamp_min(1.)
+        relation=state['relation'];cpu_window=torch.expm1(relation[...,1]).sum(0)/24.
+        inflight_window=torch.expm1(relation[...,3]).sum(0)/24.
+        wire_window=torch.expm1(state['link'][:,1])/24.
+        facts=torch.stack((torch.expm1(g[26])/den,torch.expm1(g[27])/den,
+            torch.expm1(g[25])/den,g[28],g[24],g[23],cpu_window.mean(),cpu_window.max(),
+            inflight_window.mean(),inflight_window.max(),wire_window.mean(),wire_window.max()))
+        return torch.cat((self._capacity(state,relation[...,0]),facts))
+
+    def _state_features(self,state):
+        return torch.cat((self.encoder(state,None),self.direct_state_features(state)))
+
+    def normalized(self,state,candidate):
+        features=self._state_features(state)
+        v=self.v_head(features).squeeze(-1);keep=self.keep_head(features).squeeze(-1)
+        old=state['relation'][...,0];proposed=torch.as_tensor(candidate,dtype=old.dtype,device=old.device)
+        delta=keep.new_zeros(()) if torch.equal(proposed,old) else self._layout_value(state,proposed)-self._layout_value(state,old)
+        return v,torch.stack((keep,keep+delta))
+
+    def forward(self,state,candidate):
+        v,q=self.normalized(state,candidate);b=known_settlement_liability(state)
+        return b+v*self.return_scale.to(v)+self.return_mean.to(v),b+q*self.return_scale.to(q)+self.return_mean.to(q)
+
+    def value(self,state):
+        v=self.v_head(self._state_features(state)).squeeze(-1)
+        return known_settlement_liability(state)+v*self.return_scale.to(v)+self.return_mean.to(v)
+
+
+class FoundationValue(FoundationValueV1):
+    graph_type=FoundationGraphValue
+
+    def target_offsets(self,batch):
+        return torch.stack([known_settlement_liability(t['state']).detach() for t in batch])

@@ -1,0 +1,33 @@
+{
+  "physical_GS": 0,
+  "jobs": [
+    "train.B.20320111",
+    "train.B.20320112",
+    "train.C.20320111",
+    "train.C.20320112"
+  ],
+  "variants": [
+    "historical_tanh",
+    "readout_uncompressed",
+    "relative_raw",
+    "relative_popart"
+  ],
+  "updates_per_job": 42,
+  "samples_per_update": 8,
+  "independent_target_admissions_per_job": 336,
+  "initialization": "Random seed 1256001 independently for every variant/job",
+  "target_source": "Exactly archived factual 8-step targets, aligned by job and global_gs",
+  "ordering": "GS 1..336; predict before observing current target batch, then one update",
+  "statistics": "Only targets admitted through current update; no future statistics or model selection",
+  "limitation": "Historical policies are frozen data generators; this tests cadence/fit, not new joint-policy improvement.",
+  "sources_sha256": {
+    "runs\\results\\EXP124\\updates\\train.B.20320111.jsonl": "8c2513ca6c0a750d0a7c0e53f34f18423c1fbc53e59404b0ebc772f23728c6fe",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320111.jsonl.gz": "bce1298efc7109e086c337b4e2872f81ba1232d7f504064506d4d9183a211d48",
+    "runs\\results\\EXP124\\updates\\train.B.20320112.jsonl": "a8dcf9ee144651e00651b9cd492458e4b48eb91b7d3b8b56b407f06de70a3c24",
+    "runs\\results\\EXP124\\macro_experience\\train.B.20320112.jsonl.gz": "d700e3833c5c917414e20760d2c5de54ff4a466718059d7524287da34fdb406c",
+    "runs\\results\\EXP124\\updates\\train.C.20320111.jsonl": "70ed870de3da677d906bd4e5076c9587c043a46a7110c3376be9fb545c39dfdb",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320111.jsonl.gz": "e4592c78b1a1296544f17e46844171bff24c1533b92b650ba7d34200787bb9ce",
+    "runs\\results\\EXP124\\updates\\train.C.20320112.jsonl": "2108bc05991877be749706c73db362d5424ac1d014309d2047f29e61505d9ee5",
+    "runs\\results\\EXP124\\macro_experience\\train.C.20320112.jsonl.gz": "6cb3b720f519fa10aefc948f0f6452ca7e2bd8f2b216e0e6fd4a7437eb17072e"
+  }
+}

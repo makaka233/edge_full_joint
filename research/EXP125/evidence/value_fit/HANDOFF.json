@@ -1,0 +1,30 @@
+{
+  "physical_GS": 0,
+  "stage_A_value_gate": "not_passed",
+  "reason": "Output units and structural timing invariants repaired; pressure prediction and action ranking not yet reliable. No physical stage B authorized by these data.",
+  "parameter_counts": {
+    "EXP124": 24795,
+    "EXP125_v1": 24804,
+    "EXP125_v2": 24848
+  },
+  "files": [
+    "value_fit/protocol.json",
+    "value_fit/summary.json",
+    "value_fit/stream_summary.json",
+    "value_fit/pressure/protocol.json",
+    "value_fit/pressure/summary.json",
+    "value_fit/pressure/stream_summary.json",
+    "value_fit/v2/relative_popart.json",
+    "value_fit/v2/stream_summary.json",
+    "value_fit/pressure/v2/relative_popart.json",
+    "value_fit/pressure/v2/stream_summary.json",
+    "value_fit/known_liability_fit_only.json",
+    "value_fit/target_horizon_audit.json",
+    "value_fit/return_semantics.json"
+  ],
+  "new_source_modules": [
+    "edge_joint/core_value.py"
+  ],
+  "tests": "python -B -m pytest tests/test_exp125_value.py -q; 7 passed",
+  "new_physical_GS": 0
+}

@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-05T14:37:13+08:00",
+  "head": "4295cb816fa14b62cf8e069e44567c98393e86fe",
+  "branch": "research/joint-dst-architecture",
+  "status": "?? EXP007_AI_RESEARCH_REVIEW.md\n?? deepseek_workspace/\n?? edge_full_joint.code-workspace\n?? edge_joint/joint_value.py\n?? research/EXP061/AI_RESEARCH_REVIEW.md\n?? research/EXP062/\n?? research/EXP063/\n?? research/EXP093/TRAINING_PLOTS.md\n?? research/EXP094/\n?? research/EXP095/\n?? research/EXP096/\n?? research/EXP097/\n?? research/EXP098/\n?? research/EXP099/\n?? research/EXP123/\n?? scripts/exp098_plot20.py\n?? scripts/exp123_run.py\n?? tests/test_exp123_value.py\n",
+  "protected_count": 14284,
+  "protected_bytes": 24098460623,
+  "protocol_sha256": "c6b0927db83627014006d1bb6c164da366e185cd007711d3b0421986d24647a7"
+}

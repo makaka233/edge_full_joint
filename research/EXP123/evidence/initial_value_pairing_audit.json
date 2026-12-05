@@ -1,0 +1,46 @@
+{
+  "physical_GS": 0,
+  "validation_scored_GS": 24,
+  "pairs": [
+    {
+      "seed": 20310111,
+      "metrics": {
+        "reward": -4.3728436634027865,
+        "task_e2e": 0.4386901793572022,
+        "task_penalized": 0.4386901793572022,
+        "p99": 0.8711557971583918,
+        "holding": 0.341135582556963,
+        "total": 0.34824257386023305,
+        "censored": 0,
+        "changes": 0
+      },
+      "exact_metrics_equal": true,
+      "exact_requests_equal": true,
+      "exact_layouts_equal": true,
+      "source": [
+        "f011f5cfa85c6226cacb7eceda33606147511ee254028c060f1992a9f0d842e5",
+        "c676a1f7b12321f249fb01783e5bca985ca2e6ba58043507f68b20e174ab4d96"
+      ]
+    },
+    {
+      "seed": 20310112,
+      "metrics": {
+        "reward": -5.054428798016052,
+        "task_e2e": 0.5230506793770819,
+        "task_penalized": 0.5230506793770819,
+        "p99": 1.569093606354875,
+        "holding": 0.23445702788305064,
+        "total": 0.23934154929728088,
+        "censored": 0,
+        "changes": 0
+      },
+      "exact_metrics_equal": true,
+      "exact_requests_equal": true,
+      "exact_layouts_equal": true,
+      "source": [
+        "a79406ac7334dd2c2fa1a3c6b80ba9fe438a9b9963ff7e6df603c2aaea4af190",
+        "9aab45e2baed3f2f7b80f6d9a65fde3801ff5a6755a2ec3aadbe0149655a4764"
+      ]
+    }
+  ]
+}

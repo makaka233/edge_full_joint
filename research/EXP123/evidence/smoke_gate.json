@@ -1,0 +1,159 @@
+{
+  "at": "2026-12-05T14:43:37+08:00",
+  "passed": true,
+  "physical_GS": 32,
+  "new_GS_by_gate": 0,
+  "exact_paired_request_identity": true,
+  "identical_initial_D_S": true,
+  "evidence": [
+    {
+      "job": "smoke.J0.20310111",
+      "counts": {
+        "gs": 16,
+        "D": 2,
+        "D_candidates": 16,
+        "T": 2,
+        "T_decisions": 15,
+        "macro_samples": 16,
+        "T_independent_samples": 15,
+        "value_fitted_samples": 16,
+        "T_pending": 0,
+        "S": 128,
+        "S_actions": 35385,
+        "S_completed": 35362,
+        "S_replay": 25000,
+        "S_version": 16
+      },
+      "restore": {
+        "gs": 8,
+        "world_index": 0,
+        "physical_fingerprint": true,
+        "learning_optimizer_replay_rng_exact": true,
+        "no_physical_GS": true,
+        "no_gradient": true,
+        "sha256": "0f30258f3fdb4129928deabb2b9813ebec2e1e37a147bdeffe8d542fdd13ba31"
+      },
+      "used_after_update": {
+        "D_version": 1,
+        "T_version": 1,
+        "S_version": 8
+      },
+      "rejected_candidates_learned": 7,
+      "updates": [
+        {
+          "gs": 8,
+          "D_grad_norm": 1144.739013671875,
+          "D_parameter_delta": 0.19225479662418365,
+          "anchor_mean_delta": 0.6000379920005798,
+          "anchor_Q_delta": 0.1393231749534607,
+          "value": {
+            "loss": 57.37853240966797,
+            "value_loss": 57.28600311279297,
+            "q_loss": 57.4710578918457,
+            "gradnorm": 1.865842342376709,
+            "parameter_delta": 0.22202123701572418,
+            "value_MAE": 57.78600311279297,
+            "q_MAE": 57.9710578918457,
+            "actual_samples": 8,
+            "updates": 1,
+            "total_samples": 8
+          }
+        },
+        {
+          "gs": 16,
+          "D_grad_norm": 553.4995727539062,
+          "D_parameter_delta": 0.1325918436050415,
+          "anchor_mean_delta": 0.45964935421943665,
+          "anchor_Q_delta": 0.1384708136320114,
+          "value": {
+            "loss": 29.40721893310547,
+            "value_loss": 29.287878036499023,
+            "q_loss": 29.52655792236328,
+            "gradnorm": 2.2964251041412354,
+            "parameter_delta": 0.18651244044303894,
+            "value_MAE": 29.787878036499023,
+            "q_MAE": 30.02655792236328,
+            "actual_samples": 8,
+            "updates": 2,
+            "total_samples": 16
+          }
+        }
+      ]
+    },
+    {
+      "job": "smoke.J1.20310111",
+      "counts": {
+        "gs": 16,
+        "D": 2,
+        "D_candidates": 16,
+        "T": 2,
+        "T_decisions": 15,
+        "macro_samples": 16,
+        "T_independent_samples": 15,
+        "value_fitted_samples": 16,
+        "T_pending": 0,
+        "S": 128,
+        "S_actions": 35385,
+        "S_completed": 35362,
+        "S_replay": 25000,
+        "S_version": 16
+      },
+      "restore": {
+        "gs": 8,
+        "world_index": 0,
+        "physical_fingerprint": true,
+        "learning_optimizer_replay_rng_exact": true,
+        "no_physical_GS": true,
+        "no_gradient": true,
+        "sha256": "e18274c74cfe9368bd0468503db4aa2147b2123d3c2730eed7ed6bde5ae05258"
+      },
+      "used_after_update": {
+        "D_version": 1,
+        "T_version": 1,
+        "S_version": 8
+      },
+      "rejected_candidates_learned": 7,
+      "updates": [
+        {
+          "gs": 8,
+          "D_grad_norm": 1144.739013671875,
+          "D_parameter_delta": 0.19225479662418365,
+          "anchor_mean_delta": 0.6000379920005798,
+          "anchor_Q_delta": 0.10576710850000381,
+          "value": {
+            "loss": 57.37853240966797,
+            "value_loss": 57.28600311279297,
+            "q_loss": 57.4710578918457,
+            "gradnorm": 1.8522756099700928,
+            "parameter_delta": 0.15742424130439758,
+            "value_MAE": 57.78600311279297,
+            "q_MAE": 57.9710578918457,
+            "actual_samples": 8,
+            "updates": 1,
+            "total_samples": 8
+          }
+        },
+        {
+          "gs": 16,
+          "D_grad_norm": 554.3628540039062,
+          "D_parameter_delta": 0.13258016109466553,
+          "anchor_mean_delta": 0.4596240818500519,
+          "anchor_Q_delta": 0.07986421138048172,
+          "value": {
+            "loss": 29.446922302246094,
+            "value_loss": 29.336257934570312,
+            "q_loss": 29.557586669921875,
+            "gradnorm": 2.1654839515686035,
+            "parameter_delta": 0.12459703534841537,
+            "value_MAE": 29.836257934570312,
+            "q_MAE": 30.057586669921875,
+            "actual_samples": 8,
+            "updates": 2,
+            "total_samples": 16
+          }
+        }
+      ]
+    }
+  ],
+  "meaning": "Engineering closure only, not positive independent learning evidence"
+}

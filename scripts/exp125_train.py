@@ -119,13 +119,17 @@ class ContinuousSimulator(r.AuditedSimulator):
         return result
 
 def physical_step(s,L,prepared,job,train):
-    gate=r.read(ROOT/'stage_a_gate.json')
-    assert gate.get('passed') is True,'EXP125 Stage A has not passed; physical work is forbidden'
     protocol=r.read(ROOT/'protocol.json')
-    assert protocol.get('explicit_stage_B_authorization') is True,'EXP125R2 has no authorization for physical calibration'
-    assert protocol['stage']=='B' and 0<protocol['hard_cap_gs']<=100
-    assert job in protocol['job_caps'],'Physical job not preregistered'
-    assert gate['execution_seal_sha256']==r.verify_execution(),'Gate is not bound to this execution source'
+    if protocol.get('stage')=='bounded_joint':
+        from scripts.exp125r4_joint import authorize_step
+        authorize_step(ROOT,protocol,job,train)
+    else:
+        gate=r.read(ROOT/'stage_a_gate.json')
+        assert gate.get('passed') is True,'EXP125 Stage A has not passed; physical work is forbidden'
+        assert protocol.get('explicit_stage_B_authorization') is True,'EXP125R2 has no authorization for physical calibration'
+        assert protocol['stage']=='B' and 0<protocol['hard_cap_gs']<=100
+        assert job in protocol['job_caps'],'Physical job not preregistered'
+        assert gate['execution_seal_sha256']==r.verify_execution(),'Gate is not bound to this execution source'
     if (ROOT/'PAUSE_REQUESTED').exists():raise SystemExit(75)
     e,sim,p,case=s['e'],s['sim'],s['period'],s['case'];terminal=p==168
     tick=time.perf_counter();old_events=sim.events if sim is not None else 0

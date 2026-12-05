@@ -1,0 +1,1 @@
+{"attempted": 78, "completed": 78, "tail_attempted": 0, "tail_completed": 0, "D": 0, "S": 0, "T": 0, "jobs": {"p9.KEEP": 13, "p9.REDEPLOY": 13, "p85.KEEP": 13, "p85.REDEPLOY": 13, "p129.KEEP": 13, "p129.REDEPLOY": 13}, "completed_jobs": {"p9.KEEP": 13, "p9.REDEPLOY": 13, "p85.KEEP": 13, "p85.REDEPLOY": 13, "p129.KEEP": 13, "p129.REDEPLOY": 13}}

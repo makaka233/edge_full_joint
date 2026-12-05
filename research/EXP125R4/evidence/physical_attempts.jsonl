@@ -1,0 +1,156 @@
+{"job": "p9.KEEP", "period": 9, "start": true, "tail": 0, "at": "2026-12-05T23:42:07+08:00"}
+{"job": "p9.KEEP", "period": 9, "start": false, "tail": 0, "at": "2026-12-05T23:42:08+08:00", "seconds": 0.6414968999997654, "events": 1996, "inflight": 2}
+{"job": "p9.KEEP", "period": 10, "start": true, "tail": 0, "at": "2026-12-05T23:42:08+08:00"}
+{"job": "p9.KEEP", "period": 10, "start": false, "tail": 0, "at": "2026-12-05T23:42:09+08:00", "seconds": 0.6490405000004102, "events": 2059, "inflight": 3}
+{"job": "p9.KEEP", "period": 11, "start": true, "tail": 0, "at": "2026-12-05T23:42:09+08:00"}
+{"job": "p9.KEEP", "period": 11, "start": false, "tail": 0, "at": "2026-12-05T23:42:10+08:00", "seconds": 0.7964025000001129, "events": 2228, "inflight": 6}
+{"job": "p9.KEEP", "period": 12, "start": true, "tail": 0, "at": "2026-12-05T23:42:10+08:00"}
+{"job": "p9.KEEP", "period": 12, "start": false, "tail": 0, "at": "2026-12-05T23:42:10+08:00", "seconds": 0.6461778000002596, "events": 2085, "inflight": 1}
+{"job": "p9.KEEP", "period": 13, "start": true, "tail": 0, "at": "2026-12-05T23:42:10+08:00"}
+{"job": "p9.KEEP", "period": 13, "start": false, "tail": 0, "at": "2026-12-05T23:42:11+08:00", "seconds": 0.765776399999595, "events": 2479, "inflight": 7}
+{"job": "p9.KEEP", "period": 14, "start": true, "tail": 0, "at": "2026-12-05T23:42:11+08:00"}
+{"job": "p9.KEEP", "period": 14, "start": false, "tail": 0, "at": "2026-12-05T23:42:12+08:00", "seconds": 0.7977005000002464, "events": 2568, "inflight": 6}
+{"job": "p9.KEEP", "period": 15, "start": true, "tail": 0, "at": "2026-12-05T23:42:12+08:00"}
+{"job": "p9.KEEP", "period": 15, "start": false, "tail": 0, "at": "2026-12-05T23:42:13+08:00", "seconds": 0.8466502999999648, "events": 2805, "inflight": 6}
+{"job": "p9.KEEP", "period": 16, "start": true, "tail": 0, "at": "2026-12-05T23:42:13+08:00"}
+{"job": "p9.KEEP", "period": 16, "start": false, "tail": 0, "at": "2026-12-05T23:42:14+08:00", "seconds": 0.8859232999993765, "events": 2922, "inflight": 6}
+{"job": "p9.KEEP", "period": 17, "start": true, "tail": 0, "at": "2026-12-05T23:42:14+08:00"}
+{"job": "p9.KEEP", "period": 17, "start": false, "tail": 0, "at": "2026-12-05T23:42:14+08:00", "seconds": 0.7616951999998491, "events": 2353, "inflight": 6}
+{"job": "p9.KEEP", "period": 18, "start": true, "tail": 0, "at": "2026-12-05T23:42:14+08:00"}
+{"job": "p9.KEEP", "period": 18, "start": false, "tail": 0, "at": "2026-12-05T23:42:15+08:00", "seconds": 0.7975704000000405, "events": 2636, "inflight": 5}
+{"job": "p9.KEEP", "period": 19, "start": true, "tail": 0, "at": "2026-12-05T23:42:15+08:00"}
+{"job": "p9.KEEP", "period": 19, "start": false, "tail": 0, "at": "2026-12-05T23:42:16+08:00", "seconds": 0.8723065000003771, "events": 2795, "inflight": 10}
+{"job": "p9.KEEP", "period": 20, "start": true, "tail": 0, "at": "2026-12-05T23:42:16+08:00"}
+{"job": "p9.KEEP", "period": 20, "start": false, "tail": 0, "at": "2026-12-05T23:42:17+08:00", "seconds": 0.7974851999997554, "events": 2570, "inflight": 10}
+{"job": "p9.KEEP", "period": 21, "start": true, "tail": 0, "at": "2026-12-05T23:42:17+08:00"}
+{"job": "p9.KEEP", "period": 21, "start": false, "tail": 0, "at": "2026-12-05T23:42:18+08:00", "seconds": 0.8526941999998598, "events": 2982, "inflight": 3}
+{"job": "p9.REDEPLOY", "period": 9, "start": true, "tail": 0, "at": "2026-12-05T23:42:18+08:00"}
+{"job": "p9.REDEPLOY", "period": 9, "start": false, "tail": 0, "at": "2026-12-05T23:42:19+08:00", "seconds": 0.6392510000005132, "events": 3860, "inflight": 2}
+{"job": "p9.REDEPLOY", "period": 10, "start": true, "tail": 0, "at": "2026-12-05T23:42:19+08:00"}
+{"job": "p9.REDEPLOY", "period": 10, "start": false, "tail": 0, "at": "2026-12-05T23:42:19+08:00", "seconds": 0.6614232000001721, "events": 3979, "inflight": 5}
+{"job": "p9.REDEPLOY", "period": 11, "start": true, "tail": 0, "at": "2026-12-05T23:42:19+08:00"}
+{"job": "p9.REDEPLOY", "period": 11, "start": false, "tail": 0, "at": "2026-12-05T23:42:20+08:00", "seconds": 0.7336936000001515, "events": 4430, "inflight": 6}
+{"job": "p9.REDEPLOY", "period": 12, "start": true, "tail": 0, "at": "2026-12-05T23:42:20+08:00"}
+{"job": "p9.REDEPLOY", "period": 12, "start": false, "tail": 0, "at": "2026-12-05T23:42:21+08:00", "seconds": 0.6362231000002794, "events": 4151, "inflight": 3}
+{"job": "p9.REDEPLOY", "period": 13, "start": true, "tail": 0, "at": "2026-12-05T23:42:21+08:00"}
+{"job": "p9.REDEPLOY", "period": 13, "start": false, "tail": 0, "at": "2026-12-05T23:42:22+08:00", "seconds": 0.7342336000001524, "events": 4845, "inflight": 8}
+{"job": "p9.REDEPLOY", "period": 14, "start": true, "tail": 0, "at": "2026-12-05T23:42:22+08:00"}
+{"job": "p9.REDEPLOY", "period": 14, "start": false, "tail": 0, "at": "2026-12-05T23:42:22+08:00", "seconds": 0.7592603999992207, "events": 5000, "inflight": 7}
+{"job": "p9.REDEPLOY", "period": 15, "start": true, "tail": 0, "at": "2026-12-05T23:42:22+08:00"}
+{"job": "p9.REDEPLOY", "period": 15, "start": false, "tail": 0, "at": "2026-12-05T23:42:23+08:00", "seconds": 0.8328794999997626, "events": 5593, "inflight": 9}
+{"job": "p9.REDEPLOY", "period": 16, "start": true, "tail": 0, "at": "2026-12-05T23:42:23+08:00"}
+{"job": "p9.REDEPLOY", "period": 16, "start": false, "tail": 0, "at": "2026-12-05T23:42:24+08:00", "seconds": 0.9125595000004978, "events": 6005, "inflight": 7}
+{"job": "p9.REDEPLOY", "period": 17, "start": true, "tail": 0, "at": "2026-12-05T23:42:24+08:00"}
+{"job": "p9.REDEPLOY", "period": 17, "start": false, "tail": 0, "at": "2026-12-05T23:42:25+08:00", "seconds": 0.7590373999992153, "events": 4755, "inflight": 7}
+{"job": "p9.REDEPLOY", "period": 18, "start": true, "tail": 0, "at": "2026-12-05T23:42:25+08:00"}
+{"job": "p9.REDEPLOY", "period": 18, "start": false, "tail": 0, "at": "2026-12-05T23:42:26+08:00", "seconds": 0.7997188999997888, "events": 5194, "inflight": 6}
+{"job": "p9.REDEPLOY", "period": 19, "start": true, "tail": 0, "at": "2026-12-05T23:42:26+08:00"}
+{"job": "p9.REDEPLOY", "period": 19, "start": false, "tail": 0, "at": "2026-12-05T23:42:27+08:00", "seconds": 0.848451899999418, "events": 5924, "inflight": 12}
+{"job": "p9.REDEPLOY", "period": 20, "start": true, "tail": 0, "at": "2026-12-05T23:42:27+08:00"}
+{"job": "p9.REDEPLOY", "period": 20, "start": false, "tail": 0, "at": "2026-12-05T23:42:27+08:00", "seconds": 0.7791863000002195, "events": 5226, "inflight": 12}
+{"job": "p9.REDEPLOY", "period": 21, "start": true, "tail": 0, "at": "2026-12-05T23:42:27+08:00"}
+{"job": "p9.REDEPLOY", "period": 21, "start": false, "tail": 0, "at": "2026-12-05T23:42:28+08:00", "seconds": 0.8660808000004181, "events": 5532, "inflight": 4}
+{"job": "p85.KEEP", "period": 85, "start": true, "tail": 0, "at": "2026-12-05T23:42:29+08:00"}
+{"job": "p85.KEEP", "period": 85, "start": false, "tail": 0, "at": "2026-12-05T23:42:31+08:00", "seconds": 1.5078961999997773, "events": 5172, "inflight": 13}
+{"job": "p85.KEEP", "period": 86, "start": true, "tail": 0, "at": "2026-12-05T23:42:31+08:00"}
+{"job": "p85.KEEP", "period": 86, "start": false, "tail": 0, "at": "2026-12-05T23:42:32+08:00", "seconds": 1.610907700000098, "events": 5746, "inflight": 10}
+{"job": "p85.KEEP", "period": 87, "start": true, "tail": 0, "at": "2026-12-05T23:42:32+08:00"}
+{"job": "p85.KEEP", "period": 87, "start": false, "tail": 0, "at": "2026-12-05T23:42:34+08:00", "seconds": 1.5386915999997655, "events": 5549, "inflight": 10}
+{"job": "p85.KEEP", "period": 88, "start": true, "tail": 0, "at": "2026-12-05T23:42:34+08:00"}
+{"job": "p85.KEEP", "period": 88, "start": false, "tail": 0, "at": "2026-12-05T23:42:35+08:00", "seconds": 1.5097600999997667, "events": 5293, "inflight": 12}
+{"job": "p85.KEEP", "period": 89, "start": true, "tail": 0, "at": "2026-12-05T23:42:35+08:00"}
+{"job": "p85.KEEP", "period": 89, "start": false, "tail": 0, "at": "2026-12-05T23:42:37+08:00", "seconds": 1.377900899999986, "events": 4575, "inflight": 9}
+{"job": "p85.KEEP", "period": 90, "start": true, "tail": 0, "at": "2026-12-05T23:42:37+08:00"}
+{"job": "p85.KEEP", "period": 90, "start": false, "tail": 0, "at": "2026-12-05T23:42:38+08:00", "seconds": 1.1496695000005275, "events": 3977, "inflight": 2}
+{"job": "p85.KEEP", "period": 91, "start": true, "tail": 0, "at": "2026-12-05T23:42:38+08:00"}
+{"job": "p85.KEEP", "period": 91, "start": false, "tail": 0, "at": "2026-12-05T23:42:39+08:00", "seconds": 1.012997599999835, "events": 3503, "inflight": 11}
+{"job": "p85.KEEP", "period": 92, "start": true, "tail": 0, "at": "2026-12-05T23:42:39+08:00"}
+{"job": "p85.KEEP", "period": 92, "start": false, "tail": 0, "at": "2026-12-05T23:42:40+08:00", "seconds": 1.1283235000000786, "events": 3824, "inflight": 7}
+{"job": "p85.KEEP", "period": 93, "start": true, "tail": 0, "at": "2026-12-05T23:42:40+08:00"}
+{"job": "p85.KEEP", "period": 93, "start": false, "tail": 0, "at": "2026-12-05T23:42:41+08:00", "seconds": 1.1025243000003684, "events": 3700, "inflight": 5}
+{"job": "p85.KEEP", "period": 94, "start": true, "tail": 0, "at": "2026-12-05T23:42:41+08:00"}
+{"job": "p85.KEEP", "period": 94, "start": false, "tail": 0, "at": "2026-12-05T23:42:42+08:00", "seconds": 1.0323464000002787, "events": 3357, "inflight": 8}
+{"job": "p85.KEEP", "period": 95, "start": true, "tail": 0, "at": "2026-12-05T23:42:42+08:00"}
+{"job": "p85.KEEP", "period": 95, "start": false, "tail": 0, "at": "2026-12-05T23:42:43+08:00", "seconds": 1.0754267000002073, "events": 3670, "inflight": 7}
+{"job": "p85.KEEP", "period": 96, "start": true, "tail": 0, "at": "2026-12-05T23:42:44+08:00"}
+{"job": "p85.KEEP", "period": 96, "start": false, "tail": 0, "at": "2026-12-05T23:42:45+08:00", "seconds": 1.1303221999996822, "events": 3803, "inflight": 4}
+{"job": "p85.KEEP", "period": 97, "start": true, "tail": 0, "at": "2026-12-05T23:42:45+08:00"}
+{"job": "p85.KEEP", "period": 97, "start": false, "tail": 0, "at": "2026-12-05T23:42:46+08:00", "seconds": 1.1917821999995795, "events": 4247, "inflight": 7}
+{"job": "p85.REDEPLOY", "period": 85, "start": true, "tail": 0, "at": "2026-12-05T23:42:47+08:00"}
+{"job": "p85.REDEPLOY", "period": 85, "start": false, "tail": 0, "at": "2026-12-05T23:42:49+08:00", "seconds": 1.4913516000005984, "events": 9625, "inflight": 22}
+{"job": "p85.REDEPLOY", "period": 86, "start": true, "tail": 0, "at": "2026-12-05T23:42:49+08:00"}
+{"job": "p85.REDEPLOY", "period": 86, "start": false, "tail": 0, "at": "2026-12-05T23:42:50+08:00", "seconds": 1.6121425000001182, "events": 10522, "inflight": 19}
+{"job": "p85.REDEPLOY", "period": 87, "start": true, "tail": 0, "at": "2026-12-05T23:42:50+08:00"}
+{"job": "p85.REDEPLOY", "period": 87, "start": false, "tail": 0, "at": "2026-12-05T23:42:52+08:00", "seconds": 1.5994831999996677, "events": 10168, "inflight": 14}
+{"job": "p85.REDEPLOY", "period": 88, "start": true, "tail": 0, "at": "2026-12-05T23:42:52+08:00"}
+{"job": "p85.REDEPLOY", "period": 88, "start": false, "tail": 0, "at": "2026-12-05T23:42:53+08:00", "seconds": 1.5274144000004526, "events": 9836, "inflight": 14}
+{"job": "p85.REDEPLOY", "period": 89, "start": true, "tail": 0, "at": "2026-12-05T23:42:54+08:00"}
+{"job": "p85.REDEPLOY", "period": 89, "start": false, "tail": 0, "at": "2026-12-05T23:42:55+08:00", "seconds": 1.3712538999998287, "events": 8721, "inflight": 12}
+{"job": "p85.REDEPLOY", "period": 90, "start": true, "tail": 0, "at": "2026-12-05T23:42:55+08:00"}
+{"job": "p85.REDEPLOY", "period": 90, "start": false, "tail": 0, "at": "2026-12-05T23:42:56+08:00", "seconds": 1.1399553000001106, "events": 7510, "inflight": 40}
+{"job": "p85.REDEPLOY", "period": 91, "start": true, "tail": 0, "at": "2026-12-05T23:42:56+08:00"}
+{"job": "p85.REDEPLOY", "period": 91, "start": false, "tail": 0, "at": "2026-12-05T23:42:57+08:00", "seconds": 1.0568445999997493, "events": 6929, "inflight": 14}
+{"job": "p85.REDEPLOY", "period": 92, "start": true, "tail": 0, "at": "2026-12-05T23:42:57+08:00"}
+{"job": "p85.REDEPLOY", "period": 92, "start": false, "tail": 0, "at": "2026-12-05T23:42:58+08:00", "seconds": 1.133017099999961, "events": 7550, "inflight": 49}
+{"job": "p85.REDEPLOY", "period": 93, "start": true, "tail": 0, "at": "2026-12-05T23:42:58+08:00"}
+{"job": "p85.REDEPLOY", "period": 93, "start": false, "tail": 0, "at": "2026-12-05T23:43:00+08:00", "seconds": 1.1671021000001929, "events": 7818, "inflight": 10}
+{"job": "p85.REDEPLOY", "period": 94, "start": true, "tail": 0, "at": "2026-12-05T23:43:00+08:00"}
+{"job": "p85.REDEPLOY", "period": 94, "start": false, "tail": 0, "at": "2026-12-05T23:43:01+08:00", "seconds": 1.0020637999996325, "events": 6664, "inflight": 12}
+{"job": "p85.REDEPLOY", "period": 95, "start": true, "tail": 0, "at": "2026-12-05T23:43:01+08:00"}
+{"job": "p85.REDEPLOY", "period": 95, "start": false, "tail": 0, "at": "2026-12-05T23:43:02+08:00", "seconds": 1.0855137999997169, "events": 7346, "inflight": 15}
+{"job": "p85.REDEPLOY", "period": 96, "start": true, "tail": 0, "at": "2026-12-05T23:43:02+08:00"}
+{"job": "p85.REDEPLOY", "period": 96, "start": false, "tail": 0, "at": "2026-12-05T23:43:03+08:00", "seconds": 1.1579303000007712, "events": 7739, "inflight": 15}
+{"job": "p85.REDEPLOY", "period": 97, "start": true, "tail": 0, "at": "2026-12-05T23:43:03+08:00"}
+{"job": "p85.REDEPLOY", "period": 97, "start": false, "tail": 0, "at": "2026-12-05T23:43:04+08:00", "seconds": 1.2328102999999828, "events": 8164, "inflight": 19}
+{"job": "p129.KEEP", "period": 129, "start": true, "tail": 0, "at": "2026-12-05T23:43:06+08:00"}
+{"job": "p129.KEEP", "period": 129, "start": false, "tail": 0, "at": "2026-12-05T23:43:07+08:00", "seconds": 0.651691999999457, "events": 1885, "inflight": 3}
+{"job": "p129.KEEP", "period": 130, "start": true, "tail": 0, "at": "2026-12-05T23:43:07+08:00"}
+{"job": "p129.KEEP", "period": 130, "start": false, "tail": 0, "at": "2026-12-05T23:43:07+08:00", "seconds": 0.667455599999812, "events": 1881, "inflight": 3}
+{"job": "p129.KEEP", "period": 131, "start": true, "tail": 0, "at": "2026-12-05T23:43:07+08:00"}
+{"job": "p129.KEEP", "period": 131, "start": false, "tail": 0, "at": "2026-12-05T23:43:08+08:00", "seconds": 0.7094958999996379, "events": 2049, "inflight": 8}
+{"job": "p129.KEEP", "period": 132, "start": true, "tail": 0, "at": "2026-12-05T23:43:08+08:00"}
+{"job": "p129.KEEP", "period": 132, "start": false, "tail": 0, "at": "2026-12-05T23:43:09+08:00", "seconds": 0.7523436999999831, "events": 2241, "inflight": 4}
+{"job": "p129.KEEP", "period": 133, "start": true, "tail": 0, "at": "2026-12-05T23:43:09+08:00"}
+{"job": "p129.KEEP", "period": 133, "start": false, "tail": 0, "at": "2026-12-05T23:43:10+08:00", "seconds": 0.699186799999552, "events": 2056, "inflight": 3}
+{"job": "p129.KEEP", "period": 134, "start": true, "tail": 0, "at": "2026-12-05T23:43:10+08:00"}
+{"job": "p129.KEEP", "period": 134, "start": false, "tail": 0, "at": "2026-12-05T23:43:10+08:00", "seconds": 0.7011460000003353, "events": 2081, "inflight": 4}
+{"job": "p129.KEEP", "period": 135, "start": true, "tail": 0, "at": "2026-12-05T23:43:10+08:00"}
+{"job": "p129.KEEP", "period": 135, "start": false, "tail": 0, "at": "2026-12-05T23:43:11+08:00", "seconds": 0.8822449999997843, "events": 2621, "inflight": 5}
+{"job": "p129.KEEP", "period": 136, "start": true, "tail": 0, "at": "2026-12-05T23:43:11+08:00"}
+{"job": "p129.KEEP", "period": 136, "start": false, "tail": 0, "at": "2026-12-05T23:43:12+08:00", "seconds": 0.7430082000000766, "events": 2313, "inflight": 4}
+{"job": "p129.KEEP", "period": 137, "start": true, "tail": 0, "at": "2026-12-05T23:43:12+08:00"}
+{"job": "p129.KEEP", "period": 137, "start": false, "tail": 0, "at": "2026-12-05T23:43:13+08:00", "seconds": 0.7365223000006154, "events": 2190, "inflight": 2}
+{"job": "p129.KEEP", "period": 138, "start": true, "tail": 0, "at": "2026-12-05T23:43:13+08:00"}
+{"job": "p129.KEEP", "period": 138, "start": false, "tail": 0, "at": "2026-12-05T23:43:13+08:00", "seconds": 0.6742764999999054, "events": 1928, "inflight": 6}
+{"job": "p129.KEEP", "period": 139, "start": true, "tail": 0, "at": "2026-12-05T23:43:14+08:00"}
+{"job": "p129.KEEP", "period": 139, "start": false, "tail": 0, "at": "2026-12-05T23:43:14+08:00", "seconds": 0.6122508000007656, "events": 1859, "inflight": 3}
+{"job": "p129.KEEP", "period": 140, "start": true, "tail": 0, "at": "2026-12-05T23:43:14+08:00"}
+{"job": "p129.KEEP", "period": 140, "start": false, "tail": 0, "at": "2026-12-05T23:43:15+08:00", "seconds": 0.5830824000004213, "events": 1645, "inflight": 5}
+{"job": "p129.KEEP", "period": 141, "start": true, "tail": 0, "at": "2026-12-05T23:43:15+08:00"}
+{"job": "p129.KEEP", "period": 141, "start": false, "tail": 0, "at": "2026-12-05T23:43:15+08:00", "seconds": 0.5131344000001263, "events": 1408, "inflight": 1}
+{"job": "p129.REDEPLOY", "period": 129, "start": true, "tail": 0, "at": "2026-12-05T23:43:17+08:00"}
+{"job": "p129.REDEPLOY", "period": 129, "start": false, "tail": 0, "at": "2026-12-05T23:43:18+08:00", "seconds": 0.6433050000005096, "events": 3642, "inflight": 3}
+{"job": "p129.REDEPLOY", "period": 130, "start": true, "tail": 0, "at": "2026-12-05T23:43:18+08:00"}
+{"job": "p129.REDEPLOY", "period": 130, "start": false, "tail": 0, "at": "2026-12-05T23:43:19+08:00", "seconds": 0.6499253000001772, "events": 3691, "inflight": 4}
+{"job": "p129.REDEPLOY", "period": 131, "start": true, "tail": 0, "at": "2026-12-05T23:43:19+08:00"}
+{"job": "p129.REDEPLOY", "period": 131, "start": false, "tail": 0, "at": "2026-12-05T23:43:19+08:00", "seconds": 0.6849347000006674, "events": 3845, "inflight": 10}
+{"job": "p129.REDEPLOY", "period": 132, "start": true, "tail": 0, "at": "2026-12-05T23:43:20+08:00"}
+{"job": "p129.REDEPLOY", "period": 132, "start": false, "tail": 0, "at": "2026-12-05T23:43:20+08:00", "seconds": 0.7329679000004035, "events": 4458, "inflight": 6}
+{"job": "p129.REDEPLOY", "period": 133, "start": true, "tail": 0, "at": "2026-12-05T23:43:20+08:00"}
+{"job": "p129.REDEPLOY", "period": 133, "start": false, "tail": 0, "at": "2026-12-05T23:43:21+08:00", "seconds": 0.6787845999997444, "events": 3977, "inflight": 3}
+{"job": "p129.REDEPLOY", "period": 134, "start": true, "tail": 0, "at": "2026-12-05T23:43:21+08:00"}
+{"job": "p129.REDEPLOY", "period": 134, "start": false, "tail": 0, "at": "2026-12-05T23:43:22+08:00", "seconds": 0.7153832000003604, "events": 3939, "inflight": 6}
+{"job": "p129.REDEPLOY", "period": 135, "start": true, "tail": 0, "at": "2026-12-05T23:43:22+08:00"}
+{"job": "p129.REDEPLOY", "period": 135, "start": false, "tail": 0, "at": "2026-12-05T23:43:23+08:00", "seconds": 0.8417432999995071, "events": 5000, "inflight": 6}
+{"job": "p129.REDEPLOY", "period": 136, "start": true, "tail": 0, "at": "2026-12-05T23:43:23+08:00"}
+{"job": "p129.REDEPLOY", "period": 136, "start": false, "tail": 0, "at": "2026-12-05T23:43:23+08:00", "seconds": 0.7223331000004691, "events": 4334, "inflight": 4}
+{"job": "p129.REDEPLOY", "period": 137, "start": true, "tail": 0, "at": "2026-12-05T23:43:23+08:00"}
+{"job": "p129.REDEPLOY", "period": 137, "start": false, "tail": 0, "at": "2026-12-05T23:43:24+08:00", "seconds": 0.708397899999909, "events": 4299, "inflight": 3}
+{"job": "p129.REDEPLOY", "period": 138, "start": true, "tail": 0, "at": "2026-12-05T23:43:24+08:00"}
+{"job": "p129.REDEPLOY", "period": 138, "start": false, "tail": 0, "at": "2026-12-05T23:43:25+08:00", "seconds": 0.6319080000002941, "events": 3708, "inflight": 7}
+{"job": "p129.REDEPLOY", "period": 139, "start": true, "tail": 0, "at": "2026-12-05T23:43:25+08:00"}
+{"job": "p129.REDEPLOY", "period": 139, "start": false, "tail": 0, "at": "2026-12-05T23:43:25+08:00", "seconds": 0.6110770000004777, "events": 3558, "inflight": 4}
+{"job": "p129.REDEPLOY", "period": 140, "start": true, "tail": 0, "at": "2026-12-05T23:43:25+08:00"}
+{"job": "p129.REDEPLOY", "period": 140, "start": false, "tail": 0, "at": "2026-12-05T23:43:26+08:00", "seconds": 0.5608251000003293, "events": 3288, "inflight": 6}
+{"job": "p129.REDEPLOY", "period": 141, "start": true, "tail": 0, "at": "2026-12-05T23:43:26+08:00"}
+{"job": "p129.REDEPLOY", "period": 141, "start": false, "tail": 0, "at": "2026-12-05T23:43:27+08:00", "seconds": 0.48503079999954934, "events": 2810, "inflight": 2}

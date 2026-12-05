@@ -1,0 +1,38 @@
+{
+  "p129.KEEP.jsonl.gz": {
+    "total": 10962,
+    "multi_legal": 10962,
+    "training": 0,
+    "invalid": 0
+  },
+  "p129.REDEPLOY.jsonl.gz": {
+    "total": 10962,
+    "multi_legal": 8955,
+    "training": 0,
+    "invalid": 0
+  },
+  "p85.KEEP.jsonl.gz": {
+    "total": 21371,
+    "multi_legal": 21371,
+    "training": 0,
+    "invalid": 0
+  },
+  "p85.REDEPLOY.jsonl.gz": {
+    "total": 21358,
+    "multi_legal": 18131,
+    "training": 0,
+    "invalid": 0
+  },
+  "p9.KEEP.jsonl.gz": {
+    "total": 13209,
+    "multi_legal": 13209,
+    "training": 0,
+    "invalid": 0
+  },
+  "p9.REDEPLOY.jsonl.gz": {
+    "total": 13208,
+    "multi_legal": 11884,
+    "training": 0,
+    "invalid": 0
+  }
+}

@@ -123,15 +123,20 @@ def panel(seeds,label,workers):
 
 
 def smoke():
-    if any((ROOT/f"seed{s}/physical_budget.json").exists() for s in SEEDS):
-        raise FileExistsError("A smoke attempt already exists")
-    panel(SEEDS,"probe_serial",1)
-    probe=panel(SEEDS,"probe_parallel",4)
-    for seed in SEEDS:
-        r=ROOT/f"seed{seed}"
-        assert read(r/"probe_serial.json")==read(r/"probe_parallel.json"),seed
-    write(ROOT/"isolation_probe.json",dict(exact_match=True,physical_GS=0,parallel=probe))
+    if (ROOT/"smoke_report.json").exists():
+        raise FileExistsError("The smoke study is already complete")
+    if not (ROOT/"isolation_probe.json").exists():
+        panel(SEEDS,"probe_serial",1)
+        probe=panel(SEEDS,"probe_parallel",4)
+        for seed in SEEDS:
+            r=ROOT/f"seed{seed}"
+            assert read(r/"probe_serial.json")==read(r/"probe_parallel.json"),seed
+        write(ROOT/"isolation_probe.json",dict(exact_match=True,physical_GS=0,parallel=probe))
     one=panel(SEEDS[:1],"smoke",1)
+    revision=ROOT/"instrumentation_revision.json"
+    if revision.exists():
+        previous=read(revision)["serial_wall_seconds"]
+        one.update(wall_seconds=previous,timing_source="Original eight-GS run, before resource telemetry failure")
     memory=available_memory()
     measured=read(ROOT/f"seed{SEEDS[0]}/smoke.json")
     peak=measured.get("rss_peak")

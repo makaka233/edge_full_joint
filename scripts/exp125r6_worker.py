@@ -73,7 +73,10 @@ def rss():
     m.cb=ctypes.sizeof(m)
     kernel=ctypes.WinDLL("kernel32")
     kernel.GetCurrentProcess.restype=wintypes.HANDLE
-    ok=ctypes.WinDLL("psapi").GetProcessMemoryInfo(kernel.GetCurrentProcess(),ctypes.byref(m),m.cb)
+    memory_info=ctypes.WinDLL("psapi").GetProcessMemoryInfo
+    memory_info.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD]
+    memory_info.restype=wintypes.BOOL
+    ok=memory_info(kernel.GetCurrentProcess(),ctypes.byref(m),m.cb)
     return int(m.PeakWorkingSetSize) if ok else None
 
 
@@ -121,8 +124,10 @@ def worker(root, seed, label):
             assert prior==0
             s=None
             save(engine,root,learner,0)
-        if label=="smoke" and prior!=0:
-            raise RuntimeError("Smoke has already consumed its registered prefix")
+        if label=="smoke" and prior not in (0,8):
+            raise RuntimeError("Smoke may only verify an intact registered prefix")
+        if label=="smoke" and (root/"smoke.json").exists():
+            raise FileExistsError("The verified smoke receipt already exists")
         if label=="formal":
             authorize_step(root,protocol,"train",True)
             assert prior>=8 and (root/"smoke.json").exists()

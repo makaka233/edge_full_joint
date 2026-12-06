@@ -72,6 +72,25 @@ def verdict(models,gates):
                        and a["p99_ok"] and a["reliability_ok"] and origin["reliability_ok"])
 
 
+def mechanism(traces,model):
+    b=traces["B"]["train"]
+    values=np.asarray(b["predictions"])
+    realized=np.asarray(b["hindsight_return"])
+    blocks=model["B"]["updates"]
+    return dict(
+        hindsight_scale="realized discounted causal component returns through the original terminal",
+        mean_prediction=values.mean(0).tolist(),mean_realized=realized.mean(0).tolist(),
+        hindsight_mae=np.abs(values-realized).mean(0).tolist(),
+        negative_cost_prediction_gs=int(np.count_nonzero(values[:,0]<0)),
+        window_ms=[float(min(b["window_ms"])),float(max(b["window_ms"]))],
+        cost_blocks=sum(z["constraint"]["mode_used"]["mode"]=="cost" for z in blocks),
+        first_last_32_holding=[float(np.mean(b["holding_cost"][:32])),float(np.mean(b["holding_cost"][-32:]))],
+        median_component_gradient_cosine=float(np.median([z["components"]["gradient_cosine"] for z in blocks])),
+        clipped={a:sum(z["d_gradient"]>5. for z in model[a]["updates"]) for a in ("A","B")},
+        median_update_seconds={a:float(np.median([z["update_wall_seconds"] for z in model[a]["updates"]])) for a in ("A","B")},
+        final_lambda={a:model[a]["updates"][-1]["constraint"]["lambda_after"] for a in ("A","B")})
+
+
 def charts(seed,values,summary,folder):
     panels=(("reward_raw","Raw Reward"),("utility","Actual causal training utility"),
             ("e2e_completed","Completed E2E (ms)"),("e2e_penalized","Penalized E2E (ms)"),
@@ -153,7 +172,7 @@ def report():
     output=run.ROOT/"publication"
     folder=output/"figures"
     folder.mkdir(parents=True,exist_ok=True)
-    summary,series,manifest,scores={},{},{},{}
+    summary,series,manifest,scores,diagnostics={},{},{},{},{}
     for seed in run.SEEDS:
         sid=str(seed)
         model={"D64":{"eval":[]}}
@@ -189,9 +208,10 @@ def report():
                     model[model_key]["eval"].append(m)
                     traces[model_key]["eval"].append(z)
         scores[sid]=verdict(model,seal["gates"])
+        diagnostics[sid]=mechanism(traces,model)
         summary[sid],series[sid],manifest[sid]=model,traces,files
         charts(seed,traces,model,folder)
-    for k,v in dict(metrics=summary,raw_series=series,comparison=scores,manifest=manifest,
+    for k,v in dict(metrics=summary,raw_series=series,comparison=scores,manifest=manifest,diagnostics=diagnostics,
                     verification=dict(seal=seal,completion=end,smoke=smoke)).items():
         run.write(output/f"{k}.json",v)
     review(output,seal,end,summary,scores)

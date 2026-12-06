@@ -1,0 +1,7 @@
+{
+  "source": "873d9b3700ed77bb6dd6f3b2d48d83cb526caa67",
+  "physical_GS": 0,
+  "error": "TypeError: bad operand type for unary +: _patch",
+  "location": "solver guard before creating any physical jobs",
+  "preserved_file_sha256": "ada49d7c7d9c424a5e52e559a2143ffd3a766fabe7ec22116c5ce775b2333c66"
+}

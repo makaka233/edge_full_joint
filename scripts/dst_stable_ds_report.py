@@ -25,6 +25,18 @@ def graph_diagnostics(seed,updates,training,output):
     if axes[0].lines:axes[0].legend()
     axes[-1].set_xlabel("Actual training GS")
     plot.save(fig,output/f"{seed}-critic-actor.png")
+    fig,axes=plot.plt.subplots(3,1,sharex=True,figsize=(11,7),layout="constrained")
+    for ax,key,label in zip(axes,("holding_ram","holding_ssd","later_switch"),
+                           ("RAM holding","SSD holding","Later switching"),strict=True):
+        for arm,record in training.items():
+            for i,track in enumerate(record["train"]):
+                ax.plot(track["gs"],track[key],color=plot.COLORS[arm],label=arm if i==0 else None,lw=.8)
+        for x in (168.5,336.5):ax.axvline(x,color="#777",ls=":",lw=.8)
+        ax.set_ylabel(label)
+        ax.grid(alpha=.2)
+    if axes[0].lines:axes[0].legend()
+    axes[-1].set_xlabel("Actual training GS")
+    plot.save(fig,output/f"{seed}-fees.png")
 
 
 @torch.no_grad()
@@ -37,6 +49,7 @@ def shared_panel(seed,groups):
         observed=panel["finite"]
         rankings={}
         for arm,group in groups.items():
+            previous=None
             for gs,ckpt in group.get("done",{}).get("checkpoints",{}).items():
                 L=run.Learners(seed,arm)
                 state=torch.load(ckpt["path"],map_location="cpu",weights_only=False)
@@ -44,6 +57,10 @@ def shared_panel(seed,groups):
                 L.gate.load_state_dict(state["gate"])
                 L.gate.multiplier=multiplier
                 if L.critic is not None:L.critic.load_state_dict(state["critic"])
+                L.d.load_state_dict(state["d"])
+                current=torch.stack([run.Design.mean(L,o,state["dual"]) for o,_ in panel["states"]])
+                delta=current-previous if previous is not None else None
+                previous=current
                 estimates=torch.stack([run.Design.value(L,o,m) for o,m in panel["states"]])
                 errors=estimates-observed
                 scale=errors.new_tensor((run.SCALE.cost,run.SCALE.target*run.SCALE.requests))
@@ -51,7 +68,10 @@ def shared_panel(seed,groups):
                     component_mae_physical=(errors*scale).abs().mean(0).tolist(),
                     component_rmse_physical=(errors*scale).square().mean(0).sqrt().tolist(),
                     common_mixed_mae=float(mix(errors,multiplier).abs().mean()),
-                    common_mixed_rmse=float(mix(errors,multiplier).square().mean().sqrt()))
+                    common_mixed_rmse=float(mix(errors,multiplier).square().mean().sqrt()),
+                    adjacent_checkpoint_KL=float(delta.square().sum(1).mean()/(2*L.cfg.sigma**2)) if delta is not None else None,
+                    adjacent_checkpoint_latent_rms=float(delta.square().mean().sqrt()) if delta is not None else None,
+                    stored_actor_multiplier=state["dual"])
         result[phase.stem]=dict(source=prior.file_entry(phase),n=len(observed),finite=observed.tolist(),
                                multiplier=multiplier,candidates=rankings)
     return result

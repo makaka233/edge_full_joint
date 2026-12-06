@@ -68,16 +68,23 @@ class MonolithicSchedulingAgent(SchedulingAgent):
         return q
 
 class Learners:
-    def __init__(self,seed,scales=None,mode='current_version',arm=None,*,replica_marginal=False):
+    def __init__(self,seed,scales=None,mode='current_version',arm=None,*,replica_marginal=False,
+                 s_conditioned_replicas=False, zero_origin_strength=False):
         self.arm=arm or ARM;self.seed=seed;self.cfg=c.r.settings(seed)
-        if replica_marginal and self.arm != 'multi':
+        if (replica_marginal and s_conditioned_replicas) or (zero_origin_strength and not s_conditioned_replicas):
+            raise ValueError('Select one scoring mechanism and optionally the S-conditioned zero origin')
+        extra_control = replica_marginal or s_conditioned_replicas
+        if extra_control and self.arm != 'multi':
             raise ValueError('Replica marginal research is only for the staged policy')
         self.d,self.s,self.dopt,self.sreplay,self.gate,self.gopt=at.components(self.cfg)
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(key(seed,'D'))
-            self.d = MarginalPlacementPolicy() if replica_marginal else PlannedPlacementPolicy()
+            self.d = MarginalPlacementPolicy() if extra_control else PlannedPlacementPolicy()
         if replica_marginal:
             self.cfg = replace(self.cfg, d_decoder=at.MARGINAL_DECODER)
+        if s_conditioned_replicas:
+            mode_name = at.S_CONDITIONED_ZERO_DECODER if zero_origin_strength else at.S_CONDITIONED_DECODER
+            self.cfg = replace(self.cfg, d_decoder=mode_name)
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=self.cfg.d_lr)
         if self.arm=='mono':self.s=MonolithicSchedulingAgent(seed,self.cfg.s_resource_q_prior)
         else:
@@ -101,12 +108,12 @@ class Learners:
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()
-        if self.cfg.d_decoder == at.MARGINAL_DECODER:
-            z['D_decoder_contract'] = at.MARGINAL_DECODER
+        if self.cfg.d_decoder in at.EXTRA_D_CONTROL_MODES:
+            z['D_decoder_contract'] = self.cfg.d_decoder
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
-        contract = at.MARGINAL_DECODER if self.cfg.d_decoder == at.MARGINAL_DECODER else None
+        contract = self.cfg.d_decoder if self.cfg.d_decoder in at.EXTRA_D_CONTROL_MODES else None
         if z.get('D_decoder_contract') != contract:
             raise ValueError('D checkpoint decoder contract differs')
         self.d.load_state_dict(z['d']);self.s.load_state_dict(z['s']);self.s.actions=z['s_actions']

@@ -59,8 +59,18 @@ class PeriodSimulator(Simulator):
 
     def ready(self, request, previous=None):
         super().ready(request, previous)
+        panel = getattr(self, 's_dispatch_panel', None)
+        if panel is not None:
+            panel.record_action(self, request)
         if self.dispatch_tags is not None:
             self.dispatch_tags[request.id, request.index] = (self.version, self.collection_step, self.window_index)
+
+    def observation(self, request):
+        observation, mask = super().observation(request)
+        panel = getattr(self, 's_dispatch_panel', None)
+        if panel is not None:
+            panel.record(self, request, observation)
+        return observation, mask
 
     def record(self, request, pending, next_obs, next_mask, terminated):
         super().record(request, pending, next_obs, next_mask, terminated)

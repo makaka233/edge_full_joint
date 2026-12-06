@@ -181,19 +181,53 @@ def matrix_hex(matrix):
 
 
 MARGINAL_DECODER = 'link-priced-replica-marginal'
+S_CONDITIONED_DECODER = 'link-priced-s-conditioned'
+S_CONDITIONED_ZERO_DECODER = 'link-priced-s-conditioned-zero-origin'
+S_CONDITIONED_MODES = (S_CONDITIONED_DECODER, S_CONDITIONED_ZERO_DECODER)
+EXTRA_D_CONTROL_MODES = (MARGINAL_DECODER, *S_CONDITIONED_MODES)
 
 
-def decode_placement(cfg, env, latent, key, *, simulator=None, **kwargs):
-    if cfg.d_decoder == MARGINAL_DECODER:
+def s_conditioned_strength(z, zero_origin):
+    from scipy.special import expit
+    return 2. * np.tanh(max(0., z)) if zero_origin else 2. * expit(z)
+
+
+def decode_placement(cfg, env, latent, key, *, simulator=None, s_agent=None, s_contexts=None,
+                     s_epsilon=0., s_support=None, s_report=None, **kwargs):
+    if cfg.d_decoder in EXTRA_D_CONTROL_MODES:
         from functools import partial
-        from scipy.special import expit
         from edge_d.replica_marginal import LiveCompetition, optional_bonus
         latent = np.asarray(latent)
         if getattr(cfg, 'd_actor', None) != 'structured' or latent.shape != (8 + 3 * env.K + 1,):
             raise ValueError('Marginal decoding requires one additional structured Gaussian coordinate')
-        live = None if simulator is None else LiveCompetition.capture(simulator, cfg.period_seconds)
-        bonus = partial(optional_bonus, strength=2. * expit(latent[-1]), live=live,
-                        horizon=cfg.period_seconds)
+        strength = s_conditioned_strength(latent[-1], cfg.d_decoder == S_CONDITIONED_ZERO_DECODER)
+        bonus = None
+        if cfg.d_decoder == MARGINAL_DECODER:
+            live = None if simulator is None else LiveCompetition.capture(simulator, cfg.period_seconds)
+            bonus = partial(optional_bonus, strength=strength, live=live, horizon=cfg.period_seconds)
+        elif strength == 0.:
+            if s_report is not None:
+                s_report.update(status='zero_control', strength=0.)
+        else:
+            from edge_d.replica_marginal import ConditionedReplicaScorer
+            panel = getattr(simulator, 's_dispatch_panel', None)
+            contexts = (panel.contexts() if panel is not None else ()) if s_contexts is None else tuple(s_contexts)
+            if not contexts or s_agent is None:
+                if s_report is not None:
+                    s_report.update(status='missing_raw_dispatch_contexts' if not contexts else 'missing_current_s',
+                                    strength=float(strength), new_score_available=False)
+            else:
+                live = None if simulator is None else LiveCompetition.capture(simulator, cfg.period_seconds)
+
+                def bonus(e, base, demand):
+                    scorer = ConditionedReplicaScorer(e, contexts, demand, s_agent, epsilon=s_epsilon,
+                                                       live=live, horizon=cfg.period_seconds, support=s_support)
+                    values, audit = scorer.score(base, strength)
+                    if s_report is not None:
+                        s_report.update(status='fixed_context_only' if scorer.profile['observations'] else 'insufficient',
+                                        strength=float(strength), coverage=scorer.coverage(), timing=scorer.profile,
+                                        candidates=audit, base_matrix=matrix_hex(base))
+                    return values
         return decode(env, latent[:8], key, True, stage_controls=latent[8:-1].reshape(env.K, 3),
                       link_priced=True, optional_bonus=bonus, **kwargs)
     if getattr(cfg,'d_actor','global')=='structured':
@@ -234,6 +268,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             d_settled_credit=False, finalize=True, external_collection=None):
     """Run all business periods on one event queue."""
     started = time.perf_counter()
+    conditioned = cfg.d_decoder in S_CONDITIONED_MODES
     online = split == 'train'
     external = external_collection is not None
     collect = online and not cfg.freeze_ds and (recorded_matrices is None or external)
@@ -378,6 +413,18 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             decode_tick = time.perf_counter()
             proposal_decode_seconds = 0.
             physical_decoder_seconds = 0.
+        s_replica_report = {} if conditioned else None
+        response_kwargs = {}
+        if conditioned:
+            from edge_d.replica_marginal import ReplaySupport
+            replay = period_updates.replay.data if period_updates is not None else ()
+            support = None
+            if replay and (recorded_matrices is None and action in ('BOOTSTRAP', 'REDEPLOY')
+                           or intervene and control.focal_latent is not None):
+                stages = np.array([round(float(t.obs[0, 11]) * (env.K - 1)) for t in replay])
+                support = ReplaySupport.from_columns(stages, np.array([t.mask for t in replay]),
+                    np.array([t.action for t in replay]), env.K)
+            response_kwargs = dict(s_agent=s, s_epsilon=epsilon, s_support=support, s_report=s_replica_report)
         if recorded_matrices is None and action in ('BOOTSTRAP', 'REDEPLOY'):
             mean = d(env) if base is None else d.mean_from_features(base, extra_signal)
             draw = mean.detach()
@@ -393,7 +440,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                 proposal_tick = time.perf_counter()
             if profile:
                 decoder_tick = time.perf_counter()
-            proposal = decode_placement(cfg, env, draw.numpy(), decode_key, simulator=sim)
+            proposal = decode_placement(cfg, env, draw.numpy(), decode_key, simulator=sim, **response_kwargs)
             if profile:
                 physical_decoder_seconds = time.perf_counter()-decoder_tick
             if profile and observe_proposal and sim is not None:
@@ -408,7 +455,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                 d_audit['anchor'] = (env, demand.copy(), decode_key, base, extra_signal, mean.detach())
         elif intervene and control.focal_latent is not None:
             proposal = decode_placement(cfg, env, np.asarray(control.focal_latent, dtype=np.float32), decode_key,
-                                        simulator=sim)
+                                        simulator=sim, **response_kwargs)
             target, fallback = proposal.matrix, proposal.coverage_fallback
         if profile:
             decode_seconds = time.perf_counter() - decode_tick
@@ -437,6 +484,9 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             arrival_key = stable_seed(arrival_key, control.arrival_innovation)
         arrivals = env.w.arrivals(start, end, np.random.default_rng(arrival_key))
         first = len(sim.requests)
+        if conditioned:
+            from .placement_state import DispatchPanel
+            sim.s_dispatch_panel = DispatchPanel(start, end)
         sim.add_arrivals(arrivals)
         if profile:
             physical_before, stale_before = sim.profile.copy(), sim.stale_events
@@ -477,6 +527,8 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                          wireless=resources[-len(sim.wireless):], conservation_error=error,
                          capacity_error=cap_error, events=sim.events-events, s_decisions=sim.decisions-decisions,
                          wall_seconds=time.perf_counter()-period_tick, **switch))
+        if s_replica_report:
+            rows[-1]['s_replica_estimate'] = s_replica_report
         if d_settled_credit:
             rows[-1]['d_known_cohort_credit'] = settled
         if hasattr(env.w, 'macro_time'):

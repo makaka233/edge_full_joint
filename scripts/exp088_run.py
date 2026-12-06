@@ -17,7 +17,8 @@ from scripts import exp087_run as review87
 from scripts.exp084_run import features, slog, ForkableMeasuredSimulator
 from scripts.exp085_run import compact as compact48
 from scripts.exp027_cases import fork
-from edge_joint.adaptive_training import episode, RolloutControl, decode_placement, matrix_hex, request_metrics
+from edge_joint.adaptive_training import (episode, RolloutControl, decode_placement, matrix_hex, request_metrics,
+                                          S_CONDITIONED_MODES)
 from edge_joint.adaptive_storage import publish, run_lock, RunFiles
 from edge_joint.timing_ddqn import TimingAgent, TimingTransition
 
@@ -123,14 +124,17 @@ def context():
 
 @torch.no_grad()
 def observation(e,sim,ctx,p,c,model):
-    cfg,d,_,_=model;e.w.t=(p-1)*24
+    cfg,d,s,_=model;e.w.t=(p-1)*24
     if sim is not None:
         e.old=sim.deployment.copy();sim.refresh_pressure()
-    tick=perf_counter();candidate=decode_placement(cfg,e,d(e).numpy(),c['decoder'],simulator=sim).matrix
+    response = {} if cfg.d_decoder in S_CONDITIONED_MODES else None
+    tick=perf_counter();candidate=decode_placement(cfg,e,d(e).numpy(),c['decoder'],simulator=sim,
+                                                 s_agent=s,s_report=response).matrix
     seconds=perf_counter()-tick;dem=e.w.node_demand()
     if candidate.shape!=(28,32) or not candidate.any(1).all() or np.any(candidate.T@e.spec>e.capacity+1e-8):
         raise AssertionError('Unique candidate violates coverage/RAM/SSD')
-    if sim is None:return dict(candidate=candidate,x=None,audit=None,demand=dem,decode_seconds=seconds)
+    proof = {} if response is None else {'s_replica_estimate': response}
+    if sim is None:return dict(candidate=candidate,x=None,audit=None,demand=dem,decode_seconds=seconds,**proof)
     raw,audit=features(e,sim,dem,candidate,ctx,p)
     prior=[r for r in sim.requests if (p-2)*24<=r.arrival.time<(p-1)*24]
     complete=[r for r in prior if r.finish is not None and r.finish<=sim.now]
@@ -143,7 +147,7 @@ def observation(e,sim,ctx,p,c,model):
     audit.update(previous_cohort_total=stats[0],previous_cohort_unfinished=stats[1],
         previous_cohort_completed_delay_sum=stats[2],previous_cohort_absent=not prior,
         deployment_age_seconds=(p-ctx['changed'])*7200,command_age_seconds=(p-ctx['executed'])*7200)
-    return dict(candidate=candidate,x=x.tolist(),audit=audit,demand=dem,decode_seconds=seconds)
+    return dict(candidate=candidate,x=x.tolist(),audit=audit,demand=dem,decode_seconds=seconds,**proof)
 
 
 def settle(e,row,requests):
@@ -179,6 +183,8 @@ def step(e,sim,ctx,p,c,model,prepared,action,finalize=False):
     row.update(r_train=reward,prior_delay_cost=prior_delay,terminated=bool(finalize),
         candidate_matrix=matrix_hex(prepared['candidate']),candidate_decode_seconds=prepared['decode_seconds'],
         timing_observation=prepared['x'],timing_audit=prepared['audit'])
+    if 's_replica_estimate' in prepared:
+        row['s_replica_estimate'] = prepared['s_replica_estimate']
     changed=not np.array_equal(old,physical.deployment)
     if p==1 or changed:ctx['anchor']=prepared['demand'].copy();ctx['changed']=p
     if p==1 or action:ctx['executed']=p

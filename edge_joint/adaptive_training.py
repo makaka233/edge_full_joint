@@ -598,7 +598,8 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
-           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False):
+           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False,
+           actor_baseline=None):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
@@ -618,7 +619,13 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
     if cfg.d_load_conditioned_credit != (d_load_moments is not None) or (
             d_load_moments is not None and d_credit_offset is None):
         raise ValueError('Load-conditioned credit requires EXP029 offsets and persistent moments')
-    actor_advantages = advantages if d_credit_offset is None else advantages - d_credit_offset
+    actor_advantages = advantages
+    if actor_baseline is not None:
+        if actor_baseline.shape != returns.shape or not torch.isfinite(actor_baseline).all():
+            raise ValueError('Invalid action-independent actor baseline')
+        actor_advantages = returns - actor_baseline.detach()
+    if d_credit_offset is not None:
+        actor_advantages = actor_advantages - d_credit_offset
     if d_load_moments is not None:
         loads = returns.new_tensor([r['offered_cpu_load']-.20 for r in ledger])
         load_bias = load_conditioned_bias(d_credit_offset, *d_load_moments, loads)

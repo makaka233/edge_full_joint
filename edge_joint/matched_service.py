@@ -34,16 +34,17 @@ def world(case,candidate,diagnostic=None):
     with plan_guard(case['lifecycle']['plan_seed']):
         return _world(case,candidate,diagnostic)
 
-def _world(case,candidate,diagnostic=None):
+def _world(case,candidate,diagnostic=None,*,asset_root=None):
     env=old112.original_world(case,candidate,diagnostic);spec=case['lifecycle']
-    path=ROOT/f"plans/{spec['plan_seed']}.json";cfg=read('configs/exp112_lifecycle.json')
+    root=ROOT if asset_root is None else Path(asset_root)
+    path=root/f"plans/{spec['plan_seed']}.json";cfg=read('configs/exp112_lifecycle.json')
     if path.exists():plan=UserPlan.load(path)
     else:plan=UserPlan.generate(cfg,spec['plan_seed'],spec['mode'],env.w.regions);plan.save(path)
     assert plan.config==cfg and plan.seed==spec['plan_seed'] and plan.mode==spec['mode']
     env=adapt(env,read('runs/results/EXP114/resource_tables.json'),plan,spec['offset'],ARM)
     env.w.__class__=PairedDemand;env.w.traffic_key=case['traffic']
     for _ in range(case.get('demand_offset',0)):env.w.advance()
-    f=ROOT/f"plan_identities/{spec['plan_seed']}.json"
+    f=root/f"plan_identities/{spec['plan_seed']}.json"
     ident=dict(identity=plan.identity,sha256=sha(path))
     if f.exists():assert read(f)==ident
     else:write(f,ident)

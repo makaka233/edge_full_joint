@@ -164,15 +164,17 @@ class RecordedActorObservation:
         return self.mean
 
 
-def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None):
+def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None,
+            *, algorithm_arm=None, world_factory=mature._world, reference=None, smoke_check=None):
     train = optimizers is not None
+    policy_arm = job.arm if algorithm_arm is None else algorithm_arm
     if train:
         opt,value_opt,offset = optimizers
-    env = mature._world(case,protocol["candidate"])
+    env = world_factory(case,protocol["candidate"])
     ctx, sim, rows, logs = physics.context(),None,[],[]
     end = case["slots"]
     old_dispatch = np.zeros((env.K,env.N),dtype=np.int64)
-    credit, releases, previous, cohort = [],[],None,None
+    credit, releases, baselines, previous, cohort = [],[],[],None,None
     s_actions = scheduler.actions
     s_before = mature.digest(scheduler.state_dict())
     d_before = mature.digest(actor.state_dict())
@@ -184,6 +186,8 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
             env.old = sim.deployment.copy()
             sim.refresh_pressure()
         demand = env.w.node_demand()
+        shadow = (reference.step(env,sim,ctx,case,phase,period,previous,cohort,demand)
+                  if reference is not None and train and sim is not None else None)
         inference = time.perf_counter()
         with torch.set_grad_enabled(train):
             mu = mean(actor,env,sim,previous)
@@ -191,7 +195,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                 # A/B/C use identical first-92 noise; C uses a separate factor stream.
                 common = np.random.default_rng(seed_for(job.seed,phase,period,"actor")).normal(size=92)
                 factors = np.random.default_rng(seed_for(job.seed,phase,period,"factor")).normal(size=120)
-                z,lp = draw(mu,np.r_[common,factors] if job.arm=="C" else common,cfg.sigma)
+                z,lp = draw(mu,np.r_[common,factors] if policy_arm=="C" else common,cfg.sigma)
                 value = gate(at.macro_state(env,sim,demand,ctx["previous"],period-1,end))[1]
             else:
                 z,lp = mu.detach(),None
@@ -200,7 +204,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
         decoder = case["decoder"]
         t = time.perf_counter()
         latent = z.numpy()
-        placement = decode(cfg,env,job.arm,latent,decoder)
+        placement = decode(cfg,env,policy_arm,latent,decoder)
         decode_seconds = time.perf_counter()-t
         prepared = dict(candidate=placement.matrix,x=None,audit=None,demand=demand,decode_seconds=decode_seconds)
         job.start(phase,period,8 if period==end else 0)
@@ -227,38 +231,55 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
             append(job.folder/f"{phase}.scored.jsonl",[row])
         rho, _, _ = release_credit(row,previous,period==end,cfg.gamma)
         row["d_causal_credit"] = rho
+        if shadow is not None:
+            require(shadow["request_sha256"]==row["request_sha256"],"Counterfactual exogenous identity")
+            row["counterfactual"] = shadow | dict(factual_release=rho,local_release_difference=rho-shadow["keep_release"])
         rows.append(row)
         previous,cohort = row,current
         job.end(phase,period,time.perf_counter()-step_time)
         if train:
             credit.append((None,lp,value))
             releases.append(rho)
+            if reference is not None:
+                baselines.append(float(value.detach()) if shadow is None else shadow["baseline"])
             if period % 8 == 0:
+                update_clock = time.perf_counter()
                 with torch.no_grad():
                     bootstrap = 0. if period==end else float(gate(
                         at.macro_state(env,sim,env.w.node_demand(),demand,period,end))[1])
+                targets = bootstrap_returns(releases,cfg.gamma,bootstrap)
+                alternate = targets.new_tensor(baselines) if reference is not None else None
+                audit = (reference.audit(actor,credit,targets,alternate,offset,cfg.gamma,rows[-8:])
+                         if reference is not None else None)
                 gradients = at.update(cfg,actor,scheduler,opt,replay,gate,value_opt,rows[-8:],credit,[],updates+1,updates,
                     period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
                         target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
-                    d_credit_offset=offset,return_targets=bootstrap_returns(releases,cfg.gamma,bootstrap))
+                    d_credit_offset=offset,return_targets=targets,actor_baseline=alternate)
                 require(gradients["d_samples"]==8 and gradients["d_change"]>0 and all(
                     bool(torch.isfinite(q).all()) for q in actor.parameters()),"Missing or invalid actor update")
                 updates += 1
                 after_clip = torch.cat([p.grad.flatten() for p in actor.parameters() if p.grad is not None]).norm()
                 factors = {key:float(torch.cat([x.grad.flatten() for x in getattr(actor,key).parameters()]).norm())
-                           for key in ("factor_a","factor_b")} if job.arm=="C" else None
+                           for key in ("factor_a","factor_b")} if policy_arm=="C" else None
                 gradients.update(update=updates,phase=phase,period=period,bootstrap=bootstrap,
                     physical_microseconds=sim.now,d_gradient_after_clip=float(after_clip),factor_gradient=factors)
+                if audit is not None:
+                    gradients["paired_baseline_audit"] = audit
+                gradients["update_wall_seconds"] = time.perf_counter()-update_clock
                 logs.append(gradients)
                 append(job.folder/"updates.jsonl",[gradients])
                 credit.clear()
                 releases.clear()
+                baselines.clear()
                 if updates==1:
                     require(mature.digest(scheduler.state_dict())==s_before,"Smoke updated frozen S")
-                    earlier = frozen.legacy.rows_read(STUDY/f"{job.seed}.{job.arm}"/"train0.scored.jsonl")
-                    fields = ("request_sha256","active_matrix","reward_raw","e2e_completed","d_latent")
-                    require(len(earlier)==7 and all(all(a[k]==b[k] for k in fields)
-                            for a,b in zip(earlier,rows[:7],strict=True)),"Run-in differs from original failed smoke")
+                    if smoke_check is None:
+                        earlier = frozen.legacy.rows_read(STUDY/f"{job.seed}.{job.arm}"/"train0.scored.jsonl")
+                        fields = ("request_sha256","active_matrix","reward_raw","e2e_completed","d_latent")
+                        require(len(earlier)==7 and all(all(a[k]==b[k] for k in fields)
+                                for a,b in zip(earlier,rows[:7],strict=True)),"Run-in differs from original failed smoke")
+                    else:
+                        smoke_check(rows,gradients)
                     write(job.folder/"smoke.json",dict(phase=phase,gs=8,included_in_training=True,
                         actor_change=gradients["d_change"],seconds_per_gs=(time.perf_counter()-clock)/8,
                         predecessor_physical_scores_equal=7))

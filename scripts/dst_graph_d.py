@@ -165,9 +165,11 @@ class RecordedActorObservation:
 
 
 def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None,
-            *, algorithm_arm=None, world_factory=mature._world, reference=None, smoke_check=None):
+            *, algorithm_arm=None, world_factory=mature._world, reference=None, smoke_check=None,
+            decode_action=decode):
     train = optimizers is not None
     policy_arm = job.arm if algorithm_arm is None else algorithm_arm
+    cost_head = getattr(actor,"cost_head",None)
     if train:
         opt,value_opt,offset = optimizers
     env = world_factory(case,protocol["candidate"])
@@ -195,7 +197,10 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                 # A/B/C use identical first-92 noise; C uses a separate factor stream.
                 common = np.random.default_rng(seed_for(job.seed,phase,period,"actor")).normal(size=92)
                 factors = np.random.default_rng(seed_for(job.seed,phase,period,"factor")).normal(size=120)
-                z,lp = draw(mu,np.r_[common,factors] if policy_arm=="C" else common,cfg.sigma)
+                noise=np.r_[common,factors] if policy_arm=="C" else common
+                if cost_head is not None:
+                    noise=np.r_[noise,np.random.default_rng(seed_for(job.seed,phase,period,"optional-cost")).normal()]
+                z,lp = draw(mu,noise,cfg.sigma)
                 value = gate(at.macro_state(env,sim,demand,ctx["previous"],period-1,end))[1]
             else:
                 z,lp = mu.detach(),None
@@ -204,7 +209,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
         decoder = case["decoder"]
         t = time.perf_counter()
         latent = z.numpy()
-        placement = decode(cfg,env,policy_arm,latent,decoder)
+        placement = decode_action(cfg,env,policy_arm,latent,decoder)
         decode_seconds = time.perf_counter()-t
         prepared = dict(candidate=placement.matrix,x=None,audit=None,demand=demand,decode_seconds=decode_seconds)
         job.start(phase,period,8 if period==end else 0)
@@ -224,6 +229,10 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
             inventory_reroutes=placement.inventory_reroutes,
             request_sha256=fp(row["arriving_users"]), decoder_seed=decoder)
         require(row["epsilon"]==0,"Frozen S exploration was not zero")
+        if cost_head is not None:
+            row["cost_action"]=dict(mean=float(mu[-1].detach()),latent=float(latent[-1]),
+                                    coefficient=max(0.,float(latent[-1])),sigma=cfg.sigma,
+                                    original_global_redundancy=float(latent[4]))
         if previous is not None:
             physics.settle(env,previous,cohort)
             append(job.folder/f"{phase}.scored.jsonl",[previous])
@@ -251,6 +260,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                 alternate = targets.new_tensor(baselines) if reference is not None else None
                 audit = (reference.audit(actor,credit,targets,alternate,offset,cfg.gamma,rows[-8:])
                          if reference is not None else None)
+                cost_before=at.parameters(cost_head).clone() if cost_head is not None else None
                 gradients = at.update(cfg,actor,scheduler,opt,replay,gate,value_opt,rows[-8:],credit,[],updates+1,updates,
                     period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
                         target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
@@ -265,6 +275,10 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                     physical_microseconds=sim.now,d_gradient_after_clip=float(after_clip),factor_gradient=factors)
                 if audit is not None:
                     gradients["paired_baseline_audit"] = audit
+                if cost_before is not None:
+                    gradients["cost_head"]=dict(
+                        gradient_after_clip=float(torch.cat([p.grad.flatten() for p in cost_head.parameters()]).norm()),
+                        parameter_change=float((at.parameters(cost_head)-cost_before).norm()))
                 gradients["update_wall_seconds"] = time.perf_counter()-update_clock
                 logs.append(gradients)
                 append(job.folder/"updates.jsonl",[gradients])
@@ -282,7 +296,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                         smoke_check(rows,gradients)
                     write(job.folder/"smoke.json",dict(phase=phase,gs=8,included_in_training=True,
                         actor_change=gradients["d_change"],seconds_per_gs=(time.perf_counter()-clock)/8,
-                        predecessor_physical_scores_equal=7))
+                        **({"predecessor_physical_scores_equal":7} if smoke_check is None else {})))
                     print(f"Smoke {job.seed}.{job.arm}: {(time.perf_counter()-clock)/8:.3f} sec/GS",flush=True)
                 if updates==16:
                     write(job.folder/"checkpoint16.json",checkpoint(job,actor,gate,opt,value_opt,offset,16))

@@ -122,7 +122,7 @@ class Placement:
 
 
 def decode(env, latent, seed, inventory_routing=False, *, include_optional=True, ranking_bias=None, node_demand=None,
-           link_priced=False, stage_controls=None, preference=None):
+           link_priced=False, stage_controls=None, preference=None, optional_cost_penalty=None):
     """Map one latent sample to one matrix, without traffic simulation or retries."""
     rng = np.random.default_rng(seed)
     stages, nodes = env.K, env.N
@@ -216,6 +216,11 @@ def decode(env, latent, seed, inventory_routing=False, *, include_optional=True,
         optional += local*locality+redundancy
     if preference is not None:
         optional += preference
+    if optional_cost_penalty is not None:
+        if (optional_cost_penalty.shape != (stages, nodes)
+                or not np.isfinite(optional_cost_penalty).all() or (optional_cost_penalty < 0).any()):
+            raise ValueError('Expected nonnegative finite optional cost penalty by stage and node')
+        optional -= optional_cost_penalty
     free = env.capacity - matrix.T @ env.spec
     choices = np.flatnonzero(((optional > 0.) & eligible & ~matrix).ravel())
     priority = optional if ranking_bias is None else optional + ranking_bias(env, matrix)

@@ -105,7 +105,7 @@ class ChainMessage(nn.Module):
 
 
 class GraphPlacement(nn.Module):
-    def __init__(self, rank=0):
+    def __init__(self, rank=0, *, cost_sensitive=False):
         super().__init__()
         self.rank = rank
         self.plan = nn.Sequential(nn.Linear(20,32), nn.SiLU())
@@ -125,6 +125,12 @@ class GraphPlacement(nn.Module):
             for head in (self.factor_a,self.factor_b):
                 nn.init.xavier_uniform_(head.weight,gain=.18)
                 nn.init.zeros_(head.bias)
+        if cost_sensitive:
+            if rank!=2:
+                raise ValueError("Cost head requires the original 212-dimensional policy")
+            self.cost_head=nn.Linear(96,1)
+            nn.init.xavier_uniform_(self.cost_head.weight,gain=.03)
+            nn.init.zeros_(self.cost_head.bias)
 
     def forward(self, obs):
         plan = self.plan(obs.plan)
@@ -137,11 +143,14 @@ class GraphPlacement(nn.Module):
         pair = self.interaction(torch.cat((s[:,None].expand(-1,len(p),-1),
                                           p[None].expand(len(s),-1,-1),obs.pairs),2))
         stage = torch.cat((s,pair.mean(1)),1)
-        mean = torch.cat((self.global_controls(torch.cat((pair.mean((0,1)),plan))),
+        joint=torch.cat((pair.mean((0,1)),plan))
+        mean = torch.cat((self.global_controls(joint),
                           self.stage_controls(stage).flatten()))
         if self.rank:
             node = torch.cat((p,pair.mean(0)),1)
             mean = torch.cat((mean,.5*self.factor_a(stage).tanh().flatten(),.5*self.factor_b(node).tanh().flatten()))
+        if hasattr(self,"cost_head"):
+            mean=torch.cat((mean,self.cost_head(joint)))
         return mean
 
 

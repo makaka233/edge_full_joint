@@ -172,7 +172,9 @@ def report():
                            verification=dict(seal=seal,completion=end,smoke=smoke)).items():
         run.write(output/f"{name}.json",value)
     write_review(output,seal,end,scale,metrics,scores)
-    shutil.copytree(output,run.DOC,dirs_exist_ok=True)
+    handoff=run.DOC/"AI_RESEARCH_REVIEW.md"
+    keep_review=shutil.ignore_patterns(handoff.name) if handoff.exists() else None
+    shutil.copytree(output,run.DOC,dirs_exist_ok=True,ignore=keep_review)
     print("Published research/DST_CONSTRAINED/AI_RESEARCH_REVIEW.md",flush=True)
 
 

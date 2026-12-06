@@ -136,16 +136,18 @@ def register():
 
 
 class Job:
-    def __init__(self,seed,arm):
+    def __init__(self,seed,arm,root=ROOT,budget=None):
         self.seed,self.arm=seed,arm
-        self.folder=ROOT/f"{seed}.{arm}"
+        self.root=root
+        self.budget=PER_JOB if budget is None else budget
+        self.folder=root/f"{seed}.{arm}"
         self.folder.mkdir()
         self.path=self.folder/"attempts.jsonl"
         self.counts=dict.fromkeys(PER_JOB,0)
 
     def start(self,phase,gs,tail):
         category="train" if phase.startswith("train") else "eval"
-        require(not (ROOT/"STOP").exists() and self.counts[category]<PER_JOB[category],"Stop or budget")
+        require(not (self.root/"STOP").exists() and self.counts[category]<self.budget[category],"Stop or budget")
         self.counts[category]+=1
         append(self.path,[dict(event="start",category=category,phase=phase,gs=gs,tail=tail)])
 
@@ -220,14 +222,14 @@ def worker(seed,arm):
         raise
 
 
-def run():
-    seal=mature.read(ROOT/"seal.json")
-    require(not (ROOT/"started.json").exists() and frozen.head()==seal["source"]
+def run(root=ROOT,module="scripts.dst_constrained"):
+    seal=mature.read(root/"seal.json")
+    require(not (root/"started.json").exists() and frozen.head()==seal["source"]
             and not frozen.git("status","--porcelain","--untracked-files=no"),"Run and source seal")
     for path,value in (seal["inputs"]|seal["source_files"]).items():
         require(mature.sha(path)==value,f"Sealed input changed {path}")
     start=mature.now()
-    write(ROOT/"started.json",dict(start=start.isoformat()))
+    write(root/"started.json",dict(start=start.isoformat()))
     children={}
     failures=[]
     checked=False
@@ -236,8 +238,8 @@ def run():
         for seed in SEEDS:
             for arm in ARMS:
                 name=f"{seed}.{arm}"
-                log=(ROOT/f"{name}.log").open("xb")
-                proc=subprocess.Popen([sys.executable,"-u","-m","scripts.dst_constrained","worker",str(seed),arm],
+                log=(root/f"{name}.log").open("xb")
+                proc=subprocess.Popen([sys.executable,"-u","-m",module,"worker",str(seed),arm],
                     stdout=log,stderr=subprocess.STDOUT,env=env,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 children[name]=(proc,log)
         while children:
@@ -249,17 +251,18 @@ def run():
                     print(f"{name} exited {code}",flush=True)
                     if code:
                         failures.append(name)
-                        (ROOT/"STOP").touch()
+                        (root/"STOP").touch()
             if not checked and not failures:
-                paths=[ROOT/f"{s}.{a}"/"ready.json" for s in SEEDS for a in ARMS]
+                paths=[root/f"{s}.{a}"/"ready.json" for s in SEEDS for a in ARMS]
                 if all(f.exists() for f in paths):
                     checks=[mature.read(f) for f in paths]
                     require(all(checks[i]["fingerprint"]==checks[i+1]["fingerprint"] for i in (0,2)),
                             "Paired physical smoke mismatch")
                     rates=[x["seconds_per_gs"] for x in checks]
-                    eta=[(mature.now()+timedelta(seconds=(sum(PER_JOB.values())-8)*max(rates)*k+20)).isoformat()
+                    longest=seal.get("longest_job",sum(PER_JOB.values()))
+                    eta=[(mature.now()+timedelta(seconds=(longest-8)*max(rates)*k+20)).isoformat()
                          for k in (.9,1.25)]
-                    write(ROOT/"proceed.json",dict(smoke=checks,eta=eta))
+                    write(root/"proceed.json",dict(smoke=checks,eta=eta))
                     checked=True
                     print(f"Four workers; 8 GS each paired smoke passed, rate {rates}, ETA {eta}",flush=True)
             time.sleep(.5)
@@ -268,22 +271,22 @@ def run():
         raise
     finally:
         if children:
-            (ROOT/"STOP").touch()
+            (root/"STOP").touch()
             for proc,log in children.values():
                 proc.wait()
                 log.close()
         counts=dict.fromkeys(PER_JOB,0)
         completed,tail=0,0
-        for path in ROOT.glob("20*/attempts.jsonl"):
+        for path in root.glob("20*/attempts.jsonl"):
             for row in frozen.legacy.rows_read(path):
                 if row["event"]=="start":
                     counts[row["category"]]+=1
                     tail+=row["tail"]
                 else:
                     completed+=1
-        write(ROOT/"completion.json",dict(source=seal["source"],attempted=counts,completed=completed,tail_seconds=tail,
+        write(root/"completion.json",dict(source=seal["source"],attempted=counts,completed=completed,tail_seconds=tail,
             failures=failures,seconds=(mature.now()-start).total_seconds()))
-    require(sum(counts.values())==completed==LIMIT and not failures and checked,"Formal run incomplete")
+    require(sum(counts.values())==completed==seal["budget"] and not failures and checked,"Formal run incomplete")
 
 
 def main():

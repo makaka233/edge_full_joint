@@ -166,10 +166,11 @@ class RecordedActorObservation:
 
 def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None,
             *, algorithm_arm=None, world_factory=mature._world, reference=None, smoke_check=None,
-            decode_action=decode, objective=None, checkpoint_step=None):
+            decode_action=decode, objective=None, checkpoint_step=None, smoke_at=1):
     train = optimizers is not None
     policy_arm = job.arm if algorithm_arm is None else algorithm_arm
     cost_head = getattr(actor,"cost_head",None)
+    component_values = getattr(objective,"components",None)
     if train:
         opt,value_opt,offset = optimizers
     env = world_factory(case,protocol["candidate"])
@@ -201,7 +202,8 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                 if cost_head is not None:
                     noise=np.r_[noise,np.random.default_rng(seed_for(job.seed,phase,period,"optional-cost")).normal()]
                 z,lp = draw(mu,noise,cfg.sigma)
-                value = gate(at.macro_state(env,sim,demand,ctx["previous"],period-1,end))[1]
+                state=at.macro_state(env,sim,demand,ctx["previous"],period-1,end)
+                value=gate(state)[1] if component_values is None else component_values(state)
             else:
                 z,lp = mu.detach(),None
         inference = time.perf_counter()-inference
@@ -255,9 +257,17 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
             if period % 8 == 0:
                 update_clock = time.perf_counter()
                 with torch.no_grad():
-                    bootstrap = 0. if period==end else float(gate(
-                        at.macro_state(env,sim,env.w.node_demand(),demand,period,end))[1])
-                targets = bootstrap_returns(releases,cfg.gamma,bootstrap)
+                    state=None if period==end else at.macro_state(env,sim,env.w.node_demand(),demand,period,end)
+                    if component_values is None:
+                        bootstrap=0. if state is None else float(gate(state)[1])
+                    else:
+                        bootstrap=value.new_zeros(2) if state is None else component_values(state)
+                value_loss,component_audit=None,None
+                if component_values is None:
+                    targets=bootstrap_returns(releases,cfg.gamma,bootstrap)
+                else:
+                    credit,targets,value_loss,component_audit=objective.prepare_update(actor,credit,bootstrap)
+                    bootstrap=bootstrap.tolist()
                 alternate = targets.new_tensor(baselines) if reference is not None else None
                 audit = (reference.audit(actor,credit,targets,alternate,offset,cfg.gamma,rows[-8:])
                          if reference is not None else None)
@@ -265,7 +275,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                 gradients = at.update(cfg,actor,scheduler,opt,replay,gate,value_opt,rows[-8:],credit,[],updates+1,updates,
                     period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
                         target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
-                    d_credit_offset=offset,return_targets=targets,actor_baseline=alternate)
+                    d_credit_offset=offset,return_targets=targets,actor_baseline=alternate,value_loss=value_loss)
                 require(gradients["d_samples"]==8 and gradients["d_change"]>0 and all(
                     bool(torch.isfinite(q).all()) for q in actor.parameters()),"Missing or invalid actor update")
                 updates += 1
@@ -282,13 +292,15 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                         parameter_change=float((at.parameters(cost_head)-cost_before).norm()))
                 if objective is not None:
                     gradients["constraint"]=objective.advance()
+                if component_audit is not None:
+                    gradients["components"]=component_audit
                 gradients["update_wall_seconds"] = time.perf_counter()-update_clock
                 logs.append(gradients)
                 append(job.folder/"updates.jsonl",[gradients])
                 credit.clear()
                 releases.clear()
                 baselines.clear()
-                if updates==1:
+                if updates==smoke_at:
                     require(mature.digest(scheduler.state_dict())==s_before,"Smoke updated frozen S")
                     if smoke_check is None:
                         earlier = frozen.legacy.rows_read(STUDY/f"{job.seed}.{job.arm}"/"train0.scored.jsonl")

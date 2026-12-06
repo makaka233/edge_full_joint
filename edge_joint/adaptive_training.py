@@ -599,7 +599,7 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
            d_settled_offset=None, return_targets=None, audit_candidate_gradients=False,
-           actor_baseline=None):
+           actor_baseline=None, value_loss=None):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
@@ -661,7 +661,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             g['gradient_dot_total']=float(torch.dot(g.pop('vector'),total))
         candidate_audit=dict(groups=groups,total_unclipped_norm=float(total.norm()),
                              semantics='actual loss terms divided by batch length; gradients before common clip; not counterfactual benefit')
-    critic = torch.nn.functional.smooth_l1_loss(values, returns)
+    critic = torch.nn.functional.smooth_l1_loss(values, returns) if value_loss is None else value_loss
     gate_loss = critic + (torch.stack(gate_terms).sum() / len(ledger) if gate_terms else 0.)
     gate_opt.zero_grad(set_to_none=True)
     gate_loss.backward()

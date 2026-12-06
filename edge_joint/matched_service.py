@@ -11,7 +11,7 @@ from scripts import exp105_common as c
 from edge_joint import adaptive_training as at
 from edge_joint.adaptive_storage import random_state,restore_random
 from edge_joint.inventory_joint import replay_snapshot,restore_replay
-from edge_joint.lifecycle_learning import PlannedPlacementPolicy,PlannedTiming
+from edge_joint.lifecycle_learning import ExecutionPlacementPolicy, ExecutionTiming, PlannedPlacementPolicy, PlannedTiming
 from edge_joint.lifecycle_recovery import stamp,assert_no_uncommitted_work
 from edge_d.user_lifecycle import UserPlan,LifecycleDemandWorld
 from edge_d.resource_catalog import adapt
@@ -68,15 +68,24 @@ class MonolithicSchedulingAgent(SchedulingAgent):
         return q
 
 class Learners:
-    def __init__(self,seed,scales=None,mode='current_version',arm=None):
-        self.arm=arm or ARM;self.seed=seed;self.cfg=c.r.settings(seed)
+    def __init__(self,seed,scales=None,mode='current_version',arm=None,*,execution_feedback=False,
+                 configuration_seed=None):
+        self.arm=arm or ARM;self.seed=seed
+        self.cfg=c.r.settings(seed) if configuration_seed is None else replace(c.r.settings(configuration_seed),seed=seed)
+        if execution_feedback and self.arm!='multi':
+            raise ValueError('Execution feedback is defined for staged D/S/T')
+        self.execution_feedback=execution_feedback
         self.d,self.s,self.dopt,self.sreplay,self.gate,self.gopt=at.components(self.cfg)
-        with torch.random.fork_rng(devices=[]):torch.manual_seed(key(seed,'D'));self.d=PlannedPlacementPolicy()
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(key(seed,'D'));self.d=PlannedPlacementPolicy()
+            if execution_feedback:self.d=ExecutionPlacementPolicy(self.d)
         self.dopt=torch.optim.Adam(self.d.parameters(),lr=self.cfg.d_lr)
         if self.arm=='mono':self.s=MonolithicSchedulingAgent(seed,self.cfg.s_resource_q_prior)
         else:
             from scripts.exp105_staged import placeholder_scales
-            self.t=PlannedTiming(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),sampling_mode=mode)
+            timing=ExecutionTiming if execution_feedback else PlannedTiming
+            self.t=timing(key(seed,'T'),key(seed,'T_sampling'),key(seed,'T_behavior'),'B',scales or placeholder_scales(),
+                          sampling_mode='uniform' if execution_feedback else mode)
         self.drng=np.random.default_rng(key(seed,'D_sampling'));self.srng=np.random.default_rng(key(seed,'S_sampling'))
         self.offset=torch.zeros(8);self.steps=self.episodes=self.d_updates=self.value_updates=0
         assert all(not x.state for x in (self.dopt,self.gopt,self.s.optimizer))
@@ -95,9 +104,12 @@ class Learners:
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()
+        if getattr(self,'execution_feedback',False):z['execution_contract']='EXP128'
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
+        if z.get('execution_contract')!=('EXP128' if getattr(self,'execution_feedback',False) else None):
+            raise ValueError('Different D/T execution contract')
         self.d.load_state_dict(z['d']);self.s.load_state_dict(z['s']);self.s.actions=z['s_actions']
         self.dopt.load_state_dict(z['dopt']);self.gate.load_state_dict(z['gate']);self.gopt.load_state_dict(z['gopt'])
         self.sreplay.data=[];restore_replay(self.sreplay,z['sreplay'])

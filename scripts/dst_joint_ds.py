@@ -234,13 +234,15 @@ def one_step(env,sim,previous,case,p,L,deploy,mu,context,epsilon,collect,recorde
     return captured[0],rows[0],transitions
 
 
-def rollout(job,case,protocol,L,phase,start,train):
-    env=world(case,protocol)
+def rollout(job,case,protocol,L,phase,start,train,design=None):
+    env=world(case,protocol) if design is None else design.world(case,protocol)
     sim,previous,cohort=None,None,None
     context=SimpleNamespace(arm=L.arm,train=train,end=24*case["slots"],gs=start,holding=0.,period_phase=0.,
                             dual_version=L.d_updates)
     credit=GlobalCredit(.99,24.) if train and L.arm=="C" else None
     updater=at.PeriodUpdates(L.cfg,L.s,L.replay,case["scene"]) if train and L.replay is not None else None
+    if updater is not None and design is not None:
+        updater.rng=design.replay_rng(case)
     stub=SimpleNamespace(cursor=0,budget=0,metrics=[],online_start=torch.empty(0),target_start=torch.empty(0))
     rows,updates,actor_batch,releases=[],[],[],[]
     old_dispatch=np.zeros((28,32),dtype=int)
@@ -263,11 +265,17 @@ def rollout(job,case,protocol,L,phase,start,train):
             if L.arm=="C": L.s.multiplier=L.gate.multiplier
             state=at.macro_state(env,sim,demand,previous,p-1,case["slots"])
             with torch.set_grad_enabled(train):
-                mu=graph.mean(L.d,env,sim,rows[-1] if rows else None)
-                if train:
-                    rng=np.random.default_rng(stable_seed("DST_JOINT_DS.v1",job.seed,case["id"],p,"D"))
+                if design is None:
+                    mu=graph.mean(L.d,env,sim,rows[-1] if rows else None)
+                else:
+                    obs=graph.observe(env,sim,rows[-1] if rows else None)
+                    mu=design.mean(L,obs)
+                if train or case.get("sample_policy",False):
+                    rng=(np.random.default_rng(stable_seed("DST_JOINT_DS.v1",job.seed,case["id"],p,"D"))
+                         if design is None else design.action_rng(case,p))
                     latent,lp=graph.draw(mu,rng.normal(size=212),L.cfg.sigma)
-                    value=L.gate(state)[1]
+                    if train:
+                        value=L.gate(state)[1] if design is None else design.capture(L,obs,state,mu)
                 else:
                     latent=mu.detach()
             pose=graph.decode(L.cfg,env,"C",latent.numpy(),case["decoder"])
@@ -328,8 +336,11 @@ def rollout(job,case,protocol,L,phase,start,train):
                     if L.replay is not None:
                         stub.online_start=at.parameters(L.s.online)
                         stub.target_start=at.parameters(L.s.target)
-                    log=at.update(L.cfg,L.d,L.s,L.dopt,L.replay,L.gate,L.gopt,rows[-8:],actor_batch,[],L.d_updates+1,L.d_updates,
-                        period_updates=stub,d_credit_offset=L.offset,return_targets=targets)
+                    if design is None:
+                        log=at.update(L.cfg,L.d,L.s,L.dopt,L.replay,L.gate,L.gopt,rows[-8:],actor_batch,[],L.d_updates+1,L.d_updates,
+                            period_updates=stub,d_credit_offset=L.offset,return_targets=targets)
+                    else:
+                        log=design.update(job,L,env,sim,rows[-8:],actor_batch,targets,stub,terminal,demand,case)
                     L.d_updates+=1
                     require(log["d_change"]>0 and log["d_samples"]==8 and all(torch.isfinite(w).all() for w in L.d.parameters()),
                             "Real finite D optimizer step required")
@@ -370,20 +381,25 @@ def rollout(job,case,protocol,L,phase,start,train):
         stop=stop,finished=finished,scored_gs=len(scored),s_choices=sim.decisions,credit=audit,before=first,after=last,
         seconds=time.perf_counter()-clock,all_requests_hash=fp(frozen.request_ids(ledger)))
     write(job.folder/f"{phase}.json",result)
+    if design is not None:
+        design.finish()
     return stop
 
 
 class Job:
-    def __init__(self,seed,arm):
+    def __init__(self,seed,arm,root=ROOT,budget=None,all_learn_s=False):
         self.seed,self.arm=seed,arm
-        self.folder=ROOT/f"{seed}.{arm}"
+        self.root=root
+        self.budget=PER_JOB if budget is None else budget
+        self.all_learn_s=all_learn_s
+        self.folder=root/f"{seed}.{arm}"
         self.folder.mkdir()
         self.log=self.folder/"attempts.jsonl"
-        self.used=dict.fromkeys(PER_JOB,0)
+        self.used=dict.fromkeys(self.budget,0)
 
     def begin(self,phase,p,tail):
-        category="train" if phase.startswith("train") else "eval"
-        require(not (ROOT/"STOP").exists() and self.used[category]<PER_JOB[category],"Budget or supervised stop")
+        category="train" if phase.startswith("train") else ("random" if phase.startswith("random") else "eval")
+        require(not (self.root/"STOP").exists() and self.used[category]<self.budget[category],"Budget or supervised stop")
         self.used[category]+=1
         append(self.log,[dict(event="start",category=category,phase=phase,gs=p,tail=tail)])
 
@@ -392,14 +408,14 @@ class Job:
 
     def smoke(self,rows,log,seconds):
         require(len(rows)==8 and log["d_updates"]==1 and
-                ((self.arm=="A" and log["s_updates"]==0) or (self.arm!="A" and log["s_updates"]>0)),
+                (log["s_updates"]>0 if self.all_learn_s or self.arm!="A" else log["s_updates"]==0),
                 "Cold start exercised actual update path")
         write(self.folder/"ready.json",dict(seconds_per_gs=seconds/8,
             common_first_draw=fp(rows[0]["d_latent"]),requests=[fp(r["arriving_users"]) for r in rows],
             d_updates=log["d_updates"],s_updates=log["s_updates"]))
         until=time.perf_counter()+240.
-        while not (ROOT/"proceed.json").exists():
-            require(time.perf_counter()<until and not (ROOT/"STOP").exists(),"Smoke gate aborted")
+        while not (self.root/"proceed.json").exists():
+            require(time.perf_counter()<until and not (self.root/"STOP").exists(),"Smoke gate aborted")
             time.sleep(.25)
 
 
@@ -443,14 +459,14 @@ def worker(seed,arm):
         raise
 
 
-def run():
-    seal=mature.read(ROOT/"seal.json")
-    require(not (ROOT/"started.json").exists() and seal["source"]==frozen.head()
+def run(root=ROOT,module="scripts.dst_joint_ds"):
+    seal=mature.read(root/"seal.json")
+    require(not (root/"started.json").exists() and seal["source"]==frozen.head()
             and not frozen.git("status","--porcelain","--untracked-files=no"),"One sealed execution")
     for path,checksum in (seal["inputs"]|seal["sources"]).items():
         require(mature.sha(path)==checksum,f"Sealed input changed {path}")
     start=mature.now()
-    write(ROOT/"started.json",dict(time=start.isoformat()))
+    write(root/"started.json",dict(time=start.isoformat()))
     env=os.environ|{k:"1" for k in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS")}
     children,failed={},[]
     smoke_passed=False
@@ -458,8 +474,8 @@ def run():
         for seed in SEEDS:
             for arm in ARMS:
                 name=f"{seed}.{arm}"
-                stream=(ROOT/f"{name}.log").open("xb")
-                process=subprocess.Popen([sys.executable,"-u","-m","scripts.dst_joint_ds","worker",str(seed),arm],
+                stream=(root/f"{name}.log").open("xb")
+                process=subprocess.Popen([sys.executable,"-u","-m",module,"worker",str(seed),arm],
                     stdout=stream,stderr=subprocess.STDOUT,env=env,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 children[name]=(process,stream)
         while children:
@@ -471,9 +487,9 @@ def run():
                     print(f"{name} exited {status}",flush=True)
                     if status:
                         failed.append(name)
-                        if not smoke_passed:(ROOT/"STOP").touch()
+                        if not smoke_passed:(root/"STOP").touch()
             if not smoke_passed and not failed:
-                paths=[ROOT/f"{seed}.{arm}"/"ready.json" for seed in SEEDS for arm in ARMS]
+                paths=[root/f"{seed}.{arm}"/"ready.json" for seed in SEEDS for arm in ARMS]
                 if all(p.exists() for p in paths):
                     checks=[mature.read(p) for p in paths]
                     for k in (0,3):
@@ -481,9 +497,11 @@ def run():
                         require(all(q["common_first_draw"]==comparable[0]["common_first_draw"] and
                                     q["requests"]==comparable[0]["requests"] for q in comparable),"Paired cold-start streams")
                     rates=[x["seconds_per_gs"] for x in checks]
-                    estimates=[(mature.now()+timedelta(seconds=(696-8)*max(rates)*k+30)).isoformat()
+                    if seal.get("common_exogenous"):
+                        require(all(x["requests"]==checks[0]["requests"] for x in checks),"Cross-initialization exogenous smoke")
+                    estimates=[(mature.now()+timedelta(seconds=(sum(seal["per_job"].values())-8)*max(rates)*k+30)).isoformat()
                                for k in (.85,1.3)]
-                    write(ROOT/"proceed.json",dict(jobs=checks,eta=estimates))
+                    write(root/"proceed.json",dict(jobs=checks,eta=estimates))
                     smoke_passed=True
                     print(f"Six independent cold-start smoke jobs passed, seconds/GS {rates}, ETA {estimates}",flush=True)
             time.sleep(.5)
@@ -492,20 +510,20 @@ def run():
         raise
     finally:
         if children:
-            (ROOT/"STOP").touch()
+            (root/"STOP").touch()
             for process,stream in children.values():
                 process.wait()
                 stream.close()
-        totals=dict.fromkeys(PER_JOB,0)
+        totals=dict.fromkeys(seal["per_job"],0)
         complete,tail=0,0
-        for path in ROOT.glob("20*/attempts.jsonl"):
+        for path in root.glob("20*/attempts.jsonl"):
             for row in frozen.legacy.rows_read(path):
                 if row["event"]=="start":
                     totals[row["category"]]+=1
                     tail+=row["tail"]
                 else:complete+=1
-        require(sum(totals.values())<=LIMIT,"Global physical budget")
-        write(ROOT/"completion.json",dict(source=seal["source"],attempted=totals,completed=complete,tail_seconds=tail,
+        require(sum(totals.values())<=seal["budget"],"Global physical budget")
+        write(root/"completion.json",dict(source=seal["source"],attempted=totals,completed=complete,tail_seconds=tail,
             failed=failed,smoke_passed=smoke_passed,seconds=(mature.now()-start).total_seconds()))
 
 

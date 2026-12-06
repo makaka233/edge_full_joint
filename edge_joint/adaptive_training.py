@@ -599,12 +599,12 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
            d_settled_offset=None, return_targets=None, audit_candidate_gradients=False,
-           actor_baseline=None, value_loss=None):
+           actor_baseline=None, value_loss=None, value_module=None):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
     gate_start = macro_parameters(gate, learned)
-    value_start = parameters(gate.value)
+    value_start = parameters(gate.value if value_module is None else value_module)
     if period_updates is None:
         s_start, target_start = parameters(s.online), parameters(s.target)
     else:
@@ -665,7 +665,8 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
     gate_loss = critic + (torch.stack(gate_terms).sum() / len(ledger) if gate_terms else 0.)
     gate_opt.zero_grad(set_to_none=True)
     gate_loss.backward()
-    gate_grad = float(torch.nn.utils.clip_grad_norm_(gate.parameters(), 5., error_if_nonfinite=True))
+    gate_grad = float(torch.nn.utils.clip_grad_norm_(
+        (gate if value_module is None else value_module).parameters(), 5., error_if_nonfinite=True))
     gate_opt.step()
     d_grad = None
     d_extra = {}
@@ -722,7 +723,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
                 s_updates_this_episode=len(metrics), d_gradient=d_grad, macro_gradient=gate_grad if learned else None,
                 d_change=float((parameters(d)-d_start).norm()),
                 macro_change=float((macro_parameters(gate, learned)-gate_start).norm()),
-                value_change=float((parameters(gate.value)-value_start).norm()),
+                value_change=float((parameters(gate.value if value_module is None else value_module)-value_start).norm()),
                 s_change=float((parameters(s.online)-s_start).norm()) if replay is not None else 0.,
                 s_target_change=float((parameters(s.target)-target_start).norm()) if replay is not None else 0.,
                 admitted_to_replay=admitted, replay_size=len(replay) if replay is not None else 0, s_policy_version=s.version,

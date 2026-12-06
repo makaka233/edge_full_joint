@@ -67,34 +67,35 @@ def observe(env, sim, previous):
 
 
 class PhysicalAttention(nn.Module):
-    """Edge-conditioned GATv2 with four independent 16-dimensional heads."""
-    def __init__(self):
+    """Edge-conditioned GATv2 with four independent heads."""
+    def __init__(self,width=64):
         super().__init__()
-        self.source = nn.Linear(64,64)
-        self.target = nn.Linear(64,64)
-        self.edge = nn.Linear(5,64)
-        self.attention = nn.Parameter(torch.empty(4,16))
+        self.channels=width//4
+        self.source = nn.Linear(width,width)
+        self.target = nn.Linear(width,width)
+        self.edge = nn.Linear(5,width)
+        self.attention = nn.Parameter(torch.empty(4,self.channels))
         nn.init.xavier_uniform_(self.attention)
-        self.norm = nn.LayerNorm(64)
+        self.norm = nn.LayerNorm(width)
 
     def forward(self, h, index, edge):
         source, target = index
-        v = (self.source(h)[source] + self.edge(edge)).reshape(-1,4,16)
-        logits = (nn.functional.leaky_relu(v+self.target(h)[target].reshape(-1,4,16), .2)*self.attention).sum(-1)
+        v = (self.source(h)[source] + self.edge(edge)).reshape(-1,4,self.channels)
+        logits = (nn.functional.leaky_relu(v+self.target(h)[target].reshape(-1,4,self.channels), .2)*self.attention).sum(-1)
         dst = target[:,None].expand(-1,4)
         maximum = h.new_full((len(h),4), -torch.inf).scatter_reduce(0,dst,logits.detach(),reduce="amax")
         weights = (logits-maximum[target]).exp()
         weights = weights / h.new_zeros((len(h),4)).index_add(0,target,weights)[target]
-        summed = h.new_zeros((len(h),4,16)).index_add(0,target,v*weights[:,:,None])
+        summed = h.new_zeros((len(h),4,self.channels)).index_add(0,target,v*weights[:,:,None])
         return self.norm(h + nn.functional.elu(summed.flatten(1)))
 
 
 class ChainMessage(nn.Module):
-    def __init__(self):
+    def __init__(self,width=64):
         super().__init__()
-        self.predecessor = nn.Linear(65,64)
-        self.successor = nn.Linear(65,64)
-        self.norm = nn.LayerNorm(64)
+        self.predecessor = nn.Linear(width+1,width)
+        self.successor = nn.Linear(width+1,width)
+        self.norm = nn.LayerNorm(width)
 
     def forward(self, h, chain, edge):
         src, dst = chain
@@ -132,8 +133,10 @@ class GraphPlacement(nn.Module):
             nn.init.xavier_uniform_(self.cost_head.weight,gain=.03)
             nn.init.zeros_(self.cost_head.bias)
 
-    def forward(self, obs):
+    def forward(self, obs, *, plan_adjustment=None):
         plan = self.plan(obs.plan)
+        if plan_adjustment is not None:
+            plan=plan+plan_adjustment
         p = self.node(torch.cat((obs.nodes, plan.expand(len(obs.nodes),-1)),1))
         s = self.stage(torch.cat((obs.stages, plan.expand(len(obs.stages),-1)),1))
         for layer in self.physical:

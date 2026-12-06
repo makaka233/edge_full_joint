@@ -365,3 +365,272 @@ class Runner:
         updates={k:L.counts()[k]-s['initial_counts'][k] for k in ('D','baseline','S','T') if k in s['initial_counts']}
         z=self.output(L,name,cs,s['rows'],s['sim'],s['initial_hashes'],s['seconds'],updates,train,extra)
         s['completed_result_sha']=sc.sha(self.root/f'episodes/{name}.json');checkpoint();return z
+
+
+class SystemTiming(PlannedTiming):
+    """Same DDQN as EXP115 with the jointly registered system return."""
+
+    @property
+    def b(self):
+        return 0.0
+
+    def utilities(self, batch):
+        return [-t.cost - t.released_legacy_delay_cost for t in batch]
+
+
+class JointLearners(Learners):
+    def __init__(self, seed, exploration_seed, replay_seed):
+        super().__init__('adaptive', seed)
+        self.t = SystemTiming(m.key(seed, 'T'), replay_seed, exploration_seed, 'B',
+                              {'source': 'EXP116_JOINT system reward', 'gamma': 1.0})
+
+
+class AuditedSimulator(m.c.r.ForkableMeasuredSimulator):
+    """Capture S decisions at the real dispatcher without changing its actions."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.dispatches = []
+
+    def ready(self, request, previous=None):
+        scheduler = self.scheduler
+
+        def audit(obs, mask):
+            action = scheduler(obs, mask)
+            legal = np.flatnonzero(mask).tolist()
+            assert action in legal
+            self.dispatches.append([request.id, request.index, self.now, legal, action, self.version])
+            return action
+
+        self.scheduler = audit
+        try:
+            return super().ready(request, previous)
+        finally:
+            self.scheduler = scheduler
+
+    def end_replay(self):
+        start = len(self.transitions)
+        super().end_replay()
+        for tr in self.transitions[start:]:
+            tr.version, tr.collection_step, tr.window_index = self.dispatch_tags.pop((tr.request_id, tr.stage_index))
+
+
+def settled_utility(rows, terminal):
+    """One available-time contribution, with the previous cohort released once."""
+    released = rows[-2:-1] + (rows[-1:] if terminal else [])
+    delay = sum(r['delay_cost'] for r in released)
+    current = rows[-1]
+    return -(current['holding_cost'] + current['switch_cost'] + delay), released
+
+
+def placement_credit(utilities, arm):
+    horizon = len(utilities)
+    assert arm in ('A', 'B')
+    ends = [min(8 * ((k - 1) // 8 + 1), horizon) if arm == 'A' else horizon
+            for k in range(1, horizon + 1)]
+    return [(end, sum(utilities[k - 1:end])) for k, end in enumerate(ends, 1)]
+
+
+def joint_placement_update(L, proposals, utilities, arm):
+    """One on-policy score-function update using the original actor and baseline."""
+    targets = placement_credit(utilities, arm)
+    L.dopt.zero_grad(set_to_none=True)
+    L.gopt.zero_grad(set_to_none=True)
+    losses = []
+    credit = []
+    for k, ((features, macro, draw, collected_logp), (end, target)) in enumerate(zip(proposals, targets, strict=True), 1):
+        mean = L.d.mean_from_features(features, None)
+        logp = torch.distributions.Normal(mean, L.cfg.sigma).log_prob(draw).sum()
+        assert np.isclose(float(logp.detach()), collected_logp, rtol=1e-6, atol=1e-6)
+        _, value = L.gate(macro)
+        advantage = target - float(value.detach())
+        loss = -logp * advantage / len(proposals)
+        loss.backward()
+        losses.append(float(loss.detach()))
+        credit.append(dict(period=k, through=end, target=target, baseline=float(value.detach()), advantage=advantage))
+        (torch.nn.functional.smooth_l1_loss(value, value.new_tensor(target)) / len(proposals)).backward()
+    d_grad = float(torch.nn.utils.clip_grad_norm_(L.d.parameters(), 5., error_if_nonfinite=True))
+    value_grad = float(torch.nn.utils.clip_grad_norm_(L.gate.parameters(), 5., error_if_nonfinite=True))
+    L.dopt.step(); L.gopt.step()
+    L.d_updates += 1; L.value_updates += 1
+    return dict(updates=1, gamma=1., bootstrap=0., D_gradient=d_grad, baseline_gradient=value_grad,
+                loss=sum(losses), samples=credit)
+
+
+def joint_rollout(L, env, case, *, arm=None, policy='adaptive', sample=False, seeds=None, period_output, dispatch_output):
+    """Collect a single real episode through the EXP115 event and scoring paths."""
+    train = arm is not None
+    horizon = case['slots']
+    assert train == (case['split'] == 'train') and (not train or horizon == 168 and policy == 'adaptive')
+    cfg = replace(L.cfg, freeze_ds=not train)
+    before = L.hashes()
+    before_counts = L.counts()
+    rng_state = random_state()
+    s_actions = L.s.actions
+    frozen_identity = None if train else m.digest(L.state())
+    behavior_s = deepcopy(L.s) if train else L.s
+    ctx = timing.context()
+    rows, cohorts, proposals, utilities = [], [], [], []
+    sim = None
+    recorded = 0
+    t_fresh = 0
+    s_budget = 0
+    if train:
+        from scripts.exp112_training_safety import persistent_failure
+        assert isinstance(L.t, SystemTiming) and not len(L.t.replay) and not len(L.sreplay)
+        version = L.t.bind(dict(D=before['D'], S=before['S_online'], case=case['id']))
+        s_replay_rng = np.random.default_rng(seeds['S_replay'])
+    draw_rng = np.random.default_rng(seeds['D_sampling']) if sample else None
+
+    class Proposal:
+        plan_feature_dim = L.d.plan_feature_dim
+
+        def __call__(self, world):
+            features = L.d.features(world)
+            mean = L.d.mean_from_features(features, None)
+            draw = mean if draw_rng is None else mean + cfg.sigma * torch.as_tensor(draw_rng.normal(size=mean.shape), dtype=mean.dtype)
+            logp = None if draw_rng is None else float(torch.distributions.Normal(mean, cfg.sigma).log_prob(draw).sum())
+            self.record = dict(d_mean=mean.tolist(), d_sample=draw.tolist(), d_log_probability=logp)
+            if train:
+                macro = at.macro_state(world, sim, world.w.node_demand(), ctx['previous'], len(rows), horizon)
+                proposals.append((features, macro, draw, logp))
+            return draw
+
+    proposal = Proposal()
+    model = (cfg, proposal, behavior_s, L.gate)
+    prepared = timing.observation(env, sim, ctx, 1, case, model)
+    for period in range(1, horizon + 1):
+        terminal = period == horizon
+        period_output('start', period, None)
+        obs = None if period == 1 else [*prepared['x'], (169 - period) / 167]
+        epsilon = L.t.epsilon() if train else 0.
+        t_version = L.t.updates
+        if period == 1:
+            t_action, q, explored = 1, None, False
+        else:
+            t_action, q, explored = L.t.act(obs, epsilon)
+            if train:
+                L.t.decisions += 1
+        action = 1 if policy == '2h' else t_action
+        previous = None if sim is None else sim.deployment.copy()
+        first_request = 0 if sim is None else len(sim.requests)
+        target = prepared['candidate'] if action else None
+        holder = []
+
+        def boundary(world, physical, slot, phase):
+            if phase == 'end':
+                holder.append(physical)
+
+        external = at.ExternalCollection(period, horizon, ctx['previous'], recorded) if train else None
+        control = at.RolloutControl(environment_seed=seeds['S_exploration'] if train else case['population'],
+                                    sample_d=False, epsilon=None if train else 0., fixed_decoder_key=case['decoder'])
+        proposal_record = proposal.record
+        with torch.no_grad():
+            batch, _, _ = at.episode(replace(cfg, periods=period), env, L.d, behavior_s, L.gate,
+                case['scene'], case['split'], case['index'] + 1, recorded_matrices=[None] * (period - 1) + [target],
+                continuation=(period - 1, sim) if sim is not None else None, control=control, boundary=boundary,
+                simulator_factory=AuditedSimulator, profile=True, finalize=terminal, external_collection=external)
+        assert len(batch) == len(holder) == 1
+        row, sim = batch[0], holder[0]
+        assert sim.now == 24 * period + (8 if terminal else 0)
+        assert row['action'] == ('BOOTSTRAP' if period == 1 else 'REDEPLOY' if action else 'KEEP')
+        assert np.array_equal(sim.deployment, target if action else previous)
+        from edge_joint.adaptive_physics import footprint, switch_cost
+        old = np.zeros_like(sim.deployment) if previous is None else previous
+        assert np.isclose(row['holding_cost'], env.cost['holding_weight']*footprint(env,sim.deployment))
+        assert np.isclose(row['switch_cost'], switch_cost(env,old,sim.deployment))
+        changed = previous is None or not np.array_equal(previous, sim.deployment)
+        assert changed or row['switch_cost'] == 0.
+        if changed:
+            ctx['anchor'] = prepared['demand'].copy()
+            ctx['changed'] = period
+        if action:
+            ctx['executed'] = period
+        ctx['previous'] = prepared['demand'].copy()
+        row.update(proposal_record, candidate_matrix=at.matrix_hex(prepared['candidate']), t_action=None if period == 1 else action,
+                   t_network_action=None if period == 1 else t_action, t_q=q, t_explored=explored, t_epsilon=epsilon,
+                   t_policy_version=t_version, timing_observation=obs, candidate_activated=bool(action),
+                   layout_opening_period=ctx['changed'], layout_age_hours=2 * (period - ctx['changed']),
+                   stage_available_cpu=(sim.deployment @ env.w.nodes[:, 0]).tolist())
+        rows.append(row)
+        cohorts.append(sim.requests[first_request:])
+        if period > 1:
+            timing.settle(env, rows[-2], cohorts[-2])
+        if terminal:
+            timing.settle(env, row, cohorts[-1])
+        utility, released = settled_utility(rows, terminal)
+        assert all(r['score_deadline'] <= sim.now for r in released)
+        utilities.append(utility)
+        row.update(available_utility=utility, released_cohorts=[r['period'] for r in released])
+        nxt = timing.observation(env, sim, ctx, period + 1, case, model) if not terminal else None
+        updates = dict(S=[], T=[])
+        dispatches = sim.dispatches
+        sim.dispatches = []
+        if train:
+            transitions = sim.transitions
+            assert all(tr.version == behavior_s.version and tr.collection_step <= period for tr in transitions)
+            recorded += len(transitions)
+            dispatch_output('S_transitions', period, [[tr.request_id, tr.stage_index, tr.action, tr.version,
+                            tr.collection_step, tr.reward, tr.terminated] for tr in transitions])
+            L.sreplay.add(transitions)
+            L.sreplay.prune(period)
+            sim.transitions = []
+            s_budget += cfg.s_updates_per_gs
+            if period > 1:
+                next_obs = [*nxt['x'], (168 - period) / 167] if nxt else [0.] * len(obs)
+                tr = VersionedTransition(obs, action, next_obs, terminal, period, 169 - period,
+                    row['holding_cost'] + row['switch_cost'], sum(sum(r['penalized_delays']) for r in released),
+                    sum(r['requests'] for r in released), sum(r['delay_cost'] for r in released), case['id'],
+                    'factual', row['layout_age_hours'], (period - ctx['executed']) * 2, L.t.decisions,
+                    observation_available_micro=(period - 1) * 24, credit_available_micro=sim.now, ds_version=version)
+                assert np.isclose(L.t.utilities([tr])[0], utility)
+                L.t.add([tr]); L.t.factual_clock += 1; t_fresh += 1
+            if period % 8 == 0:
+                if len(L.sreplay) >= cfg.s_batch:
+                    for _ in range(s_budget):
+                        sample_batch = L.sreplay.sample(cfg.s_batch, period, s_replay_rng)
+                        log = L.s.update(sample_batch)
+                        log['experience'] = [[tr.collection_step, tr.version, tr.request_id, tr.stage_index] for tr in sample_batch]
+                        updates['S'].append(log)
+                    L.s.version += 1
+                    s_budget = 0
+                if len(L.t.eligible()) >= 64:
+                    for _ in range(min(16, 2 * t_fresh)):
+                        log = L.t.update()
+                        log['experience_periods'] = [L.t.replay.data[i].period for i in log['indices']]
+                        updates['T'].append(log)
+                t_fresh = 0
+        dispatch_output('S_dispatch', period, dispatches)
+        dispatch_output('updates', period, updates)
+        for scored in released:
+            dispatch_output('scored_period',scored['period'],scored)
+        period_output('end', period, dict(utility=utility, T_steps=len(updates['T']), S_steps=len(updates['S']),
+                                          matrix=row['active_matrix'], backlog=row['backlog_out']))
+        if train:
+            reason = persistent_failure(rows)
+            if reason is not None:
+                raise RuntimeError(f'Original training safety stop at period {period}: {reason}')
+        prepared = nxt
+
+    assert [k for r in rows for k in r['released_cohorts']] == list(range(1, horizon + 1))
+    assert np.isclose(sum(utilities), sum(r['reward_raw'] for r in rows), atol=1e-8, rtol=0.)
+    assert all(np.isfinite(r['reward_raw']) and r['conservation_error'] < 1e-5 and r['capacity_error'] < 1e-5 for r in rows)
+    assert all(b['old_matrix'] == a['active_matrix'] and b['backlog_in'] == a['backlog_out'] for a, b in zip(rows, rows[1:]))
+    if train:
+        assert recorded == sim.decisions == behavior_s.actions - s_actions
+        assert L.hashes()['D'] == before['D']
+        credit = joint_placement_update(L, proposals, utilities, arm)
+        L.steps += horizon; L.episodes += 1
+    else:
+        L.s.actions = s_actions
+        restore_random(rng_state)
+        assert L.hashes() == before and L.counts() == before_counts
+        assert m.digest(L.state()) == frozen_identity
+        credit = None
+    ledger, metrics = summarize(rows, sim)
+    counts = L.counts()
+    return dict(rows=rows, ledger=ledger, metrics=metrics, case=case, before=before, after=L.hashes(),
+                counts=counts, updates={k: counts[k]-before_counts[k] for k in ('D', 'S', 'T')},
+                D_credit=credit, utility_sum=sum(utilities), S_dispatches=sim.decisions, S_transitions=recorded,
+                external_step_hashes=[sc.fp([[a[0], a[1], a[2], round(a[3]-r['start'], 9)] for a in r['arriving_users']]) for r in rows],
+                final_micro=sim.now)

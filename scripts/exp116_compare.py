@@ -169,8 +169,17 @@ def smoke(p,resume=False):
         engineering_not_learning_acceptance=True,formal_training_started=False,checkpoints_resumed=['deterministic.T@72','static.train@8']))
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute']);a.add_argument('--manifest');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute','joint-register','joint-run','joint-report']);a.add_argument('--manifest');a.add_argument('--job');args=a.parse_args()
     torch.set_num_threads(1)
+    if args.phase.startswith('joint-'):
+        from comparison.scenarios.jobs import JOINT_ROOT, register_joint, joint_job
+        e.ROOT=JOINT_ROOT
+        if args.phase=='joint-register':register_joint()
+        elif args.phase=='joint-run':joint_job(args.job)
+        else:
+            from comparison.scenarios.report import joint_report
+            joint_report()
+        return
     if args.phase=='prepare':prepare();return
     p=e.read(e.ROOT/'protocol.json');verify(p)
     if args.phase=='preflight':

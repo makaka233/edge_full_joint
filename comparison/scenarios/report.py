@@ -10,6 +10,94 @@ from .learning import SCHEMES,m
 def setup():
     plt.rcParams.update({'font.sans-serif':['Microsoft YaHei','SimHei','DejaVu Sans'],'axes.unicode_minus':False,'font.size':9})
 
+
+def joint_report():
+    import gzip
+    import json
+    from .jobs import JOINT_ROOT
+
+    root = JOINT_ROOT/'jobs'
+    plan = e.read(JOINT_ROOT/'protocol.json')
+    results = {}
+    attempts = {}
+    for name in plan['jobs']:
+        receipt = root/f'{name}.receipt.json'
+        journal = root/f'{name}.attempts.jsonl'
+        if receipt.exists():
+            results[name] = e.read(receipt)
+        if journal.exists():
+            changes = [json.loads(s) for s in journal.read_text(encoding='utf8').splitlines()]
+            attempts[name] = {k:sum(r['phase']==k for r in changes) for k in ('start','end')}
+
+    def episode(name):
+        with gzip.open(root/f'{name}.episode.json.gz', 'rt', encoding='utf8') as file:
+            return json.load(file)
+
+    def rows(name):
+        if name in results:
+            return episode(name)['rows']
+        with gzip.open(root/f'{name}.decisions.jsonl.gz','rt',encoding='utf8') as file:
+            return [row['data'] for line in file if (row := json.loads(line))['kind']=='scored_period']
+
+    comparisons = {}
+    diagnostics = {}
+    figures = JOINT_ROOT/'figures'
+    figures.mkdir(exist_ok=True)
+    for seed in (20261113, 20261117):
+        group = comparisons[str(seed)] = {}
+        fig, ax = plt.subplots(3, 1, figsize=(10,7), sharex=True)
+        plotted = False
+        for arm in ('A','B'):
+            train = f'train.{seed}.{arm}'
+            if train in attempts:
+                r = rows(train)
+                if r:
+                    plotted = True
+                    for axis, value in zip(ax, ('reward_raw','e2e_penalized','backlog_out')):
+                        axis.plot([a['period'] for a in r],[(a[value]*1000 if value=='e2e_penalized' else a[value]) for a in r],
+                                  label=arm,lw=.85,marker='.',ms=2)
+                    ax[1].plot([a['period'] for a in r],[(a['e2e_completed'] or np.nan)*1000 for a in r],
+                               label=arm+' completed by deadline',lw=.75,ls='--')
+            adaptive = f'test.{seed}.{arm}.adaptive'
+            fixed = f'test.{seed}.{arm}.2h'
+            initial = f'initial.{seed}'
+            if all(x in results for x in (adaptive,fixed,initial)):
+                a,b,i = (results[x] for x in (adaptive,fixed,initial))
+                assert a['external_step_hashes']==b['external_step_hashes']==i['external_step_hashes']
+                assert a['before']==b['before']==results[train]['after'] and i['before']==results[train]['before']
+                group[arm] = dict(against_fixed_EXP115=m.c.acceptance(a['metrics'],b['metrics']),
+                    improvement_vs_initial=joint_improves(a['metrics'],i['metrics']))
+            mean, sample = (f'diagnostic.{seed}.{arm}.{name}' for name in ('mean','sample'))
+            if mean in results and sample in results:
+                pair = [episode(name) for name in (mean,sample)]
+                assert pair[0]['external_step_hashes']==pair[1]['external_step_hashes'] and pair[0]['before']==pair[1]['before']
+                diagnostics[f'{seed}.{arm}'] = {label:dict(metrics=z['metrics'],layout=[{
+                    k:r[k] for k in ('period','active_matrix','candidate_matrix','t_action','layout_age_hours','active_replicas',
+                                    'ram_ssd_used','stage_available_cpu','backlog_out','cpu','wired')} for r in z['rows']])
+                    for label,z in zip(('mean','sample'),pair)}
+        if plotted:
+            for axis,label in zip(ax, ('Raw Reward','E2E (ms)','Boundary backlog')):
+                axis.set_ylabel(label); axis.legend(loc='upper right')
+            ax[-1].set_xlabel('Physical GS'); fig.suptitle(f'EXP116_JOINT initialization {seed}')
+            fig.tight_layout(); fig.savefig(figures/f'train.{seed}.png',dpi=140)
+        plt.close(fig)
+        a,b = (f'test.{seed}.{arm}.adaptive' for arm in ('A','B'))
+        if a in results and b in results:
+            aa,bb = results[a],results[b]
+            assert aa['external_step_hashes']==bb['external_step_hashes']
+            assert all(aa['before'][k]==bb['before'][k] for k in ('S_online','S_target','T','T_target'))
+            group['B_improves_over_A'] = joint_improves(bb['metrics'],aa['metrics'])
+    e.write(JOINT_ROOT/'summary.json',dict(source=plan['source'],complete=len(results)==len(plan['jobs']),
+        budget=plan['physical_limit'],attempted=sum(a['start'] for a in attempts.values()),
+        completed=sum(a['end'] for a in attempts.values()),jobs=results,attempts=attempts,
+        pairs=comparisons,diagnostics=diagnostics))
+
+
+def joint_improves(candidate, reference):
+    return (candidate['reward_sum']>reference['reward_sum']
+            and all(candidate[k]<reference[k] for k in ('task_e2e','task_penalized'))
+            and all(candidate[k]<=reference[k] for k in ('p99','censored','dropped','terminal','severe')))
+
 def raw_figure(z,path):
     rows=z['rows'];x=[r.get('gs') or r['period'] for r in rows]
     fig,ax=plt.subplots(4,1,figsize=(12,10),sharex=True)

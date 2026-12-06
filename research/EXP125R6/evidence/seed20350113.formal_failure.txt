@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp125r6_parallel.py", line 240, in <module>
+    main()
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp125r6_parallel.py", line 218, in main
+    worker(ROOT/f"seed{args.seed}",args.seed,args.label)
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp125r6_worker.py", line 147, in worker
+    prepared=joint.prepare(s,learner,True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\scripts\exp125_train.py", line 78, in prepare
+    layout=L.d.decode(draw,state,time_limit=30.)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\edge_joint\core_deployment.py", line 270, in decode
+    return decode_capacity_scores(to_numpy(action['score']),to_numpy(action['marginal']),to_numpy(action['curvature']),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\edge_joint\joint_action_design.py", line 266, in decode_capacity_scores
+    if not result.success or result.x is None:raise RuntimeError(f'Capacity MILP failed: {result.status}: {result.message}')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Capacity MILP failed: 1: Time limit reached. (HiGHS Status 13: Time limit reached)

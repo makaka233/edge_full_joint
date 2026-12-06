@@ -11,7 +11,7 @@ EXP116（5dabc081f7ed7a7a67bce2bf984e6b87430451fc）为唯一正式基准。冻�
 - 从项目根目录执行 `python -m scripts.dst_dynamic preflight`。完成零 GS 时序、八组首装、检查点完整恢复、历史 greedy T 行为、请求源和实验清单核验，写入执行封存。
 - 正式运行 `python -m scripts.dst_dynamic run --publish-assets`。同一个进程也可用 `python -m scripts.dst_dynamic all --publish-assets` 从预检运行到自动汇总。正式运行拒绝已启动的目录。每 GS 推进前计费，任何失败占该条预算且不会重试。
 - 先用第一条正式轨迹的前 3 GS 确认冻结动作、合法性、守恒、请求及首次后续部署时序。队列随后连续执行，不重新开始。烟测通过才启动其他任务。最多四个工作进程，每进程每种算子库一个计算线程，由父进程共同管理。发生失败时停止接纳未启动任务，并要求在行进的任务于下一个 GS 前停止。
-- 根据同机同需求 EXP115 fixed2 耗时预估。四工作进程允许启动、负载不均与资源争用，运行时记录各轨迹物理耗时、总墙钟耗时和预算。成功后自动汇总和生成 12 张图。仅重新生成报告可执行 `python -m scripts.dst_dynamic report --publish-assets`，不推进物理。
+- 根据同机同需求 EXP115 fixed2 耗时预估。为四工作进程的启动、负载不均与资源争用留出余量，运行时记录各轨迹物理耗时、总墙钟耗时和预算。成功后自动汇总和生成 12 张图。只读重算时执行 `python -m scripts.dst_dynamic report`，在结果目录生成分析，保留 GitHub 交接中的研究判定。
 - 原始日志、请求账本和部署矩阵只保留在原执行主机的 `runs/results/DST_DYNAMIC/` 和历史结果目录。GitHub 发布报告、派生数据、原始图与路径哈希清单。
 
 ## 分析与限制

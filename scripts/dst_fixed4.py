@@ -207,9 +207,16 @@ def budget_begin(seed, gs):
                        tail_seconds=8 if gs == PERIODS else 0)])
 
 
-@torch.no_grad()
 def evaluate(seed, p, seal, fixed):
-    registered = seal["cases"][str(seed)]
+    result = evaluate_frozen(seed, p, seal["source_sha"], seal["cases"][str(seed)], fixed, "fixed4",
+        fixed4_action, 83, ROOT / f"scored.seed{seed}.jsonl", ROOT / "attempts.jsonl", budget_begin)
+    write(ROOT / f"test.0.seed{seed}.fixed4.json", result)
+
+
+@torch.no_grad()
+def evaluate_frozen(seed, p, source_sha, registered, fixed, policy, action_for, commands,
+                    period_log, attempt_log, begin, observe_dispatch=None, progress=None):
+    """Original frozen physical loop with caller-owned schedule and attempt ledger."""
     case = registered["case"]
     _, models, before = loaded(seed, p, fixed)
     require(before == registered["restored_state_digest"], "Unsealed learning state")
@@ -220,7 +227,6 @@ def evaluate(seed, p, seal, fixed):
     sim, ctx = None, physics.context()
     rows = []
     previous = None
-    period_log = ROOT / f"scored.seed{seed}.jsonl"
     tick = time.perf_counter()
     for gs in range(1, PERIODS + 1):
         start = time.perf_counter()
@@ -229,9 +235,10 @@ def evaluate(seed, p, seal, fixed):
         legal(candidate, env)
         if gs == 1:
             require(physics.matrix_hex(candidate) == registered["opening_matrix"], "Opening matrix")
-        action = fixed4_action(gs)
+        action = action_for(gs)
+        require(action in (0, 1) and (gs != 1 or action == 1), "Invalid deterministic deployment command")
         old_matrix = physics.matrix_hex(sim.deployment) if sim is not None else None
-        budget_begin(seed, gs)
+        begin(seed, gs)
         sim, row, cohort = physics.step(env, sim, ctx, gs, case, model, prepared, action, finalize=gs == PERIODS)
         legal(sim.deployment, env)
         expected = "BOOTSTRAP" if gs == 1 else ("REDEPLOY" if action else "KEEP")
@@ -255,6 +262,8 @@ def evaluate(seed, p, seal, fixed):
         require(all(current_counts[k] == counts[k] for k in counts if k != "S_actions"),
                 f"GS{gs} training counters changed")
         row.update(request_hash=external, tail_end_conservation_error=error, tail_end_capacity_error=capacity)
+        if observe_dispatch is not None:
+            row.update(observe_dispatch(sim, env, row))
         rows.append(row)
         if previous is not None:
             old_row, old_cohort = previous
@@ -263,8 +272,10 @@ def evaluate(seed, p, seal, fixed):
         if gs == PERIODS:
             record_settlement(period_log, row)
         previous = row, cohort
-        append(ROOT / "attempts.jsonl", [dict(seed=seed, gs=gs, status="completed", at=mature.now().isoformat(),
+        append(attempt_log, [dict(seed=seed, gs=gs, status="completed", at=mature.now().isoformat(),
             seconds=time.perf_counter() - start, events=row["events"], checked_request_hash=external)])
+        if progress is not None:
+            progress(gs, row, time.perf_counter() - tick)
         if gs in (8, PERIODS):
             print(f"seed={seed} gs={gs} seconds_per_gs={(time.perf_counter() - tick) / gs:.3f}", flush=True)
     ledger = legacy.timing.ds.attach_real_completions(rows, sim)
@@ -273,20 +284,19 @@ def evaluate(seed, p, seal, fixed):
     require(fp(request_ids(ledger)) == registered["request_sequence_sha256"]
             and request_ids(ledger) == request_ids(fixed["ledger"]), "Full request ledger does not match")
     metrics = legacy.timing.statistics(rows, ledger, sim.active_requests)
-    require(metrics["redeploy"] == 83 and metrics["bootstrap"] == 1 and metrics["keep"] == 84,
-            "Observed fixed4 cadence")
+    require(metrics["redeploy"] == commands and metrics["bootstrap"] == 1
+            and metrics["keep"] == PERIODS - 1 - commands, f"Observed {policy} cadence")
     rng_unchanged = mature.digest(random_state()) == mature.digest(rng)
     models.s.actions = counts["S_actions"]
     restore_random(rng)
     after = mature.digest(models.state())
     require(before == after, "Inference changed complete checkpoint state")
-    result = dict(seed=seed, case=case, policy="fixed4", source_sha=seal["source_sha"],
+    return dict(seed=seed, case=case, policy=policy, source_sha=source_sha,
         model_sha256=MODEL_SHA[seed], state_digest_before=before, state_digest_after=after,
         counts_before=counts, counts_after=models.counts(), global_rng_unchanged_before_restore=rng_unchanged,
         new_training_updates=dict(D=0, S=0, T=0), seconds=time.perf_counter() - tick,
         physical_next_period=169, tail_seconds=8, observed_until=sim.now,
         request_sequence_sha256=registered["request_sequence_sha256"], rows=rows, ledger=ledger, metrics=metrics)
-    write(ROOT / f"test.0.seed{seed}.fixed4.json", result)
 
 
 def record_settlement(path, row):

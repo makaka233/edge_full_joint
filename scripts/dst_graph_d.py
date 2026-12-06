@@ -22,7 +22,8 @@ from edge_joint.lifecycle_learning import PlannedPlacementPolicy
 from scripts import dst_fixed4 as frozen
 
 
-ROOT = Path("runs/results/DST_GRAPH_D")
+STUDY = Path("runs/results/DST_GRAPH_D")
+ROOT = STUDY / "formal"
 DOC = Path("research/DST_GRAPH_D")
 SEEDS = tuple(frozen.MODEL_SHA)
 ARMS = "ABC"
@@ -53,7 +54,7 @@ def s_model(seed, protocol):
     _, model, digest = frozen.loaded(seed,protocol,compact)
     model.s.online.requires_grad_(False)
     model.s.target.requires_grad_(False)
-    return model.s, model.cfg, digest, mature.digest(model.state()["sreplay"])
+    return model.s, model.sreplay, model.cfg, digest
 
 
 def mean(actor, env, sim, previous):
@@ -108,14 +109,18 @@ def preflight():
             require(plan.is_file() and receipt.is_file() and mature.sha(plan)==mature.read(receipt)["sha256"],"User plan")
             for x in (plan,receipt):
                 inputs[x.as_posix()] = mature.sha(x)
-        s, cfg, checkpoint_state, replay = s_model(seed,p)
+        s, replay, cfg, checkpoint_state = s_model(seed,p)
         env = mature._world(slate[str(seed)]["train"][0],p["candidate"])
-        checks[str(seed)] = check(seed,env,cfg) | dict(mature_s_digest=mature.digest(s.state_dict()),
-            source_checkpoint_state=checkpoint_state,frozen_replay_digest=replay)
+        checks[str(seed)] = check(seed,env,cfg,s,replay) | dict(mature_s_digest=mature.digest(s.state_dict()),
+            source_checkpoint_state=checkpoint_state,frozen_replay_digest=mature.digest(mature.replay_snapshot(replay)))
     stable = mature.read(Path("runs/results/DST_DYNAMIC/evidence/verification.json"))
     rate = sum(a["seconds"] for a in stable["audits"].values())/stable["completion"]["completed"]
+    failed_smoke = mature.read(STUDY/"completion.json")
+    require(failed_smoke["attempted"]==failed_smoke["completed"]==48 and len(failed_smoke["failed"])==6,
+            "Recovery only covers six preserved 8-GS smoke attempts")
     seal = dict(source_sha=frozen.head(),created=mature.now().isoformat(),seeds=SEEDS,arms=ARMS,cases=slate,
         total_gs=LIMIT,per_job=PER_JOB,smoke_gs=8,smoke_is_training_prefix=True,workers=WORKERS,
+        failed_smoke=failed_smoke,cumulative_experiment_limit=LIMIT+48,
         thresholds=GATE,inputs=inputs,checks=checks,
         source_sha256={p:mature.sha(p) for p in ("scripts/dst_graph_d.py","scripts/dst_graph_d_checks.py",
             "scripts/dst_graph_d_report.py","edge_joint/graph_placement.py","edge_d/placement.py")},
@@ -159,7 +164,7 @@ class RecordedActorObservation:
         return self.mean
 
 
-def rollout(job, case, protocol, actor, gate, scheduler, cfg, phase, updates, optimizers=None):
+def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None):
     train = optimizers is not None
     if train:
         opt,value_opt,offset = optimizers
@@ -232,7 +237,7 @@ def rollout(job, case, protocol, actor, gate, scheduler, cfg, phase, updates, op
                 with torch.no_grad():
                     bootstrap = 0. if period==end else float(gate(
                         at.macro_state(env,sim,env.w.node_demand(),demand,period,end))[1])
-                gradients = at.update(cfg,actor,scheduler,opt,None,gate,value_opt,rows[-8:],credit,[],updates+1,updates,
+                gradients = at.update(cfg,actor,scheduler,opt,replay,gate,value_opt,rows[-8:],credit,[],updates+1,updates,
                     period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
                         target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
                     d_credit_offset=offset,return_targets=bootstrap_returns(releases,cfg.gamma,bootstrap))
@@ -250,8 +255,13 @@ def rollout(job, case, protocol, actor, gate, scheduler, cfg, phase, updates, op
                 releases.clear()
                 if updates==1:
                     require(mature.digest(scheduler.state_dict())==s_before,"Smoke updated frozen S")
+                    earlier = frozen.legacy.rows_read(STUDY/f"{job.seed}.{job.arm}"/"train0.scored.jsonl")
+                    fields = ("request_sha256","active_matrix","reward_raw","e2e_completed","d_latent")
+                    require(len(earlier)==7 and all(all(a[k]==b[k] for k in fields)
+                            for a,b in zip(earlier,rows[:7],strict=True)),"Run-in differs from original failed smoke")
                     write(job.folder/"smoke.json",dict(phase=phase,gs=8,included_in_training=True,
-                        actor_change=gradients["d_change"],seconds_per_gs=(time.perf_counter()-clock)/8))
+                        actor_change=gradients["d_change"],seconds_per_gs=(time.perf_counter()-clock)/8,
+                        predecessor_physical_scores_equal=7))
                     print(f"Smoke {job.seed}.{job.arm}: {(time.perf_counter()-clock)/8:.3f} sec/GS",flush=True)
                 if updates==16:
                     write(job.folder/"checkpoint16.json",checkpoint(job,actor,gate,opt,value_opt,offset,16))
@@ -279,7 +289,7 @@ def worker(seed,arm):
     job = Job(seed,arm)
     physics.ForkableMeasuredSimulator = ExecutionFeedbackSimulator
     p = mature.read(mature.ROOT/"protocol.json")
-    scheduler,cfg,_,_ = s_model(seed,p)
+    scheduler,replay,cfg,_ = s_model(seed,p)
     require(mature.digest(scheduler.state_dict())==seal["checks"][str(seed)]["mature_s_digest"],"S changed")
     actor,gate = instantiate(seed,arm)
     opt = torch.optim.Adam(actor.parameters(),lr=cfg.d_lr)
@@ -291,7 +301,7 @@ def worker(seed,arm):
     try:
         # Save checkpoint 16 inside the first episode without interrupting its queues.
         for idx, case in enumerate(arms["train"]):
-            updates = rollout(job,case,p,actor,gate,scheduler,cfg,f"train{idx}",updates,(opt,value_opt,offset))
+            updates = rollout(job,case,p,actor,gate,scheduler,replay,cfg,f"train{idx}",updates,(opt,value_opt,offset))
         require(updates==32,"Training update count")
         checkpoints["32"] = checkpoint(job,actor,gate,opt,value_opt,offset,32)
         for n in (0,16,32):
@@ -299,8 +309,10 @@ def worker(seed,arm):
             actor.load_state_dict(saved["actor"])
             gate.load_state_dict(saved["gate"])
             for i,case in enumerate(arms["eval"]):
-                rollout(job,case,p,actor,gate,scheduler,cfg,f"eval{n}.{i}",n)
+                rollout(job,case,p,actor,gate,scheduler,replay,cfg,f"eval{n}.{i}",n)
         checkpoints["16"] = mature.read(job.folder/"checkpoint16.json")
+        require(mature.digest(mature.replay_snapshot(replay))==seal["checks"][str(seed)]["frozen_replay_digest"],
+                "Frozen S replay changed")
         require(job.used==PER_JOB,"Physical quota count")
         write(job.folder/"done.json",dict(seed=seed,arm=arm,gs=job.used,updates=updates,checkpoints=checkpoints))
     except Exception:

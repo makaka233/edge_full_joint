@@ -1,15 +1,16 @@
 """Zero-GS mechanism checks performed before sealing the physical budget."""
 from dataclasses import replace
 from time import perf_counter
+from types import SimpleNamespace
 
 import numpy as np
 import torch
 
 from edge_joint.graph_placement import observe, preference
-from scripts.dst_graph_d import at, decode, draw, instantiate, require, seed_for
+from scripts.dst_graph_d import at, decode, draw, instantiate, mature, require, seed_for
 
 
-def check(seed,env,cfg):
+def check(seed,env,cfg,scheduler,replay):
     obs = observe(env,None,None)
     require([tuple(x.shape) for x in vars(obs).values()]==[
         (32,20),(104,5),(2,104),(28,12),(2,18),(18,1),(28,32,26),(20,)],"Graph input dimensions")
@@ -70,5 +71,19 @@ def check(seed,env,cfg):
             solver.append(perf_counter()-start)
             replicas.append(int(layout.sum()))
         output[arm]=dict(parameters=sum(p.numel() for p in d.parameters()),inference=inference,decode=solver,replicas=replicas)
+        actor, gate = instantiate(seed,arm)
+        mu = actor(env) if arm=="A" else actor(obs)
+        opt = torch.optim.Adam(actor.parameters(),lr=cfg.d_lr)
+        gopt = torch.optim.Adam(gate.value.parameters(),lr=.001)
+        credit = [(None,draw(mu,rng.normal(size=len(mu)),cfg.sigma)[1],gate(torch.zeros(12))[1]) for _ in range(8)]
+        snapshot = mature.digest(scheduler.state_dict())
+        audit = at.update(cfg,actor,scheduler,opt,replay,gate,gopt,[{"gs":i} for i in range(1,9)],credit,[],1,0,
+            period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
+                target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
+            d_credit_offset=torch.zeros(8),return_targets=-torch.arange(1.,9.))
+        require(audit["d_samples"]==8 and audit["d_updates"]==1 and audit["d_change"]>0
+                and audit["replay_size"]==len(replay) and mature.digest(scheduler.state_dict())==snapshot,
+                "Full fixed-S update interface")
+        output[arm]["synthetic_update_returned"]=True
     return dict(arms=output,residual_hamming=displacement,score_gradient=group_grad,
         permutation=True,topology=True,chain_data=True,original_decoder_bitwise=True)

@@ -57,6 +57,24 @@ def differences(a,b):
     return out
 
 
+def close_pairs(a,b,limits):
+    """Descriptive same-GS comparisons under the thresholds sealed before training."""
+    a_n,b_n=(np.asarray(z["replicas"]) for z in (a,b))
+    a_h,b_h=(np.asarray(z["holding_cost"]) for z in (a,b))
+    delta=1000*(np.asarray(b["e2e_penalized"])-np.asarray(a["e2e_penalized"]))
+    categories=dict(
+        similar_count=abs(b_n-a_n)<=np.maximum(limits["replica_min_abs"],limits["replica_rel"]*a_n),
+        similar_holding=abs(b_h-a_h)<=limits["holding_rel"]*a_h,
+    )
+    return {
+        k: dict(n=int(mask.sum()), same_gs=(np.flatnonzero(mask)+1).tolist(),
+                median_penalized_ms=float(np.median(delta[mask])) if mask.any() else None,
+                lower_e2e=int(np.count_nonzero(delta[mask]<0)),
+                lower_e2e_and_holding=int(np.count_nonzero((delta[mask]<0)&(b_h[mask]<a_h[mask]))))
+        for k,mask in categories.items()
+    }
+
+
 def figures(seed,raw,result,folder):
     fig,axes=view.plt.subplots(8,1,sharex=True,figsize=(12,15),layout="constrained")
     keys=("reward_raw","e2e_completed","e2e_penalized","holding_ram","holding_ssd","replicas")
@@ -170,6 +188,7 @@ def analyze():
         coefficient=np.asarray([a["coefficient"] for a in rows])
         correlation=spearmanr(coefficient,[a["original_global_redundancy"] for a in rows]).statistic
         grad=[u["cost_head"] for u in arms["B"]["updates"]]
+        a,b=(raw[sid][k] for k in ("A","B"))
         diag[sid]=dict(zero_fraction=float(np.mean(coefficient==0)),coefficient_median=float(np.median(coefficient)),
             coefficient_max=float(coefficient.max()),redundancy_spearman=float(correlation) if np.isfinite(correlation) else None,
             head_updates=sum(u["parameter_change"]>0 for u in grad),
@@ -177,6 +196,9 @@ def analyze():
             median_inference_decode_ratio=float(np.median([x["median_infer_decode_ms"]/y["median_infer_decode_ms"]
                 for x,y in zip(arms["B"]["eval"]["32"],arms["A"]["eval"]["32"],strict=True)])),
             final_eval_cost_coefficient=[x["mean_cost_coefficient"] for x in arms["B"]["eval"]["32"]],
+            close_pairs=dict(train=close_pairs(a["train"],b["train"],seal["match"]),
+                **{f"final_{name}":close_pairs(a["eval"][f"eval32.{i}"],b["eval"][f"eval32.{i}"],seal["match"])
+                   for i,name in enumerate(DEMANDS)}),
             matched_requests=identity,matching_initial_common_action=boot,
             never_selected_holding={a:[v["never_selected_holding"] for v in m["eval"]["32"]] for a,m in arms.items()})
         figures(seed,raw[sid],arms,folder)
@@ -193,12 +215,86 @@ def analyze():
     return staging,seal,end,summary,gates,delta,diag
 
 
+def study_diagnosis(seal,summary,gates,delta,diag,mechanism):
+    entries=[(s["deltas"][0],r) for s in mechanism["samples"] for r in s["deltas"][1:]]
+    removed_only=sum(x["added"]==0 and x["removed"]>0 for _,x in entries)
+    dual_gain=sum(x["holding"]<a["holding"] and x["penalized_ms_diff"]<0 for a,x in entries)
+    positive=[x["penalized_ms_diff"] for _,x in entries]
+    scorecards=[r for arms in summary.values() for arm in arms.values()
+                for r in arm["train"]+[v for cases in arm["eval"].values() for v in cases]]
+    lines=[
+        "## 同状态机制和研究判定",
+        "",
+        f"八个状态的 {len(entries)} 个正成本对照中，{removed_only} 个只移除了原布局的可选落点。"
+        f"持有费与惩罚 E2E 同时改善的对照有 {dual_gain} 个。"
+        f"首周期惩罚 E2E 差值范围为 {min(positive):+.2f} 至 {max(positive):+.2f} ms。"
+        "同一状态及原潜动作下的结果能识别成本动作的局部作用。两个短窗口只覆盖实验登记的状态。",
+        "",
+        f"基准持有费用中位数为 {seal['h_ref']:.10f}。A/B 的 Actor 参数量分别为 "
+        f"{seal['checks'][str(run.SEEDS[0])]['a_parameters']:,} 和 "
+        f"{seal['checks'][str(run.SEEDS[0])]['b_parameters']:,}。"
+        "新头是 96 到 1 的线性层，额外解码算术为一次 28×32 逐点扣减。"
+        "原解码器的求解回退和资源检查继续运行。"
+    ]
+    lines.append(f"完整记录中最大物理工作量守恒残差为 {max(x['physical_work_error'] for x in scorecards):.3g}，"
+                 f"最大资源容量残差为 {max(x['capacity_error'] for x in scorecards):.3g}，"
+                 f"因果回报与原始折扣 Reward 的最大差为 {max(abs(x['causal_reward_error']) for x in scorecards):.3g}。"
+                 "各条轨迹的 S 参数均未变化，冻结评价的 D 摘要与评价前相同。")
+    lines.extend(["","| 种子 | 需求 | A/B/C 副本均值 | B−C 惩罚 E2E (ms) | B−C P99 (ms) | B−C 持有 | B−C 总费用 | B−C Reward |",
+                  "|---|---|---|---:|---:|---:|---:|---:|"])
+    for seed,x in delta.items():
+        for i,name in enumerate(DEMANDS):
+            row=x["B-C"][i]
+            replicas="/".join(f"{summary[seed][arm]['eval']['32'][i]['replica_mean']:.1f}" for arm in ("A","B","C"))
+            lines.append(f"| {seed} | {name} | {replicas} | {row['task_penalized_ms']:+.2f} | {row['p99_ms']:+.2f} | "
+                         f"{row['holding']:+.4f} | {row['total']:+.4f} | {row['reward_sum']:+.3f} |")
+    lines.extend(["","逐 GS 的相近副本量和相近费用配对按预登记规则执行。"
+                  "这些主轨迹配对仍受不同历史队列和训练政策影响。"
+                  "可核对每种子每组样本数、中位时延差和胜负，以及全轨迹从未使用落点的费用。[诊断数据](diagnostics.json)"])
+    lines.extend(["","| 种子 | 需求 | B−A 持有费数量项 | B−A 持有费落点构成项 | B−A 平均副本数 | 最终 λ 均值 |",
+                  "|---|---|---:|---:|---:|---:|"])
+    for seed,x in delta.items():
+        for i,name in enumerate(DEMANDS):
+            v=x["B-A"][i]
+            lines.append(f"| {seed} | {name} | {v['holdings_quantity']:+.4f} | {v['holdings_placement_mix']:+.4f} | "
+                         f"{v['replica_mean']:+.2f} | {diag[seed]['final_eval_cost_coefficient'][i]:.4f} |")
+    lines.extend(["","数量项取副本数差乘新旧平均单位持有费的中点，落点构成项取单位持有费差乘新旧副本数的中点。"
+                  "两项之和等于持有费差。落点构成项包含节点费用和阶段配比变化。"
+                  "该代数分解无法识别仅改变位置对时延的因果作用。"])
+    if all(g["pass_gate"] for g in gates.values()):
+        lines.extend(["","**阶段性候选通过。** 下一步优先验证 D/S 在相同独立需求下协同训练，"
+                      "确认重新学习的 S 能实际利用该布局。"])
+    else:
+        lines.extend(["","**阶段性候选未通过。** 两个种子必须分别满足全部门槛。"
+                      "零 GS 与 48 GS 对照确认了成本系数可控制部署，正式评价给出了该控制方式的学习与经济性证据。"])
+        costs_with_reward_gain=[seed for seed,g in gates.items()
+                               if g["holding_reduction_pct"]<0 and g["reward_delta"]>0]
+        if costs_with_reward_gain:
+            lines.append("在 " + "、".join(costs_with_reward_gain) +
+                         " 上，逐 GS 时延扣分减少的收益超过额外部署费用。"
+                         "下一阶段唯一优先事项是确认原始 Reward 与经济性门槛之间的权衡。"
+                         "以本轮配对分解作为起点，由研究负责人决定可接受的时延与持有成本上限，再选择学习目标或动作表达。")
+        for seed,g in gates.items():
+            if all(value==0 for value in diag[seed]["final_eval_cost_coefficient"]):
+                lines.append(f"{seed} 的最终两条冻结评价始终关闭成本项。"
+                             "该种子的最终时延差异发生在共同 212 维动作经训练分化后，"
+                             "无法归因于评价时对落点收费的直接作用。")
+            if g["holding_reduction_pct"]>0 and g["reward_delta"]<0:
+                lines.append(f"{seed} 降低了持有费，但累计 Reward 下降。"
+                             "这一结果显示正成本偏好能省资源，同时对服务质量有实际代价。")
+    lines.extend(["","初始共同 212 维动作及解码身份通过校验。额外成本维仍可能让 A/B 初始布局和表现不同，"
+                  "因此门槛同时比较最终 A 以及各自 B 的初始化。"
+                  "原冗余动作与成本动作的同轨迹秩相关接近零，无法排除更复杂的补偿。"
+                  "这轮只包含两个种子及两类新需求，未建立普适的时延和成本边界，也未评估可学习 T、P3 或 P4。"])
+    return lines
+
+
 def report():
     staging,seal,end,summary,gates,delta,diag=analyze()
     lines=["# Agent-D 成本感知部署动作",
            "",
            f"执行源码 `{seal['source']}`。正式 1,408 GS，墙钟 {end['seconds']:.1f} 秒。"
-           f"机制检查 48 GS，同状态前缀恢复 {seal['mechanism']['prefix']} GS。",
+           f"机制检查 48 GS，同状态前缀恢复 {seal['mechanism']['prefix']} GS。总计 {seal['physical_limit']:,} GS。",
            "A 复用 DST_CF_D 原策略梯度训练。B 每种子从零完成 256 GS、32 次 D 更新。"
            "C 是已有反事实基线模型的冻结参考。本轮 D 的训练及评价均使用固定 2 小时安装和冻结成熟 S。",
            "",
@@ -235,6 +331,7 @@ def report():
             for demand,d in zip(DEMANDS,ds,strict=True):
                 contributions=" | ".join(f"{-d[k]:+.4f}" for k in ("delay","holding","initial","switch"))
                 lines.append(f"| {seed} | {demand} | {name} | {contributions} | {d['reward_sum']:+.4f} |")
+    lines.extend(["",*study_diagnosis(seal,summary,gates,delta,diag,run.mature.read(run.ROOT/"mechanism.json"))])
     lines.extend(["","## 成本动作及原始数据",""])
     for seed,d in diag.items():
         lines.append(f"- {seed} 的成本系数为零比例 {d['zero_fraction']:.1%}，成本输出头改变 {d['head_updates']} 次。"

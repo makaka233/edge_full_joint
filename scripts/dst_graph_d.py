@@ -166,7 +166,7 @@ class RecordedActorObservation:
 
 def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, updates, optimizers=None,
             *, algorithm_arm=None, world_factory=mature._world, reference=None, smoke_check=None,
-            decode_action=decode):
+            decode_action=decode, objective=None, checkpoint_step=None):
     train = optimizers is not None
     policy_arm = job.arm if algorithm_arm is None else algorithm_arm
     cost_head = getattr(actor,"cost_head",None)
@@ -248,7 +248,8 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
         job.end(phase,period,time.perf_counter()-step_time)
         if train:
             credit.append((None,lp,value))
-            releases.append(rho)
+            releases.append(rho if objective is None else objective.observe(row, rows[-2] if len(rows)>1 else None,
+                                                                            period==end, sim.now))
             if reference is not None:
                 baselines.append(float(value.detach()) if shadow is None else shadow["baseline"])
             if period % 8 == 0:
@@ -279,6 +280,8 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                     gradients["cost_head"]=dict(
                         gradient_after_clip=float(torch.cat([p.grad.flatten() for p in cost_head.parameters()]).norm()),
                         parameter_change=float((at.parameters(cost_head)-cost_before).norm()))
+                if objective is not None:
+                    gradients["constraint"]=objective.advance()
                 gradients["update_wall_seconds"] = time.perf_counter()-update_clock
                 logs.append(gradients)
                 append(job.folder/"updates.jsonl",[gradients])
@@ -298,7 +301,9 @@ def rollout(job, case, protocol, actor, gate, scheduler, replay, cfg, phase, upd
                         actor_change=gradients["d_change"],seconds_per_gs=(time.perf_counter()-clock)/8,
                         **({"predecessor_physical_scores_equal":7} if smoke_check is None else {})))
                     print(f"Smoke {job.seed}.{job.arm}: {(time.perf_counter()-clock)/8:.3f} sec/GS",flush=True)
-                if updates==16:
+                if checkpoint_step is not None:
+                    checkpoint_step(updates)
+                elif updates==16:
                     write(job.folder/"checkpoint16.json",checkpoint(job,actor,gate,opt,value_opt,offset,16))
     ledger = frozen.legacy.timing.ds.attach_real_completions(rows,sim)
     for x,r in zip(ledger,sim.requests,strict=True):

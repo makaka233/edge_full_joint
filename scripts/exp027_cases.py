@@ -33,10 +33,9 @@ REPLAYS = {label:loads for _,label,loads in SUITE}
 EXACT = FIELDS+('cpu','wired','wireless','s_decisions','events','d_latent','old_matrix')
 
 
-def fork(env, sim, *, memo=None):
+def fork(env, sim):
     """Copy mutable state and rebind the engine's live job completion closures."""
-    if memo is None:
-        memo = {}
+    memo = {}
     copied_env, copied_sim = deepcopy((env,sim),memo)
     for old,new in zip(sim.resources,copied_sim.resources,strict=True):
         for key,job in old.jobs.items():

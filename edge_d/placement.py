@@ -122,7 +122,7 @@ class Placement:
 
 
 def decode(env, latent, seed, inventory_routing=False, *, include_optional=True, ranking_bias=None, node_demand=None,
-           link_priced=False, stage_controls=None, preference=None, optional_cost_penalty=None):
+           link_priced=False, stage_controls=None):
     """Map one latent sample to one matrix, without traffic simulation or retries."""
     rng = np.random.default_rng(seed)
     stages, nodes = env.K, env.N
@@ -148,10 +148,6 @@ def decode(env, latent, seed, inventory_routing=False, *, include_optional=True,
             raise ValueError('Expected three finite deployment controls per stage')
         local,cpu_preference,redundancy = np.tanh(stage_controls).T[:,:,None]
         priority += local*locality+cpu_preference*speed
-    if preference is not None:
-        if preference.shape != (stages, nodes) or not np.isfinite(preference).all():
-            raise ValueError('Expected finite stage-node placement preference')
-        priority += preference
     def transport(priority, allowed):
         fit = linprog(-priority.ravel(), A_eq=stage_map, b_eq=work, A_ub=node_map,
                       b_ub=cpu*ceiling, bounds=np.column_stack((np.zeros(stages*nodes),
@@ -214,13 +210,6 @@ def decode(env, latent, seed, inventory_routing=False, *, include_optional=True,
                 + latent[6] * _standardize(work)[:, None] + rng.logistic(size=matrix.shape))
     if stage_controls is not None:
         optional += local*locality+redundancy
-    if preference is not None:
-        optional += preference
-    if optional_cost_penalty is not None:
-        if (optional_cost_penalty.shape != (stages, nodes)
-                or not np.isfinite(optional_cost_penalty).all() or (optional_cost_penalty < 0).any()):
-            raise ValueError('Expected nonnegative finite optional cost penalty by stage and node')
-        optional -= optional_cost_penalty
     free = env.capacity - matrix.T @ env.spec
     choices = np.flatnonzero(((optional > 0.) & eligible & ~matrix).ravel())
     priority = optional if ranking_bias is None else optional + ranking_bias(env, matrix)

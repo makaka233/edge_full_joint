@@ -70,33 +70,3 @@ def resource_features(env, state, demand):
     stages = np.stack((scaled(legal_seconds, 5.), scaled(stage_cpu, 5.), scaled(stage_wire, 5.),
                        scaled(single_pressure, 1.), scaled((state.cpu_jobs+state.inflight_jobs).sum(1), 16.)), axis=1)
     return torch.tensor(np.concatenate((nodes.ravel(), stages.ravel(), scaled(link_seconds, 2.))), dtype=torch.float32)
-
-
-def execution_feedback(env, row, demand, s_version):
-    """Causal feedback for D: the preceding completed execution window only."""
-    if row is None:
-        return torch.zeros(env.K, env.N, 9)
-    active = np.unpackbits(np.frombuffer(bytes.fromhex(row['active_matrix']), dtype=np.uint8)
-                           ).reshape(env.K, env.N)
-    choices = np.asarray(row['dispatch_counts_by_stage_node'])
-    cpu_capacity = env.w.nodes[:, 0]
-    dt = row['end'] - row['start']
-    cpu_served = np.array([r['work_served'] for r in row['cpu']]) / (dt * cpu_capacity)
-    cpu_backlog = np.array([r['work_pending'] for r in row['cpu']]) / cpu_capacity
-    link_util = np.array([r['utilization'] for r in row['wired']])
-    a, b, _ = np.array(env.w.directed).T
-    link_node = (np.bincount(a.astype(int), weights=link_util, minlength=env.N)
-                 + np.bincount(b.astype(int), weights=link_util, minlength=env.N))
-    degree = np.bincount(np.r_[a, b].astype(int), minlength=env.N)
-    previous = np.asarray(row['feedback_demand']).sum(0)[env.w.stage_service]
-    offered = demand.sum(0)[env.w.stage_service]
-    cost = (env.spec[:, None] / env.capacity[None]).sum(2) * env.cost['resource_normalizer'] / env.N
-    shape = choices.shape
-    fields = (active, np.log1p(choices / dt),
-              np.log1p(choices * env.w.stages[:, 0, None] / (dt * cpu_capacity)),
-              np.log1p(cpu_served), np.log1p(cpu_backlog / dt),
-              np.log1p(link_node / np.maximum(degree, 1)),
-              np.log1p(offered[:, None]) - np.log1p(previous[:, None]),
-              active * cost * env.cost['holding_weight'],
-              1. / (1. + max(0, s_version - row['s_policy_version'])))
-    return torch.as_tensor(np.stack([np.broadcast_to(x, shape) for x in fields], axis=2), dtype=torch.float32)

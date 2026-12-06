@@ -131,12 +131,6 @@ def observation(e,sim,ctx,p,c,model):
     if candidate.shape!=(28,32) or not candidate.any(1).all() or np.any(candidate.T@e.spec>e.capacity+1e-8):
         raise AssertionError('Unique candidate violates coverage/RAM/SSD')
     if sim is None:return dict(candidate=candidate,x=None,audit=None,demand=dem,decode_seconds=seconds)
-    x,audit=observation_for_candidate(e,sim,ctx,p,d,candidate,dem)
-    return dict(candidate=candidate,x=x,audit=audit,demand=dem,decode_seconds=seconds)
-
-
-def observation_for_candidate(e,sim,ctx,p,d,candidate,dem):
-    """Construct the original timing observation from one already-decoded matrix."""
     raw,audit=features(e,sim,dem,candidate,ctx,p)
     prior=[r for r in sim.requests if (p-2)*24<=r.arrival.time<(p-1)*24]
     complete=[r for r in prior if r.finish is not None and r.finish<=sim.now]
@@ -149,7 +143,7 @@ def observation_for_candidate(e,sim,ctx,p,d,candidate,dem):
     audit.update(previous_cohort_total=stats[0],previous_cohort_unfinished=stats[1],
         previous_cohort_completed_delay_sum=stats[2],previous_cohort_absent=not prior,
         deployment_age_seconds=(p-ctx['changed'])*7200,command_age_seconds=(p-ctx['executed'])*7200)
-    return x.tolist(),audit
+    return dict(candidate=candidate,x=x.tolist(),audit=audit,demand=dem,decode_seconds=seconds)
 
 
 def settle(e,row,requests):

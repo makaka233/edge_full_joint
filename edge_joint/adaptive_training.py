@@ -598,13 +598,12 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
-           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False,
-           actor_baseline=None, value_loss=None, value_module=None):
+           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
     gate_start = macro_parameters(gate, learned)
-    value_start = parameters(gate.value if value_module is None else value_module)
+    value_start = parameters(gate.value)
     if period_updates is None:
         s_start, target_start = parameters(s.online), parameters(s.target)
     else:
@@ -619,13 +618,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
     if cfg.d_load_conditioned_credit != (d_load_moments is not None) or (
             d_load_moments is not None and d_credit_offset is None):
         raise ValueError('Load-conditioned credit requires EXP029 offsets and persistent moments')
-    actor_advantages = advantages
-    if actor_baseline is not None:
-        if actor_baseline.shape != returns.shape or not torch.isfinite(actor_baseline).all():
-            raise ValueError('Invalid action-independent actor baseline')
-        actor_advantages = returns - actor_baseline.detach()
-    if d_credit_offset is not None:
-        actor_advantages = actor_advantages - d_credit_offset
+    actor_advantages = advantages if d_credit_offset is None else advantages - d_credit_offset
     if d_load_moments is not None:
         loads = returns.new_tensor([r['offered_cpu_load']-.20 for r in ledger])
         load_bias = load_conditioned_bias(d_credit_offset, *d_load_moments, loads)
@@ -652,7 +645,6 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             grads = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True) if terms else [None]*len(params)
             vector = torch.cat([(torch.zeros_like(p) if g is None else g).detach().flatten() for p,g in zip(params,grads)])
             groups[label] = dict(count=len(indices), indices=indices,
-                effective_count=sum(credit[i][1] is not None for i in indices),
                 advantages=[float(actor_advantages[i]) for i in indices],
                 returns=[float(returns[i]) for i in indices], values=[float(values[i].detach()) for i in indices],
                 loss=float(loss.detach()) if terms else 0., gradient_norm=float(vector.norm()), vector=vector)
@@ -661,12 +653,11 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             g['gradient_dot_total']=float(torch.dot(g.pop('vector'),total))
         candidate_audit=dict(groups=groups,total_unclipped_norm=float(total.norm()),
                              semantics='actual loss terms divided by batch length; gradients before common clip; not counterfactual benefit')
-    critic = torch.nn.functional.smooth_l1_loss(values, returns) if value_loss is None else value_loss
+    critic = torch.nn.functional.smooth_l1_loss(values, returns)
     gate_loss = critic + (torch.stack(gate_terms).sum() / len(ledger) if gate_terms else 0.)
     gate_opt.zero_grad(set_to_none=True)
     gate_loss.backward()
-    gate_grad = float(torch.nn.utils.clip_grad_norm_(
-        (gate if value_module is None else value_module).parameters(), 5., error_if_nonfinite=True))
+    gate_grad = float(torch.nn.utils.clip_grad_norm_(gate.parameters(), 5., error_if_nonfinite=True))
     gate_opt.step()
     d_grad = None
     d_extra = {}
@@ -678,7 +669,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             stage_grad = torch.cat([p.grad.flatten() for p in d.stage.parameters()])
             d_extra['d_stage_gradient'] = float(torch.linalg.vector_norm(stage_grad))
         d_grad = float(torch.nn.utils.clip_grad_norm_(d.parameters(), 5., error_if_nonfinite=True))
-        if d_audit is not None or audit_candidate_gradients:
+        if d_audit is not None:
             observed = torch.cat([p.grad.flatten() for p in d.parameters() if p.grad is not None])
             d_extra['d_gradient_after_clip'] = float(torch.linalg.vector_norm(observed))
         opt.step()
@@ -723,10 +714,10 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
                 s_updates_this_episode=len(metrics), d_gradient=d_grad, macro_gradient=gate_grad if learned else None,
                 d_change=float((parameters(d)-d_start).norm()),
                 macro_change=float((macro_parameters(gate, learned)-gate_start).norm()),
-                value_change=float((parameters(gate.value if value_module is None else value_module)-value_start).norm()),
-                s_change=float((parameters(s.online)-s_start).norm()) if replay is not None else 0.,
-                s_target_change=float((parameters(s.target)-target_start).norm()) if replay is not None else 0.,
-                admitted_to_replay=admitted, replay_size=len(replay) if replay is not None else 0, s_policy_version=s.version,
+                value_change=float((parameters(gate.value)-value_start).norm()),
+                s_change=float((parameters(s.online)-s_start).norm()),
+                s_target_change=float((parameters(s.target)-target_start).norm()),
+                admitted_to_replay=admitted, replay_size=len(replay), s_policy_version=s.version,
                 macro_decisions=sum(r['action'] in ('KEEP','REDEPLOY') for r in ledger),
                 macro_policy_samples=len(gate_terms), d_samples=len(d_terms), discounted_return=float(returns[0]),
                 s_loss=float(np.mean([r['s_loss'] for r in metrics])) if metrics else None, **extra, **d_extra)

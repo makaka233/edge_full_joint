@@ -33,41 +33,6 @@ def bootstrap_returns(rewards, gamma, bootstrap):
     return torch.tensor(answer[::-1],dtype=torch.float32)
 
 
-class ExecutionFeedbackSimulator(r.ForkableMeasuredSimulator):
-    """Passive stage/node counters on the original ready and dispatch path."""
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.dispatch_counts = np.zeros(self.deployment.shape, dtype=np.int64)
-
-    def ready(self, request, previous=None):
-        stage = self.c.services[request.arrival.service][request.index]
-        super().ready(request, previous)
-        self.dispatch_counts[stage, request.destination] += 1
-
-
-def release_credit(row, previous, terminal, gamma):
-    """Apply each original delay/cost exactly once, on its causal release."""
-    delay = (0. if previous is None else previous['delay_cost'])
-    final_delay = row['delay_cost'] if terminal else 0.
-    cost = row['holding_cost'] + row['switch_cost']
-    return -(cost + delay / gamma + final_delay), cost, delay + final_delay
-
-
-def adopted_score(log_probability, executed, probability):
-    """Inverse propensity term for D's intervention on the current install."""
-    if not 0. < probability <= 1.:
-        raise ValueError('Invalid adoption propensity for an explored policy')
-    return log_probability / probability if executed else None
-
-
-def proposal_score(log_probability, adopted, probability, rule):
-    if rule == 'accepted-ipw':
-        return adopted_score(log_probability, adopted, probability)
-    if rule == 'joint-proposals':
-        return log_probability
-    raise ValueError(f'Unknown D credit rule: {rule}')
-
-
 class Learners:
     def __init__(self,seed,scales):
         self.seed=seed;self.cfg=r.settings(seed)

@@ -100,7 +100,7 @@ def register():
         add_input(inputs,path)
     add_input(inputs,RESOURCE,p["resource_table_sha"])
     scale,feasibility=evidence(inputs)
-    existing=p["cases"]
+    existing=list(p["cases"])
     existing.extend(c for z in mature.read(Path("research/DST_COST_D/verification.json"))["cases"].values() for c in z["eval"])
     existing.extend(c for z in mature.read(Path("runs/results/DST_CF_D/verified/seal.json"))["cases"].values() for c in z["eval"])
     table={str(s):cases(s,p) for s in SEEDS}

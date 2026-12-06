@@ -91,7 +91,7 @@ def execute(protocol,manifest,resume=False):
     e.write(root/'completion.json',dict(done=done,counts=L.counts(),mode=plan['mode'],at=m.now().isoformat()))
 
 
-JOINT_ROOT = Path('runs/results/EXP116_JOINT')
+JOINT_ROOT = Path('runs/results/EXP116_JOINT/r2')
 JOINT_BRANCH = 'research/exp116-joint-credit'
 HISTORICAL_CHECKPOINT = 'runs/results/EXP115/multi/seed20261113/models/last.pt'
 HISTORICAL_HASH = '657162537f6e0d59d6fb8a5953013e35f6248126f6c19baa3812a50ceb1220ad'
@@ -140,7 +140,7 @@ def register_joint():
     plan = dict(experiment='EXP116_JOINT', source=source, registered_at=m.now().isoformat(),
         candidate=original['candidate'], entropy=seeds, reserve_train=reserve, jobs=jobs,
         dependencies={f:e.sha(f) for f in paths}, protected_models={HISTORICAL_CHECKPOINT:HISTORICAL_HASH},
-        physical_limit=sum(job['case']['slots'] for job in jobs.values()),
+        physical_limit=sum(job['case']['slots'] for job in jobs.values()), previous_failed_GS=2,
         objective=dict(gamma=1., system='-10*period_mean_penalized_e2e-holding-switching', A='available through next 8-GS boundary', B='available through true episode end'),
         formal_training_authorized=False)
     assert plan['physical_limit'] == 2752

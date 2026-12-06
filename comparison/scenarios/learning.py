@@ -523,7 +523,8 @@ def joint_rollout(L, env, case, *, arm=None, policy='adaptive', sample=False, se
 
         external = at.ExternalCollection(period, horizon, ctx['previous'], recorded) if train else None
         control = at.RolloutControl(environment_seed=seeds['S_exploration'] if train else case['population'],
-                                    sample_d=False, epsilon=None if train else 0., fixed_decoder_key=case['decoder'])
+                                    sample_d=False, epsilon=None if train else 0., fixed_decoder_key=case['decoder'],
+                                    observe_period=1)
         proposal_record = proposal.record
         with torch.no_grad():
             batch, _, _ = at.episode(replace(cfg, periods=period), env, L.d, behavior_s, L.gate,

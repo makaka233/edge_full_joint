@@ -207,6 +207,6 @@ if __name__=='__main__':
     except Exception:
         text=traceback.format_exc();print(text,flush=True)
         e.ROOT.mkdir(parents=True,exist_ok=True)
-        f=e.ROOT/f'failure.{m.now().strftime("%Y%m%d%H%M%S")}.json'
+        f=e.ROOT/f'failure.{m.now().strftime("%Y%m%d%H%M%S%f")}.json'
         e.write(f,dict(at=m.now().isoformat(),traceback=text,automatic_retry=False,budget=e.read(e.ROOT/'budget.json') if (e.ROOT/'budget.json').exists() else None))
         raise

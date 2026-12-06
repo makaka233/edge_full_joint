@@ -21,7 +21,8 @@ from scripts.exp027_cases import fork
 from scripts.exp106_physics import physical_fingerprint
 
 
-ROOT = Path("runs/results/DST_CF_D")
+STUDY = Path("runs/results/DST_CF_D")
+ROOT = STUDY / "verified"
 DOC = Path("research/DST_CF_D")
 SEEDS, ARMS = graph.SEEDS, "AB"
 FORMAL = dict(main=1024, counterfactual=508, evaluation=768)
@@ -42,7 +43,7 @@ def new_holdouts(seed):
 
 def world(case, candidate):
     if case["id"].startswith("DST_CF_D."):
-        return mature._world(case,candidate,asset_root=ROOT/"external")
+        return mature._world(case,candidate,asset_root=STUDY/"external")
     return mature._world(case,candidate)
 
 
@@ -101,19 +102,31 @@ def register():
         assets[str(path)] = mature.sha(path)
         for c in train+slate[str(s)]["eval"]:
             world(c,p["candidate"])  # Materialize registered holdout assets without event advancement.
-            root = ROOT/"external" if c["id"].startswith("DST_CF_D.") else mature.ROOT
+            root = STUDY/"external" if c["id"].startswith("DST_CF_D.") else mature.ROOT
             for folder in ("plans","plan_identities"):
                 path=root/folder/f"{c['lifecycle']['plan_seed']}.json"
                 assets[str(path)] = mature.sha(path)
     prefix=sum(x["prefix_gs"] for x in mechanism.values())
+    original=mature.read(STUDY/"seal.json")
+    failed_path=STUDY/"mechanism/attempts.jsonl"
+    failed_attempts=frozen.legacy.rows_read(failed_path)
+    charges=[r for r in failed_attempts if r["event"]=="start"]
+    failed=[r for r in charges if r["kind"]=="direct"]
+    require(len(failed_attempts)==10 and len(charges)==5 and len(failed)==4
+            and {(r["seed"],r["anchor"]) for r in failed}=={(20261113,2)}
+            and original["cases"]==slate,"Unexpected prior failed diagnostic scope")
+    carried=dict(seed=20261113,gs=2,kind="high",direct_gs=4,prefix_gs=1,prior_source=original["source_sha"],
+                 ledger=failed_path.as_posix(),sha256=mature.sha(failed_path),
+                 failure="Initial auxiliary predecision value read stale zero layout; nonfinite JSON refused. The four direct GS are charged and their numerical output was not recoverable.")
     sources = (Path(__file__).resolve().relative_to(Path.cwd()).as_posix(),"scripts/dst_graph_d.py",
                "scripts/dst_cf_mechanism.py","scripts/dst_cf_report.py","scripts/exp027_cases.py",
                "edge_joint/adaptive_training.py","edge_joint/counterfactual_baseline.py","edge_joint/matched_service.py")
     seal=dict(source_sha=frozen.head(),registered=mature.now().isoformat(),cases=slate,mechanism=mechanism,
-              formal=FORMAL, direct_gs=32, prefix_gs=prefix, smoke_in_main=32, total_limit=sum(FORMAL.values())+32+prefix,
+              formal=FORMAL, direct_gs=28, prefix_gs=prefix, smoke_in_main=32,
+              total_limit=sum(FORMAL.values())+32+prefix+1,carried_mechanism_failure=carried,
               inputs=assets,sources={x:mature.sha(x) for x in sources},checks=audit,thresholds=graph.GATE)
     write(ROOT/"seal.json",seal)
-    print(f"Sealed {prefix} mechanism prefix GS, 32 paired GS, formal {FORMAL}",flush=True)
+    print(f"Sealed {prefix} remaining prefix GS, 28 remaining paired GS, formal {FORMAL}",flush=True)
 
 
 def zero_update(seed,env,s,replay,cfg):
@@ -293,7 +306,7 @@ def run():
     require(seal["source_sha"]==frozen.head() and not frozen.git("status","--porcelain","--untracked-files=no")
             and seal["formal"]==FORMAL and not (ROOT/"started.json").exists(),"Execution source/budget lock")
     mechanism=mature.read(ROOT/"mechanism.json")
-    require(mechanism["passed"] and mechanism["direct"]==32 and mechanism["prefix"]==seal["prefix_gs"],
+    require(mechanism["passed"] and mechanism["direct"]==32 and mechanism["prefix"]==seal["prefix_gs"]+1,
             "Required physical verification absent")
     for p,h in (seal["inputs"]|seal["sources"]).items():
         require(mature.sha(p)==h,f"Input/source identity changed: {p}")

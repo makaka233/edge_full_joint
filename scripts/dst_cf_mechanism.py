@@ -27,6 +27,7 @@ def mechanism():
     done=dict(direct=0,prefix=0)
     spent=dict(direct=0,prefix=0)
     measurements, all_steps, all_copies=[],[],[]
+    carried=seal["carried_mechanism_failure"]
 
     def tick(kind,seed,anchor,arm,period,*model_args):
         cap=seal["prefix_gs"] if kind=="prefix" else seal["direct_gs"]
@@ -61,12 +62,17 @@ def mechanism():
             expected=record["rows"][period-1]
             latent=torch.tensor(expected["d_mean"],dtype=torch.float32)
             action_matrix=run.matrix(expected["active_matrix"])
-            if period in anchors:
+            if sim is not None:
+                e.w.t=(period-1)*24
+                e.old=sim.deployment.copy()
+                sim.refresh_pressure()
+            if period in anchors and (seed,period)!=(carried["seed"],carried["gs"]):
                 model_before=run.mature.digest(gate.state_dict())
                 before=run.physical_fingerprint(e,sim,ctx)
                 with torch.no_grad():
                     probe_value=float(gate(run.graph.at.macro_state(e,sim,e.w.node_demand(),
                                                                     ctx["previous"],period-1,168))[1])
+                run.require(np.isfinite(probe_value),"Predecision diagnostic scale")
                 s_mark=scheduler.actions
                 no_effect=anchors[period]=="steady"
                 branches={}
@@ -135,9 +141,10 @@ def mechanism():
         run.require(run.mature.digest(scheduler.state_dict())==run.mature.digest(s_cf.state_dict())==s_before,
                     "Mechanism scheduler changed")
     effective=[x for x in measurements if not x["no_op"] and x["hamming"]>0]
-    run.require(done==spent==dict(direct=32,prefix=seal["prefix_gs"]) and len(measurements)==8 and
+    run.require(done==spent==dict(direct=28,prefix=seal["prefix_gs"]) and len(measurements)==7 and
                 any(x["penalized_e2e_delta_ms"]!=0 for x in effective),"Mechanism comparison incomplete")
-    run.write(run.ROOT/"mechanism.json",dict(passed=True,**done,samples=measurements,
+    run.write(run.ROOT/"mechanism.json",dict(passed=True,direct=done["direct"]+4,prefix=done["prefix"]+1,
+        quantified_direct=done["direct"],quantified_anchors=len(measurements),exhausted_anchor=carried,samples=measurements,
         measured=dict(step_median=float(np.median(all_steps)),copy_median=float(np.median(all_copies)),
                       step_max=max(all_steps),copy_max=max(all_copies)),
         ledger=ledger.as_posix(),ledger_sha256=run.mature.sha(ledger)))

@@ -77,7 +77,8 @@ def check(seed,env,cfg,scheduler,replay):
         gopt = torch.optim.Adam(gate.value.parameters(),lr=.001)
         credit = [(None,draw(mu,rng.normal(size=len(mu)),cfg.sigma)[1],gate(torch.zeros(12))[1]) for _ in range(8)]
         snapshot = mature.digest(scheduler.state_dict())
-        audit = at.update(cfg,actor,scheduler,opt,replay,gate,gopt,[{"gs":i} for i in range(1,9)],credit,[],1,0,
+        rows = [{"gs":i,"action":"BOOTSTRAP" if i==1 else "REDEPLOY"} for i in range(1,9)]
+        audit = at.update(cfg,actor,scheduler,opt,replay,gate,gopt,rows,credit,[],1,0,
             period_updates=SimpleNamespace(online_start=at.parameters(scheduler.online),
                 target_start=at.parameters(scheduler.target),cursor=0,metrics=[],budget=0),
             d_credit_offset=torch.zeros(8),return_targets=-torch.arange(1.,9.))

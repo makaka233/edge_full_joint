@@ -89,6 +89,14 @@ class LoadAwareHeuristic:
         return pick
 
 class ResourceFeatures:
+    dispatch_temperature_seconds = .1
+
+    @staticmethod
+    def addition_fraction(existing_mass, new_weight):
+        """Proportional share moved to a new alternative."""
+        denominator = existing_mass + new_weight
+        return np.divide(new_weight, denominator, out=np.ones_like(new_weight), where=denominator > 0.)
+
     def __init__(self,e):
         self.K,self.N=e.K,e.N
         self.cpu=e.w.nodes[:,0].astype(float)
@@ -103,7 +111,7 @@ class ResourceFeatures:
         compute=self.work[:,None,None]/np.maximum(self.cpu[None,None,:],1e-8)
         self.cost=comm+compute
         # A fast, positive conditional dispatch proxy, not the real frozen S policy.
-        z=-self.cost/.1;z=z-z.max(axis=2,keepdims=True)
+        z=-self.cost/self.dispatch_temperature_seconds;z=z-z.max(axis=2,keepdims=True)
         self.weights=np.maximum(np.exp(z),1e-12)
         self.dem_sum=self.dem.sum(1)
     def features(self,X,arm):
@@ -136,8 +144,7 @@ class ResourceFeatures:
         if arm=='C':
             # Counterfactual ADD(k,n): reweight only the selected stage's
             # workload shares, then measure effect across ALL nodes.
-            fraction=np.divide(self.weights,norm[:,:,None]+self.weights,
-                               out=np.ones_like(self.weights),where=(norm[:,:,None]+self.weights)>0)
+            fraction=self.addition_fraction(norm[:,:,None],self.weights)
             reduction=np.einsum('ksj,ksn->knj',src_load,fraction,optimize=True)
             added=np.einsum('ks,ksn->kn',self.dem,fraction,optimize=True)
             delta=-reduction

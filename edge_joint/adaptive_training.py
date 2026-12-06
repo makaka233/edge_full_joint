@@ -180,7 +180,22 @@ def matrix_hex(matrix):
     return np.packbits(matrix).tobytes().hex()
 
 
-def decode_placement(cfg, env, latent, key, **kwargs):
+MARGINAL_DECODER = 'link-priced-replica-marginal'
+
+
+def decode_placement(cfg, env, latent, key, *, simulator=None, **kwargs):
+    if cfg.d_decoder == MARGINAL_DECODER:
+        from functools import partial
+        from scipy.special import expit
+        from edge_d.replica_marginal import LiveCompetition, optional_bonus
+        latent = np.asarray(latent)
+        if getattr(cfg, 'd_actor', None) != 'structured' or latent.shape != (8 + 3 * env.K + 1,):
+            raise ValueError('Marginal decoding requires one additional structured Gaussian coordinate')
+        live = None if simulator is None else LiveCompetition.capture(simulator, cfg.period_seconds)
+        bonus = partial(optional_bonus, strength=2. * expit(latent[-1]), live=live,
+                        horizon=cfg.period_seconds)
+        return decode(env, latent[:8], key, True, stage_controls=latent[8:-1].reshape(env.K, 3),
+                      link_priced=True, optional_bonus=bonus, **kwargs)
     if getattr(cfg,'d_actor','global')=='structured':
         return decode(env,latent[:8],key,True,stage_controls=latent[8:].reshape(env.K,3),
                       link_priced=cfg.d_decoder=='link-priced',**kwargs)
@@ -378,7 +393,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
                 proposal_tick = time.perf_counter()
             if profile:
                 decoder_tick = time.perf_counter()
-            proposal = decode_placement(cfg, env, draw.numpy(), decode_key)
+            proposal = decode_placement(cfg, env, draw.numpy(), decode_key, simulator=sim)
             if profile:
                 physical_decoder_seconds = time.perf_counter()-decoder_tick
             if profile and observe_proposal and sim is not None:
@@ -392,7 +407,8 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             if d_audit is not None and period == 2:
                 d_audit['anchor'] = (env, demand.copy(), decode_key, base, extra_signal, mean.detach())
         elif intervene and control.focal_latent is not None:
-            proposal = decode_placement(cfg, env, np.asarray(control.focal_latent, dtype=np.float32), decode_key)
+            proposal = decode_placement(cfg, env, np.asarray(control.focal_latent, dtype=np.float32), decode_key,
+                                        simulator=sim)
             target, fallback = proposal.matrix, proposal.coverage_fallback
         if profile:
             decode_seconds = time.perf_counter() - decode_tick

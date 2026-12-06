@@ -21,6 +21,21 @@ class PlannedPlacementPolicy(StructuredPlacementPolicy):
         return torch.cat((base,summary.expand(*base.shape[:2],20)),dim=-1)
 
 
+class MarginalPlacementPolicy(PlannedPlacementPolicy):
+    """The original 92 means plus one state-conditioned score-strength mean."""
+    def __init__(self):
+        super().__init__()
+        # No extra RNG consumption during network initialization.
+        with torch.random.fork_rng(devices=[]):
+            self.strength = nn.Linear(117, 1)
+        nn.init.zeros_(self.strength.weight)
+        nn.init.zeros_(self.strength.bias)
+
+    def mean_from_features(self, base, live=None):
+        original = super().mean_from_features(base, live)
+        return torch.cat((original, self.strength(self.aggregate(base))))
+
+
 class PlannedTiming(VersionedTiming):
     def __init__(self,network_seed,*args,**kw):
         super().__init__(network_seed,*args,**kw)

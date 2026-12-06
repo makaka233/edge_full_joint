@@ -122,7 +122,7 @@ class Placement:
 
 
 def decode(env, latent, seed, inventory_routing=False, *, include_optional=True, ranking_bias=None, node_demand=None,
-           link_priced=False, stage_controls=None):
+           link_priced=False, stage_controls=None, optional_bonus=None):
     """Map one latent sample to one matrix, without traffic simulation or retries."""
     rng = np.random.default_rng(seed)
     stages, nodes = env.K, env.N
@@ -210,6 +210,11 @@ def decode(env, latent, seed, inventory_routing=False, *, include_optional=True,
                 + latent[6] * _standardize(work)[:, None] + rng.logistic(size=matrix.shape))
     if stage_controls is not None:
         optional += local*locality+redundancy
+    if optional_bonus is not None:
+        adjustment = np.asarray(optional_bonus(env, matrix.copy(), node_demand), dtype=float)
+        if adjustment.shape != matrix.shape or not np.isfinite(adjustment).all():
+            raise ValueError('Invalid marginal replica adjustment')
+        optional += adjustment
     free = env.capacity - matrix.T @ env.spec
     choices = np.flatnonzero(((optional > 0.) & eligible & ~matrix).ravel())
     priority = optional if ranking_bias is None else optional + ranking_bias(env, matrix)

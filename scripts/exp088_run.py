@@ -126,7 +126,7 @@ def observation(e,sim,ctx,p,c,model):
     cfg,d,_,_=model;e.w.t=(p-1)*24
     if sim is not None:
         e.old=sim.deployment.copy();sim.refresh_pressure()
-    tick=perf_counter();candidate=decode_placement(cfg,e,d(e).numpy(),c['decoder']).matrix
+    tick=perf_counter();candidate=decode_placement(cfg,e,d(e).numpy(),c['decoder'],simulator=sim).matrix
     seconds=perf_counter()-tick;dem=e.w.node_demand()
     if candidate.shape!=(28,32) or not candidate.any(1).all() or np.any(candidate.T@e.spec>e.capacity+1e-8):
         raise AssertionError('Unique candidate violates coverage/RAM/SSD')

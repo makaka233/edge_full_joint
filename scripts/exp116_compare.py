@@ -7,7 +7,7 @@ from copy import deepcopy
 from datetime import timedelta
 import torch
 from comparison.scenarios import environment as e
-from comparison.scenarios.learning import Learners,Runner,SCHEMES,save,load,m,Paused
+from comparison.scenarios.learning import Learners,Runner,SCHEMES,save,load,m,Paused,calibrate_timing_smoke
 
 DOC=Path('research/EXP116')
 
@@ -71,7 +71,12 @@ def smoke(p,resume=False):
     current=root/'transaction.json'
     unfinished=e.read(current).get('job') if current.exists() and not e.read(current)['committed'] else None
     if unfinished:
-        assert resume and unfinished in ('deterministic.T','static.train','static.eval'), 'Uncommitted short job requires engineering audit; no silent replay'
+        resumable={'deterministic.T':('deterministic','deterministic.T'),
+                   'deterministic.eval':('deterministic','deterministic.eval'),
+                   'static.train':('static','static.train'), 'static.eval':('static','static.eval.S8m2')}
+        assert resume and unfinished in resumable, 'Uncommitted short job requires engineering audit; no silent replay'
+        scheme,name=resumable[unfinished]
+        assert (root/scheme/f'states/{name}.pkl').exists(), 'No committed physical prefix to resume'
     if resume and (e.ROOT/'PAUSE_REQUESTED').exists():
         old=e.read(e.ROOT/'PAUSE_REQUESTED');e.write(root/f'pause.{m.now().strftime("%Y%m%d%H%M%S")}.json',old);(e.ROOT/'PAUSE_REQUESTED').unlink()
     tick=time.perf_counter()
@@ -94,9 +99,8 @@ def smoke(p,resume=False):
     for s in ('periodic','deterministic'):job(s+'.train',lambda s=s:ds_train(s))
     def ttrain():
         R=Runner(p,root/'deterministic');L,_=load(R.root/'models/last.pt',R.identity)
-        z=e.read(R.root/'episodes/deterministic.train.json');rows=z['rows']
-        C=sum(r['holding_cost']+r['switch_cost'] for r in rows);P=sum(sum(r['penalized_delays']) for r in rows)
-        L.t.scales=dict(C0=C/8*168,P0=P/8*168,A0=-sum(r['reward_raw'] for r in rows)/8*168,bA=-1/167,mean_cost_C0=1/167,mean_P_P0=1/167,b0=-2/167,source='isolated8GS actual D training smoke')
+        if not (R.root/'states/deterministic.T.pkl').exists():
+            calibrate_timing_smoke(L,R.root/'episodes/deterministic.train.json',R.identity)
         before=L.hashes();cs=e.case('smoke',1,168)
         if not (R.root/'states/deterministic.T.pkl').exists():
             z=R.continuous(L,cs,'deterministic.T',stop_after=72)
@@ -121,10 +125,15 @@ def smoke(p,resume=False):
         def evaluate(s=s):
             R=Runner(p,root/s);L,_=load(R.root/'models/last.pt',R.identity);before=m.digest(L.state())
             if s=='static':
-                z=R.continuous(L,e.case('verification',3,168),'static.eval.S8m2',train=False,family='S8',level=2.,resume=(R.root/'states/static.eval.S8m2.pkl').exists())
+                z=R.evaluate(L,e.case('verification',3,168),'static.eval.S8m2',family='S8',level=2.,resume=(R.root/'states/static.eval.S8m2.pkl').exists())
                 if z.get('paused'):raise Paused('static.eval saved at safe boundary')
-            else:R.ds(L,e.case('verification',4,8),s+'.eval',train=False)
-            assert m.digest(L.state())==before
+            else:
+                name=s+'.eval'
+                z=R.evaluate(L,e.case('verification',4,8),name,resume=(R.root/f'states/{name}.pkl').exists())
+                if z.get('paused'):raise Paused(f'{name} saved at safe boundary')
+                if s=='deterministic':
+                    assert z['timing_decisions']['calls']==7 and z['before']==z['after']
+            assert m.digest(R.resumed.state())==before
         job(s+'.eval',evaluate)
     cs=e.case('verification',0,4)
     def baseline():

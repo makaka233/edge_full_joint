@@ -6,6 +6,7 @@ termination. S keeps learning online. There is no nonterminal D bootstrap.
 """
 from copy import deepcopy
 from dataclasses import replace,asdict
+from math import isfinite
 from pathlib import Path
 import time
 import cloudpickle
@@ -103,6 +104,32 @@ def load(path,identity):
     L.restore(z['state'])
     assert m.digest(L.state())==m.digest(z['state']);return L,z
 
+def require_timing_scales(L):
+    scales=L.t.scales
+    if (scales.get('unsealed') or not scales.get('source') or
+        scales.get('source_steps') not in (8,5040) or not scales.get('source_hashes') or
+        any(not isfinite(scales.get(key,0)) or scales.get(key,0)<=0 for key in ('C0','P0')) or
+        not isfinite(scales.get('b0',float('nan')))):
+        raise ValueError('T training requires sealed C0/P0 from this seed (8 GS engineering smoke or 5040 GS formal baseline)')
+    return scales
+
+def calibrate_timing_smoke(L,path,identity):
+    """Seal the existing timing utility from one completed local DS smoke episode."""
+    result=sc.read(path)
+    if (result['protocol']!=identity or result['scheme']!=L.scheme or
+        result['case']['seed']!=L.seed or not result['train'] or not result['complete_episode'] or
+        len(result['rows'])!=8 or result['after']!=L.hashes()):
+        raise ValueError('T smoke calibration requires the completed 8-GS DS result that produced the current model')
+    rows=result['rows']
+    cost=sum(r['holding_cost']+r['switch_cost'] for r in rows)
+    penalty=sum(sum(r['penalized_delays']) for r in rows)
+    if not all(isfinite(value) and value>0 for value in (cost,penalty)):
+        raise ValueError('T smoke calibration requires positive finite cost and penalty totals')
+    scales=dict(C0=cost/8*168,P0=penalty/8*168,A0=-sum(r['reward_raw'] for r in rows)/8*168,
+        bA=-1/167,mean_cost_C0=1/167,mean_P_P0=1/167,b0=-2/167,source_steps=8,
+        source='engineering smoke: this seed DS training',source_hashes={Path(path).as_posix():sc.sha(path)})
+    m.c.seal_scales(L,scales)
+
 def actor_update(L,features,macro,latent,returns,offset_index=0):
     """Original Gaussian likelihood, smooth-L1 baseline, clip5 and Adam."""
     mean=L.d.mean_from_features(features,None);_,value=L.gate(macro)
@@ -197,13 +224,22 @@ class Runner:
         updates={k:L.counts()[k]-counts[k] for k in ('D','baseline','S','T') if k in counts}
         return self.output(L,name,cs,rows,holder['sim'],before,time.perf_counter()-tick,updates,train,dict(changes=changes))
 
+    def evaluate(self,L,cs,name,family='S1',level=1.,resume=False):
+        if L.scheme=='static' or hasattr(L,'t'):
+            return self.continuous(L,cs,name,train=False,family=family,level=level,resume=resume)
+        assert not resume
+        self.resumed=L
+        return self.ds(L,cs,name,train=False,family=family,level=level)
+
     def continuous(self,L,cs,name,train=True,stop_after=None,family='S1',level=1.,resume=False):
-        """Full queue-preserving168 static D/S or frozen-D/S timing learning.
+        """Queue-preserving static D/S or frozen-D/S timing rollouts.
 
         Checkpoints contain actual queues, cohorts, pending credit, replay, all
         optimizer/target/RNG states. A prefix never receives an invented tail.
         """
-        assert cs['slots']==168 and (L.scheme=='static' or hasattr(L,'t'))
+        horizon=cs['slots']
+        assert L.scheme=='static' or hasattr(L,'t')
+        assert 1<=horizon<=168 and (horizon==168 or (not train and L.scheme!='static'))
         file=self.root/f'states/{name}.pkl'
         if resume:
             with file.open('rb') as f:s=cloudpickle.load(f)
@@ -214,6 +250,10 @@ class Runner:
             assert s['learning_hash']==m.digest(L.state())
         else:
             assert not file.exists(),'Existing real state requires explicit resume'
+        if train and hasattr(L,'t'):
+            scales=require_timing_scales(L)
+            sc.write(self.root/f'updates/{name}.scales.json',scales)
+        if not resume:
             env=sc.world(cs,self.p['candidate'],SCHEMES[L.scheme]['organization'],family,level)
             s=dict(e=env,L=L,sim=None,ctx=timing.context(),rows=[],cohorts=[],next=1,case=cs,
                 initial_hashes=L.hashes(),initial_counts=L.counts(),initial_learning=m.digest(L.state()),initial_rng=random_state(),
@@ -232,8 +272,8 @@ class Runner:
                     execution=self.p['execution_identity'],scenario=dict(family=family,level=level),config=asdict(freeze_config(L,freeze_ds=True)))
                 if train:L.t.bind(desc)
                 s['prepared']=timing.observation(env,None,s['ctx'],1,cs,(freeze_config(L,freeze_ds=True),L.d,L.s,L.gate))
-        tick=time.perf_counter();env=s['e'];end=stop_after or 168
-        assert s['next']<=end<=168
+        tick=time.perf_counter();env=s['e'];end=horizon if stop_after is None else stop_after
+        assert s['next']<=end<=horizon
         def checkpoint():
             s['rng']=random_state();s['learning_hash']=m.digest(L.state());s['snapshot_hash']=sc.fp(s['sim'].snapshot())
             atomic(file,lambda f:cloudpickle.dump(s,f,protocol=5))
@@ -261,21 +301,25 @@ class Runner:
                     row['s_boundary']=s['up'].advance(sim.transitions,L.steps+period)
             else:
                 a=L.t;prepared=s['prepared'];obs=None if period==1 else [*prepared['x'],(169-period)/167]
-                action,q,explored=(1,None,False) if period==1 else a.act(obs,a.epsilon() if train else 0.)
                 eps=a.epsilon() if train else 0.
-                if train and period>1:a.decisions+=1
-                sim,row,cohort=timing.step(env,sim,s['ctx'],period,cs,(freeze_config(L,freeze_ds=True),L.d,L.s,L.gate),prepared,action,finalize=period==168)
-                nxt=timing.observation(env,sim,s['ctx'],period+1,cs,(freeze_config(L,freeze_ds=True),L.d,L.s,L.gate)) if period<168 else None
-                row.update(t_action=None if period==1 else action,q_centered=q,t_epsilon=eps,t_explored=explored)
+                called=False
+                if period==1:action,q,explored=1,None,False
+                else:
+                    action,q,explored=a.act(obs,eps)
+                    called=True
+                    if train:a.decisions+=1
+                sim,row,cohort=timing.step(env,sim,s['ctx'],period,cs,(freeze_config(L,freeze_ds=True),L.d,L.s,L.gate),prepared,action,finalize=period==horizon)
+                nxt=timing.observation(env,sim,s['ctx'],period+1,cs,(freeze_config(L,freeze_ds=True),L.d,L.s,L.gate)) if period<horizon else None
+                row.update(t_called=called,t_action=action if called else None,q_centered=q,t_epsilon=eps,t_explored=explored)
             if s['rows']:timing.settle(env,s['rows'][-1],s['cohorts'][-1])
-            if period==168:timing.settle(env,row,cohort)
+            if period==horizon:timing.settle(env,row,cohort)
             s['rows'].append(row);s['cohorts'].append(cohort)
             if L.scheme!='static' and period>1:
-                released=[s['rows'][-2]]+([row] if period==168 else [])
+                released=[s['rows'][-2]]+([row] if period==horizon else [])
                 assert all(sim.now>=r['score_deadline'] for r in released)
                 P=sum(sum(r['penalized_delays']) for r in released);N=sum(r['requests'] for r in released)
                 audit=prepared['audit']
-                tr=VersionedTransition(obs,action,[*nxt['x'],(168-period)/167] if nxt else [0.]*len(obs),period==168,period,169-period,
+                tr=VersionedTransition(obs,action,[*nxt['x'],(168-period)/167] if nxt else [0.]*len(obs),period==horizon,period,169-period,
                     row['holding_cost']+row['switch_cost'],P,N,sum(r['delay_cost'] for r in released),cs['id'],'factual',
                     audit['deployment_age_seconds']/3600,audit['command_age_seconds']/3600,a.decisions if train else period-1,
                     observation_available_micro=(period-1)*24,credit_available_micro=sim.now,ds_version=a.current_version)
@@ -288,21 +332,21 @@ class Runner:
                     for _ in range(count):m.c.timing.append(self.root/f'updates/{name}.jsonl',dict(period=period,**a.update()))
                     s['batch_new']=0
             s.update(sim=sim,next=period+1)
-            self.charge(name,period,False,events=sim.events,tail=8 if period==168 else 0)
+            self.charge(name,period,False,events=sim.events,tail=8 if period==horizon else 0)
             if period%8==0:
                 s['seconds']+=time.perf_counter()-tick;tick=time.perf_counter();checkpoint()
                 sc.write(sc.ROOT/'progress.json',dict(run=name,period=period,counts=L.counts(),budget=sc.read(sc.ROOT/'budget.json'),at=m.now().isoformat()))
                 print(m.now().isoformat(),name,period,L.counts(),flush=True)
         s['seconds']+=time.perf_counter()-tick
         self.resumed=L
-        if end<168:
+        if end<horizon:
             checkpoint();sc.write(self.root/f'prefix.{name}.json',dict(next_period=s['next'],complete=False,rows=s['rows'][:-1],counts=L.counts(),snapshot=sc.sha(file)))
             return dict(complete=False,next_period=s['next'],counts=L.counts())
         extra={}
         if L.scheme=='static' and train:
             target=sum(L.cfg.gamma**i*r['reward_raw'] for i,r in enumerate(s['rows']))
             extra['D_credit']=actor_update(L,s['features'],s['macro'],s['latent'],target)
-        if train:L.steps+=168;L.episodes+=1
+        if train:L.steps+=horizon;L.episodes+=1
         else:
             L.s.actions=s['initial_actions'];restore_random(s['initial_rng'])
             assert m.digest(L.state())==s['initial_learning'],'Frozen evaluation altered learning state'
@@ -311,7 +355,13 @@ class Runner:
             if 'S_online' in L.hashes():assert L.hashes()['S_online']==s['initial_hashes']['S_online']
             L.s.actions=s['initial_actions']
             C=sum(r['holding_cost']+r['switch_cost'] for r in s['rows'][1:]);P=sum(sum(r['penalized_delays']) for r in s['rows'])
-            assert np.isclose(sum(r.get('utility_train',0.) for r in s['rows']),-C/L.t.scales['C0']-L.t.lam*P/L.t.scales['P0'])
+            if horizon>1:
+                assert np.isclose(sum(r.get('utility_train',0.) for r in s['rows']),-C/L.t.scales['C0']-L.t.lam*P/L.t.scales['P0'])
+            commands=[r['t_action'] for r in s['rows'] if r.get('t_called')]
+            assert len(commands)==horizon-1 and all(a in (0,1) for a in commands)
+            extra['timing_decisions']=dict(calls=len(commands),KEEP=commands.count(0),REDEPLOY=commands.count(1),
+                matrix_changes=sum(r['active_matrix']!=r['old_matrix'] for r in s['rows'][1:]))
+            extra['timing_scales']=L.t.scales
         updates={k:L.counts()[k]-s['initial_counts'][k] for k in ('D','baseline','S','T') if k in s['initial_counts']}
         z=self.output(L,name,cs,s['rows'],s['sim'],s['initial_hashes'],s['seconds'],updates,train,extra)
         s['completed_result_sha']=sc.sha(self.root/f'episodes/{name}.json');checkpoint();return z

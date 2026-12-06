@@ -133,8 +133,10 @@ def register_joint():
               'runs/results/EXP115/protocol.json','runs/results/EXP114/resource_tables.json']
     source = subprocess.check_output(['git','rev-parse',JOINT_BRANCH],text=True).strip()
     # Existing checkout can carry archived files. The executable scope must equal the sealed branch.
-    subprocess.run(['git','diff','--exit-code',source,'--','configs','edge_d','edge_s','edge_joint','comparison','scripts',
-                    'research/EXP116_JOINT/PROTOCOL.md'],check=True,capture_output=True)
+    subprocess.run(['git','diff','--exit-code',source,'--','configs','edge_d','edge_s','edge_joint','comparison','scripts'],
+                   check=True,capture_output=True)
+    protocol_doc = 'research/EXP116_JOINT/PROTOCOL.md'
+    assert subprocess.check_output(['git','show',f'{source}:{protocol_doc}']) == Path(protocol_doc).read_bytes()
     plan = dict(experiment='EXP116_JOINT', source=source, registered_at=m.now().isoformat(),
         candidate=original['candidate'], entropy=seeds, reserve_train=reserve, jobs=jobs,
         dependencies={f:e.sha(f) for f in paths}, protected_models={HISTORICAL_CHECKPOINT:HISTORICAL_HASH},

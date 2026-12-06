@@ -1,4 +1,5 @@
 """Publish original training traces, physical attribution and independent evaluation."""
+import gzip
 import shutil
 
 import numpy as np
@@ -25,6 +26,9 @@ def timeline(data):
         s_nonzero_credit=[r.get("global_credit",{}).get("nonzero_intervals") for r in rows],
         s_interval_count=[r.get("global_credit",{}).get("intervals") for r in rows],
         s_gradients=[r.get("s_learning",{}).get("grad_norm") for r in rows])
+    updates={d["gs"]:d["d_updates"] for d in data["updates"]}
+    z["d_update"]=[updates.get(r["gs"],r["d_update"]) for r in rows]
+    z["s_update"]=[r.get("s_learning",{}).get("optimizer_steps_total",r["s_update"]) for r in rows]
     done=np.asarray([r["dispatch_counts_by_stage_node"] for r in rows])
     placements=np.asarray([np.unpackbits(np.frombuffer(bytes.fromhex(r["active_matrix"]),dtype=np.uint8))
                            .reshape(28,32).astype(bool) for r in rows])
@@ -111,6 +115,52 @@ def difference(before,after):
                                   "terminal","severe","cpu_peak","link_peak")}
 
 
+def stopped_forensics():
+    result={}
+    for seed in run.SEEDS:
+        actual=run.ROOT/f"{seed}.C"
+        if not actual.exists():continue
+        matched=run.ROOT/f"{seed}.B"
+        for path in sorted(actual.glob("train?.json")):
+            c=run.mature.read(path)
+            if not c["stop"]:continue
+            b_path=matched/path.name
+            if not b_path.exists():continue
+            b=run.mature.read(b_path)
+            rows=[r for r in c["rows"] if "score_deadline" in r]
+            with gzip.open(actual/f"{path.stem}.dispatch.bin.gz","rb") as stream:
+                events=np.frombuffer(stream.read(),dtype=run.EVENT_DTYPE)
+            run.require(len(events)==c["s_choices"] and np.all((events["eligible"]>>events["node"])&1),
+                        "Archived dispatch legal-mask audit")
+            extremes=[]
+            for row in rows:
+                other=b["rows"][row["period"]-1]
+                run.require(other["trace_sha256"]==row["trace_sha256"],"Cold-start paired prefix request identity")
+                if row["reward_raw"]>-20 and not (row["censored"]>=10 and row["censored"]/max(1,row["requests"])>=.01):
+                    continue
+                node=int(np.argmax([x["work_pending"] for x in row["cpu"]]))
+                weights=np.asarray(row["dispatch_counts_by_stage_node"])
+                stage=int(weights[:,node].argmax())
+                c_matrix=np.unpackbits(np.frombuffer(bytes.fromhex(row["active_matrix"]),dtype=np.uint8)).reshape(28,32)
+                b_matrix=np.unpackbits(np.frombuffer(bytes.fromhex(other["active_matrix"]),dtype=np.uint8)).reshape(28,32)
+                chosen=events[(events["step"]==row["gs"])&(events["stage"]==stage)&(events["node"]==node)]
+                masks=((chosen["eligible"][:,None]>>np.arange(32,dtype=np.uint32))&1).astype(bool)
+                masks[:,node]=False
+                queue=np.expm1(chosen["cpu_inflight_route_bottleneck"][:,:,0])
+                alternatives=np.min(np.where(masks,queue,np.inf),axis=1)
+                alternatives=alternatives[np.isfinite(alternatives)]
+                extremes.append(dict(gs=row["gs"],node=node,stage=stage,raw_reward_C=row["reward_raw"],raw_reward_B=other["reward_raw"],
+                    censored_C=row["censored"],censored_B=other["censored"],
+                    eligible_C=np.flatnonzero(c_matrix[stage]).tolist(),eligible_B=np.flatnonzero(b_matrix[stage]).tolist(),
+                    dispatch_C=weights[stage].tolist(),dispatch_B=other["dispatch_counts_by_stage_node"][stage],
+                    cpu_C=row["cpu"][node],cpu_B=other["cpu"][node],
+                    observed_choice_cpu_queue_median=float(np.median(queue[:,node])) if len(queue) else None,
+                    observed_other_cpu_queue_median=float(np.median(alternatives)) if len(alternatives) else None))
+            result[str(seed)]=dict(reason=c["stop"],last_admitted_GS=c["rows"][-1]["gs"],scored_GS=c["scored_gs"],
+                severe_windows=extremes,scored_prefix_charge=c["credit"])
+    return result
+
+
 def report():
     seal,end=(run.mature.read(run.ROOT/f"{x}.json") for x in ("seal","completion"))
     output=run.ROOT/"publication"
@@ -132,6 +182,8 @@ def report():
                     if name in ("done","failure"):
                         z[name]=run.mature.read(path)
                         files[arm][name]=file_entry(path)
+                        if name=="done":
+                            files[arm]["checkpoints"]=z[name]["checkpoints"]
                     continue
                 data=run.mature.read(path)
                 t,m=timeline(data)
@@ -148,10 +200,12 @@ def report():
                 label="train."+name if data["training"] else "eval."+name[-1]
                 if m["finished"]:
                     run.require(requests.setdefault(label,m["request_hash"])==m["request_hash"],"Paired exogenous request identity")
+            stopped=job/"stopped.pt"
+            if stopped.exists():files[arm]["stopped_checkpoint"]=file_entry(stopped)
         metrics[sid],series[sid],manifest[sid]=groups,raw,files
         comparison[sid]=compare(groups)
         draw(seed,raw,groups,folder)
-    for k,v in dict(metrics=metrics,raw_series=series,manifest=manifest,comparison=comparison,
+    for k,v in dict(metrics=metrics,raw_series=series,manifest=manifest,comparison=comparison,cold_start=stopped_forensics(),
                     verification=dict(seal=seal,completion=end)).items():
         run.write(output/f"{k}.json",v)
     review(output,seal,end,metrics,comparison)
@@ -200,5 +254,5 @@ def review(output,seal,end,metrics,comparison):
             lines.append(f"- {sid} {label}（组内为 GS504 相对 GS0）增长和下降的累计 Reward 差为 {rw}，惩罚 E2E 差为 {e2e} ms。")
         lines.append(f"- {sid} [逐 GS 原始训练](figures/{sid}-training.png) · [冻结评价](figures/{sid}-evaluation.png) · [调度与共享资源](figures/{sid}-s-credit.png)")
     lines.extend(["","[逐轨迹指标](metrics.json) · [逐 GS 原始点](raw_series.json) · [配对差值](comparison.json) · "
-                  "[启动与预算封存](verification.json) · [原始账本及检查点 SHA256](manifest.json)",""])
+                  "[启动与预算封存](verification.json) · [两条停止前缀](cold_start.json) · [原始账本及检查点 SHA256](manifest.json)",""])
     (output/"AI_RESEARCH_REVIEW.md").write_text("\n".join(lines),encoding="utf8")

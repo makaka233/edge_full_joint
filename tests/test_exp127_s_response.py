@@ -11,7 +11,7 @@ from edge_d.placement import decode
 from edge_d.replica_marginal import ConditionedReplicaScorer, frozen_s_probabilities, marginal_holding
 from edge_d.world import make_world
 from edge_joint.adaptive_physics import PeriodSimulator, footprint, switch_cost
-from edge_joint.adaptive_training import s_conditioned_strength
+from edge_joint.adaptive_training import S_CONDITIONED_DECODER, decode_placement, s_conditioned_strength
 from edge_joint.placement_state import DispatchContext, DispatchPanel, counterfactual_s_observation
 from edge_s.agent import SchedulingAgent
 
@@ -151,3 +151,41 @@ def test_separate_zero_origin_still_allows_positive_exploration():
     assert s_conditioned_strength(0., True) == 0.
     assert s_conditioned_strength(-1., True) == 0.
     assert 0. < s_conditioned_strength(.1, True) < s_conditioned_strength(1., True) < 2.
+
+
+def test_conditioned_score_changes_admission_at_a_constructed_threshold(fixture):
+    from types import SimpleNamespace
+
+    env, base = fixture
+    sim = PeriodSimulator(env, base, None, 0, 1, False)
+
+    class KeepBaseNode(IndexPolicy):
+        def team_q(self, x):
+            stage = torch.round(x[:, 0, 11] * (env.K - 1)).long()
+            preferred = torch.as_tensor(base.argmax(axis=1))[stage]
+            return (torch.arange(env.N) == preferred[:, None]).to(x.dtype)
+
+    contexts = []
+    for service, chain in enumerate(env.w.c.services):
+        access = int(np.flatnonzero(env.w.node_demand()[:, service] > 0.)[0])
+        for index, stage in enumerate(chain):
+            req = Request(stage, Arrival(sim.now - .01, 0, access, service), index=index, source=access)
+            obs, _ = sim.observation(req)
+            contexts.append(DispatchContext.capture(sim, req, obs))
+
+    # Isolate candidate admission algebra on a synthetic threshold. The old
+    # coverage construction ignores latent[4:7], so the base is identical.
+    rng = np.random.default_rng(127)
+    rng.standard_normal(base.shape)
+    logistic = rng.logistic(size=base.shape)
+    allowed = ~base & (env.spec[:, None] <= (env.capacity - base.T @ env.spec)[None] + 1e-9).all(2)
+    stage, node = np.unravel_index(np.where(allowed, logistic, -np.inf).argmax(), base.shape)
+    penalty = np.tanh(marginal_holding(env)[stage, node] / .1)
+    action = np.zeros(92)
+    action[4], action[5] = 3.5 - logistic[stage, node] + penalty / 2, -.35
+    cfg = SimpleNamespace(d_decoder='link-priced', d_actor='structured', period_seconds=24.)
+    legacy = decode_placement(cfg, env, action, 127).matrix
+    cfg.d_decoder = S_CONDITIONED_DECODER
+    result = decode_placement(cfg, env, np.r_[action, 0.], 127,
+                              s_agent=KeepBaseNode(), s_contexts=contexts).matrix
+    assert legacy[stage, node] and not result[stage, node] and result[base].all()

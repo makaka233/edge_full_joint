@@ -1,4 +1,5 @@
 """One registered continuous D credit A/B and matched frozen evaluation."""
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 import argparse
 import math
@@ -28,6 +29,16 @@ SEED=20360129
 JOBS=(('A','accepted-ipw',None),('B','joint-proposals',None),
       ('initial','joint-proposals',('A','initial.pt')),('eval_A','accepted-ipw',('A','last.pt')),
       ('eval_B','joint-proposals',('B','last.pt')))
+
+
+@contextmanager
+def bounded_solvers(plan):
+    seconds=plan['lp_mip_seconds']
+    with (
+        patch.object(placement,'linprog',core.capped_solver(placement.linprog,seconds)),
+        patch.object(placement,'milp',core.capped_solver(placement.milp,seconds)),
+    ):
+        yield
 
 
 def enumerable_cases():
@@ -132,7 +143,7 @@ def preflight(plan):
     env=ms._world(plan['train'],plan['candidate'])
     elapsed=[]
     previous=None
-    with torch.no_grad():
+    with torch.no_grad(), bounded_solvers(plan):
         for l in learners:
             for _ in range(3):
                 start=time.perf_counter()
@@ -175,7 +186,7 @@ def main():
         results={}
         planned=sum(64 if which is None else 32 for _,_,which in JOBS)
         assert planned==plan['physical_limit']
-        with patch.object(placement,'linprog',core.capped_solver(placement.linprog,plan['lp_mip_seconds'])), +             patch.object(placement,'milp',core.capped_solver(placement.milp,plan['lp_mip_seconds'])):
+        with bounded_solvers(plan):
             for label,rule,which in JOBS:
                 path=run/label
                 path.mkdir()

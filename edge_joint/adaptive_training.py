@@ -645,6 +645,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             grads = torch.autograd.grad(loss, params, retain_graph=True, allow_unused=True) if terms else [None]*len(params)
             vector = torch.cat([(torch.zeros_like(p) if g is None else g).detach().flatten() for p,g in zip(params,grads)])
             groups[label] = dict(count=len(indices), indices=indices,
+                effective_count=sum(credit[i][1] is not None for i in indices),
                 advantages=[float(actor_advantages[i]) for i in indices],
                 returns=[float(returns[i]) for i in indices], values=[float(values[i].detach()) for i in indices],
                 loss=float(loss.detach()) if terms else 0., gradient_norm=float(vector.norm()), vector=vector)
@@ -669,7 +670,7 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
             stage_grad = torch.cat([p.grad.flatten() for p in d.stage.parameters()])
             d_extra['d_stage_gradient'] = float(torch.linalg.vector_norm(stage_grad))
         d_grad = float(torch.nn.utils.clip_grad_norm_(d.parameters(), 5., error_if_nonfinite=True))
-        if d_audit is not None:
+        if d_audit is not None or audit_candidate_gradients:
             observed = torch.cat([p.grad.flatten() for p in d.parameters() if p.grad is not None])
             d_extra['d_gradient_after_clip'] = float(torch.linalg.vector_norm(observed))
         opt.step()

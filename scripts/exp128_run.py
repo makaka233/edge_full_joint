@@ -146,6 +146,9 @@ class Recorder:
     def raw(self, row):
         assert row['score_deadline'] is not None and math.isfinite(row['reward_raw'])
         row['severe_reward'] = row['reward_raw'] <= -20
+        if self.plan.get('request_scores',False):
+            append(self.path/'request_scores.jsonl',[{k:row[k] for k in
+                ('pilot_GS','requests','completed_delays','penalized_delays','censored_requests')}])
         # One compact row, without per-request traces or duplicate cohorts.
         skip = {'completed_delays','penalized_delays','arriving_users','placement_observation','d_observation',
                 'timing_observation','censored_requests','timing_audit','lifecycle'}
@@ -217,6 +220,39 @@ def save_roundtrip(path, plan, payload):
     return restored
 
 
+def d_block_diagnostics(rows, raw_scores, credit, returns, learner):
+    """Compare loss gradients on exactly the same realized block; observe only."""
+    cfg = learner.cfg
+    base = torch.stack([value.detach() for _, _, value in credit])
+    advantage = returns - base - learner.offset
+    weights = cfg.gamma ** torch.arange(len(rows))
+    params = tuple(learner.d.parameters())
+    def norm(scores, factors):
+        terms = [-score * factor * weight for score, factor, weight in zip(scores, factors, weights, strict=True)
+                 if score is not None]
+        if not terms:
+            return 0.
+        grads = torch.autograd.grad(torch.stack(terms).sum()/len(rows), params, retain_graph=True)
+        return float(torch.cat([g.detach().flatten() for g in grads]).norm())
+    accepted = [score if row['candidate_executed'] else None for score,row in zip(raw_scores,rows,strict=True)]
+    ipw = [jt.adopted_score(score,row['candidate_executed'],row['t_adoption_propensity'])
+           for score,row in zip(raw_scores,rows,strict=True)]
+    samples=[]
+    for i, (row, score) in enumerate(zip(rows,raw_scores,strict=True)):
+        samples.append(dict(gs=row['pilot_GS'], accepted=row['candidate_executed'], t_action=row['t_action'],
+            effective=credit[i][1] is not None, log_probability=float(score.detach()),
+            released_credit=row['execution_credit_D'], return_target=float(returns[i]),
+            baseline=float(base[i]), offset=float(learner.offset[i]), advantage=float(advantage[i]),
+            adoption_probability=row['t_adoption_propensity'], policy_versions=row['policy_versions'],
+            raw_reward=row.get('reward_raw'), completed_e2e=row.get('e2e_completed'),
+            holding=row['holding_cost'], switch=row['switch_cost']))
+    return dict(samples=samples,proposals=len(rows),accepted=sum(s is not None for s in accepted),
+                keep=sum(r['t_action']==0 for r in rows), effective=sum(t[1] is not None for t in credit),
+                ipw_norm=norm(ipw,advantage),accepted_no_ipw_norm=norm(accepted,advantage),
+                all_proposals_norm=norm(raw_scores,advantage),all_proposals_return_only_norm=norm(raw_scores,returns),
+                advantage_rms=float(advantage.square().mean().sqrt()),return_rms=float(returns.square().mean().sqrt()))
+
+
 def baseline_ds(env, case, l, recorder):
     holder = dict(previous=np.zeros((env.K,env.N),dtype=np.int64), records=[])
     def boundary(e,sim,p,phase):
@@ -256,24 +292,39 @@ def baseline_ds(env, case, l, recorder):
     return rows
 
 
-def train_arm(is_joint, plan, path):
+def train_arm(is_joint, plan, path, *, credit_rule=None, frozen_checkpoint=None):
     case=dict(plan['case']);rec=Recorder(path,plan)
+    audited=credit_rule is not None
+    if audited and not is_joint or frozen_checkpoint is not None and not audited:
+        raise ValueError('Controlled D credit requires the continuous training organization')
+    train_joint=is_joint and frozen_checkpoint is None
     cpu_start=time.process_time()
-    l=ms.Learners(SEED,arm='multi',execution_feedback=is_joint,configuration_seed=CONFIGURATION_SEED)
+    l=ms.Learners(plan.get('train_seed',SEED),arm='multi',execution_feedback=is_joint,
+                  configuration_seed=plan.get('configuration_seed',CONFIGURATION_SEED))
+    frozen_digest = None
+    if frozen_checkpoint is not None:
+        checkpoint=torch.load(frozen_checkpoint,map_location='cpu',weights_only=False)
+        if checkpoint['source']!=plan['source_commit']:
+            raise ValueError('Frozen model is outside the registered source')
+        l.restore(checkpoint['model'])
+        frozen_digest=ms.digest(l.state())
+        initial_s_actions=l.s.actions
     initial=l.hashes()
-    publish(path/'initial.pt',dict(source=plan['source_commit'],model=l.state()))
+    if frozen_checkpoint is None:
+        publish(path/'initial.pt',dict(source=plan['source_commit'],model=l.state()))
     env=ms._world(case,plan['candidate'])
     ds_rows=[] if is_joint else baseline_ds(env,case,l,rec)
     if not is_joint:
         case=dict(case,demand_offset=8)
         env=ms._world(case,plan['candidate'])
-    horizon=32 if is_joint else 24
+    horizon=case['slots'] if audited else 32 if is_joint else 24
     scale=168*env.cost['delay_weight']*env.c.latency_ref_seconds
-    if is_joint:
+    if train_joint:
         l.t.scales.update(A0=scale,b0=-1/168,unsealed=False)
     sim=None;ctx=timing.context();previous=None;cohort=None;t_pending=None;recorded=0
     rows=[];credit=[];credit_rewards=[];t_released=[];slog=[]
-    updater=at.PeriodUpdates(l.cfg,l.s,l.sreplay,1) if is_joint else None
+    raw_scores=[]
+    updater=at.PeriodUpdates(l.cfg,l.s,l.sreplay,1) if train_joint else None
     for p in range(1,horizon+1):
         gs=p+len(ds_rows)
         rec.begin(gs,8 if p==horizon else 0)
@@ -283,10 +334,13 @@ def train_arm(is_joint, plan, path):
         versions=dict(D=l.d_updates,S=l.s.version,T=l.t.updates)
         if is_joint:
             fx=execution_feedback(env,previous,demand,l.s.version)
-            mean=l.d.mean_from_features(l.d.features(env),fx)
-            draw=mean.detach()+l.cfg.sigma*torch.as_tensor(l.drng.normal(size=mean.shape),dtype=mean.dtype)
-            logp=torch.distributions.Normal(mean,l.cfg.sigma).log_prob(draw).sum()
-            value=l.gate(at.macro_state(env,sim,demand,ctx['previous'],p-1,horizon))[1]
+            with torch.set_grad_enabled(train_joint):
+                value=l.gate(at.macro_state(env,sim,demand,ctx['previous'],p-1,horizon))[1]
+                mean=l.d.mean_from_features(l.d.features(env),fx)
+                draw=mean.detach()
+                if train_joint:
+                    draw=draw+l.cfg.sigma*torch.as_tensor(l.drng.normal(size=mean.shape),dtype=mean.dtype)
+                    logp=torch.distributions.Normal(mean,l.cfg.sigma).log_prob(draw).sum()
             candidate=at.decode_placement(l.cfg,env,draw.numpy(),case['decoder']).matrix
             obs,audit=(timing.observation_for_candidate(env,sim,ctx,p,l.d,candidate,demand)
                        if sim is not None else (None,None))
@@ -297,18 +351,20 @@ def train_arm(is_joint, plan, path):
             obs=[*obs,(horizon+1-p)/167]
         if t_pending is not None:
             push_t(l.t,t_pending,obs)
-        eps=l.t.epsilon() if p>1 else 0.
+        eps=l.t.epsilon() if p>1 and frozen_checkpoint is None else 0.
         action,q,explored=l.t.act(obs,eps) if p>1 else (1,None,False)
-        if p>1:l.t.decisions+=1
+        if p>1 and frozen_checkpoint is None:l.t.decisions+=1
         adopt=1. if p==1 else (1.-eps)*int(int(np.argmax(q))==1)+eps/2
         old=env.old.copy()
         sim,row,requests,counts=physical_window(env,sim,l,case,p,horizon,candidate if action else None,
-            gs,online=is_joint,recorded=recorded,previous=ctx['previous'])
+            gs,online=train_joint,recorded=recorded,previous=ctx['previous'])
         expected_matrix=at.matrix_hex(candidate if action else old)
         if row['active_matrix']!=expected_matrix:
             raise AssertionError('The physical matrix differs from the accepted decision')
         rec.complete(gs,row)
-        row_stats(row,counts,demand,env,gs,'EXP128-joint' if is_joint else 'EXP116-T',versions)
+        phase=('EXP129-frozen' if frozen_checkpoint is not None else 'EXP129-train') if audited else (
+            'EXP128-joint' if is_joint else 'EXP116-T')
+        row_stats(row,counts,demand,env,gs,phase,versions)
         was_changed=row['active_matrix']!=at.matrix_hex(old)
         if was_changed:ctx.update(anchor=demand.copy(),changed=p)
         if action:ctx['executed']=p
@@ -322,7 +378,7 @@ def train_arm(is_joint, plan, path):
         row.update(execution_credit_D=rho if is_joint else None,execution_credit_T=None,
                    feedback_source_GS=gs-1 if is_joint and p>1 else None)
         descriptor=dict(D=versions['D'],S=versions['S'],execution='joint' if is_joint else 'staged')
-        if p>1:
+        if p>1 and frozen_checkpoint is None:
             fields=t_fields(obs,action,row,previous,case,p,horizon,l.t.decisions,cost,release,sim)
             row['execution_credit_T']=l.t.utilities([VersionedTransition(**fields,next_obs=[0.]*74)])[0]
             t_released.append(row['execution_credit_T'])
@@ -331,23 +387,25 @@ def train_arm(is_joint, plan, path):
                 push_t(l.t,t_pending,[0.]*74)
                 t_pending=None
         terminal_count=0
-        if is_joint:
+        if train_joint:
+            score=jt.proposal_score(logp,bool(action),adopt,credit_rule or 'accepted-ipw')
             row.update(d_latent=draw.tolist(),d_logp=float(logp.detach()),
-                       D_credited_sample=bool(action),feedback_features_nonzero=int(fx.count_nonzero()))
+                       D_credited_sample=score is not None,feedback_features_nonzero=int(fx.count_nonzero()))
             # Original final Replay insertion excludes still-pending tail jobs.
             if p==horizon:
                 terminal_count=sum(r.finish is None and r.pending is not None for r in sim.requests)
                 if terminal_count:del sim.transitions[-terminal_count:]
             slog.append(updater.advance(sim.transitions,gs))
             recorded+=len(sim.transitions);sim.transitions.clear();updater.cursor=0
-            credit.append((None,jt.adopted_score(logp,bool(action),adopt),value))
+            credit.append((None,score,value))
+            if audited:raw_scores.append(logp)
             credit_rewards.append(rho)
             l.steps=gs
         if previous is not None:rec.raw(previous)
         if p==horizon:rec.raw(row)
         rows.append(row)
         previous=row;cohort=requests
-        if p%8!=0:
+        if p%8!=0 or frozen_checkpoint is not None:
             continue
         d_log={};t_logs=[]
         if is_joint:
@@ -355,8 +413,13 @@ def train_arm(is_joint, plan, path):
                 x=at.macro_state(env,sim,env.w.node_demand(),demand,p,horizon)
                 bootstrap=0. if p==horizon else float(l.gate(x)[1])
             targets=jt.bootstrap_returns(credit_rewards,l.cfg.gamma,bootstrap)
+            d_detail=d_block_diagnostics(rows[-8:],raw_scores,credit,targets,l) if audited else None
             d_log=at.update(l.cfg,l.d,l.s,l.dopt,l.sreplay,l.gate,l.gopt,rows[-8:],credit,[],p//8,l.d_updates,
-                period_updates=updater,d_credit_offset=l.offset,return_targets=targets)
+                period_updates=updater,d_credit_offset=l.offset,return_targets=targets,audit_candidate_gradients=audited)
+            if audited:
+                d_log['execution_credit_audit']=d_detail
+                assert d_log['d_samples']==d_detail['effective']
+                raw_scores=[]
             l.d_updates=d_log['d_updates'];l.value_updates+=1
             credit=[];credit_rewards=[]
         if len(l.t.eligible()) >= (8 if is_joint else 64):
@@ -380,16 +443,24 @@ def train_arm(is_joint, plan, path):
         expected=sum(l.cfg.gamma**i*r['reward_raw'] for i,r in enumerate(rows))
         assert np.isclose(actual,expected,atol=1.e-8)
         total_t=(sum(r['reward_raw'] for r in rows)+rows[0]['holding_cost']+rows[0]['switch_cost'])/scale
-        assert np.isclose(sum(t_released),total_t,atol=1.e-10)
+        if frozen_checkpoint is None:
+            assert np.isclose(sum(t_released),total_t,atol=1.e-10)
     else:
         actual=expected=None
         assert all(l.hashes()[k] == initial[k] for k in ('T','T_target')) and l.t.updates==0
-    publish(path/'last.pt',dict(source=plan['source_commit'],model=l.state(),pilot_GS=32))
-    return dict(initial=initial, final=l.hashes(), counts=l.counts(), attempted=rec.attempts, actual_T_decisions=l.t.decisions,
+    if frozen_checkpoint is None:
+        publish(path/'last.pt',dict(source=plan['source_commit'],model=l.state(),pilot_GS=horizon if audited else 32))
+    else:
+        l.s.actions=initial_s_actions
+        if ms.digest(l.state())!=frozen_digest:
+            raise AssertionError('Frozen evaluation changed the learning state')
+    return dict(initial=initial, final=l.hashes(), counts=l.counts(), attempted=rec.attempts, actual_T_decisions=len(rows)-1,
         T_adopt=sum(r['t_action']==1 for r in rows), T_keep=sum(r['t_action']==0 for r in rows),
         D_raw_discount_error=actual-expected if is_joint else None, seconds=time.perf_counter()-rec.root_ticks,
         process_cpu_seconds=time.process_time()-cpu_start,
-        checkpoint_sha256={p.name:sha(p) for p in path.glob('*.pt')},resume_sha256=sha(path/'resume.g16.pkl'))
+        checkpoint_sha256={p.name:sha(p) for p in path.glob('*.pt')},
+        resume_sha256=sha(path/'resume.g16.pkl') if frozen_checkpoint is None else None,
+        frozen_state_unchanged=True if frozen_checkpoint is not None else None)
 
 
 def capped_solver(solver, seconds):

@@ -60,6 +60,14 @@ def adopted_score(log_probability, executed, probability):
     return log_probability / probability if executed else None
 
 
+def proposal_score(log_probability, adopted, probability, rule):
+    if rule == 'accepted-ipw':
+        return adopted_score(log_probability, adopted, probability)
+    if rule == 'joint-proposals':
+        return log_probability
+    raise ValueError(f'Unknown D credit rule: {rule}')
+
+
 class Learners:
     def __init__(self,seed,scales):
         self.seed=seed;self.cfg=r.settings(seed)

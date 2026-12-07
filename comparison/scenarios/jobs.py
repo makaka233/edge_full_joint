@@ -352,3 +352,213 @@ def run_coadapt():
         assert budget==dict(attempted=p['physical_limit'],completed=p['physical_limit'])
         assert e.sha(HISTORICAL_LAST)==HISTORICAL_SHA
         e.write(root/'summary.json',dict(source=p['source'],budget=budget,results=report))
+
+
+VERIFY_ROOT = Path('runs/results/EXP116_COADAPT_VERIFY')
+VERIFY_BRANCH = 'research/exp116-coadapt-verify'
+
+
+def register_coadapt_verify():
+    import subprocess
+
+    source=subprocess.check_output(['git','rev-parse',VERIFY_BRANCH],text=True).strip()
+    old=e.read(COADAPT_ROOT/'protocol.json')
+    jobs={'warm':dict(kind='native',case=old['cases']['warm'])}
+    for i in (1,2):
+        case_t=old['cases']['T'] if i==1 else e.case('train',116910,168)
+        case_ds=old['cases']['native'] if i==1 else e.case('train',116911,8)
+        for arm in ('timing','native'):
+            origin='warm' if i==1 else f'ds.{arm}.{i-1}'
+            prior_aux=None if i==1 else (f't.{arm}.{i-1}' if arm=='timing' else f'donor.{i-1}')
+            jobs[f't.{arm}.{i}']=dict(kind='timing',case=case_t,origin=origin,train_s=arm=='timing',
+                                     prior_aux=prior_aux if arm=='timing' else None)
+            jobs[f'ds.{arm}.{i}']=dict(kind='native',case=case_ds,origin=f't.{arm}.{i}',
+                                      donor=f'donor.{i}' if arm=='native' else None)
+        jobs[f'donor.{i}']=dict(kind='donor',case=case_t,origin='warm' if i==1 else f'ds.native.{i-1}',
+                                prior_aux=None if i==1 else f'donor.{i-1}')
+    held=e.case('verification',116912,168)
+    for arm in ('timing','native'):
+        jobs[f'eval.{arm}']=dict(kind='evaluation',case=held,origin=f'ds.{arm}.2')
+        jobs[f'fixed.{arm}']=dict(kind='evaluation',case=held,origin=f'ds.{arm}.2',fixed_s='ds.native.2')
+    jobs['fixed.warm']=dict(kind='evaluation',case=held,origin='warm',fixed_s='ds.native.2',requires='ds.timing.2')
+    assert sum(job['case']['slots'] for job in jobs.values())==1888
+    subprocess.run(['git','diff','--exit-code',source,'--','configs','edge_d','edge_joint','edge_s','comparison','scripts'],check=True)
+    VERIFY_ROOT.mkdir(parents=True,exist_ok=True)
+    assert not (VERIFY_ROOT/'protocol.json').exists()
+    paths=('research/EXP116_COADAPT_VERIFY/PROTOCOL.md','runs/results/EXP115/protocol.json',
+           'runs/results/EXP114/resource_tables.json',(HISTORICAL_ROOT/'sealed_scales.json').as_posix(),
+           (COADAPT_ROOT/'ledger.audit.json').as_posix())
+    e.write(VERIFY_ROOT/'protocol.json',dict(source=source,init_seed=old['init_seed'],candidate=old['candidate'],
+        execution_identity=old['execution_identity'],jobs=jobs,physical_limit=1888,
+        registered=m.now().isoformat(),dependencies={path:e.sha(path) for path in paths}))
+    print('Registered',source,1888,'GS',flush=True)
+
+
+def run_coadapt_verify(name):
+    import gzip
+    import json
+    import subprocess
+    from copy import deepcopy
+    from dataclasses import replace
+    from functools import partial
+    from unittest.mock import patch
+
+    import torch
+    from edge_joint.adaptive_storage import run_lock
+    from scripts.exp112_training_safety import persistent_failure
+    from .learning import CoadaptScheduling, SReplay, at, publish, replay_snapshot, restore_replay, timing
+
+    plan=e.read(VERIFY_ROOT/'protocol.json')
+    subprocess.run(['git','diff','--exit-code',plan['source'],'--','configs','edge_d','edge_joint','edge_s','comparison','scripts'],check=True)
+    assert all(e.sha(f)==sha for f,sha in plan['dependencies'].items())
+    job=plan['jobs'][name]; case=job['case']; kind=job['kind']
+    root=e.ROOT=VERIFY_ROOT/name
+    p=dict(plan,physical_limit=case['slots'])
+
+    def prior(label):
+        other=VERIFY_ROOT/label
+        assert (other/'receipt.json').is_file(), f'Incomplete prerequisite: {label}'
+        saved=torch.load(other/'learner.pt',map_location='cpu',weights_only=False)
+        assert saved['source']==plan['source'] and saved['name']==label
+        return saved
+
+    def learner(label=None):
+        result=m.Learners(plan['init_seed'],e.read(HISTORICAL_ROOT/'sealed_scales.json'),arm='multi')
+        result.scheme='adaptive'
+        if label:
+            result.restore(prior(label)['state'])
+        else:
+            assert not len(result.sreplay) and not len(result.t.replay)
+        return result
+
+    def guard(rows):
+        reason=persistent_failure(rows)
+        if reason:
+            raise RuntimeError('Original EXP115 safety stop: '+reason)
+
+    def flow(rows):
+        return [[[a[0],a[1],a[2],a[3]-r['start']] for a in r['arriving_users']] for r in rows]
+
+    def prior_replay(L):
+        replay=SReplay(L.sreplay.capacity,L.sreplay.max_age)
+        if job.get('prior_aux'):
+            saved=prior(job['prior_aux'])['aux']
+            restore_replay(replay,saved['replay'])
+            return replay,saved['clock']
+        return replay,0
+
+    with run_lock(root):
+        if (root/'receipt.json').exists():return
+        assert not (root/'budget.json').exists(),'Physical attempts already recorded; audit before recovery'
+        L=learner(job.get('origin'))
+        if job.get('requires'):prior(job['requires'])
+        if job.get('donor'):
+            # This independently trained S has not affected the current T actor.
+            donor=prior(job['donor'])['state']
+            assert donor['hashes']['D']==L.hashes()['D']
+            L.s.load_state_dict(donor['s'])
+        if job.get('fixed_s'):
+            L.s.load_state_dict(prior(job['fixed_s'])['state']['s'])
+        base=L.counts(); before=L.hashes()
+        runner=Runner(p,root)
+        e.write(root/'budget.json',dict(attempted=0,completed=0))
+        extra={}; aux=None
+        with gzip.open(root/'S.samples.jsonl.gz','xt',encoding='utf8') as log:
+            def emit(kind,data):
+                log.write(json.dumps(dict(kind=kind,**data),separators=(',',':'),allow_nan=False)+'\n')
+            original_update=L.s.update
+            def update(batch,*args,**kwargs):
+                assert len(batch)==L.cfg.s_batch
+                status=original_update(batch,*args,**kwargs)
+                emit('gradient',dict(index=L.s.updates,grad=status,sample_count=len(batch),
+                    sources=[(t.collection_step,t.request_id,t.stage_index,t.version) for t in batch]))
+                return status
+            if kind=='native':
+                class NativeEngine(m.Engine):
+                    def charge(self,plan,run,period,start,tail=0,**kwargs):
+                        runner.charge(run,period,start,tail=tail,**kwargs)
+                with (patch.object(m,'ROOT',root),patch.object(m,'WORKER_ROOT',None),patch.object(m,'ARM','multi'),
+                      patch.object(m,'world',e.world),patch.object(m.old112,'ROOT',root),
+                      patch.object(m.c.legacy,'ROOT',root),patch.object(m.io,'LOG',root/'io_events.jsonl'),
+                      patch.object(L.s,'update',update)):
+                    z=NativeEngine(root,p).ds_episode(L,case,name,engineering=True)
+                assert z['true_terminal'] and not z['bootstrap_used']
+                assert [r['s_boundary']['optimizer_steps'] for r in z['rows']]==[8]*8
+            elif kind=='timing':
+                actor=deepcopy(L)
+                assert actor.hashes()==before
+                if job['train_s']:
+                    replay,clock=prior_replay(L)
+                    side=CoadaptScheduling(L,replay,clock,case['index'],emit)
+                    with (patch.object(timing,'step',partial(side.observe_step,timing.step)),
+                          patch.object(L.s,'update',update)):
+                        z=runner.continuous(actor,case,name,checkpoint_extra=side.checkpoint,settled_guard=guard)
+                    aux=dict(replay=replay_snapshot(replay),clock=side.clock)
+                    assert [r['coadapt_S']['optimizer_steps'] for r in z['rows']]==[8]*168
+                    extra['admitted_transitions']=side.recorded
+                else:
+                    z=runner.continuous(actor,case,name,settled_guard=guard)
+                assert z['complete_episode'] and actor.hashes()['D']==before['D'] and actor.hashes()['S_online']==before['S_online']
+                L.t=actor.t
+                samples=[L.t.replay.data[i] for i in L.t.eligible()]
+                assert len(samples)==167 and all(t.world==case['id'] for t in samples)
+                assert all(x.next_obs==y.obs and not x.terminated for x,y in zip(samples,samples[1:])) and samples[-1].terminated
+                updates=[json.loads(line) for line in (root/f'updates/{name}.jsonl').read_text(encoding='utf-8').splitlines()]
+                assert len(updates)==208 and all(set(x['sampled_versions'])=={L.t.current_version} for x in updates)
+                extra.update(version=L.t.current_version,first_T_update=updates[0]['period'],eligible=len(samples),
+                             all_replay=len(L.t.replay),timing=z['timing_decisions'],T_initial=before['T'],
+                             greedy_KEEP=sum(r['q_centered'][0]>=r['q_centered'][1] for r in z['rows'][1:]))
+            elif kind=='donor':
+                actor=deepcopy(L)
+                replay,clock=prior_replay(L)
+                rows=[]
+                cfg=replace(actor.cfg,periods=8,macro_mode='redeploy')
+                decode=at.decode_placement
+
+                class CountPeriods(at.PeriodUpdates):
+                    def advance(self,transitions,gs):
+                        emit('experience',dict(gs=gs,count=len(transitions)-self.cursor))
+                        return super().advance(transitions,gs)
+
+                up=CountPeriods(cfg,L.s,replay,case['index'])
+                def decode_at_fixed_key(cfg,world,latent,key,**kw):
+                    return decode(cfg,world,latent,case['decoder'],**kw)
+
+                with patch.object(at,'decode_placement',decode_at_fixed_key),patch.object(L.s,'update',update):
+                    for offset in range(0,168,8):
+                        world=e.world(dict(case,demand_offset=offset),p['candidate'])
+                        up.cursor=0
+                        physical=[]
+                        def boundary(env,sim,period,phase):
+                            if phase=='end':physical.append(sim)
+                            if phase=='start' or period<8:
+                                runner.charge(name,offset+period,phase=='start',tail=8 if period==8 else 0)
+                        r,_,_=at.episode(cfg,world,actor.d,actor.s,actor.gate,case['scene'],case['split'],(clock+offset)//8+1,
+                            control=at.RolloutControl(environment_seed=case['population'],sample_d=False,epsilon=0.),
+                            period_updates=up,boundary=boundary,simulator_factory=m.c.r.ForkableMeasuredSimulator,profile=True)
+                        assert physical[-1].now==200 and [x['s_boundary']['optimizer_steps'] for x in r]==[8]*8
+                        runner.charge(name,offset+8,False,tail=8)
+                        rows.extend(dict(x,parent_period=offset+x['period']) for x in r)
+                        with gzip.open(root/f'donor.{offset//8+1:02d}.json.gz','wt',encoding='utf-8') as file:
+                            json.dump(r,file,allow_nan=False,separators=(',',':'))
+                assert L.hashes()['D']==before['D'] and L.hashes()['T']==before['T']
+                aux=dict(replay=replay_snapshot(replay),clock=clock+168)
+                extra['admitted_transitions']=sum(r['s_boundary']['completed_transitions'] for r in rows)
+                z=dict(rows=rows,metrics=None)
+            else:
+                z=runner.ds(L,case,name,train=False) if job.get('fixed_s') else runner.evaluate(L,case,name)
+                assert z['before']==z['after'] and not any(z['updates'].values())
+
+        updates={k:L.counts()[k]-base[k] for k in ('D','baseline','S','T')}
+        expected={'native':(1,1,64,0),'timing':(0,0,1344 if job.get('train_s') else 0,208),
+                  'donor':(0,0,1344,0),'evaluation':(0,0,0,0)}
+        assert tuple(updates.values())==expected[kind],updates
+        budget=e.read(root/'budget.json')
+        assert budget==dict(attempted=case['slots'],completed=case['slots']),budget
+        with gzip.open(root/'requests.json.gz','wt',encoding='utf8') as file:
+            json.dump(flow(z['rows']),file,separators=(',',':'))
+        if kind!='evaluation':
+            publish(root/'learner.pt',dict(source=p['source'],name=name,state=L.state(),aux=aux))
+        e.write(root/'receipt.json',dict(name=name,source=p['source'],kind=kind,budget=budget,before=before,after=L.hashes(),
+                                        updates=updates,metrics=z['metrics'],**extra))
+        print(name,'completed',updates,flush=True)

@@ -226,23 +226,8 @@ def fixed(learner, env, case, matrix, period_hook):
     return dict(rows=rows, ledger=ledger, metrics=metrics.statistics(rows, ledger, sim.active_requests))
 
 
-def execute(plan, name):
-    torch.set_num_threads(1)
-    torch.set_num_interop_threads(1)
-    job = plan["jobs"][name]
+def load_model(plan, job):
     scheme, seed = job["scheme"], job["seed"]
-    point = plan["environments"][job["environment"]]
-    qualification = point["coverage"][job["organization"]]["status"]
-    output = job_path(plan, name)
-    if qualification != "feasible":
-        output.mkdir(parents=True, exist_ok=False)
-        write(output / "receipt.json", dict(job, status=qualification, physical_GS=0))
-        return
-    output.mkdir(parents=True, exist_ok=False)
-    case, candidate = plan["evaluation_cases"][str(seed)], plan["candidate"]
-    scenario.ROOT = output / "private"
-    native.ROOT = output / "private"
-    native.install(job["organization"])
     model = plan["models"][str(seed)]["P2" if scheme == "P2" else "P1"]
     path = Path(model["path"])
     assert model["sha256"] == file_hash(path)
@@ -253,9 +238,28 @@ def execute(plan, name):
     else:
         assert checkpoint["arm"] == "paired" and checkpoint["checkpoint_gs"] == 4400
     saved = checkpoint["state"]
-    learner = native.Learners(seed, saved.get("t", {}).get("meta", {}).get("scales"), arm=checkpoint["arm"])
+    learner = native.Learners(seed, saved.get("t", {}).get("meta", {}).get("scales"), arm=job["organization"])
     learner.restore(saved)
-    del checkpoint, saved
+    return learner, model
+
+
+def execute(plan, name):
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
+    job = plan["jobs"][name]
+    scheme, seed = job["scheme"], job["seed"]
+    point = plan["environments"][job["environment"]]
+    qualification = point["coverage"][job["organization"]]["status"]
+    output = job_path(plan, name)
+    output.mkdir(parents=True, exist_ok=False)
+    if qualification != "feasible":
+        write(output / "receipt.json", dict(job, status=qualification, physical_GS=0))
+        return
+    case, candidate = plan["evaluation_cases"][str(seed)], plan["candidate"]
+    scenario.ROOT = output / "private"
+    native.ROOT = output / "private"
+    native.install(job["organization"])
+    learner, model = load_model(plan, job)
     initial = native.digest(learner.state())
     weights = learner.hashes()
     actions = dict(D=0, S=0, T=0)

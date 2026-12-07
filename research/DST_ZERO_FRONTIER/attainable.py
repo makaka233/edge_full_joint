@@ -1,7 +1,10 @@
 """Construct and physically run legal placements under a full-episode monetary cap."""
 import argparse
 from contextlib import ExitStack, nullcontext
+import gzip
+import hashlib
 import json
+import struct
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -92,14 +95,16 @@ def soft_deletion_losses(chain, matrix, kernels, weights, temperature):
 
 def make_layouts(env, caps=(6., 10.5, 13.5), scenarios=12, temperature=0.):
     """Greedy chain-sensitive removals, followed by real resource and price checks."""
-    caps = sorted(caps, reverse=True)
-    if scenarios < 1 or any(c <= 0 for c in caps):
+    caps = sorted(set(caps), reverse=True)
+    if scenarios < 1 or any(not np.isfinite(c) or c <= 0 for c in caps):
         raise ValueError("Require positive capacity and price limits")
     steps = delay_scenarios(env.w, scenarios)
     kernels = np.exp(-steps/temperature) if temperature > 0 else None
     demand = env.w.node_demand()
     # Mix current relative demand with uniform support to serve quieter regions and services later.
-    weights = .65 * demand / demand.sum() + .35 / demand.size
+    weights = np.full(demand.shape, 1. / demand.size)
+    if demand.sum() > 0:
+        weights = .65 * demand / demand.sum() + .35 / demand.size
     stages, nodes = env.K, env.N
     mat = np.ones((stages, nodes), dtype=bool)
     size = env.spec
@@ -171,6 +176,11 @@ def run(args):
     candidate = native.read('runs/results/EXP112/protocol.json')['candidate']
     env = native.world(case, candidate)
     env.w.t = 0
+    if not 1 <= args.periods <= 168:
+        raise ValueError('Expected an evaluation horizon from 1 to 168')
+    catalog = native.read('runs/results/EXP114/resource_tables.json')
+    np.testing.assert_allclose(env.w.nodes[:, 0], [node['original_cpu'] for node in catalog['nodes']], rtol=0, atol=1e-12)
+    np.testing.assert_allclose(env.w.stages[:, 0], [stage['original_cpu'] for stage in catalog['stages']], rtol=0, atol=1e-12)
     if args.softness_ms < 0:
         raise ValueError("Expected nonnegative soft-minimum temperature")
     if args.ideal_layout:
@@ -185,10 +195,19 @@ def run(args):
         designs = make_layouts(env, scenarios=args.scenarios, temperature=args.softness_ms/1000.)
     save(dest/'designs.json', dict(case=case, scenarios=args.scenarios, softness_ms=args.softness_ms, matrices={label: dict(**r, hex=matrix_hex(m)) for label,(m,r) in designs.items()}))
     ref = json.loads((args.reference/'flows.json').read_bytes()) if args.reference else None
+    if ref and args.periods < 168:
+        digest = hashlib.sha256()
+        pack = struct.Struct('<QQIIdI').pack
+        with gzip.open(args.reference/'requests.jsonl.gz', 'rt') as stream:
+            for line in stream:
+                row = json.loads(line)
+                if row['period'] <= args.periods:
+                    digest.update(pack(row['id'], row['user'], row['access'], row['service'], row['arrival'], row['period']))
+        ref = dict(external_step_hashes=ref['external_step_hashes'][:args.periods], request_identity_sha256=digest.hexdigest())
     learner = native.Learners(20261113)
     for name in args.arms:
         design, scheduler = name.split('_')
-        layout, record = designs[design]
+        layout = designs[design][0]
         with ExitStack() as patches:
             patches.enter_context(patch.object(physics, 'decode_placement', lambda *_: SimpleNamespace(matrix=layout)))
             patches.enter_context(patch.object(learner.d, 'forward', lambda e: torch.zeros(8 + 3*e.K)))
@@ -198,14 +217,16 @@ def run(args):
                 patches.enter_context(forecast_scheduler(learner, scheduler != 'self', strength))
             else:
                 patches.enter_context(scheduler_override(learner, scheduler))
-            run_episode(dest/name, learner, case, candidate, 168)
+            run_episode(dest/name, learner, case, candidate, args.periods)
         actual = json.loads((dest/name/'metrics.json').read_bytes())
         flows = json.loads((dest/name/'flows.json').read_bytes())
         if ref is None:
             ref = flows
-        if flows != ref or len(flows['external_step_hashes']) != 168:
+        if flows != ref or len(flows['external_step_hashes']) != args.periods:
             raise AssertionError("External per-period hashes or request identities differ")
-        if abs(actual['total'] - record['fee']) > 1e-7 or actual['changes'] or actual['keep'] != 167:
+        initial_fee = switch_cost(env, np.zeros_like(layout), layout)
+        realized_fee = initial_fee + args.periods*env.cost['holding_weight']*footprint(env, layout)
+        if abs(actual['total'] - realized_fee) > 1e-7 or actual['changes'] or actual['keep'] != args.periods - 1:
             raise AssertionError("Installed-layout fees or timing differ from design")
         print(name, actual['requests'], actual['task_penalized']*1000, actual['p99']*1000, actual['total'], flush=True)
 
@@ -217,6 +238,7 @@ if __name__ == '__main__':
     p.add_argument('--reference', type=Path, help='Native 168-window demand evaluation with flows.json')
     p.add_argument('--ideal-layout', type=Path, help='Replay a layout with a certified full-episode monetary price')
     p.add_argument('--softness-ms', type=float, default=0., help='Include alternative routes with a soft-minimum temperature in ms')
+    p.add_argument('--periods', type=int, default=168, help='A short diagnostic retains the true 8 s settlement tail')
     p.add_argument('--scenarios', type=int, default=12)
     p.add_argument('--arms', nargs='+', default=['cap13.5_mectf', 'cap10.5_mectf', 'capacity_mectf', 'cap13.5_chain'])
     run(p.parse_args())

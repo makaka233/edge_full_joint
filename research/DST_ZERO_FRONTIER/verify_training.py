@@ -20,8 +20,12 @@ def worker(arm_root, seed):
     return arm_root / "training" / "workers" / "paired" / str(seed)
 
 
-def snapshots(root, arm, seed, gs):
-    return read_json(root / arm / "snapshots" / str(seed) / f"{gs}.json")
+def snapshot(roots, arm, seed, gs):
+    for root in reversed(roots):
+        path = root / arm / "snapshots" / str(seed) / f"{gs}.json"
+        if path.exists():
+            return read_json(path)
+    raise FileNotFoundError(f"No {arm}/{seed} snapshot at {gs} GS")
 
 
 def verify_openings(roots, seed, last):
@@ -29,7 +33,7 @@ def verify_openings(roots, seed, last):
     for root in roots:
         path = worker(root / "location", seed) / "position_updates.jsonl"
         fit_rows.extend(row for row in records(path) if row["gs"] <= last)
-    initial = snapshots(roots[0], "location", seed, 0)["position_hash"]
+    initial = snapshot(roots, "location", seed, 0)["position_hash"]
     previous = initial
     fits = []
     cases = set()
@@ -72,11 +76,17 @@ def audit_seed(roots, seed, last, formal):
     cold = {}
     for arm in ("native", "location"):
         paths = [root / arm for root in roots]
-        cold[arm] = snapshots(roots[0], arm, seed, 0)
+        cold[arm] = snapshot(roots, arm, seed, 0)
         initial = read_json(worker(paths[0], seed) / "initial.json")
         if initial["hashes"] != cold[arm]["hashes"] or any(cold[arm]["counts"].values()):
             raise ValueError(f"Nonempty or mismatched initial learner at {arm}/{seed}")
-        endpoint = snapshots(roots[0], arm, seed, last)
+        for parent, continuation in zip(paths, paths[1:]):
+            boundary = read_json(worker(parent, seed) / "finished.json")["checkpoint_gs"]
+            earlier = snapshot(roots, arm, seed, boundary)
+            restored = read_json(worker(continuation, seed) / "started.json")
+            if restored["hashes"] != earlier["hashes"] or restored["counts"] != earlier["counts"]:
+                raise ValueError("Continuation changed the saved policy or update counters")
+        endpoint = snapshot(roots, arm, seed, last)
         finished = read_json(worker(paths[-1], seed) / "finished.json")
         if finished["stopped"] or finished["checkpoint_gs"] != last or finished["counts"] != endpoint["counts"]:
             raise ValueError(f"Missing full registered endpoint at {arm}/{seed}")
@@ -113,7 +123,7 @@ def audit_seed(roots, seed, last, formal):
     if exposure["factual_arrival_hashes_checked"] != last - 32:
         raise ValueError("Missing per-window arrivals after the 32 warmup windows")
     fits, head = verify_openings(roots, seed, last)
-    endpoint = snapshots(roots[0], "location", seed, last)
+    endpoint = snapshot(roots, "location", seed, last)
     if not fits or endpoint["position_hash"] != head or endpoint["position_updates"] != len(fits):
         raise ValueError("Endpoint does not match executed deployment updates")
     record.update(identical_initial_networks=True, identical_preintervention_windows=64,

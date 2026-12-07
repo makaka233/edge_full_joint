@@ -54,3 +54,14 @@ def test_softmin_loss_matches_path_deletion():
         alt=matrices.copy()
         alt[k,h]=False
         np.testing.assert_allclose(gains[k,h],enumerate_soft(alt)-base,atol=1e-13)
+
+
+def test_compulsory_cpu_overload_count_is_tight_for_relaxed_workload():
+    from research.DST_ZERO_FRONTIER.forced_capacity import minimum_unfinished
+    counts = np.array([2, 3, 5])
+    work = np.array([2., 0., 1.5])
+    excess = 4.5
+    # The two heaviest requests can release only four seconds.
+    assert minimum_unfinished(counts, work, excess) == 3
+    assert minimum_unfinished(counts, work, 4.) == 2
+    assert minimum_unfinished(counts, work, 0.) == 0

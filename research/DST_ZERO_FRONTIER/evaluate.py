@@ -95,7 +95,9 @@ def evaluate(args):
                 or old["train"] or old["head_sha256"] is not None
                 or tuple(reference["flow"]) != FLOW_REFERENCES[args.case]
                 or any(ident["counts"].values()) or (args.head and torch.count_nonzero(head.weight).item())):
-            raise ValueError("Refusing reuse of a different initial policy, training state or population")
+            print("Initial reference differs. Running a fresh physical evaluation.", flush=True)
+            cache = None
+    if cache is not None:
         for name in ("periods.jsonl", "requests.jsonl.gz", "flows.json"):
             dest = root / name
             if dest.exists():

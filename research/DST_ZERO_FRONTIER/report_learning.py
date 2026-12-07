@@ -39,7 +39,7 @@ def trajectory_rows(train, seeds, last, continuation=None):
     return rows
 
 
-def checkpoint_rows(evals, train, seeds, checkpoints, cases):
+def checkpoint_rows(evals, train, seeds, checkpoints, cases, continuation=None):
     rows=[]
     signatures={}
     for arm,gs,seed,case in jobs(seeds,checkpoints,cases):
@@ -47,7 +47,11 @@ def checkpoint_rows(evals, train, seeds, checkpoints, cases):
         receipt=json.loads((path/"complete.json").read_bytes())
         v, reg=receipt["metrics"],receipt["registration"]
         source="location" if arm=="location_head_off" else arm
-        snap=json.loads((train/source/"snapshots"/str(seed)/f"{gs}.json").read_bytes())
+        suffix=Path(source)/"snapshots"/str(seed)/f"{gs}.json"
+        snap_path=train/suffix
+        if not snap_path.is_file() and continuation is not None:
+            snap_path=continuation/suffix
+        snap=json.loads(snap_path.read_bytes())
         if ((reg["seed"],reg["gs"],reg["case"],reg["periods"],reg["train"]) != (seed,gs,case,168,False)
                 or reg["network_hashes"] != snap["hashes"] or reg["checkpoint_sha256"] != snap["checkpoint_sha256"]
                 or receipt["final_head_sha256"] != reg["head_sha256"]
@@ -87,6 +91,29 @@ def grouped(rows):
             for (arm,gs,case),values in groups.items()}
 
 
+def head_pathways(evaluations, seeds, checkpoints, cases):
+    rows=[]
+    for gs in dict.fromkeys((368,checkpoints[-1])):
+        if gs not in checkpoints:
+            continue
+        for case in cases:
+            for seed in seeds:
+                def periods(arm):
+                    path=evaluations/arm/str(seed)/str(gs)/case/"periods.jsonl"
+                    return [json.loads(line) for line in path.read_bytes().splitlines()]
+                location,control=periods("location"),periods("location_head_off")
+                if [r["period"] for r in location] != [r["period"] for r in control]:
+                    raise ValueError("Timing control and deployment did not share a simulation clock")
+                pairs=list(zip(location,control,strict=True))
+                rows.append(dict(seed=seed,gs=gs,case=case,windows=len(pairs),
+                                 different_candidate_windows=sum(a["candidate_matrix"]!=b["candidate_matrix"] for a,b in pairs),
+                                 different_active_windows=sum(a["active_matrix"]!=b["active_matrix"] for a,b in pairs),
+                                 different_timing_decisions=sum(a["action"]!=b["action"] for a,b in pairs),
+                                 installs_location=sum(a["action"]!="KEEP" for a in location),
+                                 installs_head_off=sum(b["action"]!="KEEP" for b in control)))
+    return rows
+
+
 def paired(rows,seeds,checkpoints,cases):
     index={(r["arm"],r["gs"],r["seed"],r["case"]):r for r in rows}
     comparisons=[]
@@ -111,6 +138,8 @@ def paired(rows,seeds,checkpoints,cases):
                 comparisons.append(dict(comparison=kind,case=case,gs=step,reference_gs=refstep,
                                         median_delta_mean_ms=median(r["mean_ms"] for r in batch),
                                         median_delta_reward=median(r["reward"] for r in batch),
+                                        min_delta_mean_ms=min(r["mean_ms"] for r in batch),
+                                        max_delta_mean_ms=max(r["mean_ms"] for r in batch),
                                         mean_wins=sum(r["mean_ms"]<0 for r in batch),
                                         reward_wins=sum(r["reward"]>0 for r in batch),
                                         **{k:mean(r[k] for r in batch) for k in MEASURES}))
@@ -167,7 +196,7 @@ def main(args):
     out=args.output
     out.mkdir(parents=True,exist_ok=True)
     train=trajectory_rows(args.train,args.seeds,args.checkpoints[-1],args.continuation)
-    rows=checkpoint_rows(args.evaluations,args.train,args.seeds,args.checkpoints,args.cases)
+    rows=checkpoint_rows(args.evaluations,args.train,args.seeds,args.checkpoints,args.cases,args.continuation)
     comparisons,detail=paired(rows,args.seeds,args.checkpoints,args.cases)
     stability=[]
     for arm in ("location","native"):
@@ -186,17 +215,25 @@ def main(args):
     write_csv(out/"per_seed_checkpoint.csv",rows)
     write_csv(out/"paired_effects.csv",comparisons)
     write_csv(out/"paired_per_seed.csv",detail)
+    write_csv(out/"head_pathways.csv",head_pathways(args.evaluations,args.seeds,args.checkpoints,args.cases))
     sensitivity=[]
     for c in args.cases:
         for gs in args.checkpoints:
             sub=[r for r in rows if r["arm"]=="location" and r["case"]==c and r["gs"]==gs]
             stable=[r for r in sub if r["seed"] not in (20261113,20261117)]
+            deltas=[r for r in detail if r["case"]==c and r["gs"]==gs
+                    and r["comparison"]=="trained_vs_GS0"]
+            stable_deltas=[r for r in deltas if r["seed"] not in (20261113,20261117)]
             sensitivity.append(dict(case=c,gs=gs,median_mean_ms=median(r["mean_ms"] for r in sub),
                                     median_reward=median(r["reward"] for r in sub),
                                     median_p99_ms=median(r["p99_ms"] for r in sub),
                                     stable_start_seeds=len(stable),
                                     stable_start_mean_ms=mean(r["mean_ms"] for r in stable) if stable else None,
-                                    stable_start_reward=mean(r["reward"] for r in stable) if stable else None))
+                                    stable_start_reward=mean(r["reward"] for r in stable) if stable else None,
+                                    median_paired_delta_mean_ms=median(r["mean_ms"] for r in deltas) if deltas else 0,
+                                    median_paired_delta_reward=median(r["reward"] for r in deltas) if deltas else 0,
+                                    stable_paired_delta_mean_ms=mean(r["mean_ms"] for r in stable_deltas) if stable_deltas else 0,
+                                    stable_paired_delta_reward=mean(r["reward"] for r in stable_deltas) if stable_deltas else 0))
     write_csv(out/"cold_start_sensitivity.csv",sensitivity)
     holdout=[]
     for c in args.cases:

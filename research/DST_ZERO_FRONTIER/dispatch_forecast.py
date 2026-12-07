@@ -97,6 +97,10 @@ def forecast_scheduler(learner, social, offered_price=0.):
             stage = chain[req.index]
             if not np.array_equal(mask, sim.deployment[stage]):
                 raise AssertionError("Scheduler mask differs from installed placement")
+            choices = np.flatnonzero(mask)
+            if len(choices) == 1 and not offered_price:
+                learner.s.actions += 1
+                return int(choices[0])
             if capacities is None:
                 capacities = np.array([v.capacity for v in sim.cpu])
             if offered_price and (update_time is None or sim.now - update_time >= .4):
@@ -126,7 +130,7 @@ def forecast_scheduler(learner, social, offered_price=0.):
             # Estimator uses only current link work, revealed task and committed CPU work.
             transfer = size*sim.w.path_seconds_per_mbit[req.source] + np.expm1(obs[:,18])
             scores = transfer + tails[key][req.index] + (sim.inflight_cpu + task*extra) / capacities
-            for node in np.flatnonzero(mask):
+            for node in choices:
                 scores[node] += cpu_forecast(sim.cpu[node], sim.now, float(transfer[node]), task,
                                              sim.cpu_allocator,sim.cpu_reference_work,social)
             learner.s.actions += 1

@@ -25,7 +25,10 @@ def jobs(seeds, checkpoints, cases):
 def inputs(args, job):
     arm, gs, seed, case = job
     source = "location" if arm == "location_head_off" else arm
-    path = args.train / source / "snapshots" / str(seed) / f"{gs}.pt"
+    suffix = Path(source) / "snapshots" / str(seed) / f"{gs}.pt"
+    path = args.train / suffix
+    if not path.is_file() and args.continuation is not None:
+        path = args.continuation / suffix
     head = path.with_suffix(".head.pt") if arm == "location" else None
     initial = None
     if gs == 0 and args.initial_cache and not (arm == "location" and seed == args.seeds[0] and case == args.cases[0]):
@@ -39,17 +42,17 @@ def main(args):
         arm, gs, seed, case = job
         # Complete the trained checkpoints first when available. Within that
         # group alternate seeds and populations so both holdouts receive work.
-        if gs in (368,704) and arm != "location_head_off":
+        if gs==0 and arm=="location":
             tier = 0
-        elif gs and arm == "location" and case == args.cases[0]:
+        elif gs in (368,704) and arm=="location":
             tier = 1
-        elif gs and arm != "location_head_off":
+        elif gs in (368,704) and arm=="location_head_off":
             tier = 2
-        elif gs:
+        elif gs in (368,704) or gs==0:
             tier = 3
         else:
             tier = 4
-        return tier, (gs if tier==0 else seed), arm!="location", seed, case!=args.cases[0], gs
+        return tier, gs if tier<4 else seed, arm!="location", seed, case!=args.cases[0], gs
     entries.sort(key=priority)
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
     args.output.mkdir(exist_ok=True, parents=True)
@@ -121,6 +124,7 @@ def main(args):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--train", type=Path, required=True)
+    cli.add_argument("--continuation", type=Path, help="Optional second root for continued training snapshots")
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--initial-cache", type=Path)
     cli.add_argument("--seeds", type=int, nargs="+", default=list(range(20261113,20261118)))
@@ -131,7 +135,7 @@ if __name__ == "__main__":
     cli.add_argument("--min-available-mib", type=int, default=0, help="Linux memory headroom before starting a worker")
     cli.add_argument("--wait-for-training", action="store_true")
     args = cli.parse_args()
-    for name in ("train","output","initial_cache"):
+    for name in ("train","continuation","output","initial_cache"):
         value = getattr(args,name)
         if value is not None:
             setattr(args,name,value.resolve())

@@ -1,5 +1,5 @@
 """Use the reserved frozen-evaluation budget at the last paired checkpoint."""
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import sys
@@ -56,12 +56,19 @@ def evaluate(name):
     return name
 
 
+def launch(name):
+    subprocess.run([sys.executable,'-u',__file__,'--member',name],check=True)
+    return name
+
+
 if __name__=='__main__':
     if sys.argv[1:]==['--register']:
         register()
+    elif len(sys.argv)==3 and sys.argv[1]=='--member':
+        evaluate(sys.argv[2])
     elif not sys.argv[1:]:
-        with ProcessPoolExecutor(max_workers=4) as pool:
-            for complete in pool.map(evaluate,e.read(PLAN)['jobs']):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for complete in pool.map(launch,e.read(PLAN)['jobs']):
                 print(complete,'completed',flush=True)
     else:
         raise SystemExit('Expected --register or no arguments')

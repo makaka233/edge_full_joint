@@ -47,6 +47,11 @@ def read(path):
     return json.loads(Path(path).read_bytes())
 
 
+def job_path(plan, name):
+    revision = plan.get("rerun", {}).get(name)
+    return ROOT / "jobs" / (f"{revision}/{name}" if revision else name)
+
+
 def write(path, data):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with Path(path).open("x", encoding="utf-8") as f:
@@ -228,11 +233,12 @@ def execute(plan, name):
     scheme, seed = job["scheme"], job["seed"]
     point = plan["environments"][job["environment"]]
     qualification = point["coverage"][job["organization"]]["status"]
-    output = ROOT / "jobs" / name
-    output.mkdir(parents=True, exist_ok=False)
+    output = job_path(plan, name)
     if qualification != "feasible":
+        output.mkdir(parents=True, exist_ok=False)
         write(output / "receipt.json", dict(job, status=qualification, physical_GS=0))
         return
+    output.mkdir(parents=True, exist_ok=False)
     case, candidate = plan["evaluation_cases"][str(seed)], plan["candidate"]
     scenario.ROOT = output / "private"
     native.ROOT = output / "private"
@@ -241,11 +247,11 @@ def execute(plan, name):
     path = Path(model["path"])
     assert model["sha256"] == file_hash(path)
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
-    assert checkpoint["seed"] == seed and checkpoint["arm"] == job["organization"]
+    assert checkpoint["seed"] == seed and checkpoint["state"]["arm"] == job["organization"]
     if scheme == "P2":
-        assert checkpoint["training_gs"] == 7056
+        assert checkpoint["arm"] == "mono" and checkpoint["training_gs"] == 7056
     else:
-        assert checkpoint["checkpoint_gs"] == 4400
+        assert checkpoint["arm"] == "paired" and checkpoint["checkpoint_gs"] == 4400
     saved = checkpoint["state"]
     learner = native.Learners(seed, saved.get("t", {}).get("meta", {}).get("scales"), arm=checkpoint["arm"])
     learner.restore(saved)
@@ -322,7 +328,7 @@ def summarize(plan):
     outputs = []
     pairs = defaultdict(list)
     for name in plan["jobs"]:
-        receipt = ROOT / "jobs" / name / "receipt.json"
+        receipt = job_path(plan, name) / "receipt.json"
         if not receipt.exists():
             continue
         row = read(receipt)
@@ -341,23 +347,43 @@ def summarize(plan):
             csv_out = csv.DictWriter(file, fieldnames=list(outputs[0]))
             csv_out.writeheader()
             csv_out.writerows(outputs)
+    deltas = []
+    for (environment, seed), arms in sorted(pairs.items()):
+        baseline = next((arm["metrics"] for arm in arms if arm["scheme"] == "P1"), None)
+        if baseline is None:
+            continue
+        for arm in arms:
+            if arm["scheme"] == "P1":
+                continue
+            other = arm["metrics"]
+            deltas.append(dict(environment=environment, seed=seed, scheme=arm["scheme"],
+                               **{f"delta_{k}": other[k] - baseline[k] for k in (
+                                   "task_penalized", "p99", "reward", "total", "censored", "dropped",
+                                   "severe", "terminal", "changes")}))
+    if deltas:
+        with (ROOT / "paired_deltas.csv").open("w", newline="", encoding="utf-8") as file:
+            csv_out = csv.DictWriter(file, fieldnames=list(deltas[0]))
+            csv_out.writeheader()
+            csv_out.writerows(deltas)
     done = [row for row in outputs if row["status"] == "complete"]
     native.write(ROOT / "progress.json", dict(jobs_complete=len(done), accounted_jobs=len(outputs),
                  cases_with_five_completed=len([v for v in pairs.values() if len(v) == 5]),
                  registered_jobs=len(plan["jobs"]), physical_GS=len(done) * PERIODS, gradients=0))
 
 
-def run(plan, workers):
+def run(plan, workers, registration):
     source_check(plan["source"])
     assert all(file_hash(Path(f)) == sha for f, sha in plan["inputs"].items())
     def process(name):
-        folder = ROOT / "jobs" / name
+        folder = job_path(plan, name)
         if (folder / "receipt.json").exists():
             return
-        log = ROOT / "logs" / f"{name}.log"
-        log.parent.mkdir(exist_ok=True)
+        revision = plan.get("rerun", {}).get(name)
+        log = ROOT / "logs" / (f"{revision}/{name}.log" if revision else f"{name}.log")
+        log.parent.mkdir(parents=True, exist_ok=True)
         with log.open("xb") as stream:
-            subprocess.run([sys.executable, "-u", "-m", __spec__.name, "worker", name],
+            subprocess.run([sys.executable, "-u", "-m", __spec__.name, "worker", name,
+                            "--registration", str(registration)],
                            stdout=stream, stderr=subprocess.STDOUT, check=True,
                            env=dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
                                     OPENBLAS_NUM_THREADS="1"))
@@ -373,14 +399,15 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("register", "run", "worker", "report"))
     parser.add_argument("job", nargs="?")
     parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--registration", type=Path, default=ROOT / "registration.json")
     args = parser.parse_args()
     if args.action == "register":
         register()
     else:
-        plan = read(ROOT / "registration.json")
+        plan = read(args.registration)
         if args.action == "worker":
             execute(plan, args.job)
         elif args.action == "report":
             summarize(plan)
         else:
-            run(plan, args.workers)
+            run(plan, args.workers, args.registration)

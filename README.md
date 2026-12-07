@@ -61,6 +61,15 @@ python -m scripts.joint_compare_frozen --system-initial "$seed" "$first/scales.j
 
 逐窗记录还有两点对后续研究重要。主训练有两个窗口的请求平均时延超过 1 秒，最高约 1.559 秒；96 GS 接管点在 A 的五种子冻结评价中有一个严重窗。704 GS 提供了后续独立试验的基线。每种子 5,040 GS 的全程稳定性、其他需求和约 400 ms 的跨需求目标仍待验证。5,040 GS 长训的预算、同需求比较及已有低时延参照见[本轮协议](research/DST_5040/PROTOCOL.md)。
 
+在历史 EXP115 test.2 的同一批 64,371 个请求上，704 GS 五种子均值为 375.621 ms，其中两个种子达到 350 ms 以内。历史 5,040 GS 的同种子结果为 320.505 ms。逐种子结果及固定调度器的部署对照见[历史低时延复核](research/DST_5040/LAYOUT_COMPARISON.md)。
+
+五个种子的训练可以分别启动。全部结束后，以下命令读取各次运行的原始窗口，输出包含每个种子、每个训练窗的 CSV、固定需求 A 的检查点曲线及预算外物理结算记录。提前停止的种子保留其原始覆盖范围。第二条命令在五条登记需求上评价各自的实际末次模型。
+
+```sh
+python -m scripts.report_long_training --root runs/results/reproduction --output runs/results/analysis/long5040
+python -m research.DST_5040.evaluate_endpoints --root runs/results/reproduction --output runs/results/evaluation/long5040
+```
+
 ## 源码与复现身份
 
 算法实现取自本轮增量源码提交 `e3e6a7b14f0ffd1ea6a9d1063cf6f57bcdad81be`，对应的原仓库回退提交为 `b4ac87ed13d93cad188f622b4e4065525a93254f`。四份原始仿真输入以 JSON 配置随源码提供，安装脚本会核对其 SHA-256。学习算法、仿真、规范化和奖励计算均使用登记版本。分支新增内容包括离线输入准备、一键从零启动、依赖和运行说明，同时修正重复启动时的运行锁报错。

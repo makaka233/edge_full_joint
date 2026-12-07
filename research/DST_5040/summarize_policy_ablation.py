@@ -89,6 +89,7 @@ def plot_raw(rows, cases, out):
 def summarize(root, output, cases):
     output.mkdir(parents=True, exist_ok=True)
     table, paired, means, periods_by_key, flow_by_case = [], [], [], {}, {}
+    policy_by_seed_arm = {}
     for case in cases:
         for seed in SEEDS:
             records, metadata = {}, {}
@@ -96,6 +97,9 @@ def summarize(root, output, cases):
                 row, model, flows, periods = read_arm(root, seed, case, arm)
                 if flow_by_case.setdefault(case, flows) != flows:
                     raise AssertionError(f"External requests differ at {seed}/{case}/{arm}")
+                policy_identity = (model["checkpoint"]["sha256"], model["active_hashes"], model["artifact_sha256"])
+                if policy_by_seed_arm.setdefault((seed, arm), policy_identity) != policy_identity:
+                    raise AssertionError(f"Different frozen policy across demand cases for {seed}/{arm}")
                 records[arm], metadata[arm] = row, model
                 periods_by_key[seed, case, arm] = periods
                 table.append(row)

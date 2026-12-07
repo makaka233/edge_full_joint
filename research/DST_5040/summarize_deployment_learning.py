@@ -13,11 +13,78 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def summarize_initial_layouts(evaluations, output):
+    """Compare the independently generated matrices before any state can diverge."""
+    import numpy as np
+    def initial(directory):
+        with (directory/'periods.jsonl').open() as stream:
+            row = json.loads(stream.readline())
+        if row['period'] != 1 or row['action'] != 'BOOTSTRAP':
+            raise ValueError(f'Expected autonomous initial installation in {directory}')
+        matrix = np.unpackbits(np.frombuffer(bytes.fromhex(row['active_matrix']), dtype=np.uint8))
+        matrix = matrix.reshape(28, 32).astype(bool)
+        if matrix.sum(1).tolist() != row['active_replicas']:
+            raise ValueError(f'Stage counts disagree with the active matrix in {directory}')
+        return matrix
+    results = []
+    for evaluation in evaluations:
+        for baseline in sorted(evaluation.glob('*/*/baseline/metrics.json')):
+            case = baseline.parent.parent
+            old = initial(baseline.parent)
+            for arm in ('D', 'DT'):
+                if not (case/arm/'metrics.json').is_file():
+                    continue
+                new = initial(case/arm)
+                added, removed = (new & ~old).sum(1), (old & ~new).sum(1)
+                results.append(dict(seed=int(case.parent.name), case=case.name, arm=arm,
+                    old=int(old.sum()), new=int(new.sum()), adds=int(added.sum()),
+                    removals=int(removed.sum()), within_stage_node_replacements=int(np.minimum(added,removed).sum()),
+                    absolute_stage_count_delta=int(np.abs(added-removed).sum()),
+                    growing_stages=int((added>removed).sum()), shrinking_stages=int((added<removed).sum())))
+    if results:
+        write_csv(output/'autonomous_first_layouts.csv', results)
+
+
+def plot_raw_training(output, records):
+    """Each drawn segment connects the two windows from one physical branch."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    seeds = sorted({r['seed'] for r in records})
+    style = {'keep': '#282331', 'plus': '#077f78', 'minus': '#ba5529'}
+    fig, axes = plt.subplots(len(seeds), 1, sharex=True, sharey=True, squeeze=False,
+                             figsize=(13, 1.65*len(seeds)+1.15), layout='constrained')
+    for seed, ax in zip(seeds, axes[:, 0], strict=True):
+        contexts = [r for r in records if r['seed'] == seed]
+        for index, context in enumerate(contexts, 1):
+            arms = [('keep', context['keep'])]
+            arms.extend((side, pair[side]) for pair in context['pairs'].values()
+                        for side in ('plus', 'minus'))
+            for slot, (side, arm) in enumerate(arms):
+                x = index + .8*((slot+.5)/len(arms)-.5)
+                ax.plot((x-.018, x+.018), [r['reward_raw'] for r in arm['rows']],
+                        color=style[side], linewidth=.85, marker='.', markersize=3)
+        ax.grid(axis='y', alpha=.18)
+        ax.set_ylabel(f'{seed}\nRaw reward')
+        ax.spines[['top', 'right']].set_visible(False)
+    axes[-1, 0].set_xticks(range(1, len(contexts)+1))
+    axes[-1, 0].set_xlabel('Independent training opening, in collection order')
+    legend = [Line2D([], [], color=style[k], marker='.', linewidth=1,
+                     label=label) for k, label in
+              [('keep', 'KEEP'), ('plus', 'Positive perturbation'), ('minus', 'Negative perturbation')]]
+    axes[0, 0].legend(handles=legend, loc='lower right', frameon=False, ncol=3, fontsize=8)
+    fig.suptitle('Deployment training: original reward in each two-window physical branch')
+    fig.savefig(output/'raw_deployment_training_reward.png', dpi=160)
+    plt.close(fig)
+
+
 def summarize(root, output):
     experiments = sorted(root.glob('*/complete.json'))
     if not experiments:
         raise ValueError('No completed deployment training runs')
-    raw, pairs, updates = [], [], []
+    raw, prefixes, pairs, updates, plot_records = [], [], [], [], []
+    case_arrivals = {}
     for experiment in experiments:
         receipt = json.loads(experiment.read_bytes())
         seed = receipt['seed']
@@ -25,8 +92,18 @@ def summarize(root, output):
         if len(records) != receipt['updates'] * receipt['contexts_per_update']:
             raise ValueError(f'Incomplete physical comparisons for seed {seed}')
         for x in records:
+            flow = [(r['period'], r['trace_sha256'], r['requests'])
+                    for r in (*x['factual_prefix'], *x['keep']['rows'])]
+            case_id = x['case']['id']
+            if case_arrivals.setdefault(case_id, flow) != flow:
+                raise ValueError(f'Training demand diverged between seeds in {case_id}')
+            plot_records.append(dict(seed=seed, keep=x['keep'], pairs=x['pairs']))
             common = {'seed': seed, 'update': x['update']+1, 'sample': x['sample'],
                       'case': x['case']['id'], 'opening_period': x['period']}
+            for j, r in enumerate(x['factual_prefix']):
+                prefixes.append({**common, **r, 'settlement_continuation': (
+                    x['prefix_last_cohort_settled_under'] if j == len(x['factual_prefix'])-1
+                    else 'factual')})
             arms = [('reference', 'keep', x['keep'])]
             for group, z in x['pairs'].items():
                 arms.extend((group, side, z[side]) for side in ('plus', 'minus'))
@@ -60,13 +137,16 @@ def summarize(root, output):
             delta = [x['directional_derivative'] for x in rows]
             summary.append({'seed': seed, 'group': group, 'contexts': len(rows),
                             'mean_directional_derivative': mean(delta),
+                            'median_absolute_directional_derivative': median(abs(d) for d in delta),
                             'positive_directional_derivatives': sum(d > 0 for d in delta),
                             'median_absolute_stage_count_changes': median(x['absolute_stage_count_changes'] for x in rows),
                             'median_within_stage_node_replacements': median(x['within_stage_node_replacements'] for x in rows)})
     output.mkdir(parents=True, exist_ok=True)
-    for name, items in [('raw_training_windows.csv', raw), ('physical_pairs.csv', pairs),
+    for name, items in [('raw_training_windows.csv', raw), ('factual_prefixes.csv', prefixes),
+                        ('physical_pairs.csv', pairs),
                         ('actor_updates.csv', updates), ('training_direction_summary.csv', summary)]:
         write_csv(output/name, items)
+    plot_raw_training(output, plot_records)
     return len(raw), len(pairs), len(updates)
 
 
@@ -74,5 +154,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--evaluation', type=Path, nargs='*', default=[],
+                        help='Also compare initial baseline and learned D matrices under each autonomous evaluation root')
     args = parser.parse_args()
     print(summarize(args.root, args.output))
+    summarize_initial_layouts(args.evaluation, args.output)

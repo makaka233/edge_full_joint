@@ -67,6 +67,31 @@ def evaluate_opening(learner, candidate, head, record):
                 novel_removals=int((removed & ~teacher_moves).sum()))
 
 
+def checked_refit(directory, training, output, ident, checkpoint_sha, context_hashes, schedule):
+    """Bind the optional second head to this checkpoint, first head and measured training openings."""
+    parent_hash = file_hash(training / "head.pt")
+    if (directory == output or directory in output.parents or output in directory.parents or
+            directory == training or directory in training.parents or training in directory.parents):
+        raise ValueError("The two fit directories and measurement output must be disjoint")
+    reg = read(directory / "registration.json")
+    receipt = read(directory / "complete.json")
+    path = directory / "head.pt"
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if (reg["version"] != 2 or payload["version"] != 1 or payload.get("fit_round") != 2 or
+            reg["seed"] != ident["seed"] or receipt["seed"] != ident["seed"] or
+            payload["model_seed"] != ident["seed"] or
+            any(data["training_gs"] != ident["training_gs"] for data in (reg, receipt, payload)) or
+            any(data["checkpoint_sha256"] != checkpoint_sha for data in (reg, receipt, payload)) or
+            any(data["parent_head_sha256"] != parent_hash for data in (reg, receipt, payload)) or
+            reg["original_hashes"] != ident["hashes"] or reg["schedule"] != schedule or
+            reg["context_sha256"] != context_hashes or receipt["contexts"] != len(schedule) or
+            receipt["head_sha256"] != file_hash(path) or
+            payload["training_registration_sha256"] != file_hash(directory / "registration.json")):
+        raise ValueError("Incompatible refit receipt, checkpoint, original head or training openings")
+    return path, payload, dict(fit_round=2, parent_head_sha256=parent_hash,
+                               refit_registration_sha256=payload["training_registration_sha256"])
+
+
 def run(args):
     root, learner, ident, checkpoint_sha, candidate = setup(args)
     training = args.training.resolve(strict=True)
@@ -82,12 +107,17 @@ def run(args):
             payload["checkpoint_sha256"] != checkpoint_sha or payload["model_seed"] != ident["seed"] or
             payload["training_gs"] != ident["training_gs"]):
         raise ValueError("Incompatible head and original training data")
+    refit_metadata = {}
+    selected = training
+    if args.refit:
+        selected = args.refit.resolve(strict=True)
+        path, payload, refit_metadata = checked_refit(selected, training, root, ident, checkpoint_sha, hashes, sch)
     head = LocationHead()
     head.load_state_dict(payload["state_dict"])
     head.eval()
     register(root / "registration.json", dict(seed=ident["seed"], checkpoint_sha256=checkpoint_sha,
              head_sha256=file_hash(path), context_sha256=hashes, hold=HOLD,
-             new_rewards_used_for_training=False))
+             new_rewards_used_for_training=False, **refit_metadata))
     opening_results = []
     actions, rng = learner.s.actions, random_state()
     try:
@@ -97,11 +127,11 @@ def run(args):
     finally:
         learner.s.actions = actions
         restore_random(rng)
-    if learner.hashes() != ident["hashes"] or file_hash(path) != read(training / "complete.json")["head_sha256"]:
+    if learner.hashes() != ident["hashes"] or file_hash(path) != read(selected / "complete.json")["head_sha256"]:
         raise AssertionError("Mature joint checkpoint networks or stored fitted head changed")
     report = dict(seed=ident["seed"], training_gs=ident["training_gs"], head_sha256=file_hash(path),
                   checkpoint_sha256=checkpoint_sha, openings=len(opening_results), hold=HOLD,
-                  real_periods=HOLD * len(sch),
+                  real_periods=HOLD * len(sch), **refit_metadata,
                   above_native=sum(r["reward_delta_vs_native"]>1e-12 for r in opening_results),
                   above_best_measured=sum(r["signed_gap_to_best_training_arm"] < -1e-12 for r in opening_results),
                   mean_reward_delta_vs_native=mean(r["reward_delta_vs_native"] for r in opening_results),
@@ -119,5 +149,6 @@ if __name__ == "__main__":
     cli.add_argument("--expected-seed", required=True, type=int)
     cli.add_argument("--expected-gs", required=True, type=int)
     cli.add_argument("--training", required=True, type=Path)
+    cli.add_argument("--refit", type=Path, help="Completed second fit tied to the supplied first training run")
     cli.add_argument("--output", required=True, type=Path)
     run(cli.parse_args())

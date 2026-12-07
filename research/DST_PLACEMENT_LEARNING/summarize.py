@@ -33,7 +33,8 @@ def summarize(root, seeds, cases):
             path = root / str(seed) / case / "complete.json"
             result = json.loads(path.read_bytes())
             hashes = result["arrival_hashes"]
-            if len(hashes) != 168 or (expected_hashes is not None and hashes != expected_hashes):
+            if (result["case"] != case or result["model_seed"] != seed or result["periods"] != 168
+                    or len(hashes) != 168 or (expected_hashes is not None and hashes != expected_hashes)):
                 raise ValueError(f"{path} is incomplete or has different external demand")
             expected_hashes = hashes
             native, learned = result["native"], result["learned"]

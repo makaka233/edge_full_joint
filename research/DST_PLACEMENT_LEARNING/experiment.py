@@ -24,8 +24,7 @@ from scripts import exp088_run as physics, exp115_parallel, exp115_train
 from scripts.joint_compare_frozen import dumps, file_hash, load_policy, request_records
 from scripts.prepare_joint_inputs import prepare
 
-EVAL_CASES = {k: CASES[k] for k in ("A", "B")}
-EVAL_CASES["C"] = (20261221, 11)
+EVAL_CASES = {k: CASES[k] for k in ("A", "B", "C", "H1", "H2")}
 TRAIN_SEED = 20270331
 TRAIN_FIRST_INDEX = 52000
 HOLD = 2
@@ -284,19 +283,25 @@ def train(args):
             raise RuntimeError("A mature model component changed during training")
 
 
-def compact(result):
+def compact(result, request_file=None):
     metrics = result["metrics"]
     request_hash = sha256()
     pack = struct.Struct("<QQIIdI").pack
     latencies = []
+    identity = []
     for r in request_records(result):
         request_hash.update(pack(r["id"], r["user"], r["access"], r["service"], r["arrival"], r["period"]))
         latencies.append(r["penalized_e2e_seconds"])
+        if request_file is not None:
+            identity.append((r["id"], r["service"], r["period"]))
     if len(latencies) != metrics["requests"] or not np.allclose(
         (np.mean(latencies), np.quantile(latencies, .99)), (metrics["task_penalized"], metrics["p99"]),
         rtol=0, atol=1e-12,
     ):
         raise AssertionError("Request ledger differs from reported physical metrics")
+    if request_file is not None:
+        np.savez_compressed(request_file, request=np.asarray(identity, dtype=np.int64),
+                            penalized_seconds=np.asarray(latencies, dtype=np.float64))
     return (metrics, [{k: row[k] for k in PERIOD_FIELDS} for row in result["rows"]],
             dict(external_step_hashes=result["external_step_hashes"], request_identity_sha256=request_hash.hexdigest()))
 
@@ -352,7 +357,7 @@ def evaluate(args):
 
     learned, rows, flows = compact(physical_evaluation(
         learner, case, candidate, periods=args.periods, include_ledger=True, on_period=progress,
-        placement_transform=deploy))
+        placement_transform=deploy), root / "learned_requests.npz" if args.save_delays else None)
     if native_flow != flows or len(flows["external_step_hashes"]) != args.periods:
         raise AssertionError("Physical branches received different requests")
     if len(rows) != len(native_rows) or len(score_log) != args.periods:
@@ -404,5 +409,6 @@ if __name__ == "__main__":
             cli.add_argument("--periods", type=int, choices=range(1, 169), default=168, metavar="1..168")
             cli.add_argument("--head", required=True, type=Path)
             cli.add_argument("--baseline", type=Path)
+            cli.add_argument("--save-delays", action="store_true", help="Save each request's ID, service, period and penalized delay")
     arguments = parser.parse_args()
     (evaluate if arguments.command == "evaluate" else train)(arguments)

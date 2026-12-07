@@ -18,7 +18,8 @@ from scripts.prepare_joint_inputs import prepare
 
 
 CASES = {"A": (20261113, 0), "test2": (20261117, 2), "B": (20261207, 3),
-         "Z": (20261214, 8), "W": (20261216, 9), "C": (20261221, 11)}
+         "Z": (20261214, 8), "W": (20261216, 9), "C": (20261221, 11),
+         "H1": (20270108, 16), "H2": (20270119, 21)}
 PERIOD_FIELDS = (
     "period", "action", "reward_raw", "e2e_penalized", "e2e_completed", "p99",
     "requests", "completed", "censored", "drops", "backlog_in", "backlog_out",

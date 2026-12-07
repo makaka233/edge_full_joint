@@ -107,3 +107,32 @@ def test_bounded_queue_migration_only_changes_two_interactions_and_restores(tmp_
     reloaded, ident = load_policy(dict(kind='checkpoint',path=str(checkpoint),sha256=file_hash(checkpoint)))
     assert ident['system_credit'] == t.system_credit and reloaded.hashes() == model.hashes()
     assert reloaded.t.act(obs.tolist())[0:2] == t.act(obs.tolist())[0:2]
+
+
+def test_fitted_layout_gap_preserves_fees_and_round_trips(tmp_path):
+    from copy import deepcopy
+    import json
+    from edge_joint.paired_layout_timing import FEATURES
+    from research.DST_5040.timing_calibration import apply
+
+    model = learner('reward')
+    hashes = model.hashes()
+    data = dict(seed=model.seed, features=FEATURES, scales=[1.] * 9, coefficients=[0.] * 9)
+    data['coefficients'][3] = 1.
+    config = tmp_path / 'timing.json'
+    config.write_text(json.dumps(data))
+    apply(model, config)
+    obs = torch.tensor(coded_layout(old=.9, new=.4))
+    want = np.log1p(.9) - np.log1p(.4) - .1 / 2
+    assert model.t.online.action_gap(obs).item() * 4 == pytest.approx(want)
+    assert set(k for k, v in model.hashes().items() if v != hashes[k]) == {'T', 'T_target'}
+    equal = torch.tensor(coded_layout(old=.4, new=.4))
+    equal[8] = 0.
+    assert model.t.online.action_gap(equal).item() == 0.
+    recovered = learner('reward')
+    original = deepcopy(recovered.t.state())
+    recovered.t.restore(model.t.state())
+    assert recovered.hashes() == model.hashes()
+    assert torch.equal(recovered.t.online(obs), model.t.online(obs))
+    recovered.t.restore(original)
+    assert recovered.hashes() == hashes

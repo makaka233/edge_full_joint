@@ -53,6 +53,9 @@ class SystemTimingNetwork(nn.Module):
             self.register_buffer('bounded_queue', self.reward_scale.new_tensor(True, dtype=torch.bool))
 
     def action_gap(self, obs):
+        if hasattr(self, "paired_layout_scales"):
+            from .paired_layout_timing import gap
+            return gap(self, obs)
         if obs.shape[-1] != 74:
             raise ValueError("Expected the native 74-feature timing input")
         cols = [0, 8, 9, 10, 11, 15, 19, 26, 29, 39]

@@ -1,17 +1,19 @@
 # 协同边缘计算 D/S/T 从零联合训练
 
-本分支支持 704 GS 复现及每种子 5,040 GS 的联合训练。D 决定 28 个服务阶段在 32 个节点上的部署，S 为每个请求的当前阶段选择执行节点，T 每个部署周期决定 KEEP 或 REDEPLOY。一个 GS 计一个实际仿真窗口。项目从随机种子创建学习器，T 的动作价值差含物理初值，另有九个从零开始学习的校正系数。
+本分支支持从零重建 704 GS 和 1,712 GS 基线，原联合训练入口也支持每种子 5,040 GS。D 决定 28 个服务阶段在 32 个节点上的部署，S 为每个请求的当前阶段选择执行节点，T 每个部署周期决定 KEEP 或 REDEPLOY。一个 GS 计一个实际仿真窗口。项目从随机种子创建学习器，T 的动作价值差含物理初值，另有九个从零开始学习的校正系数。
 
 本次五种子长训已主动暂停。最后完整检查点均为 1,712 GS。固定需求 A 的五种子平均 E2E 从 704 GS 的 415.68 ms 降至 385.38 ms，平均 Reward 从 −4.241 升至 −3.933。实际停点、历史低时延复核和后续对照见[暂停研究记录](research/DST_5040/PAUSE_REVIEW.md)。
 
 本分支提供基于暂停模型的冻结对照。部署实验拆开比较相同逐阶段副本数下的位置和保留既有位置后扩容的效果，时机实验在同状态下比较两种动作的不同持有期。对照命令、来源与实测结果见[冻结对照报告](research/DST_5040/CONTROL_RESULTS.md)。
+
+本轮实际更新了部署 D 的输出层，并用训练中同状态的动作收益差校准时机 T。在暂停模型上复现这两项改动及自主策略对照，见[部署与时机策略改进](research/DST_5040/POLICY_IMPROVEMENT.md)。
 
 ## 从空目录运行
 
 在项目根目录按以下步骤创建环境。
 
 ```sh
-git clone --depth 1 --single-branch --branch research/dst-1712-controls https://github.com/makaka233/edge_full_joint.git
+git clone --depth 1 --single-branch --branch research/dst-1712-policy-improvement https://github.com/makaka233/edge_full_joint.git
 cd edge_full_joint
 python -m venv .venv
 ```

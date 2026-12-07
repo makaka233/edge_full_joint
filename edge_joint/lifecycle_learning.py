@@ -44,6 +44,13 @@ class PlannedTiming(VersionedTiming):
             self.scales = deepcopy(z['meta']['scales'])
             bounded = spec.get('queue_transform') == BOUNDED_QUEUE
             configure_system_timing(self, spec['mode'], spec['delay_weight'], restoring=True, bounded_queue=bounded)
+            if 'paired_layout_scales' in z['online']:
+                from .paired_layout_timing import enable
+                for network, name in ((self.online, 'online'), (self.target, 'target')):
+                    enable(network, z[name]['paired_layout_scales'])
+            elif hasattr(self.online, 'paired_layout_scales'):
+                for network in (self.online, self.target):
+                    delattr(network, 'paired_layout_scales')
             if self.system_credit != spec:
                 raise ValueError('Changed timing utility configuration in restored checkpoint')
         elif hasattr(self, 'system_credit'):

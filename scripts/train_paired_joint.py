@@ -44,8 +44,8 @@ def init_scales(learners, totals):
     return scales
 
 
-def warmup(seed, root, worker, candidate):
-    learners = native.Learners(seed)
+def warmup(seed, root, worker, candidate, *, learner=None, save=True):
+    learners = native.Learners(seed) if learner is None else learner
     write(worker/'initial.json', dict(hashes=learners.hashes(), counts=learners.counts()))
     totals = np.zeros(4)
     for i in range(WARMUP//8):
@@ -58,7 +58,8 @@ def warmup(seed, root, worker, candidate):
         print('warmup', i+1, m['reward'], m['task_penalized'], flush=True)
     scales = init_scales(learners, totals)
     write(worker/'scales.json', scales)
-    publish(worker/'warmup.pt', dict(state=learners.state(), seed=seed, scales=scales))
+    if save:
+        publish(worker/'warmup.pt', dict(state=learners.state(), seed=seed, scales=scales))
     return learners
 
 

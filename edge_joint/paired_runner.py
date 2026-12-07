@@ -125,7 +125,7 @@ def finish_budget_trajectory(L, env, sim, ctx, case, frozen, rows, cohort, prepa
 
 
 def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
-                   timing_transfer=None, train_periods=168, online_improvements=False, freeze_scheduler=False):
+                   timing_transfer=None, train_periods=168, online_improvements=False, freeze_scheduler=False, experiment=None):
     ds_options = {'freeze_scheduler': True} if freeze_scheduler else {}
     if online_improvements:
         from research.DST_5040.deployment_improvement import ONLINE_PERIODS, online_deployment_update
@@ -192,7 +192,10 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
             hashes=L.hashes()
             proposal = ('causal pressure or fallback opening samples native Gaussian' if use_system
                         else 'mean except period 4 of each block samples native Gaussian')
-            L.t.bind(dict(D=hashes['D'], S=hashes['S_online'], proposal=proposal, policy='paired-v1'))
+            descriptor = dict(D=hashes['D'], S=hashes['S_online'], proposal=proposal, policy='paired-v1')
+            if experiment is not None and experiment.position is not None:
+                descriptor['location'] = experiment.position.fingerprint()
+            L.t.bind(descriptor)
             stages=[]; pair=None; fresh=0
         obs=None if period==1 else [*prepared['x'],(169-period)/167]
         if expected_successor is not None:
@@ -275,6 +278,8 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                 if online_improvements and period in ONLINE_PERIODS:
                     d_report = online_deployment_update(L, candidate, worker, cycle, period)
                     append(worker/'online_deployment.jsonl', [d_report])
+                if experiment is not None and period in (56, 104, 152):
+                    experiment.fit(L,candidate,L.steps + cycle*168 + period)
         # At a block boundary D/S already reflect the next block. At a sampled
         # opening measure the pair once and retain that very proposal for action.
         next_prepared,next_pair=prepare_opening(period+1, observation_only=period==train_periods) if period<168 else (None,None)
@@ -313,8 +318,9 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                         native.write(worker/'handover_t_transfer.json',dict(**audit,period=period,checkpoint_gs=checkpoint,
                             state_before_and_after=protected_context,first_autonomous_period=period+1))
                     source_meta={'handover_t_source_sha256':timing_transfer[1]} if timing_transfer else {}
-                    publish(worker/'handover.pt',dict(state=L.state(),scales=L.t.scales,checkpoint_gs=checkpoint,
-                        seed=L.seed,arm=arm,cycle=cycle,kind='handover',stopped=False,staged_timing=True,**source_meta))
+                    if experiment is None:
+                        publish(worker/'handover.pt',dict(state=L.state(),scales=L.t.scales,checkpoint_gs=checkpoint,
+                            seed=L.seed,arm=arm,cycle=cycle,kind='handover',stopped=False,staged_timing=True,**source_meta))
                     append(worker/'stages.jsonl',[dict(phase='handover',period=period,checkpoint_gs=checkpoint,
                         counts=counts,hashes=current,deferred_stage_cohorts=len(deferred_stages),
                         deferred_stage_samples=sum(map(len,deferred_stages)),physical_pair_gs=sampled)])
@@ -326,6 +332,8 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                 successor_matches=matches,cross_version_matches=cross_version_matches)])
             native.write(worker/'progress.json',dict(cycle=cycle,period=period,counts=L.counts(),
                          physical_pair_gs=sampled,successor_matches=matches,cross_version_matches=cross_version_matches))
+            if experiment is not None:
+                experiment.snapshot(L,checkpoint)
             if period%56==0 or period==8:
                 print('joint',cycle,period,L.counts(),flush=True)
         prepared,opening_pair=next_prepared,next_pair
@@ -349,7 +357,8 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
 
 
 def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing=False,
-        handover_t_from=None, until_gs=None, online_improvements=False, checkpoint_dir=None, freeze_scheduler=False):
+        handover_t_from=None, until_gs=None, online_improvements=False, checkpoint_dir=None, freeze_scheduler=False,
+        experiment=None):
     if (worker/'updates.jsonl').exists() or (worker/'started.json').exists():
         raise RuntimeError(f'Existing attempt at {worker}; use a fresh directory')
     stage_meta={'staged_timing':True} if staged_timing else {}
@@ -386,6 +395,8 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
     began=monotonic()
     if staged_timing and start_cycle==0:
         train_before_shadow(L,root,worker,candidate,arm)
+        if experiment is not None:
+            experiment.fit(L,candidate,L.steps)
     for cycle in range(start_cycle, start_cycle + cycles):
         if cycle == 1 and online_improvements:
             from edge_joint.system_timing import configure_system_timing
@@ -394,12 +405,14 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
         periods,stopped,extra=timing_episode(L,root,worker,candidate,arm,cycle,train_periods=train_periods,
             shadow_periods=SHADOW_PERIODS if staged_timing and cycle==0 else 0,
             timing_transfer=timing_transfer if cycle==0 else None, online_improvements=online_improvements,
-            freeze_scheduler=freeze_scheduler)
+            freeze_scheduler=freeze_scheduler, experiment=experiment)
         checkpoint=L.steps+cycle*168+periods
         if timing_transfer is not None and (worker/'handover_t_transfer.json').is_file():
             stage_meta['handover_t_source_sha256']=timing_transfer[1]
         if periods < 168 and not stopped:
             stage_meta.update(kind='budget_boundary',training_period=periods)
+        if experiment is not None:
+            stage_meta['joint_location'] = experiment.training_state()
         publish(worker/'last.pt',dict(state=L.state(),scales=L.t.scales,checkpoint_gs=checkpoint,
                     seed=L.seed,arm=arm,cycle=cycle,stopped=stopped,**stage_meta))
         if checkpoint_dir is not None and (checkpoint in {368, 704, 1712, 3056, 4400} or checkpoint == until_gs or stopped):
@@ -407,11 +420,12 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
             folder.mkdir(parents=True, exist_ok=True)
             os.link(worker/'last.pt', folder/f'{checkpoint}.pt')
         if stopped:break
-        if cycle + 1 < start_cycle + cycles:
+        if experiment is None and cycle + 1 < start_cycle + cycles:
             evaluate(L,root,worker,candidate,arm,checkpoint_gs=checkpoint,run_name=f'gs_{checkpoint}')
     native.write(worker/'finished.json',dict(checkpoint_gs=checkpoint,stopped=stopped,counts=L.counts(),
                  elapsed_seconds=monotonic()-began))
-    evaluate(L,root,worker,candidate,arm,checkpoint_gs=checkpoint)
+    if experiment is None:
+        evaluate(L,root,worker,candidate,arm,checkpoint_gs=checkpoint)
 
 
 def evaluate(L,root,worker,candidate,arm,checkpoint_gs=None,run_name='last'):

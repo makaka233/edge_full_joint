@@ -1,4 +1,5 @@
 """Train the macro policy, inventory decoder and original DDQN on online rollouts."""
+from collections.abc import Callable
 from dataclasses import dataclass
 import time
 
@@ -33,6 +34,7 @@ class Config(BaseConfig):
     profile_periods: bool = False
     d_advantage_calibration: bool = False
     d_load_conditioned_credit: bool = False
+    location_transform: Callable | None = None
 
 
 @dataclass(frozen=True)
@@ -182,9 +184,14 @@ def matrix_hex(matrix):
 
 def decode_placement(cfg, env, latent, key, **kwargs):
     if getattr(cfg,'d_actor','global')=='structured':
-        return decode(env,latent[:8],key,True,stage_controls=latent[8:].reshape(env.K,3),
-                      link_priced=cfg.d_decoder=='link-priced',**kwargs)
-    return decode(env, latent, key, True, link_priced=cfg.d_decoder=='link-priced', **kwargs)
+        placement = decode(env,latent[:8],key,True,stage_controls=latent[8:].reshape(env.K,3),
+                           link_priced=cfg.d_decoder=='link-priced',**kwargs)
+    else:
+        placement = decode(env, latent, key, True, link_priced=cfg.d_decoder=='link-priced', **kwargs)
+    transform = getattr(cfg, "location_transform", None)
+    if transform is not None:
+        placement.matrix = transform(env, placement.matrix)
+    return placement
 
 
 def request_metrics(requests, deadline, penalty):

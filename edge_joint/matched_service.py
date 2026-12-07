@@ -89,9 +89,10 @@ class Learners:
         z=dict(episodes=self.episodes,steps=self.steps,D=self.d_updates,baseline=self.value_updates,S=self.s.updates,S_actions=self.s.actions,S_replay=len(self.sreplay))
         if hasattr(self,'t'):z.update(T=self.t.updates,T_decisions=self.t.decisions,T_replay=len(self.t.replay))
         return z
-    def state(self):
+    def state(self, *, include_scheduler_replay=True):
+        scheduler_replay = replay_snapshot(self.sreplay) if include_scheduler_replay else dict(position=0, columns={})
         z=dict(arm=self.arm,d=self.d.state_dict(),s=self.s.state_dict(),s_actions=self.s.actions,dopt=self.dopt.state_dict(),
-            gate=self.gate.state_dict(),gopt=self.gopt.state_dict(),sreplay=replay_snapshot(self.sreplay),
+            gate=self.gate.state_dict(),gopt=self.gopt.state_dict(),sreplay=scheduler_replay,
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()

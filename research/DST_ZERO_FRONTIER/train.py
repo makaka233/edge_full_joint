@@ -1,0 +1,111 @@
+"""Train from identical random starts under the registered 368-GS first cycle."""
+import argparse
+from pathlib import Path
+
+import torch
+
+from edge_joint import matched_service as native
+from edge_joint.adaptive_storage import publish, run_lock
+from edge_joint.paired_runner import run, training_period_limit
+from edge_joint.system_timing import configure_system_timing
+from scripts.joint_compare_frozen import file_hash
+from scripts.prepare_joint_inputs import prepare
+from scripts.train_paired_joint import configure, warmup
+
+
+class Experiment:
+    def __init__(self, arm, folder, worker, endpoints):
+        self.arm = arm
+        self.folder = folder
+        self.worker = worker
+        self.endpoints = endpoints
+        self.position = None
+        if arm == "location":
+            from .online import OnlineLocation
+            self.position = OnlineLocation()
+
+    def fit(self, learner, candidate, gs):
+        if self.position is not None:
+            self.position.fit(learner, candidate, gs, self.worker)
+
+    def training_state(self):
+        return dict(version=1, arm=self.arm, position=self.position.state() if self.position else None)
+
+    def restore(self, record):
+        if record.get("version") != 1 or record["arm"] != self.arm:
+            raise ValueError("Cannot switch the registered placement treatment on continuation")
+        if self.position is not None:
+            self.position.restore(record["position"])
+
+    def snapshot(self, learner, gs):
+        if gs not in self.endpoints:
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        path = self.folder / f"{gs}.pt"
+        if path.exists():
+            raise FileExistsError(path)
+        counts = learner.counts()
+        state = learner.state(include_scheduler_replay=False)
+        # Only inference snapshots omit the scheduler training replay. last.pt
+        # at a full episode boundary retains the complete replay and all optimizers.
+        publish(path, dict(checkpoint_gs=gs, seed=learner.seed, state=state,
+                           scales=learner.t.scales, kind="frozen_snapshot", original_counts=counts))
+        digest = file_hash(path)
+        metadata = dict(seed=learner.seed, gs=gs, counts=counts, hashes=learner.hashes(),
+                        checkpoint_sha256=digest, arm=self.arm)
+        if self.position is not None:
+            head_path = path.with_suffix(".head.pt")
+            publish(head_path, dict(version=1, checkpoint_sha256=digest, model_seed=learner.seed,
+                                    training_gs=gs, state_dict=self.position.head.state_dict()))
+            metadata.update(position_updates=self.position.fits, position_hash=self.position.fingerprint(),
+                            head_sha256=file_hash(head_path))
+        native.write(path.with_suffix(".json"), metadata)
+
+
+def train(args):
+    prepare()
+    base = args.root.resolve()
+    worker = base / "training" / "workers" / "paired" / str(args.seed)
+    worker.mkdir(parents=True, exist_ok=True)
+    with run_lock(worker):
+        configure(worker)
+        candidate = native.read("runs/results/EXP112/protocol.json")["candidate"]
+        learner = native.Learners(args.seed)
+        exp = Experiment(args.arm,base / "snapshots" / str(args.seed),worker,set(args.snapshots) | {args.windows})
+        if exp.position is not None:
+            exp.position.attach(learner)
+        start = 0
+        if args.continue_from:
+            saved = torch.load(args.continue_from,map_location="cpu",weights_only=False)
+            if (saved.get("kind") in ("frozen_snapshot","handover","budget_boundary")
+                    or saved["stopped"] or saved["seed"] != args.seed or not saved["online_improvements"]
+                    or not saved["staged_timing"] or saved["checkpoint_gs"] != saved["state"]["steps"]+168*(saved["cycle"]+1)):
+                raise ValueError("Expected a complete earlier joint cycle of the same seed")
+            learner.restore(saved["state"])
+            exp.restore(saved["joint_location"])
+            start = saved["cycle"] + 1
+            training_period_limit(saved["checkpoint_gs"],args.windows)
+            del saved
+        else:
+            if (worker/"started.json").exists() or (worker/"initial.json").exists():
+                raise FileExistsError(worker)
+            exp.snapshot(learner,0)
+            warmup(args.seed,base/"training",worker,candidate,learner=learner,save=False)
+        if not start:
+            configure_system_timing(learner.t,"risk",native.read("configs/experiment.json")["cost_model"]["delay_weight"])
+        run(learner,base/"training",worker,candidate,"paired",1,start_cycle=start,staged_timing=True,
+            until_gs=args.windows,online_improvements=True,experiment=exp)
+
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--arm",required=True,choices=("native","location"))
+    p.add_argument("--seed",type=int,required=True)
+    p.add_argument("--root",type=Path,required=True)
+    p.add_argument("--windows",type=int,default=368)
+    p.add_argument("--snapshots",type=int,nargs="+",default=(0,96,192,368,704,1712,3056,4400))
+    p.add_argument("--continue-from",type=Path)
+    args=p.parse_args()
+    if args.windows < 368 or (args.windows - 368) % 16:
+        p.error("Use 368 GS plus complete blocks of 16, including 704 or 5040")
+    train(args)

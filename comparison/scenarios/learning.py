@@ -231,7 +231,8 @@ class Runner:
         self.resumed=L
         return self.ds(L,cs,name,train=False,family=family,level=level)
 
-    def continuous(self,L,cs,name,train=True,stop_after=None,family='S1',level=1.,resume=False):
+    def continuous(self,L,cs,name,train=True,stop_after=None,family='S1',level=1.,resume=False,
+                   checkpoint_extra=None,settled_guard=None):
         """Queue-preserving static D/S or frozen-D/S timing rollouts.
 
         Checkpoints contain actual queues, cohorts, pending credit, replay, all
@@ -276,6 +277,8 @@ class Runner:
         assert s['next']<=end<=horizon
         def checkpoint():
             s['rng']=random_state();s['learning_hash']=m.digest(L.state());s['snapshot_hash']=sc.fp(s['sim'].snapshot())
+            if checkpoint_extra is not None:
+                s['coadapt']=checkpoint_extra()
             atomic(file,lambda f:cloudpickle.dump(s,f,protocol=5))
         for period in range(s['next'],end+1):
             if (sc.ROOT/'PAUSE_REQUESTED').exists() and s['sim'] is not None:
@@ -333,6 +336,8 @@ class Runner:
                     s['batch_new']=0
             s.update(sim=sim,next=period+1)
             self.charge(name,period,False,events=sim.events,tail=8 if period==horizon else 0)
+            if settled_guard is not None:
+                settled_guard(s['rows'])
             if period%8==0:
                 s['seconds']+=time.perf_counter()-tick;tick=time.perf_counter();checkpoint()
                 sc.write(sc.ROOT/'progress.json',dict(run=name,period=period,counts=L.counts(),budget=sc.read(sc.ROOT/'budget.json'),at=m.now().isoformat()))
@@ -365,3 +370,73 @@ class Runner:
         updates={k:L.counts()[k]-s['initial_counts'][k] for k in ('D','baseline','S','T') if k in s['initial_counts']}
         z=self.output(L,name,cs,s['rows'],s['sim'],s['initial_hashes'],s['seconds'],updates,train,extra)
         s['completed_result_sha']=sc.sha(self.root/f'episodes/{name}.json');checkpoint();return z
+
+
+class CoadaptSimulator(m.c.r.ForkableMeasuredSimulator):
+    """Preserve dispatch-origin clocks for pending transitions at the real tail."""
+
+    def end_replay(self):
+        start = len(self.transitions)
+        super().end_replay()
+        for tr in self.transitions[start:]:
+            tr.version,tr.collection_step,tr.window_index = self.dispatch_tags.pop((tr.request_id,tr.stage_index))
+
+
+def scheduling_sample(tr):
+    return [tr.collection_step,tr.request_id,tr.stage_index,tr.version,tr.action,float(tr.reward),
+            np.packbits(tr.mask).tobytes().hex(),np.packbits(tr.next_mask).tobytes().hex(),bool(tr.terminated)]
+
+
+class CoadaptScheduling:
+    """Update the real S learner per GS from a continuous, fixed-policy actor."""
+
+    def __init__(self, learner, replay, clock, index, emit):
+        self.replay = replay
+        self.clock = clock
+        self.emit = emit
+        self.update = at.PeriodUpdates(learner.cfg,learner.s,replay,index)
+        self.recorded = 0
+        self.layouts = {}
+        self.previous_demand = None
+
+    def checkpoint(self):
+        return dict(S=self.update.s.state_dict(), replay=replay_snapshot(self.replay),
+                    rng=self.update.rng.bit_generator.state, clock=self.clock,
+                    budget=self.update.budget, recorded=self.recorded,
+                    layouts=self.layouts, previous_demand=self.previous_demand)
+
+    def collect_episode(self,cfg,env,d,s,g,scene,split,index,**settings):
+        recorded = at.ExternalCollection(self.clock+1,168,self.previous_demand,self.recorded)
+        settings.update(external_collection=recorded,simulator_factory=CoadaptSimulator)
+        return at.episode(replace(cfg,freeze_ds=False),env,d,s,g,scene,split,index,**settings)
+
+    def observe_step(self,step,env,sim,ctx,period,case,model,prepared,action,finalize=False):
+        from unittest.mock import patch
+        # Delegate candidate, activation, observations and scoring to the original timing step.
+        previous_demand = prepared['demand'].copy()
+        with patch.object(timing,'episode',self.collect_episode):
+            sim,row,cohort = step(env,sim,ctx,period,case,model,prepared,action,finalize=finalize)
+        first_clock = self.clock - period + 1
+        self.clock += 1
+        self.layouts[self.clock] = sim.deployment.copy()
+        self.previous_demand = previous_demand
+        transitions = sim.transitions
+        if self.recorded + len(transitions) > sim.decisions:
+            raise AssertionError('S stage recorded more than once')
+        for tr in transitions:
+            stages = env.c.services[sim.requests[tr.request_id].arrival.service]
+            assert first_clock < tr.collection_step <= self.clock and tr.version == model[2].version
+            assert np.array_equal(tr.mask,self.layouts[tr.collection_step][stages[tr.stage_index]]) and tr.mask[tr.action]
+            if not tr.terminated:
+                assert np.array_equal(tr.next_mask,sim.deployment[stages[tr.stage_index+1]])
+        self.emit('S_experience',dict(period=period,clock=self.clock,behavior_version=model[2].version,
+                                      action=action,layout=row['active_matrix'],candidate=row['candidate_matrix'],
+                                      samples=[scheduling_sample(tr) for tr in transitions]))
+        self.recorded += len(transitions)
+        summary = self.update.advance(transitions,self.clock)
+        self.update.cursor = 0
+        sim.transitions = []
+        if finalize:
+            assert self.recorded == sim.decisions and not sim.dispatch_tags
+        row['coadapt_S'] = summary
+        return sim,row,cohort

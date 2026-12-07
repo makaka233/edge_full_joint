@@ -169,8 +169,13 @@ def smoke(p,resume=False):
         engineering_not_learning_acceptance=True,formal_training_started=False,checkpoints_resumed=['deterministic.T@72','static.train@8']))
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute']);a.add_argument('--manifest');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute','coadapt-audit','coadapt-register','coadapt-run']);a.add_argument('--manifest');args=a.parse_args()
     torch.set_num_threads(1)
+    if args.phase.startswith('coadapt-'):
+        from comparison.scenarios.jobs import COADAPT_ROOT, coadapt_audit, register_coadapt, run_coadapt
+        e.ROOT=COADAPT_ROOT
+        {'coadapt-audit':coadapt_audit,'coadapt-register':register_coadapt,'coadapt-run':run_coadapt}[args.phase]()
+        return
     if args.phase=='prepare':prepare();return
     p=e.read(e.ROOT/'protocol.json');verify(p)
     if args.phase=='preflight':

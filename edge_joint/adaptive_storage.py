@@ -39,7 +39,7 @@ def run_lock(out):
                 import fcntl
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise RuntimeError(f'Run prefix is already in use: {out.prefix}') from exc
+            raise RuntimeError(f'Run lock is already in use: {path}') from exc
         yield
 
 

@@ -9,5 +9,5 @@ class ContinuousTiming(Agent):
     @property
     def b(self):
         # Fixed for BOTH arms; changing lambda does not relabel old network q.
-        return float(self.scales['b0'])
+        return -1. if hasattr(self, 'system_credit') else float(self.scales['b0'])
 

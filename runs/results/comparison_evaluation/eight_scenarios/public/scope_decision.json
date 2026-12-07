@@ -1,9 +1,0 @@
-{
-  "time": "2026-12-04T18:37:58.692634+08:00",
-  "user_decision": "Complete eight-scenario construction only; do not start the parameter comparison scan",
-  "baseline_complete_gs": 672,
-  "parameter_scan_started": false,
-  "future_jobs_deferred": 136,
-  "additional_physical_execution_authorized_now": false,
-  "next_action": "read-only protection audit and GitHub backup, then stop"
-}

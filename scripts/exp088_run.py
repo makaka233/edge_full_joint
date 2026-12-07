@@ -154,7 +154,7 @@ def settle(e,row,requests):
 
 
 @torch.no_grad()
-def step(e,sim,ctx,p,c,model,prepared,action,finalize=False):
+def step(e,sim,ctx,p,c,model,prepared,action,finalize=False,*,external_collection=None):
     """One ordinary window through the original event engine; no drain by default."""
     cfg,d,s,g=model;old=sim.deployment.copy() if sim is not None else np.zeros((28,32),bool)
     prior=[] if sim is None else [r for r in sim.requests if (p-2)*24<=r.arrival.time<(p-1)*24]
@@ -167,7 +167,8 @@ def step(e,sim,ctx,p,c,model,prepared,action,finalize=False):
         recorded_matrices=matrices,continuation=(p-1,sim) if sim is not None else None,
         control=RolloutControl(environment_seed=c['population'],sample_d=False,epsilon=0,observe_period=1,
                               fixed_decoder_key=c['decoder']),
-        boundary=boundary,profile=True,simulator_factory=ForkableMeasuredSimulator,finalize=finalize)[0]
+        boundary=boundary,profile=True,simulator_factory=ForkableMeasuredSimulator,finalize=finalize,
+        external_collection=external_collection)[0]
     if len(rr)!=1:raise AssertionError('Single-step segment emitted more than one slot')
     row=rr[0];physical=holder[0];current=physical.requests[first:]
     # The prior deadline occurred eight seconds into THIS action, before its next state.

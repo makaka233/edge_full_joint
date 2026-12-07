@@ -1,68 +1,76 @@
-# 协同边缘计算：原始物理系统 + 原始 Agent-S + 改进 Agent-D 的完整研究工程
+# 协同边缘计算 D/S/T 从零联合训练
 
-## 当前研究起点 · EXP019 固定重部署
+本分支复现 704 GS 的分阶段联合训练。D 决定 28 个服务阶段在 32 个节点上的部署，S 为每个请求的当前阶段选择执行节点，T 每个部署周期决定 KEEP 或 REDEPLOY。一个 GS 计一个实际仿真窗口。项目从随机种子创建学习器，T 的动作价值差含物理初值，另有九个从零开始学习的校正系数。
 
-当前主工作区从 EXP019 双种子各 3000 GS 的瞬时矩阵切换版本继续研究。正式对照使用库存协调高斯 Agent-D、原 Adam 更新和原始 Masked Dueling Double DQN。每个业务期提交完整部署，训练时显式指定 `--macro-mode redeploy`。历史接口中的 KEEP 和学习门仍可用于各自的对照。
+## 从空目录运行
 
-运行入口为 `python -m edge_d.cli adaptive`。训练、恢复和评价命令见 [EXP019 运行指南](research/EXP019/README_RUN.md)，正式结果见 [双种子长训审核](research/EXP019/AI_RESEARCH_REVIEW.md#固定-redeploy-双种子-gs3000--完整日志审核)。项目目录规则见 [项目与实验管理](docs/RESEARCH_WORKFLOW.md)。
+若通过 Git bundle 取得源码，执行下列命令即可从文件恢复本分支。
 
-当前五种子 5000 GS 复验使用 [EXP023 运行与交接说明](research/EXP023/AI_RESEARCH_REVIEW.md)。
-
-联合训练稳定性、共同环境冻结归因及逐期 DDQN 候选见 [EXP024 单文件交接](research/EXP024/AI_RESEARCH_REVIEW.md)。
-
-Agent-D 的实时资源观测审计及三臂对照见 [EXP025 单文件交接](research/EXP025/AI_RESEARCH_REVIEW.md)。
-
-## 其他已完成研究
-
-库存协调 Agent-D 与原始 DDQN 的 BUILD-only 联合训练见 [EXP016 单文件交接](research/EXP016/AI_RESEARCH_REVIEW.md) 与 [连续训练复现](research/EXP016/REPRODUCE.md)。训练需求分布对照见 [EXP015](research/EXP015/AI_RESEARCH_REVIEW.md)。
-
-初始调度探索与影子排空见 [EXP017 单文件交接](research/EXP017/AI_RESEARCH_REVIEW.md)。
-
-低约束资源感知探索、双种子验收与 EXP016 续训见 [EXP018 单文件交接](research/EXP018/AI_RESEARCH_REVIEW.md)及[复现命令](research/EXP018/REPRODUCE.md)。
-
-## 2026-11-19 研究交接：有界整矩阵策略
-
-本轮新增 `placement-train`：随机初始化的条件部署策略直接生成完整合法矩阵，继续使用原始事件引擎、Reward 与 Masked Dueling DDQN。原 EDIT、原 S 独立入口和两个历史联合入口仍可运行。参见 [本轮实验报告](docs/PLACEMENT_RESEARCH.md)、[算法与训练协议](docs/PLACEMENT_METHOD.md)、[物理与 R12 审计](docs/TAKEOVER_AUDIT.md) 和 `runs/archive/legacy/evidence/research_20261119/`。下文的旧命令及非声明是交接基线说明。
-
-```powershell
-python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode d-only --out runs/placement_d_13
-python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode s-only --out runs/placement_s_13
-python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode joint --out runs/placement_joint_13
-python -m edge_d.cli placement-train --seed 20261113 --gs 64 --mode periodic --periods 4 --fixed-scenes 2 --holdout-scenes 4 --out runs/placement_periodic_13
+```sh
+git clone --branch research/dst-joint-from-zero-704 dst_joint_704_source.bundle edge_full_joint
 ```
 
-对种子 `20261114` 重复，输出路径后缀改为 `_14`。新实验的 `--gs` 是真实训练矩阵提交数（周期模式含 KEEP），不是参数更新数、连续物理周期或天。全部算法对照使用默认 CPU `finish_pf`。
+若已在 GitHub 发布，使用下面的浅克隆命令。两种方式克隆后都在项目根目录创建环境。
 
-**本工程完整保留原始资源仿真和原始 Agent-S 算法，实现后来研究的 ADD/REMOVE/RELOCATE/FINISH Agent-D 与同一仿真器上的 D/S 联合训练。**
-它是能够运行的研究工程，**不是**已经证明收敛的最终算法，也不是原始 R12 联合训练在信用设计上的完全等价实现。
+```sh
+git clone --depth 1 --single-branch --branch research/dst-joint-from-zero-704 https://github.com/makaka233/edge_full_joint.git
+cd edge_full_joint
+python -m venv .venv
+```
 
-## 开始
+Linux 或 WSL 用 `source .venv/bin/activate` 激活环境。Windows PowerShell 可直接用 `.\.venv\Scripts\python.exe` 替代下列命令中的 `python`。复现实验使用 Python 3.12 和 CPU 版 PyTorch。
 
-```powershell
+```sh
+python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python -m scripts.verify_allocator_modes
-python -m edge_d.cli smoke
-python -m edge_d.cli joint-smoke
+python -m scripts.prepare_joint_inputs
+python -m pytest -q
+python -m scripts.train_from_zero --seed 20261116
 ```
 
-**主入口** `python -m edge_d.cli`：
+训练命令会核对冻结输入，为该种子创建新的输出目录，自行产生预热和后续模型。登记的五个种子是 20261113 至 20261117；可以分别运行，每个进程使用独立的模型、优化器、回放和仿真计划。重复同一种子时用 `--root runs/results/reproduction_02` 创建另一份实验。模型和原始窗口账在本地的 `runs/` 下生成。研究入口用到了部分早期实验模块中的仿真和学习函数，相应源码随项目提供。
 
-```powershell
-# 原始 S（完整版 DDQN）+ 冻结当前 D 的训练
-python -m edge_d.cli s-train --seed 20261113 --updates 64 --out runs/s
-# 后续改进 D 的 BUILD-only 训练
-python -m edge_d.cli train --seed 20261113 --updates 64 --out runs/d
-# 改进 D 与原始 S 的真实联合训练
-python -m edge_d.cli joint-train --seed 20261113 --updates 64 --out runs/joint
-# KEEP/BUILD + D/S 长期研究性训练（不保证收敛）
-python -m edge_d.cli periodic-train --seed 20261113 --updates 64 --periods 3 --out runs/periodic
+## 两段训练日程
+
+| 主训练进度 | 实际发生的决策和更新 |
+| --- | --- |
+| 0 至 64 GS | 8 个独立的八步 D/S 回合。D 每回合更新，S 在回合内更新，T 保持初始状态。 |
+| 65 至 96 GS | 进入首条连续 168 期的 T 轨迹，前 32 期固定每两小时部署一次。D/S 权重冻结，T 从实测转移开始学习。 |
+| 97 至 368 GS | 同一条 T 轨迹的后 136 期自主决策，与 17 个八步 D/S 回合交替进行。末次累计 D/S/T 更新 25 / 1,600 / 216 次。 |
+| 369 至 704 GS | 恢复同种子 368 GS 的学习器、优化器、回放及随机状态。两个队列交互项自此使用 q/(1+q)。再运行 168 个时机窗口和 21 个八步 D/S 回合，累计更新 46 / 2,944 / 550 次。 |
+
+q 是待处理请求数除以到达率得到的队列时间估计。这个变换只影响 T 输入中两个交互项，仿真中的真实排队和时延完整保留。每个种子的 704 个事实训练窗之外，训练还使用 168 个同状态两动作分叉的物理窗口。训练时的探索、分叉和冻结评价各自记录。收益报告使用原始系统 Reward。
+
+## 复查同一需求上的学习收益
+
+在同一条外生请求轨迹上比较随机初始化与两个末次模型。W 的需求种子是 20261216，场景编号是 9。下面以 Bash 为例，在项目根目录执行。
+
+```sh
+seed=20261116
+base="runs/results/reproduction/$seed"
+first="$base/gs368/workers/paired/$seed"
+last="$base/gs704/workers/paired/$seed"
+python -m scripts.joint_compare_frozen --system-initial "$seed" "$first/scales.json" --checkpoint "$first/last.pt" --checkpoint "$last/last.pt" --policy joint --demand-seed 20261216 --case-index 9 --periods 168 --output "runs/results/evaluation/W_$seed"
 ```
 
-`--updates` 是优化器更新次数，**不是**逻辑天/GS。请在正式训练前检查物理预算与构造终止风险。
+零更新对照使用同种子的训练校准尺度。评估器固定所有权重，核对逐窗外生请求身份，输出逐请求时延、逐窗决策和汇总指标。训练会分别记录原生八步回合和连续时机轨迹的原始 Reward。每次冻结评价使用新的输出目录。
 
-**源代码导航：** `edge_d/` 改进后的部署构造与策略、`edge_s/agent.py` 原始 S 薄适配层、`edge_d/_engine/edge_rl/agents.py` 原始 S 网络与 DDQN 核心（逐字节保留）、`edge_d/_engine/edge_rl/replay.py` 原始年龄过滤回放（逐字节保留）、`edge_d/_engine/edge_rl/physics.py` 原始事件仿真/KKT、`edge_d/_engine/edge_rl/cpu_allocation.py` 原始 CPU 调度模式、`edge_joint/` 新联动训练编排、`reference/original_project/` 完整原始可追溯代码、`runs/archive/legacy/evidence/` 原始实验记录。
+| 已验证需求 | demand-seed | case-index | 368 → 704 GS 平均 Reward | 368 → 704 GS 请求加权平均时延 | 704 GS 时 ≤400 ms 的种子 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 20261113 | 0 | −4.282 → −4.241 | 422.3 → 415.7 ms | 2/5 |
+| B | 20261207 | 3 | −3.884 → −3.750 | 385.8 → 369.7 ms | 4/5 |
+| Z | 20261214 | 8 | −3.705 → −3.659 | 364.4 → 359.3 ms | 5/5 |
+| W | 20261216 | 9 | −4.817 → −4.730 | 496.7 → 488.1 ms | 0/5 |
 
-**请首先阅读：** [完整交接](docs/MASTER_HANDOVER.md)、[逐模块来源](docs/MODULE_PROVENANCE.md)、[物理分配合同](docs/RESOURCE_CONTRACT.md)、[限制与风险](docs/KNOWN_LIMITATIONS.md)、[运行与复现](docs/REPRODUCE.md)。
+历史五种子的 3,520 个主训练窗，以及 704 GS 末次在四条需求上的 20 次完整冻结评价，均通过登记的四项检查：原始 Reward ≤ −20 的窗口数、截止截尾数、丢弃数和终态积压均为零。各需求的时延取五个种子的请求加权均值再等权平均。每条需求的到达流固定，五个种子改变策略初始化。W 在模型锁定后首次开启，后续应把它作为已知需求。
 
-当前 benchmark CPU 分配默认 `finish_pf`（来自交接包配置），而不是 KKT。逐跳有线带宽始终使用原始 `sqrt(KKT)`；要验证 CPU KKT，可在 `configs/experiment.json` 将 `cpu_allocator` 改为 `kkt`，**注意这构成新的物理实验条件，不得与旧默认结果混为一谈**。
+逐窗记录还有两点对后续研究重要。主训练有两个窗口的请求平均时延超过 1 秒，最高约 1.559 秒；96 GS 接管点在 A 的五种子冻结评价中有一个严重窗。704 GS 提供了后续独立试验的基线。每种子 5,040 GS 的全程稳定性、其他需求和约 400 ms 的跨需求目标仍待验证。现有长轨迹每轮追加 336 个事实训练窗，当前入口按上述日程准确结束在 704 GS。
+
+## 源码与复现身份
+
+算法实现取自本轮增量源码提交 `e3e6a7b14f0ffd1ea6a9d1063cf6f57bcdad81be`，对应的原仓库回退提交为 `b4ac87ed13d93cad188f622b4e4065525a93254f`。四份原始仿真输入以 JSON 配置随源码提供，安装脚本会核对其 SHA-256。学习算法、仿真、规范化和奖励计算均使用登记版本。分支新增内容包括离线输入准备、一键从零启动、依赖和运行说明，同时修正重复启动时的运行锁报错。
+
+- `scripts/train_from_zero.py` 为日常启动入口；`scripts/train_paired_joint.py` 执行训练。
+- `edge_joint/paired_runner.py` 执行训练日程；`edge_joint/system_timing.py` 实现 T 的系统收益学习。
+- `edge_joint/paired_native.py` 执行 D/S 原生回合；`edge_joint/paired_timing_updates.py` 更新时机策略。
+- `scripts/joint_compare_frozen.py` 提供相同外生请求下的冻结评价；`tests/` 覆盖配对信用、后继状态、交接和时机学习。

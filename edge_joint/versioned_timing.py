@@ -15,6 +15,11 @@ class VersionedTransition(Transition):
     ds_version: str = ''
 
 
+@dataclass
+class SystemTransition(VersionedTransition):
+    released_severity: float = 0.
+
+
 class IndexedRNG:
     def __init__(self,base,indices):self.base=base;self.indices=list(indices)
     @property
@@ -67,10 +72,11 @@ class VersionedTiming(ContinuousTiming):
     def restore(self,z):
         assert 'versioning' in z,'Legacy unversioned Replay must not be silently imported for training'
         mode=z['versioning']['mode'];assert mode==self.sampling_mode,'Sampling protocol mismatch'
-        saved=deepcopy(z);saved['replay']=[{k:v for k,v in t.items() if k!='ds_version'} for t in z['replay']]
+        saved=deepcopy(z);saved['replay']=[{k:v for k,v in t.items() if k not in ('ds_version', 'released_severity')} for t in z['replay']]
         super().restore(saved)
         self.current_version=z['versioning']['current'];self.versions=deepcopy(z['versioning']['versions'])
-        self.replay.data=[VersionedTransition(**t) for t in z['replay']]
+        transition = SystemTransition if hasattr(self, 'system_credit') else VersionedTransition
+        self.replay.data=[transition(**t) for t in z['replay']]
         assert all(t.ds_version in self.versions for t in self.replay.data)
         assert all(self.content_hashes[i]==fingerprint(asdict(t)) for i,t in enumerate(self.replay.data))
 

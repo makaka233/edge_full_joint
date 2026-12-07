@@ -598,7 +598,8 @@ def load_conditioned_bias(offset, first, square, cross, loads):
 
 def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, index, d_updates,
            *, period_updates=None, d_audit=None, d_credit_offset=None, d_load_moments=None,
-           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False):
+           d_settled_offset=None, return_targets=None, audit_candidate_gradients=False,
+           deployment_auxiliary=None):
     learned = cfg.macro_mode == 'learned'
     d_start = parameters(d)
     stage_start = parameters(d.stage) if isinstance(d,StructuredPlacementPolicy) else None
@@ -632,6 +633,14 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
                   if logp is not None]
     d_terms = [-logp * adv * weight for (_, logp, _), adv, weight in zip(credit, actor_advantages, discounts)
                if logp is not None]
+    auxiliary_loss = None
+    if deployment_auxiliary is not None:
+        if not d_terms:
+            raise ValueError('Paired deployment credit requires a native D update')
+        auxiliary_loss = deployment_auxiliary(d) if callable(deployment_auxiliary) else deployment_auxiliary
+        if (not isinstance(auxiliary_loss, torch.Tensor) or auxiliary_loss.ndim != 0
+                or not auxiliary_loss.requires_grad or not torch.isfinite(auxiliary_loss)):
+            raise ValueError('Deployment auxiliary must return a finite differentiable scalar')
     candidate_audit = None
     if audit_candidate_gradients:
         # Read-only gradient decomposition; retain the same graph for the real update.
@@ -664,7 +673,12 @@ def update(cfg, d, s, opt, replay, gate, gate_opt, ledger, credit, transitions, 
     if candidate_audit is not None:d_extra['candidate_gradient_audit']=candidate_audit
     if d_terms:
         opt.zero_grad(set_to_none=True)
-        (torch.stack(d_terms).sum() / len(ledger)).backward()
+        actor_loss = torch.stack(d_terms).sum() / len(ledger)
+        if auxiliary_loss is not None:
+            d_extra['d_native_loss'] = float(actor_loss.detach())
+            d_extra['d_auxiliary_loss'] = float(auxiliary_loss.detach())
+            actor_loss = actor_loss + auxiliary_loss
+        actor_loss.backward()
         if stage_start is not None:
             stage_grad = torch.cat([p.grad.flatten() for p in d.stage.parameters()])
             d_extra['d_stage_gradient'] = float(torch.linalg.vector_norm(stage_grad))

@@ -29,7 +29,23 @@ class PlannedTiming(VersionedTiming):
         self.target=deepcopy(self.online).requires_grad_(False)
         self.optimizer=torch.optim.Adam(self.online.parameters(),lr=3e-4)
     def state(self):
-        z=super().state();z['input_contract']='EXP112:old53+plan20+h1';return z
+        z=super().state()
+        z['input_contract']='EXP112:old53+plan20+h1'
+        if hasattr(self, 'system_credit'):
+            z['system_credit'] = dict(self.system_credit)
+        return z
     def restore(self,z):
         assert z['input_contract']=='EXP112:old53+plan20+h1'
+        if 'system_credit' in z:
+            from .system_timing import BOUNDED_QUEUE, configure_system_timing
+            spec = z['system_credit']
+            # A generic learner can be created before the checkpoint's training
+            # scales are known. Shape the policy with the saved calibration.
+            self.scales = deepcopy(z['meta']['scales'])
+            bounded = spec.get('queue_transform') == BOUNDED_QUEUE
+            configure_system_timing(self, spec['mode'], spec['delay_weight'], restoring=True, bounded_queue=bounded)
+            if self.system_credit != spec:
+                raise ValueError('Changed timing utility configuration in restored checkpoint')
+        elif hasattr(self, 'system_credit'):
+            raise ValueError('Cannot load a legacy architecture into a system timing learner')
         super().restore(z)

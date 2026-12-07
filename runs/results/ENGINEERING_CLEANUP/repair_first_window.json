@@ -1,8 +1,0 @@
-{
-  "job": "pair.after.multi.20261113",
-  "error": "AttributeError sim.core: extracted alias replacement incorrectly changed sim.c",
-  "attempted_GS": 1,
-  "completed_GS": 0,
-  "gradients": 0,
-  "repair": "Restore original sim.c access; one retry of incomplete first window; all old attempts retained"
-}

@@ -69,6 +69,10 @@ class Agent:
         return s['bA'] if self.arm=='A' else -s['mean_cost_C0']-self.lam*s['mean_P_P0']
 
     def utilities(self,batch):
+        if hasattr(self, 'system_credit'):
+            risk = self.system_credit['mode'] == 'risk'
+            return [-(t.cost + t.released_legacy_delay_cost + (t.released_severity if risk else 0.))
+                    / self.system_credit['reward_scale'] for t in batch]
         if self.arm=='A':return [-(t.cost+t.released_legacy_delay_cost)/self.scales['A0'] for t in batch]
         return [-t.cost/self.scales['C0']-self.lam*t.released_P/self.scales['P0'] for t in batch]
 
@@ -100,7 +104,8 @@ class Agent:
         with torch.no_grad():
             value=double_dqn_value(self.online(nx),self.target(nx),torch.ones((64,2),dtype=torch.bool))
             y=u-b+(~done).float()*value
-        aq=self.online(x);q=aq.gather(1,action[:,None]).squeeze(1)
+        aq = self.online(x, factual=True) if hasattr(self, 'system_credit') else self.online(x)
+        q=aq.gather(1,action[:,None]).squeeze(1)
         loss=F.smooth_l1_loss(q,y,beta=1.)
         # Optional training-only auxiliary objective; absent for all historical agents.
         auxiliary_log={}

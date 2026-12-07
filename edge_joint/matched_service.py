@@ -156,7 +156,9 @@ class Engine(old112.Engine):
         assert z['identity']==c.r.fp(self.plan) and z['arm']==ARM
         L=Learners(z['seed'],z['state'].get('t',{}).get('meta',{}).get('scales'));L.restore(z['state'])
         assert digest(L.state())==digest(z['state']);return L,z
-    def ds_episode(self,L,case,name,engineering=False,train=True):
+    def ds_episode(self,L,case,name,engineering=False,train=True,*,deployment_auxiliary=None):
+        if not train and deployment_auxiliary is not None:
+            raise ValueError('Deployment auxiliary is only valid for D training')
         if (ROOT/'PAUSE_REQUESTED').exists() or (self.broot/'PAUSE_REQUESTED').exists():raise old112.Paused('Safe episode boundary')
         assert not self.cached(name),'Complete result must be restored via pending checkpoint'
         cfg=replace(L.cfg,periods=case['slots'],freeze_ds=not train)
@@ -180,7 +182,8 @@ class Engine(old112.Engine):
         changes={}
         if train:
             self.gradients(name,dict(S=L.s.updates-before['S']),engineering)
-            changes=at.update(cfg,L.d,L.s,L.dopt,L.sreplay,L.gate,L.gopt,rows,credit,trans,index,L.d_updates,period_updates=up,d_audit=audit,d_credit_offset=L.offset)
+            changes=at.update(cfg,L.d,L.s,L.dopt,L.sreplay,L.gate,L.gopt,rows,credit,trans,index,L.d_updates,
+                period_updates=up,d_audit=audit,d_credit_offset=L.offset,deployment_auxiliary=deployment_auxiliary)
             L.d_updates+=1;L.value_updates+=1;L.steps+=8;L.episodes+=1
             self.gradients(name,dict(D=1,baseline=1),engineering)
             assert L.s.updates-before['S']==64 and all(L.hashes()[k]!=hashes[k] for k in ('D','baseline','S_online'))

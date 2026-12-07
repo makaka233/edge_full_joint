@@ -1,7 +1,12 @@
+/runs/
+/.venv/
 __pycache__/
+.pytest_cache/
 *.py[cod]
-.venv/
-runs/
-dist/
 *.pt
 *.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.pkl
+*.joblib

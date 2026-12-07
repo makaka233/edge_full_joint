@@ -146,6 +146,7 @@ def read_stage(stage, seed, training, fixed, suffix):
             raise ValueError(f"Missing physical arrival identity for {f}")
         record = eval_row(seed, meta["checkpoint_gs"], m["reward_mean"], m["penalized_e2e_ms"],
                           "recorded fixed evaluation", requests=m["requests"], worst_reward=m["worst_reward"],
+                          penalized_p99_ms=m["penalized_p99_ms"], total_cost=m["total_cost"],
                           severe=m["severe_reward_periods"], censored=m["censored"], dropped=m["dropped"],
                           terminal_backlog=m["terminal_backlog"], arrival_hash=flow_hash(flow))
         put_eval(fixed, record)
@@ -209,6 +210,7 @@ def add_archived_A(source, seed, gs, worker, fixed):
         raise ValueError("Incomplete historical arrival identity")
     put_eval(fixed, eval_row(seed, gs, m["reward"], 1000*m["task_penalized"],
                              f"archived {source.name}, verified model", requests=m["requests"],
+                             penalized_p99_ms=1000*m["p99"], total_cost=m["total"],
                              worst_reward=m["worst_reward"], severe=m["severe"], censored=m["censored"],
                              dropped=m["dropped"], terminal_backlog=m["terminal"], arrival_hash=flow_hash(flow)))
     return True
@@ -238,6 +240,8 @@ def pointwise(by_seed, steps):
                 for item in group:
                     row[f"{k}_delta_{item['seed']}"] = item[k] - row[k+"_mean"]
             if row["trajectory"] == "evaluation":
+                row["penalized_p99_ms_mean"] = mean(x["penalized_p99_ms"] for x in group)
+                row["total_cost_mean"] = mean(x["total_cost"] for x in group)
                 row["seeds_at_or_below_350ms"] = sum(x["penalized_e2e_ms"] <= 350 for x in group)
                 row["seeds_at_or_below_400ms"] = sum(x["penalized_e2e_ms"] <= 400 for x in group)
                 row["seeds_without_faults"] = sum(all(x[k] == 0 for k in ("severe", "censored", "dropped", "terminal_backlog")) for x in group)

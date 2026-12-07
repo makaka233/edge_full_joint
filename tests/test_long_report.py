@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from scripts.report_long_training import native_clock, pointwise, segments, timing_clock
+from scripts.report_long_training import native_clock, pointwise, read_stage, segments, timing_clock
 
 
 def test_native_and_timing_clocks_cover_each_budgeted_window_once():
@@ -28,3 +30,26 @@ def test_lines_stop_at_each_independent_episode_or_unreported_window():
     r = record()
     data = [r, {**r,"case_id":"B","gs":6,"period":1}, {**r,"case_id":"B","gs":8,"period":3}]
     assert [len(x) for x in segments(data,"raw_reward")] == [1,1,1]
+
+
+def test_stream_keeps_settled_rows_on_interruption_and_separates_frozen_suffix(tmp_path):
+    seed = 20261116
+    worker = tmp_path / "workers/paired" / str(seed)
+    worker.mkdir(parents=True)
+    def row(period):
+        return dict(period=period, reward_raw=-23.0, e2e_penalized=2.2, e2e_completed=0.37,
+                    action="KEEP", requests=50, censored=1, drops=0, backlog_in=2, backlog_out=4,
+                    holding_cost=0.1, switch_cost=0.0, trace_sha256="abc")
+    current = json.dumps(row(152))
+    unfinished = json.dumps(row(153))[:20]
+    (worker / "timing.14.jsonl").write_text(current + "\n" + unfinished)
+    (worker / "post_budget.14.jsonl").write_text(json.dumps(row(153)) + "\n")
+    (worker / "stop.json").write_text(json.dumps({"reason": "registered stop"}))
+    training, fixed, frozen = {}, {}, []
+    stage = read_stage(tmp_path, seed, training, fixed, frozen)
+    assert list(training) == [5032]
+    assert training[5032]["raw_reward"] == -23.0
+    assert training[5032]["scored_completed_e2e_ms"] == 370
+    assert [(r["period"], r["trajectory"]) for r in frozen] == [(153, "post_budget_physics")]
+    assert stage["persistent_stop"] == "registered stop"
+    assert not fixed

@@ -419,7 +419,7 @@ def recover_coadapt_verify():
     print('Registered engineering recovery; 1888 scheduled GS plus two preserved failed attempts.',flush=True)
 
 
-def run_coadapt_verify(name):
+def run_coadapt_verify(name, *, evaluation_plan=None):
     import gzip
     import json
     import subprocess
@@ -434,10 +434,12 @@ def run_coadapt_verify(name):
     from .learning import CoadaptScheduling, SReplay, at, publish, replay_snapshot, restore_replay, timing
 
     recovery=VERIFY_ROOT/'protocol.recovery.json'
-    plan=e.read(recovery if recovery.exists() else VERIFY_ROOT/'protocol.json')
+    plan=e.read(evaluation_plan or (recovery if recovery.exists() else VERIFY_ROOT/'protocol.json'))
     subprocess.run(['git','diff','--exit-code',plan['source'],'--','configs','edge_d','edge_joint','edge_s','comparison','scripts'],check=True)
     assert all(e.sha(f)==sha for f,sha in plan['dependencies'].items())
     job=plan['jobs'][name]; case=job['case']; kind=job['kind']
+    if evaluation_plan is not None:
+        assert kind=='evaluation' and case['slots']==168
     def location(label):return VERIFY_ROOT/plan.get('rerun',{}).get(label,label)
 
     root=e.ROOT=location(name)

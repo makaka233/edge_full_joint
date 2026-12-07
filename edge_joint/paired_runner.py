@@ -7,9 +7,9 @@ import numpy as np
 import torch
 
 from edge_joint import matched_service as native
-from edge_joint.adaptive_storage import append, publish
+from edge_joint.adaptive_storage import append, publish, random_state, restore_random
 from edge_joint.adaptive_training import ExternalCollection
-from edge_joint.joint_branches import measure_pair
+from edge_joint.joint_branches import measure_pair, sampled_successor
 from edge_joint.system_timing import pair_priority
 from edge_joint.joint_report import physical_evaluation, record_episode
 from edge_joint.paired_native import episode as ds_episode
@@ -60,7 +60,73 @@ def train_before_shadow(learner, root, worker, candidate, arm):
             index=index,checkpoint_gs=learner.steps,counts=learner.counts(),hashes=current)])
 
 
-def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, timing_transfer=None):
+def training_period_limit(current_gs, target):
+    """Every eight T periods plus a terminal eight-period D/S episode cost 16 GS."""
+    remaining = target - current_gs
+    if remaining <= 0 or remaining % 16:
+        raise ValueError('The remaining budget must contain complete eight-period joint updates')
+    return min(168, remaining // 2)
+
+
+def finish_budget_trajectory(L, env, sim, ctx, case, frozen, rows, cohort, prepared,
+                             expected, worker, cycle, checkpoint):
+    """Settle a budget boundary with frozen weights through the native 168th period."""
+    end_period = len(rows)
+    source_period, version, successor = expected
+    first_obs = [*prepared['x'], (168-end_period)/167]
+    if source_period != end_period or not np.array_equal(successor, first_obs):
+        raise RuntimeError('The last training successor differs from the first frozen observation')
+    append(worker/f'successors.{cycle}.jsonl',[dict(source=end_period, observed=end_period+1,
+        source_version=version, replay_observation=native.c.r.fp(list(successor)),
+        actual_observation=native.c.r.fp(np.asarray(first_obs, dtype=np.float64).tolist()),
+        post_budget=True)])
+    pending = dict(period=end_period, physical_end=sim.now, score_deadline=rows[-1]['score_deadline']
+                   if 'score_deadline' in rows[-1] else rows[-1]['end'] + env.tail)
+    counts = L.counts()
+    state_hash = native.digest(L.state())
+    rng = random_state()
+    actions = L.s.actions
+    # Only S replay tags are retired here. Requests, resource jobs, queues, pending
+    # stage observations and all physical completion callbacks stay on the same sim.
+    sim.collect = False
+    sim.dispatch_tags = None
+    suffix = []
+    try:
+        previous = rows[-1]
+        for p in range(end_period + 1, 169):
+            if p != end_period + 1:
+                prepared = timing.observation(env, sim, ctx, p, case, frozen)
+            action = L.t.act([*prepared['x'], (169-p)/167], 0.)[0]
+            sim, row, arriving = timing.step(env, sim, ctx, p, case, frozen, prepared, action,
+                                              finalize=p == 168)
+            timing.settle(env, previous, cohort)
+            save_period(worker, previous, f'timing.{cycle}.jsonl' if p == end_period+1
+                        else f'post_budget.{cycle}.jsonl')
+            suffix.append(row)
+            previous, cohort = row, arriving
+        save_period(worker, suffix[-1], f'post_budget.{cycle}.jsonl')
+    finally:
+        L.s.actions = actions
+        restore_random(rng)
+    if sim.now != 168 * 24 + env.tail or not suffix[-1]['terminated']:
+        raise RuntimeError('The frozen suffix did not reach the true physical terminal')
+    if L.counts() != counts or native.digest(L.state()) != state_hash:
+        raise RuntimeError('Frozen budget settlement changed learner state')
+    native.write(worker/'budget_boundary.json', dict(
+        training_gs=checkpoint, cycle=cycle, final_training_period=end_period,
+        final_training_transition_terminal=False, pending_cohort_at_training_end=pending,
+        final_training_cohort_settled=True, frozen_physical_windows=len(suffix), true_terminal_period=168,
+        final_time=sim.now, terminal_backlog=sim.active_requests, training_counts=counts,
+        frozen_severe_windows=sum(r['reward_raw'] <= -20 for r in suffix),
+        frozen_censored=sum(r['censored'] for r in suffix),
+        frozen_dropped=sum(r['drops'] for r in suffix)))
+    return sim
+
+
+def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
+                   timing_transfer=None, train_periods=168):
+    if not 8 <= train_periods <= 168 or train_periods % 8 or (shadow_periods and train_periods < 168):
+        raise ValueError('A budget boundary requires full update blocks after staged preparation')
     case = make_case(DEMAND_SEED,'T',cycle,168)
     env=native.world(case,candidate)
     if hasattr(L.t, 'system_credit') and env.cost['delay_weight'] != L.t.system_credit['delay_weight']:
@@ -78,7 +144,7 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
         shadow_hashes=L.hashes()
         shadow_counts=L.counts()
 
-    def prepare_opening(period):
+    def prepare_opening(period, *, observation_only=False):
         nonlocal sampled, paired_block
         block, offset = divmod(period-1, 8)
         reason = None
@@ -94,6 +160,8 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
         elif offset != 3:
             return timing.observation(env,sim,ctx,period,case,frozen), None
         rng=np.random.default_rng(native.key(L.seed,'paired',cycle,period))
+        if observation_only:
+            return sampled_successor(L,env,sim,ctx,period,case,rng), None
         pair=measure_pair(L,env,sim,ctx,period,case,rng,hold=2)
         pair.update(base=pair['features'],reward_sums=[a['reward_sum'] for a in pair['arms']],
                     windows=2,ds_version=L.t.current_version)
@@ -103,7 +171,7 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
         return pair['prepared'],pair
 
     prepared, opening_pair=prepare_opening(1)
-    for period in range(1,169):
+    for period in range(1, train_periods + 1):
         offset=(period-1)%8
         shadow=period<=shadow_periods
         if deferred_stages and period==shadow_periods+1:
@@ -200,7 +268,7 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
                 result=ds_episode(L,make_case(DEMAND_SEED,'DS',i,8),candidate,auxiliary,stages)
         # At a block boundary D/S already reflect the next block. At a sampled
         # opening measure the pair once and retain that very proposal for action.
-        next_prepared,next_pair=prepare_opening(period+1) if period<168 else (None,None)
+        next_prepared,next_pair=prepare_opening(period+1, observation_only=period==train_periods) if period<168 else (None,None)
         if period>1:
             next_obs=[*next_prepared['x'],(168-period)/167] if next_prepared is not None else None
             tr=transition(L,case,period,prepared,action,obs,next_obs,row,released,sim.now)
@@ -250,9 +318,13 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
         prepared,opening_pair=next_prepared,next_pair
 
     complete=period==168 and not stopped
-    if matches!=max(0,period-2) or expected_successor is not None:
+    at_budget = period == train_periods < 168 and not stopped
+    if matches!=max(0,period-2) or (expected_successor is not None) != at_budget:
         raise AssertionError('The number of matched factual timing successors is inconsistent')
-    settled=rows if period==168 else rows[:-1]
+    if at_budget:
+        sim = finish_budget_trajectory(L,env,sim,ctx,case,frozen,rows,previous,prepared,
+                                       expected_successor,worker,cycle,L.steps+cycle*168+period)
+    settled=rows if period==168 or at_budget else rows[:-1]
     if settled:
         ledger=completion.attach_real_completions(settled,sim)
         admitted=[r for r in ledger if r['arrival']<settled[-1]['end']]
@@ -260,10 +332,11 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0, 
                     metrics=metrics.statistics(settled,admitted,sim.active_requests if complete else None))
         record_episode(root/'continuous',result,seed=L.seed,arm=arm,run_name=f't_{cycle:03}',phase='training',
                        checkpoint_gs=L.steps+cycle*168+period,training_start=cycle*168,policy='joint_exploration')
-    return period, not complete, sampled
+    return period, bool(stopped), sampled
 
 
-def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing=False, handover_t_from=None):
+def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing=False,
+        handover_t_from=None, until_gs=None):
     if (worker/'updates.jsonl').exists() or (worker/'started.json').exists():
         raise RuntimeError(f'Existing attempt at {worker}; use a fresh directory')
     stage_meta={'staged_timing':True} if staged_timing else {}
@@ -281,17 +354,26 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
         registration['handover_t_requested_sha256']=timing_transfer[1]
     if hasattr(L.t, 'system_credit'):
         registration['system_credit'] = dict(L.t.system_credit)
+    if until_gs is not None:
+        current_gs = L.steps + start_cycle*168
+        if not start_cycle or current_gs < 704:
+            raise ValueError('The long run starts from the registered completed 704-GS baseline or a later cycle')
+        training_period_limit(current_gs, until_gs)
+        cycles = (until_gs-current_gs+335)//336
     native.write(worker/'started.json',dict(cycles=cycles,start_cycle=start_cycle,counts=L.counts(),hashes=L.hashes(),arm=arm,**stage_meta,**registration))
     began=monotonic()
     if staged_timing and start_cycle==0:
         train_before_shadow(L,root,worker,candidate,arm)
     for cycle in range(start_cycle, start_cycle + cycles):
-        periods,stopped,extra=timing_episode(L,root,worker,candidate,arm,cycle,
+        train_periods = 168 if until_gs is None else training_period_limit(L.steps+cycle*168, until_gs)
+        periods,stopped,extra=timing_episode(L,root,worker,candidate,arm,cycle,train_periods=train_periods,
             shadow_periods=SHADOW_PERIODS if staged_timing and cycle==0 else 0,
             timing_transfer=timing_transfer if cycle==0 else None)
         checkpoint=L.steps+cycle*168+periods
         if timing_transfer is not None and (worker/'handover_t_transfer.json').is_file():
             stage_meta['handover_t_source_sha256']=timing_transfer[1]
+        if periods < 168 and not stopped:
+            stage_meta.update(kind='budget_boundary',training_period=periods)
         publish(worker/'last.pt',dict(state=L.state(),scales=L.t.scales,checkpoint_gs=checkpoint,
                     seed=L.seed,arm=arm,cycle=cycle,stopped=stopped,**stage_meta))
         if stopped:break

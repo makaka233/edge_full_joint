@@ -35,19 +35,20 @@ class Timing:
         return .1
 
 
-@pytest.mark.parametrize("stop_at,shadow,transfer,priority", [
-    (None,0,False,False), (9,0,False,False), (None,32,False,False),
-    (None,32,True,False), (None,32,False,True)])
-def test_runner_uses_the_actual_next_candidate_and_ds_version(tmp_path,monkeypatch,stop_at,shadow,transfer,priority):
+@pytest.mark.parametrize("stop_at,shadow,transfer,priority,train_periods", [
+    (None,0,False,False,168), (9,0,False,False,168), (None,32,False,False,168),
+    (None,32,True,False,168), (None,32,False,True,168), (None,0,False,True,152)])
+def test_runner_uses_the_actual_next_candidate_and_ds_version(
+        tmp_path,monkeypatch,stop_at,shadow,transfer,priority,train_periods):
     actor = SimpleNamespace(version=0)
-    learner = SimpleNamespace(d=actor,s=None,gate=None,cfg=Config(),t=Timing(),steps=0,episodes=0,seed=17)
+    learner = SimpleNamespace(d=actor,s=SimpleNamespace(actions=0),gate=None,cfg=Config(),t=Timing(),steps=0,episodes=0,seed=17)
     learner.hashes = lambda: {k:str(actor.version) for k in ('D','S_online','S_target','baseline')}
     learner.steps=64 if shadow else 0
     learner.state=lambda: {'test_stub':True}
     learner.t.scales={}
     if priority:
         learner.t.system_credit={'mode':'risk','delay_weight':10.}
-        monkeypatch.setattr(run,'pair_priority',lambda x: 'capacity_crossing' if x[0]%16==1 else None)
+        monkeypatch.setattr(run,'pair_priority',lambda x: 'capacity_crossing' if x[0]%16==1 or (x[0]==153 and train_periods==152) else None)
     admitted=[]
     learner.sreplay=SimpleNamespace(add=admitted.extend)
     learner.counts = lambda: dict(D=actor.version,T_replay=len(learner.t.replay),steps=learner.steps,
@@ -70,9 +71,10 @@ def test_runner_uses_the_actual_next_candidate_and_ds_version(tmp_path,monkeypat
 
     def step(env, sim, ctx, p, case, model, prepared, action, **kwargs):
         actual.append(action)
+        assert bool(kwargs.get('external_collection')) == (p <= train_periods)
         sim = SimpleNamespace(now=24*p+8*(p==168),transitions=[p],active_requests=0)
         row=dict(period=p,end=24*p,reward_raw=-1.,holding_cost=0.,switch_cost=0.,delay_cost=0.,penalized_delays=[],
-                 requests=0,score_deadline=24*p+8)
+                 requests=0,score_deadline=24*p+8,terminated=kwargs["finalize"],censored=0,drops=0)
         return sim,row,[]
 
     def ds(L,*args):
@@ -90,7 +92,7 @@ def test_runner_uses_the_actual_next_candidate_and_ds_version(tmp_path,monkeypat
             assert tr.next_obs[1]==actor.version
         return []
 
-    monkeypatch.setattr(run.native,'world',lambda *args: SimpleNamespace(cost={'delay_weight':10.}))
+    monkeypatch.setattr(run.native,'world',lambda *args: SimpleNamespace(cost={'delay_weight':10.}, tail=8))
     monkeypatch.setattr(run.native,'write',writer)
     monkeypatch.setattr(run,'record_episode',lambda *a,**k: None)
     monkeypatch.setattr(run.completion,'attach_real_completions',lambda *a: [])
@@ -99,6 +101,11 @@ def test_runner_uses_the_actual_next_candidate_and_ds_version(tmp_path,monkeypat
     monkeypatch.setattr(run.timing,'step',step)
     monkeypatch.setattr(run.timing,'settle',lambda *a: None)
     monkeypatch.setattr(run,'measure_pair',pair)
+    successor_samples = []
+    def successor(L, env, sim, ctx, p, case, rng):
+        successor_samples.append(p)
+        return prepare(p, True)
+    monkeypatch.setattr(run, 'sampled_successor', successor)
     monkeypatch.setattr(run,'deployment_objective',lambda *a: d_aux.append(a[1]['ds_version']))
     monkeypatch.setattr(run,'update_block',update_block)
     monkeypatch.setattr(run,'ds_episode',ds)
@@ -115,20 +122,30 @@ def test_runner_uses_the_actual_next_candidate_and_ds_version(tmp_path,monkeypat
         monkeypatch.setattr(timing_handover,'live_handover_context',
             lambda env,sim,ctx,groups,succ,prep: (sim.now,len(groups),succ[0],prep['x'][0]))
     p,stopped,cost=run.timing_episode(learner,tmp_path,tmp_path,None,'paired',0,shadow_periods=shadow,
-        timing_transfer=('registered_path','registered_sha') if transfer else None)
+        timing_transfer=('registered_path','registered_sha') if transfer else None, train_periods=train_periods)
     assert transfer_calls==([32] if transfer else [])
     if transfer:
         registered=json.loads((tmp_path/'handover_t_transfer.json').read_text())
         assert registered['state_before_and_after']==[768,32,32,33]
         assert registered['first_autonomous_period']==33 and registered['checkpoint_gs']==96
-    assert (p,stopped)==(stop_at or 168, bool(stop_at))
+    assert (p,stopped)==(stop_at or train_periods, bool(stop_at))
     if priority:
-        expected=[b*8+(1 if b and b%2==0 else 7) for b in range(21)]
+        expected=[b*8+(1 if b and b%2==0 else 7) for b in range(train_periods//8)]
         assert pair_calls == expected
     else:
         assert pair_calls==list(range(4,p+1,8))
     assert cost==4*len(pair_calls)
     proof=[json.loads(line) for line in (tmp_path/'successors.0.jsonl').read_text().splitlines()]
+    if train_periods < 168 and not stopped:
+        boundary = json.loads((tmp_path/'budget_boundary.json').read_text())
+        assert boundary['training_gs'] == 304 and boundary['terminal_backlog'] == 0
+        assert boundary['frozen_physical_windows'] == 16 and boundary['true_terminal_period'] == 168
+        assert len(actual) == 168 and learner.episodes == 19 and learner.t.decisions == 151
+        assert not any(tr.terminated for tr in learner.t.replay)
+        assert successor_samples == [153] and learner.t.replay[-1].next_obs[2] == 1
+        assert [json.loads(x)['period'] for x in (tmp_path/'post_budget.0.jsonl').read_text().splitlines()] == list(range(153,169))
+        assert len((tmp_path/'timing.0.jsonl').read_text().splitlines()) == 152
+        assert proof.pop()['post_budget']
     assert len(proof)==p-2
     assert sum(row['source_version']!=row['observed_version'] for row in proof)==max(0,(p-1-shadow)//8)
     assert all(row['actual_observation']==row['replay_observation'] for row in proof)

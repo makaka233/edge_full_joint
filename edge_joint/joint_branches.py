@@ -75,6 +75,15 @@ def _branch(env, sim, ctx, model, case, period, hold, prepared, action):
 
 
 @torch.no_grad()
+def sampled_successor(learners, env, sim, ctx, period, case, rng):
+    """Generate the same sampled proposal as a measured pair without advancing physics."""
+    branch_env, branch_sim = fork(env, sim)
+    sample = _SampledDeployment(learners.d, learners.cfg.sigma, rng)
+    model = (replace(learners.cfg, freeze_ds=True), sample, learners.s, learners.gate)
+    return timing.observation(branch_env, branch_sim, deepcopy(ctx), period, case, model)
+
+
+@torch.no_grad()
 def measure_pair(learners, env, sim, ctx, period, case, rng, hold=2):
     """Clone a real predecision state. The two branches have identical arrivals and S.
 

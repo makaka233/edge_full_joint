@@ -68,7 +68,9 @@ def main():
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--arm', choices=('paired','control'), default='paired')
     parser.add_argument('--phase', choices=('warmup','train','evaluate'), default='train')
-    parser.add_argument('--cycles', type=int, default=1)
+    length = parser.add_mutually_exclusive_group()
+    length.add_argument('--cycles', type=int, default=1)
+    length.add_argument('--until-gs', type=int, help='Absolute factual training budget after a completed cycle')
     parser.add_argument('--timing-prior', action='store_true', help='Use the registered load-based T initialization')
     parser.add_argument('--timing-bounded-queue', action='store_true',
                         help='Use q/(1+q) in the two learned queue-and-layout interactions')
@@ -85,6 +87,9 @@ def main():
     if args.handover_t_from is not None and (not args.staged_timing or not args.timing_prior or args.phase != 'train'
             or args.arm != 'paired' or args.continue_from is not None):
         parser.error('--handover-t-from requires a fresh paired training run with --staged-timing and --timing-prior')
+    if args.until_gs is not None and (args.continue_from is None or args.phase != 'train'
+            or not args.staged_timing or args.timing_system_credit != 'risk' or not args.timing_bounded_queue):
+        parser.error('--until-gs requires the staged, bounded-queue risk continuation')
     if args.cycles < 1:
         parser.error('cycles must be positive')
     root=args.root
@@ -105,8 +110,8 @@ def main():
             if args.phase!='train':
                 parser.error('Continuation requires the train phase')
             checkpoint=torch.load(args.continue_from,weights_only=False,map_location='cpu')
-            if checkpoint.get('kind')=='handover':
-                parser.error('Handover is a frozen evaluation checkpoint inside a live episode')
+            if checkpoint.get('kind') in ('handover','budget_boundary'):
+                parser.error('A checkpoint inside a timing episode supports frozen evaluation only')
             if bool(checkpoint.get('staged_timing'))!=args.staged_timing:
                 parser.error('Continuation must preserve the original training schedule')
             if checkpoint['stopped'] or checkpoint['arm']!=args.arm or checkpoint['seed']!=args.seed:
@@ -114,6 +119,12 @@ def main():
             learners=native.Learners(args.seed,scales=checkpoint['scales'])
             learners.restore(checkpoint['state'])
             saved_credit = checkpoint['state']['t'].get('system_credit', {}).get('mode')
+            if args.until_gs is not None and (
+                    checkpoint['checkpoint_gs'] != learners.steps+168*(checkpoint['cycle']+1)
+                    or checkpoint['checkpoint_gs'] < 704
+                    or checkpoint['state']['t']['system_credit'].get('queue_transform') != 'q/(1+q)'
+                ):
+                parser.error('Expected a complete bounded-queue checkpoint at or after 704 GS')
             if saved_credit != args.timing_system_credit:
                 raise ValueError('Continuation must preserve the system timing objective')
             has_prior=bool(checkpoint['state']['t']['meta'].get('timing_prior_spec'))
@@ -143,7 +154,7 @@ def main():
         from edge_joint.paired_runner import run, evaluate
         if args.phase=='train':
             run(learners,root,worker,candidate,args.arm,args.cycles,start_cycle=start_cycle,staged_timing=args.staged_timing,
-                handover_t_from=args.handover_t_from)
+                handover_t_from=args.handover_t_from,until_gs=args.until_gs)
         else:
             evaluate(learners,root,worker,candidate,args.arm)
 

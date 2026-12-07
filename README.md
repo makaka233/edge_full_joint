@@ -1,34 +1,32 @@
 # 协同边缘计算 D/S/T 从零联合训练
 
-本分支支持从零重建 704 GS 和 1,712 GS 基线，原联合训练入口也支持每种子 5,040 GS。D 决定 28 个服务阶段在 32 个节点上的部署，S 为每个请求的当前阶段选择执行节点，T 每个部署周期决定 KEEP 或 REDEPLOY。一个 GS 计一个实际仿真窗口。项目从随机种子创建学习器，T 的动作价值差含物理初值，另有九个从零开始学习的校正系数。
+本分支的正式入口是 `scripts.train_formal_joint`。D 生成满足各节点 RAM、SSD 约束的 28×32 部署矩阵，S 为每个到达请求的当前服务阶段选择执行节点，T 决定保持或切换布局。五个种子各从随机初始化开始，使用本次训练得到的原始系统收益更新三个模块。
 
-本次五种子长训已主动暂停。最后完整检查点均为 1,712 GS。固定需求 A 的五种子平均 E2E 从 704 GS 的 415.68 ms 降至 385.38 ms，平均 Reward 从 −4.241 升至 −3.933。实际停点、历史低时延复核和后续对照见[暂停研究记录](research/DST_5040/PAUSE_REVIEW.md)。
+本轮远端对照从已经验证的五份 1,712 GS 策略开始，检验 S 恢复学习后的表现。研究设计和结果见[调度恢复学习对照](research/DST_5040/SCHEDULER_RESUME.md)。上一轮的[部署与时机改进](research/DST_5040/POLICY_IMPROVEMENT.md)、[冻结对照](research/DST_5040/CONTROL_RESULTS.md)和[原版联合训练记录](research/DST_5040/PAUSE_REVIEW.md)可用于比较。
 
-本分支提供基于暂停模型的冻结对照。部署实验拆开比较相同逐阶段副本数下的位置和保留既有位置后扩容的效果，时机实验在同状态下比较两种动作的不同持有期。对照命令、来源与实测结果见[冻结对照报告](research/DST_5040/CONTROL_RESULTS.md)。
+## 本地从零训练五个种子，各 5,040 GS
 
-本轮实际更新了部署 D 的输出层，并用训练中同状态的动作收益差校准时机 T。在暂停模型上复现这两项改动及自主策略对照，见[部署与时机策略改进](research/DST_5040/POLICY_IMPROVEMENT.md)。
-
-## 从空目录运行
-
-在项目根目录按以下步骤创建环境。
+在 Linux 或 WSL 中使用 Python 3.12 创建环境。仓库内含全部仿真输入，首次运行会用训练数据产生冷启动模型和费用尺度。
 
 ```sh
-git clone --depth 1 --single-branch --branch research/dst-1712-policy-improvement https://github.com/makaka233/edge_full_joint.git
-cd edge_full_joint
-python -m venv .venv
-```
-
-Linux 或 WSL 用 `source .venv/bin/activate` 激活环境。Windows PowerShell 可直接用 `.\.venv\Scripts\python.exe` 替代下列命令中的 `python`。复现实验使用 Python 3.12 和 CPU 版 PyTorch。
-
-```sh
+git clone --branch research/dst-improved-from-zero-5040 --single-branch https://github.com/makaka233/edge_full_joint.git edge-dst-5040
+cd edge-dst-5040
+python3.12 -m venv .venv
+source .venv/bin/activate
 python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 python -m scripts.prepare_joint_inputs
 python -m pytest -q
-python -m scripts.train_from_zero --seed 20261116 --windows 5040
+python -m scripts.train_formal_joint --windows 5040 --jobs 2 --root runs/results/local_5040
 ```
 
-省略 `--windows 5040` 可只复现原版 704 GS。训练命令会核对冻结输入，为该种子创建新的输出目录，自行产生预热和后续模型。登记的五个种子是 20261113 至 20261117；可以分别运行，每个进程使用独立的模型、优化器、回放和仿真计划。重复同一种子时用 `--root runs/results/reproduction_02` 创建另一份实验。模型和原始窗口账在本地的 `runs/` 下生成。研究入口用到了部分早期实验模块中的仿真和学习函数，相应源码随项目提供。
+命令训练 20261113 至 20261117 五个种子，默认并行两条。Windows PowerShell 可以用 `py -3.12 -m venv .venv` 创建环境，并以 `.venv\Scripts\python.exe` 代替后面各条命令中的 `python`。再次独立启动时使用新的输出目录。终端报告各个种子的日志位置，训练中可查看 `seed_20261113.log` 等文件。每个种子的最新模型在 `training/workers/paired/<seed>/last.pt`，选定窗口的完整检查点在 `snapshots/<seed>/`，各原始物理轨迹在 `training/episodes/` 和 `training/continuous/`。每轮自主评价使用同一条 A 需求。完整长训收尾时，`report/` 自动生成原始训练 Reward、时延图与逐窗 CSV，`evaluation/` 保存初始化、若干中间点及终点的独立需求评价。若要在训练后重新生成或补齐这些独立评价，运行 `python -m research.DST_5040.watch_formal_evaluations --run runs/results/local_5040 --parallel 2`。
+
+新 D 在每个连续部署轨迹的第 56 和 136 期另作一次有物理配对的输出层更新。新 T 仅使用本模型已结算的配对，收满 63 对后首次校准，此后每增加 21 对重新拟合。D/S 的原生八窗更新、T 的逐块梯度更新和连续 16 个严重窗的停止规则均保留。核对更新数、附加评价命令和原始曲线参见[本轮报告](research/DST_5040/SCHEDULER_RESUME.md)。
+
+## 历史基线
+
+`scripts.train_from_zero` 可复现先前冻结对照使用的原版学习日程。以下历史数据和命令以该入口为准。
 
 ## 训练日程
 

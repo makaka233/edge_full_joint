@@ -311,7 +311,7 @@ def draw(folder, raw, point, evals, eval_point, seeds, target):
 
 
 def report(args):
-    seeds = SEEDS
+    seeds = getattr(args, "seeds", SEEDS)
     training = {s:{} for s in seeds}
     fixed = {s:{} for s in seeds}
     suffix, availability = [], []
@@ -378,6 +378,7 @@ def main():
     p.add_argument("--handover-a", type=Path, help="Optional archived 96-GS A evaluations by seed")
     p.add_argument("--target", type=int, default=5040)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
     args = p.parse_args()
     if not args.root and not args.stage_root:
         p.error("Supply --root or at least one --stage-root")

@@ -21,8 +21,9 @@ def csv_file(path, rows):
         writer.writerows(rows)
 
 
-def read_arm(root, seed, case, arm):
-    folder = root / str(seed) / case / arm
+def read_arm(root, seed, case, arm, *, folder=None):
+    if folder is None:
+        folder = root / str(seed) / case / arm
     model = json.loads((folder / "registration.json").read_bytes())
     flows = json.loads((folder / "flows.json").read_bytes())
     metrics = json.loads((folder / "metrics.json").read_bytes())

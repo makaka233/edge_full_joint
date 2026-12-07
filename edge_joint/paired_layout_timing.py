@@ -1,5 +1,8 @@
 """Layout statistics available to the native timing policy before taking its action."""
+import numpy as np
 import torch
+
+RIDGE = 1.0
 
 FEATURES = ("stage_median", "stage_p90", "stage_p99", "stage_maximum",
             "node_mean", "node_p90", "node_maximum", "mean_route_gain", "replica_log_ratio")
@@ -33,3 +36,28 @@ def enable(net, scales):
         net.paired_layout_scales.copy_(value)
     else:
         net.register_buffer("paired_layout_scales", value.clone())
+
+def fit(rows):
+    """Fit the reward gain after deducting the observed fee difference."""
+    x = np.stack([r["features"] for r in rows])
+    y = np.asarray([r["measured"] - r["fee_gain"] for r in rows])
+    scales = np.sqrt(np.mean(x * x, axis=0))
+    scales = np.where(scales > np.finfo(float).eps, scales, 1.)
+    x = x / scales
+    coefficients = np.linalg.solve(x.T @ x + RIDGE * np.eye(x.shape[1]), x.T @ y)
+    return scales, coefficients
+
+
+@torch.no_grad()
+def install(agent, scales, coefficients):
+    """Put both Q networks on the fitted feature scale without changing their value encoders."""
+    coeff = torch.as_tensor(coefficients, dtype=agent.online.correction.dtype,
+                            device=agent.online.correction.device)
+    if coeff.shape != (len(FEATURES),) or not torch.isfinite(coeff).all():
+        raise ValueError("Invalid timing coefficients")
+    if not hasattr(agent, "system_credit"):
+        raise ValueError("Expected a system-reward timing learner")
+    for net in (agent.online, agent.target):
+        enable(net, scales)
+        net.correction.copy_(coeff)
+    agent.optimizer.state.pop(agent.online.correction, None)

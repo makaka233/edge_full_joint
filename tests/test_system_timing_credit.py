@@ -136,3 +136,62 @@ def test_fitted_layout_gap_preserves_fees_and_round_trips(tmp_path):
     assert torch.equal(recovered.t.online(obs), model.t.online(obs))
     recovered.t.restore(original)
     assert recovered.hashes() == hashes
+
+
+def test_online_layout_refits_use_only_past_pairs_and_resume_native_updates():
+    from copy import deepcopy
+    from edge_joint.online_timing_calibration import observe
+    from edge_joint.paired_layout_timing import fit
+
+    model = learner("risk")
+    agent = model.t
+    original = deepcopy(agent.state())
+    original_tensors = model.hashes()
+    examples = []
+    refits = []
+    for step in range(85):
+        cycle, block = divmod(step, 21)
+        end = (block + 1) * 8
+        opening = end - 1
+        obs = coded_layout(old=.4 + step / 60, new=.7)
+        pair = dict(obs=obs, old_matrix="old", proposed_matrix="proposed",
+                    ds_version=agent.current_version)
+        pair["arms"] = []
+        for action, layout in enumerate(("old", "proposed")):
+            rows = [dict(period=opening+i, requests=3, trace_sha256=f"{cycle}/{opening+i}",
+                         active_matrix=layout, holding_cost=.3, switch_cost=.1 if action and i == 0 else 0,
+                         reward_raw=-5. + action * (step/100. - .2)) for i in range(2)]
+            pair["arms"].append(dict(rows=rows))
+        log = observe(agent, pair, cycle, end)
+        examples.append(deepcopy(agent.paired_fit_history["rows"][-1]))
+        if step == 61:
+            saved_before = deepcopy(agent.state())
+            agent.restore(saved_before)
+            assert model.hashes() == original_tensors
+        if log["refit"]:
+            refits.append(log["seen"])
+            scales, coefficients = fit(examples[-63:])
+            assert agent.online.correction.tolist() == pytest.approx(coefficients.tolist(), abs=1e-6)
+            assert agent.online.paired_layout_scales.tolist() == pytest.approx(scales.tolist())
+            state = deepcopy(agent.state())
+            restored = learner("risk").t
+            restored.restore(state)
+            assert torch.equal(agent.online(torch.tensor(obs)), restored.online(torch.tensor(obs)))
+            assert restored.paired_fit_history == agent.paired_fit_history
+        if step == 83:
+            before = agent.online.correction.detach().clone()
+            update_loss, _ = system.paired_loss(agent, pair)
+            agent.optimizer.zero_grad()
+            update_loss.backward()
+            agent.optimizer.step()
+            assert not torch.equal(before, agent.online.correction)
+    assert refits == [63, 84]
+    assert agent.paired_fit_history["seen"] == 85
+    assert len(agent.paired_fit_history["rows"]) == 63
+    assert model.hashes()["D"] == original_tensors["D"]
+    assert model.hashes()["S_online"] == original_tensors["S_online"]
+    with pytest.raises(ValueError, match="Duplicate"):
+        observe(agent, pair, cycle, end)
+    agent.restore(original)
+    assert not hasattr(agent, "paired_fit_history")
+    assert model.hashes() == original_tensors

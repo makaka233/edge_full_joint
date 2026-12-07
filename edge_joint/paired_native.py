@@ -5,9 +5,13 @@ from edge_joint import adaptive_training as training, matched_service as native
 from scripts import exp090_run as metrics, exp093_learning as completion
 
 
-def episode(learners, case, candidate, auxiliary=None, factual_stages=None):
+def episode(learners, case, candidate, auxiliary=None, factual_stages=None, *, freeze_scheduler=False):
     index = learners.episodes + 1
     cfg = replace(learners.cfg, periods=8, freeze_ds=False)
+    if freeze_scheduler:
+        # A zero optimizer budget preserves exploration, transition admission and
+        # replay eviction, all of which are disabled by the older freeze_s mode.
+        cfg = replace(cfg, s_updates_per_gs=0)
     env = native.world(case, candidate)
     holder = {}
     def boundary(env, sim, period, phase):
@@ -35,7 +39,7 @@ def episode(learners, case, candidate, auxiliary=None, factual_stages=None):
     learners.steps += 8
     learners.episodes += 1
     sim = holder['sim']
-    assert sim.now == 200 and result['s_updates_this_episode'] == 64
+    assert sim.now == 200 and result['s_updates_this_episode'] == cfg.s_updates_per_gs * cfg.periods
     ledger = completion.attach_real_completions(rows, sim)
     return dict(case=case, rows=rows, metrics=metrics.statistics(rows, ledger, sim.active_requests),
                 true_terminal=True, changes=result)

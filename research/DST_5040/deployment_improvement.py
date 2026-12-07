@@ -153,6 +153,109 @@ def apply(learner, path):
         raise RuntimeError('Deployment update artifact failed its weight identity check')
 
 
+def head_optimizer(learner):
+    parameters = [*learner.d.net[-1].parameters(), *learner.d.stage['head'].parameters()]
+    return torch.optim.Adam(parameters, lr=.02)
+
+
+def update_heads(learner, specification, contexts, iteration, raw, optimizer):
+    """Fit only the D output layers. Preserve the factual sampling clocks and gradients."""
+    rng, action_count = random_state(), learner.s.actions
+    try:
+        observations = [collect(learner, case, specification, opening, iteration, sample, raw)
+                        for sample, case, opening in contexts]
+    finally:
+        learner.s.actions = action_count
+        restore_random(rng)
+
+    heads = optimizer.param_groups[0]['params']
+    before = [learner.d.mean_from_features(f).detach() for f, _ in observations]
+    old_weights = [p.detach().clone() for p in heads]
+    loss = -torch.stack([learner.d.mean_from_features(f).dot(g) for f, g in observations]).mean()
+    gradients = torch.autograd.grad(loss, heads)
+    native_gradients = [weight.grad for weight in heads]
+    try:
+        for weight, gradient in zip(heads, gradients, strict=True):
+            weight.grad = gradient
+        norm = float(torch.nn.utils.clip_grad_norm_(heads, 5., error_if_nonfinite=True))
+        optimizer.step()
+    finally:
+        for weight, gradient in zip(heads, native_gradients, strict=True):
+            weight.grad = gradient
+    with torch.no_grad():
+        change = max((learner.d.mean_from_features(f) - initial).abs().max().item()
+                     for (f, _), initial in zip(observations, before, strict=True))
+        # The two heads are affine on frozen hidden features. This bounds an
+        # output update and leaves replica counts under control of the policy.
+        fraction = min(1., .30 / max(change, 1e-12))
+        for weight, initial in zip(heads, old_weights, strict=True):
+            weight.copy_(initial + fraction * (weight - initial))
+    return dict(update=iteration, head_gradient_norm=norm, step_fraction=fraction,
+                max_latent_change=change*fraction,
+                global_redundancy_gradient=[float(g[4]) for _, g in observations],
+                policy=learner.hashes()['D'])
+
+
+ONLINE_PERIODS = (56, 136)
+
+
+def deployment_optimizer_state(learner):
+    if not hasattr(learner, 'paired_d_optimizer'):
+        return None
+    return dict(updates=learner.paired_d_updates, adam=learner.paired_d_optimizer.state_dict(),
+                first_cycle=getattr(learner, 'paired_d_first_cycle', 0))
+
+
+def restore_deployment_optimizer(learner, saved):
+    if saved is None:
+        if hasattr(learner, 'paired_d_optimizer'):
+            del learner.paired_d_optimizer, learner.paired_d_updates
+            if hasattr(learner, 'paired_d_first_cycle'):
+                del learner.paired_d_first_cycle
+        return
+    optimizer = head_optimizer(learner)
+    optimizer.load_state_dict(saved['adam'])
+    count = saved['updates']
+    if not isinstance(count, int) or count < 0 or any(
+            int(entry['step']) != count for entry in optimizer.state.values()):
+        raise ValueError('Checkpoint D pair-update count disagrees with its Adam moments')
+    if count and len(optimizer.state) != len(optimizer.param_groups[0]['params']):
+        raise ValueError('Incomplete D output-head optimizer state')
+    first = saved.get('first_cycle', 0)
+    if not isinstance(first, int) or first < 0:
+        raise ValueError('Invalid deployment optimizer starting cycle')
+    learner.paired_d_optimizer, learner.paired_d_updates, learner.paired_d_first_cycle = optimizer, count, first
+
+
+def online_deployment_update(learner, candidate, worker, cycle, period):
+    """Two fresh, registered training openings at each scheduled factual update block."""
+    if period not in ONLINE_PERIODS or cycle < 0:
+        raise ValueError('Unscheduled deployment update')
+    iteration = len(ONLINE_PERIODS) * cycle + ONLINE_PERIODS.index(period)
+    local_iteration = iteration - len(ONLINE_PERIODS)*getattr(learner, 'paired_d_first_cycle', 0)
+    if getattr(learner, 'paired_d_updates', 0) != local_iteration:
+        raise ValueError('Scheduled deployment update is missing its predecessor or is duplicated')
+    if not hasattr(learner, 'paired_d_optimizer'):
+        learner.paired_d_optimizer, learner.paired_d_updates = head_optimizer(learner), 0
+    contexts = [(sample, make_case(DEMAND_SEED, 'DS', 20_000 + 2*iteration + sample, 8), opening)
+                for sample, opening in enumerate((2, 6))]
+    before, counts = learner.hashes(), learner.counts()
+    folder = Path(worker) / 'deployment_pairs'
+    folder.mkdir(exist_ok=True)
+    evidence = folder / f'cycle_{cycle}_period_{period}.jsonl'
+    with evidence.open('x', encoding='utf-8') as raw:
+        info = update_heads(learner, candidate, contexts, iteration, raw, learner.paired_d_optimizer)
+    after = learner.hashes()
+    if any(before[k] != after[k] for k in before if k != 'D') or counts != learner.counts():
+        raise RuntimeError('Auxiliary deployment learning changed another learner or its factual counts')
+    learner.paired_d_updates += 1
+    return dict(**info, cycle=cycle, period=period, completed_updates=learner.paired_d_updates,
+                factual_gs=learner.steps+168*cycle+period, original_D=before['D'],
+                frozen_S=before['S_online'], frozen_T=before['T'], prefix_windows=6,
+                physical_branch_windows=36, cases=[c['id'] for _, c, _ in contexts],
+                measurement=str(evidence.relative_to(worker)))
+
+
 def train(checkpoint, output, updates=8, samples=2, diagnostic=False):
     prepare()
     output.mkdir(parents=True, exist_ok=False)
@@ -165,8 +268,7 @@ def train(checkpoint, output, updates=8, samples=2, diagnostic=False):
         raise ValueError('Expected a positive number of updates and training contexts')
     spec = native.read('runs/results/EXP112/protocol.json')['candidate']
     start, counts = learner.hashes(), learner.counts()
-    heads = [*learner.d.net[-1].parameters(), *learner.d.stage['head'].parameters()]
-    optimizer = torch.optim.Adam(heads, lr=.02)
+    optimizer = head_optimizer(learner)
     schedule = [(i, j, make_case(DEMAND_SEED, 'DS', 10_000 + i * samples + j, 8),
                  2 if (i * samples + j) % 2 == 0 else 6)
                 for i in range(updates) for j in range(samples)]
@@ -179,32 +281,8 @@ def train(checkpoint, output, updates=8, samples=2, diagnostic=False):
     logs = []
     with (output/'raw_physical_pairs.jsonl').open('x') as raw:
         for i in range(updates):
-            rng, action_count = random_state(), learner.s.actions
-            try:
-                observations = [collect(learner, c, spec, p, i, j, raw)
-                                for k, j, c, p in schedule if k == i]
-            finally:
-                learner.s.actions = action_count
-                restore_random(rng)
-            before = [learner.d.mean_from_features(f).detach() for f, _ in observations]
-            old_weights = [p.detach().clone() for p in heads]
-            learner.d.zero_grad(set_to_none=True)
-            loss = -torch.stack([learner.d.mean_from_features(f).dot(g) for f, g in observations]).mean()
-            loss.backward()
-            grad = float(torch.nn.utils.clip_grad_norm_(heads, 5., error_if_nonfinite=True))
-            optimizer.step()
-            with torch.no_grad():
-                change = max((learner.d.mean_from_features(f)-v).abs().max().item()
-                             for (f, _), v in zip(observations, before, strict=True))
-                # Both heads are affine on frozen hidden features. Interpolating
-                # their weights bounds one update without imposing replica limits.
-                fraction = min(1., .30 / max(change, 1e-12))
-                for weight, old_weight in zip(heads, old_weights, strict=True):
-                    weight.copy_(old_weight + fraction * (weight - old_weight))
-            logs.append({'update': i, 'head_gradient_norm': grad, 'step_fraction': fraction,
-                         'max_latent_change': change * fraction,
-                         'global_redundancy_gradient': [float(g[4]) for _, g in observations],
-                         'policy': learner.hashes()['D']})
+            contexts = [(j, c, p) for k, j, c, p in schedule if k == i]
+            logs.append(update_heads(learner, spec, contexts, i, raw, optimizer))
             print(f'{i+1}/{updates} D updates', flush=True)
     end = learner.hashes()
     if any(start[k] != end[k] for k in start if k != 'D') or start['D'] == end['D']:

@@ -95,6 +95,9 @@ class Learners:
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()
+        if hasattr(self, 'paired_d_optimizer'):
+            from research.DST_5040.deployment_improvement import deployment_optimizer_state
+            z['online_deployment'] = deployment_optimizer_state(self)
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
@@ -102,6 +105,9 @@ class Learners:
         self.dopt.load_state_dict(z['dopt']);self.gate.load_state_dict(z['gate']);self.gopt.load_state_dict(z['gopt'])
         self.sreplay.data=[];restore_replay(self.sreplay,z['sreplay'])
         if hasattr(self,'t'):self.t.restore(z['t'])
+        if 'online_deployment' in z or hasattr(self, 'paired_d_optimizer'):
+            from research.DST_5040.deployment_improvement import restore_deployment_optimizer
+            restore_deployment_optimizer(self, z.get('online_deployment'))
         self.drng.bit_generator.state=z['drng'];self.srng.bit_generator.state=z['srng'];self.offset=z['offset'].clone()
         for k in ('steps','episodes','d_updates','value_updates'):setattr(self,k,z[k])
         restore_random(z['rng']);assert self.hashes()==z['hashes']

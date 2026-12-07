@@ -1,5 +1,6 @@
 """A continuous timing episode coupled to native, genuinely terminal eight-window D/S batches."""
 from dataclasses import replace
+import os
 from pathlib import Path
 from time import monotonic
 
@@ -124,7 +125,11 @@ def finish_budget_trajectory(L, env, sim, ctx, case, frozen, rows, cohort, prepa
 
 
 def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
-                   timing_transfer=None, train_periods=168):
+                   timing_transfer=None, train_periods=168, online_improvements=False, freeze_scheduler=False):
+    ds_options = {'freeze_scheduler': True} if freeze_scheduler else {}
+    if online_improvements:
+        from research.DST_5040.deployment_improvement import ONLINE_PERIODS, online_deployment_update
+        from edge_joint.online_timing_calibration import observe
     if not 8 <= train_periods <= 168 or train_periods % 8 or (shadow_periods and train_periods < 168):
         raise ValueError('A budget boundary requires full update blocks after staged preparation')
     case = make_case(DEMAND_SEED,'T',cycle,168)
@@ -265,7 +270,11 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
             else:
                 auxiliary=deployment_objective(L,used)
                 i=L.episodes
-                result=ds_episode(L,make_case(DEMAND_SEED,'DS',i,8),candidate,auxiliary,stages)
+                result=ds_episode(L,make_case(DEMAND_SEED,'DS',i,8),candidate,auxiliary,stages,
+                                  **ds_options)
+                if online_improvements and period in ONLINE_PERIODS:
+                    d_report = online_deployment_update(L, candidate, worker, cycle, period)
+                    append(worker/'online_deployment.jsonl', [d_report])
         # At a block boundary D/S already reflect the next block. At a sampled
         # opening measure the pair once and retain that very proposal for action.
         next_prepared,next_pair=prepare_opening(period+1, observation_only=period==train_periods) if period<168 else (None,None)
@@ -279,6 +288,10 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
             # The just-executed block still owns these transitions. Bind the
             # new D/S version only when the next real block opens.
             logs=update_block(L,used,fresh,match_warmup=arm=='control')
+            if online_improvements:
+                fit = observe(L.t, used, cycle, period)
+                if fit is not None:
+                    append(worker/'online_timing.jsonl', [dict(cycle=cycle, period=period, fit=fit)])
             checkpoint=L.steps+cycle*168+period
             if shadow:
                 current=L.hashes()
@@ -336,10 +349,14 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
 
 
 def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing=False,
-        handover_t_from=None, until_gs=None):
+        handover_t_from=None, until_gs=None, online_improvements=False, checkpoint_dir=None, freeze_scheduler=False):
     if (worker/'updates.jsonl').exists() or (worker/'started.json').exists():
         raise RuntimeError(f'Existing attempt at {worker}; use a fresh directory')
     stage_meta={'staged_timing':True} if staged_timing else {}
+    if freeze_scheduler:
+        stage_meta['freeze_scheduler'] = True
+    if online_improvements:
+        stage_meta['online_improvements'] = True
     inherited_source=getattr(L,'handover_t_source_sha256',None)
     if inherited_source is not None:
         stage_meta['handover_t_source_sha256']=inherited_source
@@ -356,19 +373,28 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
         registration['system_credit'] = dict(L.t.system_credit)
     if until_gs is not None:
         current_gs = L.steps + start_cycle*168
-        if not start_cycle or current_gs < 704:
-            raise ValueError('The long run starts from the registered completed 704-GS baseline or a later cycle')
-        training_period_limit(current_gs, until_gs)
-        cycles = (until_gs-current_gs+335)//336
+        if start_cycle == 0 and online_improvements:
+            if current_gs != 32 or until_gs < 368 or (until_gs - 368) % 16:
+                raise ValueError('Cold training needs the staged 32-window warmup and complete joint blocks')
+            cycles = 1 + (until_gs - 368 + 335) // 336
+        else:
+            if not start_cycle or current_gs < (368 if online_improvements else 704):
+                raise ValueError('Continuation must begin at a complete registered cycle')
+            training_period_limit(current_gs, until_gs)
+            cycles = (until_gs-current_gs+335)//336
     native.write(worker/'started.json',dict(cycles=cycles,start_cycle=start_cycle,counts=L.counts(),hashes=L.hashes(),arm=arm,**stage_meta,**registration))
     began=monotonic()
     if staged_timing and start_cycle==0:
         train_before_shadow(L,root,worker,candidate,arm)
     for cycle in range(start_cycle, start_cycle + cycles):
-        train_periods = 168 if until_gs is None else training_period_limit(L.steps+cycle*168, until_gs)
+        if cycle == 1 and online_improvements:
+            from edge_joint.system_timing import configure_system_timing
+            configure_system_timing(L.t, 'risk', L.t.system_credit['delay_weight'], bounded_queue=True)
+        train_periods = 168 if until_gs is None or cycle == 0 else training_period_limit(L.steps+cycle*168, until_gs)
         periods,stopped,extra=timing_episode(L,root,worker,candidate,arm,cycle,train_periods=train_periods,
             shadow_periods=SHADOW_PERIODS if staged_timing and cycle==0 else 0,
-            timing_transfer=timing_transfer if cycle==0 else None)
+            timing_transfer=timing_transfer if cycle==0 else None, online_improvements=online_improvements,
+            freeze_scheduler=freeze_scheduler)
         checkpoint=L.steps+cycle*168+periods
         if timing_transfer is not None and (worker/'handover_t_transfer.json').is_file():
             stage_meta['handover_t_source_sha256']=timing_transfer[1]
@@ -376,6 +402,10 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
             stage_meta.update(kind='budget_boundary',training_period=periods)
         publish(worker/'last.pt',dict(state=L.state(),scales=L.t.scales,checkpoint_gs=checkpoint,
                     seed=L.seed,arm=arm,cycle=cycle,stopped=stopped,**stage_meta))
+        if checkpoint_dir is not None and (checkpoint in {368, 704, 1712, 3056, 4400} or checkpoint == until_gs or stopped):
+            folder = checkpoint_dir / str(L.seed)
+            folder.mkdir(parents=True, exist_ok=True)
+            os.link(worker/'last.pt', folder/f'{checkpoint}.pt')
         if stopped:break
         if cycle + 1 < start_cycle + cycles:
             evaluate(L,root,worker,candidate,arm,checkpoint_gs=checkpoint,run_name=f'gs_{checkpoint}')

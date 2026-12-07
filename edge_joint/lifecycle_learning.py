@@ -33,6 +33,8 @@ class PlannedTiming(VersionedTiming):
         z['input_contract']='EXP112:old53+plan20+h1'
         if hasattr(self, 'system_credit'):
             z['system_credit'] = dict(self.system_credit)
+        if hasattr(self, 'paired_fit_history'):
+            z['paired_fit_history'] = deepcopy(self.paired_fit_history)
         return z
     def restore(self,z):
         assert z['input_contract']=='EXP112:old53+plan20+h1'
@@ -56,3 +58,6 @@ class PlannedTiming(VersionedTiming):
         elif hasattr(self, 'system_credit'):
             raise ValueError('Cannot load a legacy architecture into a system timing learner')
         super().restore(z)
+        if 'paired_fit_history' in z or hasattr(self, 'paired_fit_history'):
+            from .online_timing_calibration import restore_history
+            restore_history(self, z)

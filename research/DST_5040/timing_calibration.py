@@ -6,11 +6,12 @@ import json
 from pathlib import Path
 
 import numpy as np
-import torch
 
 from edge_joint import matched_service as native
 from edge_joint.adaptive_physics import footprint, switch_cost
-from edge_joint.paired_layout_timing import FEATURES, enable
+from edge_joint.adaptive_storage import random_state, restore_random
+from edge_joint.online_timing_calibration import HISTORY_SIZE
+from edge_joint.paired_layout_timing import FEATURES, RIDGE, fit, install
 from edge_joint.paired_runner import DEMAND_SEED
 from scripts.exp115_train import make_case
 from scripts.prepare_joint_inputs import prepare
@@ -18,7 +19,6 @@ from scripts.train_paired_joint import configure
 
 TRAIN_CYCLES = (2, 3, 4)
 HOLDOUT_CYCLE = 5
-RIDGE = 1.0
 
 
 def apply(learner, path):
@@ -26,19 +26,7 @@ def apply(learner, path):
     spec = json.loads(Path(path).read_text())
     if spec['seed'] != learner.seed or spec['features'] != list(FEATURES):
         raise ValueError('Calibration seed or timing inputs differ')
-    coeff = torch.tensor(spec['coefficients'], dtype=torch.float32)
-    if coeff.shape != (len(FEATURES),) or not torch.isfinite(coeff).all():
-        raise ValueError('Invalid timing coefficients')
-    calibration = learner.t
-    if not hasattr(calibration, 'system_credit'):
-        raise ValueError('Expected a system-reward timing checkpoint')
-    with torch.no_grad():
-        for net in (calibration.online, calibration.target):
-            enable(net, spec['scales'])
-            net.correction.copy_(coeff)
-    # The contrast parameter now represents different physical features. Do not
-    # carry its old Adam moments into a subsequent online update.
-    calibration.optimizer.state.pop(calibration.online.correction, None)
+    install(learner.t, spec['scales'], spec['coefficients'])
 
 
 def matrix(packed):
@@ -113,15 +101,34 @@ def source_rows(inputs, seeds, *, holdout=True):
     return records, identities
 
 
-def fit(rows):
-    x = np.stack([r['features'] for r in rows])
-    y = np.asarray([r['measured'] - r['fee_gain'] for r in rows])
-    scales = np.sqrt(np.mean(x * x, axis=0))
-    scales = np.where(scales > np.finfo(float).eps, scales, 1.)
-    x = x / scales
-    # One unit penalty on each standardized coefficient; no intercept, quotas or optimizer search.
-    coefficients = np.linalg.solve(x.T @ x + RIDGE * np.eye(x.shape[1]), x.T @ y)
-    return scales, coefficients
+def initialize_history_for_continuation(agent, inputs, seed):
+    """Recover the 63 physical rows underlying the already installed 1,712-GS timing fit."""
+    rng = random_state()
+    try:
+        records, identities = source_rows(Path(inputs), [seed], holdout=False)
+    finally:
+        restore_random(rng)
+    history = [dict(block=[r['cycle'], ((r['period'] - 1) // 8 + 1) * 8], period=r['period'],
+                    features=r['features'].tolist(), measured=float(r['measured']), fee_gain=float(r['fee_gain']))
+               for r in records]
+    blocks = [(cycle, end) for cycle in TRAIN_CYCLES for end in range(8, 169, 8)]
+    if len(history) != HISTORY_SIZE or [tuple(r['block']) for r in history] != blocks:
+        raise ValueError('Starting T requires every registered paired block in cycles 2–4')
+    scales, coefficients = fit(history)
+    for net in (agent.online, agent.target):
+        if not hasattr(net, 'paired_layout_scales'):
+            raise ValueError('Install the measured timing calibration before restoring its fitting history')
+        for tensor, values in ((net.paired_layout_scales, scales), (net.correction, coefficients)):
+            current = tensor.detach().cpu().numpy()
+            if not np.array_equal(current, values.astype(current.dtype)):
+                raise ValueError('Installed T weights differ from the 63 historical original training pairs')
+    recovered = dict(seen=len(history), rows=history)
+    existing = getattr(agent, 'paired_fit_history', None)
+    if existing is not None and existing != recovered:
+        raise ValueError('Cannot replace an existing timing training history')
+    agent.paired_fit_history = recovered
+    return dict(seen=len(history), first_block=history[0]['block'], last_block=history[-1]['block'],
+                training_pair_sha256=identities[seed])
 
 
 def metrics(predictions):

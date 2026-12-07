@@ -394,6 +394,31 @@ def register_coadapt_verify():
     print('Registered',source,1888,'GS',flush=True)
 
 
+def recover_coadapt_verify():
+    import subprocess
+
+    plan=e.read(VERIFY_ROOT/'protocol.json')
+    execution=e.read(VERIFY_ROOT/'execution.json')
+    failed={'ds.native.1','ds.timing.1'}
+    assert set(execution['failed'])==failed
+    attempts={name:e.read(VERIFY_ROOT/name/'budget.json') for name in failed}
+    assert all(b==dict(attempted=1,completed=1) for b in attempts.values())
+    assert all('Object of type int64 is not JSON serializable' in
+               (VERIFY_ROOT/name/'console.log').read_text(encoding='utf-8') for name in failed)
+    source=subprocess.check_output(['git','rev-parse',VERIFY_BRANCH],text=True).strip()
+    assert source!=plan['source']
+    subprocess.run(['git','diff','--exit-code',source,'--','configs','edge_d','edge_joint','edge_s','comparison','scripts'],check=True)
+    amend=VERIFY_ROOT/'protocol.recovery.json'
+    assert not amend.exists()
+    preserved={name:plan['source'] for name in execution['completed']}
+    plan.update(source=source,preserved_sources=preserved,rerun={name:name+'.r2' for name in sorted(failed)},
+                failed_attempts=attempts,total_attempt_limit=1890,recovery_registered=m.now().isoformat())
+    path='research/EXP116_COADAPT_VERIFY/RECOVERY.md'
+    plan['dependencies'][path]=e.sha(path)
+    e.write(amend,plan)
+    print('Registered engineering recovery; 1888 scheduled GS plus two preserved failed attempts.',flush=True)
+
+
 def run_coadapt_verify(name):
     import gzip
     import json
@@ -408,18 +433,21 @@ def run_coadapt_verify(name):
     from scripts.exp112_training_safety import persistent_failure
     from .learning import CoadaptScheduling, SReplay, at, publish, replay_snapshot, restore_replay, timing
 
-    plan=e.read(VERIFY_ROOT/'protocol.json')
+    recovery=VERIFY_ROOT/'protocol.recovery.json'
+    plan=e.read(recovery if recovery.exists() else VERIFY_ROOT/'protocol.json')
     subprocess.run(['git','diff','--exit-code',plan['source'],'--','configs','edge_d','edge_joint','edge_s','comparison','scripts'],check=True)
     assert all(e.sha(f)==sha for f,sha in plan['dependencies'].items())
     job=plan['jobs'][name]; case=job['case']; kind=job['kind']
-    root=e.ROOT=VERIFY_ROOT/name
+    def location(label):return VERIFY_ROOT/plan.get('rerun',{}).get(label,label)
+
+    root=e.ROOT=location(name)
     p=dict(plan,physical_limit=case['slots'])
 
     def prior(label):
-        other=VERIFY_ROOT/label
+        other=location(label)
         assert (other/'receipt.json').is_file(), f'Incomplete prerequisite: {label}'
         saved=torch.load(other/'learner.pt',map_location='cpu',weights_only=False)
-        assert saved['source']==plan['source'] and saved['name']==label
+        assert saved['source']==plan.get('preserved_sources',{}).get(label,plan['source']) and saved['name']==label
         return saved
 
     def learner(label=None):
@@ -471,7 +499,7 @@ def run_coadapt_verify(name):
                 assert len(batch)==L.cfg.s_batch
                 status=original_update(batch,*args,**kwargs)
                 emit('gradient',dict(index=L.s.updates,grad=status,sample_count=len(batch),
-                    sources=[(t.collection_step,t.request_id,t.stage_index,t.version) for t in batch]))
+                    sources=[(int(t.collection_step),int(t.request_id),int(t.stage_index),int(t.version)) for t in batch]))
                 return status
             if kind=='native':
                 class NativeEngine(m.Engine):

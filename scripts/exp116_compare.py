@@ -169,12 +169,13 @@ def smoke(p,resume=False):
         engineering_not_learning_acceptance=True,formal_training_started=False,checkpoints_resumed=['deterministic.T@72','static.train@8']))
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute','coadapt-audit','coadapt-register','coadapt-run','coadapt-verify-register','coadapt-verify-run']);a.add_argument('--manifest');a.add_argument('--job');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('--phase',required=True,choices=['prepare','preflight','static','smoke','report','pause','resume','execute','coadapt-audit','coadapt-register','coadapt-run','coadapt-verify-register','coadapt-verify-recover','coadapt-verify-run']);a.add_argument('--manifest');a.add_argument('--job');args=a.parse_args()
     torch.set_num_threads(1)
     if args.phase.startswith('coadapt-verify-'):
-        from comparison.scenarios.jobs import VERIFY_ROOT, register_coadapt_verify, run_coadapt_verify
+        from comparison.scenarios.jobs import VERIFY_ROOT, recover_coadapt_verify, register_coadapt_verify, run_coadapt_verify
         e.ROOT=VERIFY_ROOT
         if args.phase=='coadapt-verify-register':register_coadapt_verify()
+        elif args.phase=='coadapt-verify-recover':recover_coadapt_verify()
         elif args.job:run_coadapt_verify(args.job)
         else:a.error('--job is required for coadapt-verify-run')
         return

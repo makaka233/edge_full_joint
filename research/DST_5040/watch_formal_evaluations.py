@@ -1,13 +1,16 @@
 """Evaluate the registered frozen snapshots as a fresh five-seed training run progresses."""
 import argparse
+from collections import defaultdict
 import json
 import os
 from pathlib import Path
+from statistics import mean
 import subprocess
 import sys
 import time
 
 from scripts.prepare_joint_inputs import PROJECT
+from research.DST_5040.summarize_policy_ablation import FAULTS, QUANTITIES, csv_file, read_arm
 
 SEEDS = tuple(range(20261113, 20261118))
 OBSERVATIONS = {
@@ -39,6 +42,34 @@ def save_status(path, status):
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(status, indent=2), encoding="utf-8")
     temp.replace(path)
+
+
+def summarize(root, completed, seeds):
+    rows = []
+    groups = defaultdict(list)
+    demand = {}
+    policies = {}
+    for seed, gs, case in sorted(completed):
+        folder = root / "evaluation" / str(seed) / f"gs_{gs}" / case
+        row, model, flows, _ = read_arm(folder, seed, case, "baseline", folder=folder)
+        if model["training_gs"] != gs or policies.setdefault((seed, gs), model["active_hashes"]) != model["active_hashes"]:
+            raise ValueError(f"Evaluation checkpoint identity differs at {folder}")
+        if demand.setdefault(case, flows) != flows:
+            raise ValueError(f"Evaluation arrivals differ at {folder}")
+        row.pop("arm")
+        row["gs"] = gs
+        rows.append(row)
+        groups[gs, case].append(row)
+
+    means = []
+    for (gs, case), group in sorted(groups.items()):
+        means.append(dict(gs=gs, case=case, evaluated_seeds=len(group), registered_seeds=len(seeds),
+                          within_350_ms=sum(row["e2e_ms"] <= 350 for row in group),
+                          within_400_ms=sum(row["e2e_ms"] <= 400 for row in group),
+                          **{key: mean(row[key] for row in group) for key in QUANTITIES},
+                          **{key: sum(row[key] for row in group) for key in FAULTS}))
+    csv_file(root / "evaluation" / "per_seed.csv", rows)
+    csv_file(root / "evaluation" / "checkpoint_means.csv", means)
 
 
 def watch(args):
@@ -113,6 +144,7 @@ def watch(args):
         time.sleep(3)
     if errors:
         raise RuntimeError(f"Evaluation errors: {errors}")
+    summarize(root, done, seeds)
 
 
 if __name__ == "__main__":

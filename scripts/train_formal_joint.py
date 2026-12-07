@@ -9,9 +9,36 @@ import sys
 from time import monotonic
 
 from scripts.prepare_joint_inputs import PROJECT, prepare
+from edge_joint.online_timing_calibration import HISTORY_SIZE, REFIT_INTERVAL
 
 
 SEEDS = tuple(range(20261113, 20261118))
+
+
+def verify_completed_run(worker, receipt, windows):
+    if receipt["checkpoint_gs"] != windows:
+        raise ValueError(f"Incorrect training budget at {worker}")
+    cycles, remainder = divmod(windows - 368, 336)
+    partial_periods = remainder // 2
+    native_d = 25 + 21 * cycles + partial_periods // 8
+    expected_native = {"D": native_d, "S": 64 * native_d,
+                       "T": 216 + 334 * cycles + max(0, 2 * partial_periods - 2)}
+    native = {key: receipt["counts"][key] for key in expected_native}
+    if native != expected_native:
+        raise ValueError(f"Native gradient updates at {worker}: observed {native}, expected {expected_native}")
+
+    d_updates = [json.loads(line) for line in (worker / "online_deployment.jsonl").read_text().splitlines()]
+    expected_d = [(cycle, p) for cycle in range(cycles + 1) for p in (56, 136)]
+    expected_d.extend((cycles + 1, p) for p in (56, 136) if p <= partial_periods)
+    if [(row["cycle"], row["period"]) for row in d_updates] != expected_d:
+        raise ValueError(f"Incorrect physical deployment update schedule at {worker}")
+    pairs = [json.loads(line)["fit"] for line in (worker / "online_timing.jsonl").read_text().splitlines()]
+    n_pairs = (1 + cycles) * 21 + partial_periods // 8
+    fits = [row["seen"] for row in pairs if row["refit"]]
+    if ([row["seen"] for row in pairs] != list(range(1, n_pairs + 1))
+            or fits != list(range(HISTORY_SIZE, n_pairs + 1, REFIT_INTERVAL))):
+        raise ValueError(f"Incorrect physical timing pairs or refits at {worker}")
+    return dict(deployment_updates=len(d_updates), timing_pairs=n_pairs, timing_refits=len(fits))
 
 
 def train_seed(seed, root, windows):
@@ -30,16 +57,8 @@ def train_seed(seed, root, windows):
         return dict(seed=seed, status="error", exit_code=result.returncode, log=str(log))
     receipt = json.loads((worker / "finished.json").read_text())
     status = "stopped" if receipt["stopped"] else "complete"
-    if not receipt["stopped"] and receipt["checkpoint_gs"] != windows:
-        raise RuntimeError(f"{seed}: unexpected actual budget in {worker/'finished.json'}")
     if status == "complete":
-        d_updates = (worker / "online_deployment.jsonl").read_text().splitlines()
-        timing = [json.loads(line)["fit"] for line in (worker / "online_timing.jsonl").read_text().splitlines()]
-        cycles, remainder = divmod(windows - 368, 336)
-        expected_d = 2 * (1 + cycles) + sum(remainder // 2 >= period for period in (56, 136))
-        expected_pairs = (1 + cycles) * 21 + remainder // 16
-        if len(d_updates) != expected_d or timing[-1]["seen"] != expected_pairs:
-            raise RuntimeError(f"{seed}: completed budget without the registered online D/T updates")
+        receipt["physical_updates"] = verify_completed_run(worker, receipt, windows)
     data = dict(seed=seed, status=status, **receipt, elapsed_total_seconds=monotonic()-started, log=str(log))
     print(f"{seed}: {status}, {receipt['checkpoint_gs']} GS. {worker/'last.pt'}", flush=True)
     return data

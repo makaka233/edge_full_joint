@@ -56,12 +56,11 @@ def read_arm(root, seed, case, arm, *, folder=None):
     return summary, model, flows, periods
 
 
-def plot_raw(rows, cases, out):
+def plot_raw(rows, cases, out, *, arms=ARMS, labels=("Original", "D update", "T update", "D + T")):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    labels = ("Original", "D update", "T update", "D + T")
     for field, title, unit in [("reward_raw", "Raw system reward", "Raw reward"),
                                ("e2e_penalized", "Request-weighted E2E", "E2E (ms)")]:
         fig, axes = plt.subplots(len(SEEDS), len(cases), squeeze=False, sharex=True,
@@ -69,7 +68,7 @@ def plot_raw(rows, cases, out):
         for i, seed in enumerate(SEEDS):
             for j, case in enumerate(cases):
                 ax = axes[i,j]
-                for arm, label, color in zip(ARMS, labels, COLORS, strict=True):
+                for arm, label, color in zip(arms, labels, COLORS, strict=True):
                     points = rows[seed, case, arm]
                     scale = 1000 if field == "e2e_penalized" else 1
                     ax.plot([p["period"] for p in points], [scale*p[field] for p in points],

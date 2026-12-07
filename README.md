@@ -22,7 +22,9 @@ python -m scripts.train_formal_joint --windows 5040 --jobs 2 --root runs/results
 
 命令训练 20261113 至 20261117 五个种子，默认并行两条。Windows PowerShell 可以用 `py -3.12 -m venv .venv` 创建环境，并以 `.venv\Scripts\python.exe` 代替后面各条命令中的 `python`。再次独立启动时使用新的输出目录。终端报告各个种子的日志位置，训练中可查看 `seed_20261113.log` 等文件。每个种子的最新模型在 `training/workers/paired/<seed>/last.pt`，选定窗口的完整检查点在 `snapshots/<seed>/`，各原始物理轨迹在 `training/episodes/` 和 `training/continuous/`。每轮自主评价使用同一条 A 需求。完整长训收尾时，`report/` 自动生成原始训练 Reward、时延图与逐窗 CSV，`evaluation/` 保存初始化、若干中间点及终点的独立需求评价。若要在训练后重新生成或补齐这些独立评价，运行 `python -m research.DST_5040.watch_formal_evaluations --run runs/results/local_5040 --parallel 2`。
 
-新 D 在每个连续部署轨迹的第 56 和 136 期另作一次有物理配对的输出层更新。新 T 仅使用本模型已结算的配对，收满 63 对后首次校准，此后每增加 21 对重新拟合。D/S 的原生八窗更新、T 的逐块梯度更新和连续 16 个严重窗的停止规则均保留。核对更新数、附加评价命令和原始曲线参见[本轮报告](research/DST_5040/SCHEDULER_RESUME.md)。
+查看长训结果时，先读 `outcomes.json` 核对每个种子的实际 GS、原生更新次数和物理配对次数，再读 `evaluation/checkpoint_means.csv` 比较各检查点在同一需求上的 Reward、平均时延、P99、费用和故障。表中列出达到该检查点的种子数和 ≤350 ms 的种子数。`evaluation/per_seed.csv` 给出逐种子数据，提前停止的策略按实际 GS 记录。
+
+新 D 在每个连续部署轨迹的第 56 和 136 期另作一次有物理配对的输出层更新。新 T 仅使用本模型已结算的配对，收满 63 对后首次校准，此后每增加 21 对重新拟合。D/S 的原生八窗更新、T 的逐块梯度更新和连续严重积压的停止规则均保留。核对更新数、附加评价命令和原始曲线参见[本轮报告](research/DST_5040/SCHEDULER_RESUME.md)。
 
 ## 历史基线
 
@@ -74,11 +76,11 @@ python -m scripts.report_long_training --root runs/results/reproduction --output
 python -m research.DST_5040.evaluate_endpoints --root runs/results/reproduction --output runs/results/evaluation/long5040
 ```
 
-## 源码与复现身份
+## 历史基线的源码与复现身份
 
 算法实现取自本轮增量源码提交 `e3e6a7b14f0ffd1ea6a9d1063cf6f57bcdad81be`，对应的原仓库回退提交为 `b4ac87ed13d93cad188f622b4e4065525a93254f`。四份原始仿真输入以 JSON 配置随源码提供，安装脚本会核对其 SHA-256。学习算法、仿真、规范化和奖励计算均使用登记版本。分支新增内容包括离线输入准备、一键从零启动、依赖和运行说明，同时修正重复启动时的运行锁报错。
 
-- `scripts/train_from_zero.py` 为日常启动入口；`scripts/train_paired_joint.py` 执行训练。
+- `scripts/train_from_zero.py` 启动历史基线。`scripts/train_paired_joint.py` 执行底层训练。
 - `edge_joint/paired_runner.py` 执行训练日程；`edge_joint/system_timing.py` 实现 T 的系统收益学习。
 - `edge_joint/paired_native.py` 执行 D/S 原生回合；`edge_joint/paired_timing_updates.py` 更新时机策略。
 - `scripts/joint_compare_frozen.py` 提供相同外生请求下的冻结评价；`tests/` 覆盖配对信用、后继状态、交接和时机学习。

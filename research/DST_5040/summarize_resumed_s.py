@@ -1,12 +1,14 @@
 """Audit paired resumed learners against their common 1712-GS policy on matched arrivals."""
 import argparse
+from collections import defaultdict
 import json
+import math
 from pathlib import Path
 from statistics import mean
 
 from scripts import report_long_training as raw
 from research.DST_5040.evaluate_resumed_s import ARMS, CASES, SEEDS
-from research.DST_5040.summarize_policy_ablation import FAULTS, QUANTITIES, read_arm
+from research.DST_5040.summarize_policy_ablation import FAULTS, QUANTITIES, plot_raw, read_arm
 
 
 START = 1712
@@ -20,6 +22,24 @@ def save(what, root, name):
     raw.save_csv(root / (name + ".csv"), what)
 
 
+def five_seed_training(training):
+    groups = defaultdict(list)
+    for row in training:
+        groups[row["arm"], row["gs"]].append(row)
+    combined = []
+    for (arm, gs), rows in sorted(groups.items()):
+        if {r["seed"] for r in rows} != set(SEEDS) or len(rows) != len(SEEDS):
+            continue
+        matching = ("case_id", "trajectory", "period", "requests", "arrival_hash")
+        if len({tuple(r[k] for k in matching) for r in rows}) != 1:
+            raise ValueError(f"Five seeds saw different training demand at {arm}/{gs}")
+        identity = {k: rows[0][k] for k in matching}
+        combined.append(dict(arm=arm, seed="Five-seed mean", gs=gs, n=len(rows), **identity,
+                             raw_reward=mean(r["raw_reward"] for r in rows),
+                             penalized_e2e_ms=mean(r["penalized_e2e_ms"] for r in rows)))
+    return combined
+
+
 def plot_training(training, root):
     import matplotlib
     matplotlib.use("Agg")
@@ -29,9 +49,10 @@ def plot_training(training, root):
 
     for field, title, unit in (("raw_reward", "Raw system reward", "Raw reward"),
                                ("penalized_e2e_ms", "Request-weighted latency", "E2E (ms)")):
-        fig, axes = plt.subplots(len(SEEDS), 2, sharex=True, squeeze=False,
-                                 layout="constrained", figsize=(12, 11))
-        for row, seed in enumerate(SEEDS):
+        panels = ("Five-seed mean", *SEEDS)
+        fig, axes = plt.subplots(len(panels), 2, sharex=True, squeeze=False,
+                                 layout="constrained", figsize=(12, 13))
+        for row, seed in enumerate(panels):
             for col, kind in enumerate(("native", "timing")):
                 ax = axes[row, col]
                 for arm in ARMS:
@@ -48,7 +69,7 @@ def plot_training(training, root):
                                                  else "168-window timing episode"), fontsize=10)
                 ax.grid(axis="y", alpha=.2)
                 ax.set_ylabel(unit)
-                if row + 1 == len(SEEDS):
+                if row + 1 == len(panels):
                     ax.set_xlabel("Factual training windows (GS)")
         handles = [Line2D([0], [0], color=COLORS[a], label=LABELS[a]) for a in ARMS]
         axes[0, 0].legend(handles=handles, fontsize=8, ncols=2)
@@ -58,7 +79,7 @@ def plot_training(training, root):
 
 
 def training_report(args):
-    training, summaries, statuses = [], [], []
+    training, summaries, statuses, counts = [], [], [], []
     for arm in ARMS:
         for seed in SEEDS:
             stage = args.run / arm
@@ -73,6 +94,15 @@ def training_report(args):
                 if actual != expected:
                     raise ValueError(f"Training ledger gap at {arm}/{seed}")
             statuses.append(dict(arm=arm, seed=seed, **state))
+            if outcome is not None:
+                worker = stage / "workers/paired" / str(seed)
+                before = json.loads((worker / "started.json").read_bytes())["counts"]
+                after = outcome["counts"]
+                delta = {k: after[k] - before[k] for k in ("D", "S", "T", "baseline", "episodes", "steps")}
+                if (arm == "frozen" and delta["S"] != 0) or (arm == "learn" and
+                        not outcome["stopped"] and delta["S"] <= 0):
+                    raise ValueError(f"Incorrect scheduler update count in {arm}/{seed}")
+                counts.append(dict(arm=arm, seed=seed, checkpoint_gs=outcome["checkpoint_gs"], **delta))
             if not rows:
                 continue
             data = sorted(rows.values(), key=lambda x: x["gs"])
@@ -89,11 +119,27 @@ def training_report(args):
                 worst_gs=worst["gs"], max_window_e2e_ms=max(r["penalized_e2e_ms"] for r in data),
                 severe=sum(r["raw_reward"] <= -20 for r in data), censored=sum(r["censored"] for r in data),
                 dropped=sum(r["dropped"] for r in data), stopped=outcome["stopped"] if outcome else None))
+    by_opening = {(r["arm"], r["seed"], r["gs"]): r for r in training}
+    matched = []
+    for frozen in training:
+        if frozen["arm"] != "frozen":
+            continue
+        other = by_opening.get(("learn", frozen["seed"], frozen["gs"]))
+        if other is None:
+            continue
+        if any(other.get(k) != frozen.get(k) for k in ("case_id", "trajectory", "period", "requests", "arrival_hash")):
+            raise ValueError(f"Different training demand at {frozen['seed']}/{frozen['gs']}")
+        matched.append({k:frozen[k] for k in ("seed", "gs", "case_id", "trajectory", "period", "requests")} |
+                       {f"learn_minus_frozen_{k}":other[k]-frozen[k] for k in ("raw_reward", "penalized_e2e_ms")})
+    save(matched, args.output, "training_pairs")
+    save(counts, args.output, "update_counts")
     save(training, args.output, "training_raw")
+    means = five_seed_training(training)
+    save(means, args.output, "training_five_seed_means")
     save(summaries, args.output, "training_by_seed")
     (args.output / "training_coverage.json").write_text(json.dumps(statuses, indent=2))
     if training:
-        plot_training(training, args.output)
+        plot_training([*training, *means], args.output)
 
 
 def trajectory(root, previous, seed, case, arm):
@@ -104,8 +150,8 @@ def trajectory(root, previous, seed, case, arm):
     else:
         applied = "baseline"
         dest = root / "evaluation" / arm / str(seed) / case
-    row, model, flows, _ = read_arm(dest.parent, seed, case, applied, folder=dest)
-    return dict(row, arm=arm, gs=model["training_gs"]), model, flows
+    row, model, flows, periods = read_arm(dest.parent, seed, case, applied, folder=dest)
+    return dict(row, arm=arm, gs=model["training_gs"]), model, flows, periods
 
 
 def report(args):
@@ -113,13 +159,15 @@ def report(args):
     training_report(args)
     if args.training_only:
         return
-    table, means, paired, delta_means = [], [], [], []
-    flow_for_case, model_for_arm = {}, {}
+    table, means, paired, delta_means, component_updates = [], [], [], [], []
+    flow_for_case, model_for_arm, raw_periods = {}, {}, {}
+    report_arms = (ORIGINAL, INITIAL, "frozen", "learn")
     for case in CASES:
         for seed in SEEDS:
             records, metadata = {}, {}
-            for arm in (ORIGINAL, INITIAL, *ARMS):
-                row, model, flows = trajectory(args.run, args.previous, seed, case, arm)
+            for arm in report_arms:
+                row, model, flows, periods = trajectory(args.run, args.previous, seed, case, arm)
+                raw_periods[seed, case, arm] = periods
                 if flow_for_case.setdefault(case, flows) != flows:
                     raise ValueError(f"Request flow mismatch at {seed}/{case}/{arm}")
                 if model_for_arm.setdefault((seed, arm), model["active_hashes"]) != model["active_hashes"]:
@@ -132,15 +180,31 @@ def report(args):
                 before = json.loads((worker / "started.json").read_bytes())
                 if before["hashes"] != metadata[INITIAL]["active_hashes"]:
                     raise ValueError(f"Wrong resumed weights at {arm}/{seed}")
-                if arm == "frozen":
+                native_eval = args.run / arm / "episodes/paired" / str(seed) / "holdout/last.json"
+                if case == "A" and (native_eval.is_file() or records[arm]["gs"] == 2048):
+                    native = json.loads(native_eval.read_bytes())
+                    independent = records[arm]
+                    keys = dict(reward="reward_mean", e2e_ms="penalized_e2e_ms", p99_ms="penalized_p99_ms",
+                                requests="requests", total_cost="total_cost", severe="severe_reward_periods",
+                                censored="censored", dropped="dropped", terminal="terminal_backlog")
+                    if (native["meta"]["checkpoint_gs"] != independent["gs"]
+                            or any(not math.isclose(native["summary"][k], independent[m],
+                                                    rel_tol=1e-10, abs_tol=1e-10) for m, k in keys.items())):
+                        raise ValueError(f"Independent A evaluation differs from native A at {arm}/{seed}")
+                if case == "A":
+                    active = metadata[arm]["active_hashes"]
+                    changed = {k: active[k] != v for k, v in before["hashes"].items()}
+                    component_updates.append(dict(arm=arm, seed=seed, gs=records[arm]["gs"], **changed))
                     for component in ("S_online", "S_target"):
-                        if before["hashes"][component] != metadata[arm]["active_hashes"][component]:
-                            raise ValueError(f"Frozen S changed for {arm}/{seed}")
+                        if arm == "frozen" and changed[component]:
+                            raise ValueError(f"Frozen {component} changed for {seed}")
+                        if arm == "learn" and records[arm]["gs"] == 2048 and not changed[component]:
+                            raise ValueError(f"Training did not change {component} for {seed}")
             for first, second in ((INITIAL, "learn"), (INITIAL, "frozen"), ("frozen", "learn")):
                 a, b = records[first], records[second]
                 paired.append(dict(case=case, seed=seed, first=first, second=second, first_gs=a["gs"],
                         second_gs=b["gs"], **{k: b[k]-a[k] for k in (*QUANTITIES, *FAULTS)}))
-        for arm in (ORIGINAL, INITIAL, *ARMS):
+        for arm in report_arms:
             rs = [r for r in table if r["arm"] == arm and r["case"] == case]
             means.append(dict(case=case, arm=arm, n=len(rs), min_gs=min(r["gs"] for r in rs),
                    max_gs=max(r["gs"] for r in rs), **{k: mean(r[k] for r in rs) for k in QUANTITIES},
@@ -153,10 +217,13 @@ def report(args):
                      reward_up_e2e_down=sum(r["reward"]>0 and r["e2e_ms"]<0 for r in rs),
                      p99_down=sum(r["p99_ms"]<0 for r in rs),
                      **{k: sum(r[k] for r in rs) for k in FAULTS}))
+    plot_raw(raw_periods, CASES, args.output, arms=report_arms,
+             labels=("Original 1712", "Improved 1712", "Resumed S frozen", "Resumed S learning"))
     save(table, args.output, "per_seed")
     save(means, args.output, "five_seed_means")
     save(paired, args.output, "paired")
     save(delta_means, args.output, "paired_means")
+    save(component_updates, args.output, "component_updates")
     (args.output / "matched_demand.json").write_text(json.dumps(flow_for_case, indent=2))
 
 

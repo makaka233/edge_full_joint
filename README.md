@@ -4,12 +4,14 @@
 
 本次五种子长训已主动暂停。最后完整检查点均为 1,712 GS。固定需求 A 的五种子平均 E2E 从 704 GS 的 415.68 ms 降至 385.38 ms，平均 Reward 从 −4.241 升至 −3.933。实际停点、历史低时延复核和后续对照见[暂停研究记录](research/DST_5040/PAUSE_REVIEW.md)。
 
+本分支提供基于暂停模型的冻结对照。部署实验拆开比较相同逐阶段副本数下的位置和保留既有位置后扩容的效果，时机实验在同状态下比较两种动作的不同持有期。对照命令、来源与实测结果见[冻结对照报告](research/DST_5040/CONTROL_RESULTS.md)。
+
 ## 从空目录运行
 
 在项目根目录按以下步骤创建环境。
 
 ```sh
-git clone --depth 1 --single-branch --branch research/dst-joint-long-5040 https://github.com/makaka233/edge_full_joint.git
+git clone --depth 1 --single-branch --branch research/dst-1712-controls https://github.com/makaka233/edge_full_joint.git
 cd edge_full_joint
 python -m venv .venv
 ```

@@ -24,13 +24,16 @@ def frozen_evaluation(engine, learners, case, run_name, policy=None):
 
 
 def physical_evaluation(learners, case, candidate, *, periods=168, policy="joint",
-                        on_period=None, on_settled=None, include_ledger=False):
+                        on_period=None, on_settled=None, include_ledger=False,
+                        placement_transform=None):
     """Frozen EXP116 physics with exact settlement and per-request denominators.
 
     Call matched_service.install("multi") in the worker beforehand. For a short
     diagnostic the last window receives the real eight-second tail. T observes
     the ordinary 168-period clock throughout. The record labels that horizon.
     on_period receives one completed physical period at a time for accounting.
+    placement_transform(env, native_matrix, period) can refine D's proposal
+    before timing observations, action selection and physical installation.
     """
     from dataclasses import replace
     from edge_joint import matched_service as native
@@ -52,8 +55,9 @@ def physical_evaluation(learners, case, candidate, *, periods=168, policy="joint
         step_hashes = []
         sim = None
         previous_cohort = None
+        placement_options = {} if placement_transform is None else {"placement_transform": placement_transform}
         for period in range(1, periods + 1):
-            prepared = physics.observation(env, sim, ctx, period, case, model)
+            prepared = physics.observation(env, sim, ctx, period, case, model, **placement_options)
             if period == 1 or policy == "2h":
                 action = 1
             elif policy == "keep":

@@ -1,0 +1,232 @@
+{
+  "physical_GS": 0,
+  "gradient_steps": 0,
+  "checkpoint_scope": 2384,
+  "seeds": [
+    {
+      "seed": 20261113,
+      "through_checkpoint_gs": 2384,
+      "first_20_post_shadow_DS_updates": {
+        "d_gradient": 536.260725402832,
+        "d_change": 0.03213189076632261,
+        "s_change": 0.34206380844116213,
+        "s_loss": 0.1858350222464651,
+        "d_actor_advantage_mae": 5.943473234772682
+      },
+      "late_gs_range": [
+        1712,
+        2384
+      ],
+      "late_updates": 43,
+      "late": {
+        "d_gradient": 137.69743730855544,
+        "d_change": 0.035122281676808066,
+        "s_change": 0.3626758483953254,
+        "s_loss": 0.11698413882025539,
+        "d_actor_advantage_mae": 1.2639458969581958
+      },
+      "late_D_gradient_clipped_fraction": 1.0,
+      "T_late_unique_eligible": [
+        7,
+        8
+      ],
+      "latest_counts": {
+        "episodes": 151,
+        "steps": 1208,
+        "D": 151,
+        "baseline": 151,
+        "S": 9664,
+        "S_actions": 3220027,
+        "S_replay": 25000,
+        "T": 2220,
+        "T_decisions": 1169,
+        "T_replay": 1169
+      },
+      "last50_pairs_mean_abs_reward_gap": 0.003724040692904378,
+      "last50_pairs_mean_adoption_probability": 0.27338323353293414,
+      "last50_pairs_mean_abs_adoption_weighted_reward_gap": 0.0010689045831018455,
+      "source": "runs\\results\\DST_cold_v2_4400\\training\\workers\\paired\\20261113\\updates.jsonl",
+      "source_sha256": "61018f6d2b022144f10e309b4b14318ab6afac12a988fa11e1a1620dd52b1cb7"
+    },
+    {
+      "seed": 20261114,
+      "through_checkpoint_gs": 2384,
+      "first_20_post_shadow_DS_updates": {
+        "d_gradient": 551.0838890075684,
+        "d_change": 0.03187856636941433,
+        "s_change": 0.4574945330619812,
+        "s_loss": 0.18224856480374002,
+        "d_actor_advantage_mae": 6.02998993396759
+      },
+      "late_gs_range": [
+        1712,
+        2384
+      ],
+      "late_updates": 43,
+      "late": {
+        "d_gradient": 134.49627233106037,
+        "d_change": 0.033065202061173526,
+        "s_change": 0.3593080244785131,
+        "s_loss": 0.10128471878530501,
+        "d_actor_advantage_mae": 1.2686714419098788
+      },
+      "late_D_gradient_clipped_fraction": 1.0,
+      "T_late_unique_eligible": [
+        7,
+        8
+      ],
+      "latest_counts": {
+        "episodes": 151,
+        "steps": 1208,
+        "D": 151,
+        "baseline": 151,
+        "S": 9664,
+        "S_actions": 3220027,
+        "S_replay": 25000,
+        "T": 2220,
+        "T_decisions": 1169,
+        "T_replay": 1169
+      },
+      "last50_pairs_mean_abs_reward_gap": 0.004832998464026712,
+      "last50_pairs_mean_adoption_probability": 0.3487664670658683,
+      "last50_pairs_mean_abs_adoption_weighted_reward_gap": 0.0017087537070302878,
+      "source": "runs\\results\\DST_cold_v2_4400\\training\\workers\\paired\\20261114\\updates.jsonl",
+      "source_sha256": "85acf7b4151549600582ac13095022f9ee84efb6bfbbb9ab3e57dd5f593dd7b2"
+    },
+    {
+      "seed": 20261115,
+      "through_checkpoint_gs": 2384,
+      "first_20_post_shadow_DS_updates": {
+        "d_gradient": 543.2170349121094,
+        "d_change": 0.031615525111556055,
+        "s_change": 0.428379887342453,
+        "s_loss": 0.1717411010817159,
+        "d_actor_advantage_mae": 5.997334042191506
+      },
+      "late_gs_range": [
+        1712,
+        2384
+      ],
+      "late_updates": 43,
+      "late": {
+        "d_gradient": 130.97428953924845,
+        "d_change": 0.033341400498567625,
+        "s_change": 0.3355623729700266,
+        "s_loss": 0.10103858976494955,
+        "d_actor_advantage_mae": 1.2750583318776862
+      },
+      "late_D_gradient_clipped_fraction": 1.0,
+      "T_late_unique_eligible": [
+        7,
+        8
+      ],
+      "latest_counts": {
+        "episodes": 151,
+        "steps": 1208,
+        "D": 151,
+        "baseline": 151,
+        "S": 9664,
+        "S_actions": 3220027,
+        "S_replay": 25000,
+        "T": 2220,
+        "T_decisions": 1169,
+        "T_replay": 1169
+      },
+      "last50_pairs_mean_abs_reward_gap": 0.004848945005308441,
+      "last50_pairs_mean_adoption_probability": 0.5759610778443114,
+      "last50_pairs_mean_abs_adoption_weighted_reward_gap": 0.002880665446915712,
+      "source": "runs\\results\\DST_cold_v2_4400\\training\\workers\\paired\\20261115\\updates.jsonl",
+      "source_sha256": "cdc041c7302084d4acc92bde52c6152cc5ca006f44db9b4f570b586c37ed6f68"
+    },
+    {
+      "seed": 20261116,
+      "through_checkpoint_gs": 2384,
+      "first_20_post_shadow_DS_updates": {
+        "d_gradient": 554.3078025817871,
+        "d_change": 0.032713275775313376,
+        "s_change": 0.3869530439376831,
+        "s_loss": 0.15092879572475795,
+        "d_actor_advantage_mae": 6.09506568312645
+      },
+      "late_gs_range": [
+        1712,
+        2384
+      ],
+      "late_updates": 43,
+      "late": {
+        "d_gradient": 138.3574589352275,
+        "d_change": 0.03262605323174665,
+        "s_change": 0.3735277195309484,
+        "s_loss": 0.10376686703137578,
+        "d_actor_advantage_mae": 1.2725516114124031
+      },
+      "late_D_gradient_clipped_fraction": 1.0,
+      "T_late_unique_eligible": [
+        7,
+        8
+      ],
+      "latest_counts": {
+        "episodes": 151,
+        "steps": 1208,
+        "D": 151,
+        "baseline": 151,
+        "S": 9664,
+        "S_actions": 3220027,
+        "S_replay": 25000,
+        "T": 2220,
+        "T_decisions": 1169,
+        "T_replay": 1169
+      },
+      "last50_pairs_mean_abs_reward_gap": 0.005301065541160694,
+      "last50_pairs_mean_adoption_probability": 0.3868053892215569,
+      "last50_pairs_mean_abs_adoption_weighted_reward_gap": 0.0018141503573341478,
+      "source": "runs\\results\\DST_cold_v2_4400\\training\\workers\\paired\\20261116\\updates.jsonl",
+      "source_sha256": "1d8998fdae22ee4d4ce978ddd6802a9aabafea106819aa552fa5afd69e1cf76c"
+    },
+    {
+      "seed": 20261117,
+      "through_checkpoint_gs": 2384,
+      "first_20_post_shadow_DS_updates": {
+        "d_gradient": 552.9850509643554,
+        "d_change": 0.03161638360470533,
+        "s_change": 0.3671447202563286,
+        "s_loss": 0.16917183857003693,
+        "d_actor_advantage_mae": 5.997123435139656
+      },
+      "late_gs_range": [
+        1712,
+        2384
+      ],
+      "late_updates": 43,
+      "late": {
+        "d_gradient": 135.12890221351802,
+        "d_change": 0.0333108930133803,
+        "s_change": 0.333591939751492,
+        "s_loss": 0.10162692596908486,
+        "d_actor_advantage_mae": 1.277088657368061
+      },
+      "late_D_gradient_clipped_fraction": 1.0,
+      "T_late_unique_eligible": [
+        7,
+        8
+      ],
+      "latest_counts": {
+        "episodes": 151,
+        "steps": 1208,
+        "D": 151,
+        "baseline": 151,
+        "S": 9664,
+        "S_actions": 3220027,
+        "S_replay": 25000,
+        "T": 2220,
+        "T_decisions": 1169,
+        "T_replay": 1169
+      },
+      "last50_pairs_mean_abs_reward_gap": 0.005165018787142754,
+      "last50_pairs_mean_adoption_probability": 0.40780239520958084,
+      "last50_pairs_mean_abs_adoption_weighted_reward_gap": 0.0017829846861857521,
+      "source": "runs\\results\\DST_cold_v2_4400\\training\\workers\\paired\\20261117\\updates.jsonl",
+      "source_sha256": "c6f30dee1ccfedacfaebb1ec21d0ae2820f3c0a3900660fc9b6313ac7e71b2b2"
+    }
+  ]
+}

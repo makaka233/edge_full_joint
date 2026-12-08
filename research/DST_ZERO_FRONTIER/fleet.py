@@ -13,6 +13,7 @@ from scripts.prepare_joint_inputs import PROJECT, prepare
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True, help="New output directory for this arm")
+    parser.add_argument("--scheduler", choices=("native", "causal-ddqn"), default="native")
     parser.add_argument("--arm", choices=("native", "location"), default="location")
     parser.add_argument("--windows", type=int, default=5040)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(20261113,20261118)))
@@ -30,7 +31,7 @@ def main():
     def one(seed):
         logfile = root / f"seed_{seed}.log"
         options = [sys.executable, "-u", "-m", "research.DST_ZERO_FRONTIER.train",
-                   "--arm", args.arm, "--seed", str(seed), "--windows", str(args.windows), "--root", str(root)]
+                   "--arm", args.arm, "--scheduler", args.scheduler, "--seed", str(seed), "--windows", str(args.windows), "--root", str(root)]
         if args.continue_root:
             parent = args.continue_root.resolve() / "training" / "workers" / "paired" / str(seed) / "last.pt"
             options.extend(("--continue-from", str(parent.resolve(strict=True))))

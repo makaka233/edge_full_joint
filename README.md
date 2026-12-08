@@ -1,6 +1,8 @@
 # 协同边缘计算 D/S/T 从零联合训练
 
-本分支的正式入口是 `scripts.train_formal_joint`。D 生成满足各节点 RAM、SSD 约束的 28×32 部署矩阵，S 为每个到达请求的当前服务阶段选择执行节点，T 决定保持或切换布局。五个种子各从随机初始化开始，使用本次训练得到的原始系统收益更新三个模块。
+本分支新增了独立的 S 时延验证与 Windows 复验入口。训练结果、机制对照和本地命令见[调度时延实验](research/S_LATENCY/README.md)。
+
+原版联合训练的入口是 `scripts.train_formal_joint`。D 生成满足各节点 RAM、SSD 约束的 28×32 部署矩阵，S 为每个到达请求的当前服务阶段选择执行节点，T 决定保持或切换布局。五个种子各从随机初始化开始，使用本次训练得到的原始系统收益更新三个模块。
 
 本轮远端对照从已经验证的五份 1,712 GS 策略开始，检验 S 恢复学习后的表现。研究设计和结果见[调度恢复学习对照](research/DST_5040/SCHEDULER_RESUME.md)。上一轮的[部署与时机改进](research/DST_5040/POLICY_IMPROVEMENT.md)、[冻结对照](research/DST_5040/CONTROL_RESULTS.md)和[原版联合训练记录](research/DST_5040/PAUSE_REVIEW.md)可用于比较。
 

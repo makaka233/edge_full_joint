@@ -4,9 +4,6 @@ from math import sqrt
 from unittest.mock import patch
 import numpy as np
 
-from scripts import exp088_run as physics
-
-
 def allocation(work, mode, capacity, reference):
     if mode == "finish_pf":
         weights = [1 / (1 + w / reference) for w in work]
@@ -51,28 +48,36 @@ def finishes(work, rates, capacity, mode, reference):
     return ends
 
 
-def cpu_forecast(resource, now, transfer, task, mode, reference, social):
+def cpu_finish_and_externality(resource, now, transfer, task, mode, reference, *, externality=True):
+    """Estimate the candidate's CPU residence and total delay it adds to resident jobs."""
     capacity = resource.capacity
     if not resource.jobs:
-        return task / capacity
+        return task / capacity, 0.
     visible = [(max(0., j.remaining - (now-resource.last)*j.rate), j.rate) for j in resource.jobs.values()]
     jobs = [(w,r) for w,r in visible if w > 1e-10]
     if not jobs:
-        return task / capacity
+        return task / capacity, 0.
     work, rates = map(list, zip(*jobs))
     work, rates = advance(work, rates, transfer, capacity, mode, reference)
     if not work:
-        return task / capacity
+        return task / capacity, 0.
     with_task = [*work, task]
     end = finishes(with_task, allocation(with_task, mode, capacity, reference), capacity, mode, reference)
-    if not social:
-        return end[-1]
+    if not externality:
+        return end[-1], 0.
     before = finishes(work, rates, capacity, mode, reference)
-    return end[-1] + sum(new-old for new,old in zip(end[:-1], before))
+    return end[-1], sum(new-old for new,old in zip(end[:-1], before))
+
+
+def cpu_forecast(resource, now, transfer, task, mode, reference, social):
+    own, extra = cpu_finish_and_externality(resource, now, transfer, task, mode, reference, externality=social)
+    return own + extra
 
 
 @contextmanager
 def forecast_scheduler(learner, social, offered_price=0.):
+    from scripts import exp088_run as physics
+
     current = []
     tails = {}
     capacities = None

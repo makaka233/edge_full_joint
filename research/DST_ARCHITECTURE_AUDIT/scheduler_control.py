@@ -117,13 +117,13 @@ def scheduler_override(learner, arm):
         yield
 
 
-def run_episode(folder, learner, case, candidate, periods):
+def run_episode(folder, learner, case, candidate, periods, *, allow_training_demand=False):
     folder.mkdir(parents=True, exist_ok=False)
     with (folder / 'periods.jsonl').open('x', encoding='utf-8') as stream:
         def record(row):
             stream.write(dumps({key: row[key] for key in PERIOD_FIELDS}) + '\n')
         result = physical_evaluation(learner, case, candidate, periods=periods, on_settled=record,
-                                     include_ledger=True)
+                                     include_ledger=True, allow_training_demand=allow_training_demand)
     digest = hashlib.sha256()
     payload = struct.Struct('<QQIIdI')
     delays = []

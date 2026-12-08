@@ -411,6 +411,7 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
             switch.update(status='bootstrap', switch_cost=switch_cost(env, old, sim.deployment))
         else:
             sim.scheduler = scheduler
+        sim.scheduler_observation = getattr(s, 'observe_dispatch', None)
         sim.version = s.version
         sim.window_index = i
         sim.collection_step = gs if online else 0

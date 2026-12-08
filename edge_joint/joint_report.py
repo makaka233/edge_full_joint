@@ -25,7 +25,7 @@ def frozen_evaluation(engine, learners, case, run_name, policy=None):
 
 def physical_evaluation(learners, case, candidate, *, periods=168, policy="joint",
                         on_period=None, on_settled=None, include_ledger=False,
-                        placement_transform=None):
+                        placement_transform=None, allow_training_demand=False):
     """Frozen EXP116 physics with exact settlement and per-request denominators.
 
     Call matched_service.install("multi") in the worker beforehand. For a short
@@ -40,7 +40,10 @@ def physical_evaluation(learners, case, candidate, *, periods=168, policy="joint
     from edge_joint.adaptive_storage import random_state, restore_random
     from scripts import exp088_run as physics, exp090_run as metrics, exp093_learning as ds
 
-    if case["split"] not in {"holdout", "fixed"} or not 1 <= periods <= 168 or periods > case["slots"]:
+    allowed_splits = {"holdout", "fixed"}
+    if allow_training_demand:
+        allowed_splits.add("train")
+    if case["split"] not in allowed_splits or not 1 <= periods <= 168 or periods > case["slots"]:
         raise ValueError("Use a registered evaluation case and a horizon within that case.")
     if policy not in {"joint", "2h", "keep"}:
         raise ValueError("Unsupported timing policy")

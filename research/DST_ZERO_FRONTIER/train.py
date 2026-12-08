@@ -71,6 +71,10 @@ def train(args):
         configure(worker)
         candidate = native.read("runs/results/EXP112/protocol.json")["candidate"]
         learner = native.Learners(args.seed)
+        neural_scheduler = getattr(args, "scheduler", "native") == "causal-ddqn"
+        if neural_scheduler:
+            from research.S_LATENCY.neural import enable_neural
+            enable_neural(learner)
         exp = Experiment(args.arm,base / "snapshots" / str(args.seed),worker,set(args.snapshots) | {args.windows})
         if exp.position is not None:
             exp.position.attach(learner)
@@ -81,6 +85,9 @@ def train(args):
                     or saved["stopped"] or saved["seed"] != args.seed or not saved["online_improvements"]
                     or not saved["staged_timing"] or saved["checkpoint_gs"] != saved["state"]["steps"]+168*(saved["cycle"]+1)):
                 raise ValueError("Expected a complete earlier joint cycle of the same seed")
+            saved_neural = "causal_dispatch" in saved["state"]["s"]
+            if saved_neural != neural_scheduler:
+                raise ValueError("Continuation must use the original scheduler type")
             learner.restore(saved["state"])
             exp.restore(saved["joint_location"])
             start = saved["cycle"] + 1
@@ -99,6 +106,7 @@ def train(args):
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--scheduler", choices=("native", "causal-ddqn"), default="native")
     p.add_argument("--arm",required=True,choices=("native","location"))
     p.add_argument("--seed",type=int,required=True)
     p.add_argument("--root",type=Path,required=True)

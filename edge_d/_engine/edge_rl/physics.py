@@ -354,6 +354,9 @@ class Simulator:
         r.ready = self.now
         if r.index==0:r.first_ready=self.now
         obs, mask = self.observation(r)
+        observe_schedule = getattr(self, 'scheduler_observation', None)
+        if observe_schedule is not None:
+            obs = observe_schedule(self, r, obs, mask)
         if previous is not None: self.record(r, previous, obs, mask, False)
         if self.system_credit and self.collect: self.credit_transition(obs,mask)
         if self.resource_credit:r.stage_credit=0.

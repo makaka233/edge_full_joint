@@ -102,6 +102,9 @@ class Learners:
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
+        if 'causal_dispatch' in z['s']:
+            from research.S_LATENCY.neural import restore_architecture
+            restore_architecture(self, z['s']['causal_dispatch'])
         self.d.load_state_dict(z['d']);self.s.load_state_dict(z['s']);self.s.actions=z['s_actions']
         self.dopt.load_state_dict(z['dopt']);self.gate.load_state_dict(z['gate']);self.gopt.load_state_dict(z['gopt'])
         self.sreplay.data=[];restore_replay(self.sreplay,z['sreplay'])

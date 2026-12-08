@@ -1,0 +1,19 @@
+warmup 1 -4.8383115264134045 0.46958890907519174
+warmup 2 -4.65229449777822 0.4541244644374833
+warmup 3 -4.41413781387012 0.431954027077727
+warmup 4 -4.574255165107609 0.44652336869917697
+joint 0 8 {'episodes': 8, 'steps': 64, 'D': 8, 'baseline': 8, 'S': 512, 'S_actions': 97842, 'S_replay': 25000, 'T': 1, 'T_decisions': 7, 'T_replay': 7}
+joint 0 56 {'episodes': 11, 'steps': 88, 'D': 11, 'baseline': 11, 'S': 704, 'S_actions': 171554, 'S_replay': 25000, 'T': 7, 'T_decisions': 55, 'T_replay': 55}
+joint 0 112 {'episodes': 18, 'steps': 144, 'D': 18, 'baseline': 18, 'S': 1152, 'S_actions': 324198, 'S_replay': 25000, 'T': 104, 'T_decisions': 111, 'T_replay': 111}
+joint 0 168 {'episodes': 25, 'steps': 200, 'D': 25, 'baseline': 25, 'S': 1600, 'S_actions': 488207, 'S_replay': 25000, 'T': 216, 'T_decisions': 167, 'T_replay': 167}
+joint 1 8 {'episodes': 26, 'steps': 208, 'D': 26, 'baseline': 26, 'S': 1664, 'S_actions': 517804, 'S_replay': 25000, 'T': 230, 'T_decisions': 174, 'T_replay': 174}
+joint 1 56 {'episodes': 32, 'steps': 256, 'D': 32, 'baseline': 32, 'S': 2048, 'S_actions': 653484, 'S_replay': 25000, 'T': 326, 'T_decisions': 222, 'T_replay': 222}
+joint 1 112 {'episodes': 39, 'steps': 312, 'D': 39, 'baseline': 39, 'S': 2496, 'S_actions': 807200, 'S_replay': 25000, 'T': 438, 'T_decisions': 278, 'T_replay': 278}
+joint 1 168 {'episodes': 46, 'steps': 368, 'D': 46, 'baseline': 46, 'S': 2944, 'S_actions': 969445, 'S_replay': 25000, 'T': 550, 'T_decisions': 334, 'T_replay': 334}
+joint 2 8 {'episodes': 47, 'steps': 376, 'D': 47, 'baseline': 47, 'S': 3008, 'S_actions': 988309, 'S_replay': 25000, 'T': 564, 'T_decisions': 341, 'T_replay': 341}
+joint 2 56 {'episodes': 53, 'steps': 424, 'D': 53, 'baseline': 53, 'S': 3392, 'S_actions': 1120749, 'S_replay': 25000, 'T': 660, 'T_decisions': 389, 'T_replay': 389}
+joint 2 112 {'episodes': 60, 'steps': 480, 'D': 60, 'baseline': 60, 'S': 3840, 'S_actions': 1287593, 'S_replay': 25000, 'T': 772, 'T_decisions': 445, 'T_replay': 445}
+joint 2 168 {'episodes': 67, 'steps': 536, 'D': 67, 'baseline': 67, 'S': 4288, 'S_actions': 1418503, 'S_replay': 25000, 'T': 884, 'T_decisions': 501, 'T_replay': 501}
+joint 3 8 {'episodes': 68, 'steps': 544, 'D': 68, 'baseline': 68, 'S': 4352, 'S_actions': 1449915, 'S_replay': 25000, 'T': 898, 'T_decisions': 508, 'T_replay': 508}
+joint 3 56 {'episodes': 74, 'steps': 592, 'D': 74, 'baseline': 74, 'S': 4736, 'S_actions': 1570501, 'S_replay': 25000, 'T': 994, 'T_decisions': 556, 'T_replay': 556}
+joint 3 112 {'episodes': 81, 'steps': 648, 'D': 81, 'baseline': 81, 'S': 5184, 'S_actions': 1710245, 'S_replay': 25000, 'T': 1106, 'T_decisions': 612, 'T_replay': 612}

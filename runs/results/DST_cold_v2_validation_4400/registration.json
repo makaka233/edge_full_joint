@@ -1,0 +1,59 @@
+{
+  "source": "2d86f127effbe9536f611ed1dc4d9065115ccd0e",
+  "started": "2026-12-08T15:09:30+08:00",
+  "seeds": [
+    "20261113",
+    "20261114",
+    "20261115",
+    "20261116",
+    "20261117"
+  ],
+  "from_zero": true,
+  "windows_per_seed": 4400,
+  "training_GS": 22000,
+  "independent_eval_GS": 320,
+  "phases": {
+    "training": [
+      "research.DST_ZERO_FRONTIER.fleet",
+      "--arm",
+      "direct-matrix",
+      "--scheduler",
+      "cold-outcome-ranker",
+      "--windows",
+      "4400",
+      "--seeds",
+      "20261113",
+      "20261114",
+      "20261115",
+      "20261116",
+      "20261117",
+      "--jobs",
+      "5",
+      "--root",
+      "runs\\results\\DST_cold_v2_4400"
+    ],
+    "holdout": [
+      "research.COLD_START.endpoint_eval",
+      "--study",
+      "runs\\results\\DST_cold_v2_4400",
+      "--output",
+      "runs\\results\\DST_cold_v2_eval_4400",
+      "--points",
+      "0",
+      "4400",
+      "--jobs",
+      "2"
+    ],
+    "report": [
+      "research.COLD_START.report",
+      "--study",
+      "runs\\results\\DST_cold_v2_4400",
+      "--holdout",
+      "runs\\results\\DST_cold_v2_eval_4400",
+      "--endpoint",
+      "4400",
+      "--output",
+      "runs\\results\\DST_cold_v2_report_4400"
+    ]
+  }
+}

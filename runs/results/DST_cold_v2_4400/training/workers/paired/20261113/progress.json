@@ -1,0 +1,1 @@
+{"cycle":3,"period":152,"counts":{"episodes":86,"steps":688,"D":86,"baseline":86,"S":5504,"S_actions":1813058,"S_replay":25000,"T":1186,"T_decisions":652,"T_replay":652},"physical_pair_gs":76,"successor_matches":150,"cross_version_matches":18}

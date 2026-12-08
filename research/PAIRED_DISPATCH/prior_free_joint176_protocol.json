@@ -1,0 +1,14 @@
+{
+  "study": "Two-seed historical-workload pilot through 176 actual GS",
+  "model_seeds": [20261113, 20261117],
+  "initial_positive_probability": 0.5,
+  "centering": "none",
+  "arm": "prior-free-matrix",
+  "scheduler": "cold-outcome-ranker",
+  "training": "Native 0-32 and 32-64 D/S preparation, 32 factual timing shadow periods, then original autonomous D/S/T blocks to 176 GS. No D physical auxiliary, no change to S or T, no new price or original reward change.",
+  "snapshots": [0,32,64,112,176],
+  "fixed_evaluation": {"cases": [923,924],"case_seeds": [20390511,20390512],"horizon":168,"tail":8,"checkpoints": [64,176],"comparator":"Same seed, checkpoint and external request stream of original native D/S/T."},
+  "endpoints": ["mean original period-equal raw reward","request-weighted penalized mean and p99 milliseconds","total fee","severe windows (raw reward <= -20)","censored","drops","terminal","worst raw reward","redeploy count","Hamming distances of physically active matrices"],
+  "interpretation": "Report every model/demand pair and costs, including worsening, training spikes and stopping. 923 and 924 have been seen and are diagnostic only. Two seeds cannot establish generalization. The baseline includes its originally registered auxiliary work.",
+  "budget": "Exactly two from-zero training workers, 176 factual windows per seed with true frozen suffix if early budget boundary, no fifth-phase training."
+}

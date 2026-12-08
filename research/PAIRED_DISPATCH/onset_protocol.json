@@ -1,0 +1,12 @@
+{
+  "question": "Does the scheduler cold-start switch change the amount and timing of early improvement?",
+  "arms": ["original cold-outcome-ranker", "original outcome-ranker without cold start"],
+  "seeds": [20261113,20261117],
+  "restored_default": "Retain original cold scheduler for the main study; the other arm is an isolated comparison.",
+  "measurement": "Record both native warmups at GS 0,8,16,24,32 without changing training. Require six model digests and update counts to match the archived original at GS0 and GS32 in both arms.",
+  "workloads": [[20390511,923,16],[20390512,924,16]],
+  "horizon": "First 16 windows of historical test workloads, real 8-second terminal settlement, native 168-window clock for T. These are distinct evaluations from full 168-window tests.",
+  "metrics": ["raw reward","penalized mean delay","penalized p99","severe","censored","dropped","terminal"],
+  "speed": "On each seed and workload, record first measured checkpoint from which all later measured checkpoints up to 32 remain within 5 percent of the same strong no-training cap10.5 feasible latency. Report first within 2 percent as a sensitivity check. Missing crossings stay missing. Compare actual GS32 end levels and individual seed/demand values. A fast crossing is not a convergence proof.",
+  "control": "In addition, the already locked full 168-window matched evaluations at 0,32,64,176,368,704 allow the opening difference to be related to later progress. Historical fixed D/T32 temperature ablation is an ordered decomposition."
+}

@@ -1,0 +1,13 @@
+{
+  "objective": "Estimate attainable long-horizon placement and timing advantage at original infrastructure and prices while holding stage dispatch fixed.",
+  "training": [[20270331,"DS",52040],[20270331,"DS",52041]],
+  "blind": [[20390513,"test",925],[20390514,"test",926]],
+  "periods": 168,
+  "scheduler": "DispatchWeights(chain=1,externality=1,inbound=1); all arms, no updates, original resource tables and prices.",
+  "static_candidates": ["cap6","cap10.5","cap13.5","capacity"],
+  "selection": "Maximize equally averaged full-trajectory mean unmodified system reward on the two training demands; ties use the listed order. No testing or training of a neural network.",
+  "blind_arms": ["fixed_cap10.5","fixed_selected","refresh_every_8","gate_every_8"],
+  "design": "All placement builders see current observed demand only, using make_layouts with 12 independent predetermined background scenarios and 15 ms soft minimum. Dynamic proposals at periods 9,17,...,161 and initial installation use the selected cap. All other periods keep. One dynamic arm accepts every changed proposal, the other accepts a changed matrix only if up to eight copies of the current estimated per-window reward improvement cover actual additions and removals at the native tariff. Estimate uses scenario-mean shortest complete paths with current demand and native holding charge, without real future arrivals or outcomes. The gate does not train or tune on blind demand. Both dynamic arms begin with exactly the selected static matrix.",
+  "criterion": "Evidence for repeatable dynamic advantage requires higher raw system reward than the training-selected static policy on both independent blind demands with no additional censored, severe, or dropped outcomes. Separately report improvement over cap10.5, P99, charges, terminal backlog, and each tested timing policy. Finite policy family cannot identify the global optimum.",
+  "budget": "8 physical 168-window training rollouts and up to 8 physical 168-window blind rollouts; reuse exact duplicated fixed baseline if selected cap10.5. No extra counterfactual simulation or online gradient."
+}

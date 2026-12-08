@@ -187,7 +187,7 @@ def matrix_hex(matrix):
 
 
 def decode_placement(cfg, env, latent, key, **kwargs):
-    if getattr(cfg, 'd_actor', None) == 'direct-matrix':
+    if getattr(cfg, 'd_actor', None) in ('direct-matrix','prior-free-matrix'):
         from research.D_LEARNED.policy import decode_scores
         return decode_scores(env, latent)
     if getattr(cfg,'d_actor','global')=='structured':

@@ -98,7 +98,7 @@ class Learners:
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()
-        if self.cfg.d_actor == 'direct-matrix':
+        if self.cfg.d_actor in ('direct-matrix','prior-free-matrix'):
             z['d_architecture'] = self.d.specification()
         if hasattr(self, 'paired_d_optimizer'):
             from research.DST_5040.deployment_improvement import deployment_optimizer_state
@@ -107,10 +107,16 @@ class Learners:
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
         if 'd_architecture' in z:
-            from research.D_LEARNED.policy import install
-            if install(self, restoring=True).specification() != z['d_architecture']:
+            from research.D_LEARNED.policy import install, install_prior_free
+            arch = z['d_architecture']
+            if arch['kind'] == 'prior-free-matrix':
+                actor = install_prior_free(self, restoring=True, initial_active_probability=arch['initial_active_probability'],
+                                           centered_initial_scores=arch.get('centered_initial_scores', False))
+            else:
+                actor = install(self, restoring=True)
+            if actor.specification() != arch:
                 raise ValueError('Incompatible direct placement checkpoint')
-        elif self.cfg.d_actor == 'direct-matrix':
+        elif self.cfg.d_actor in ('direct-matrix','prior-free-matrix'):
             # Generic restore also supports replacing a live direct actor with an older checkpoint.
             with torch.random.fork_rng(devices=[]):
                 self.d = PlannedPlacementPolicy()

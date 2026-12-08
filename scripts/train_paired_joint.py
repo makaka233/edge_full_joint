@@ -44,7 +44,7 @@ def init_scales(learners, totals):
     return scales
 
 
-def warmup(seed, root, worker, candidate, *, learner=None, save=True):
+def warmup(seed, root, worker, candidate, *, learner=None, save=True, after_episode=None):
     learners = native.Learners(seed) if learner is None else learner
     write(worker/'initial.json', dict(hashes=learners.hashes(), counts=learners.counts()))
     totals = np.zeros(4)
@@ -55,6 +55,8 @@ def warmup(seed, root, worker, candidate, *, learner=None, save=True):
         totals += (m['total'], m['penalized_sum'], -m['reward_sum'], 8)
         compact_record(root, result, seed, 'paired', f'warmup_{i:03}', 'training', learners.steps,
                        training_start=i*8, policy='native_2h')
+        if after_episode is not None:
+            after_episode(learners)
         print('warmup', i+1, m['reward'], m['task_penalized'], flush=True)
     scales = init_scales(learners, totals)
     write(worker/'scales.json', scales)

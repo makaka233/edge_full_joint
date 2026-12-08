@@ -1,5 +1,6 @@
 """A direct Gaussian on stage/host scores; only coverage and resource fit constrain the layout."""
 from dataclasses import replace
+from statistics import NormalDist
 
 import numpy as np
 import torch
@@ -100,16 +101,85 @@ def decode_scores(env, scores):
     return Placement(matrix, fallback, None, None)
 
 
+class PriorFreeMatrixPolicy(DirectMatrixPolicy):
+    """A randomly initialized independent logit per cell and trainable raw-observation readouts."""
+
+    feature_dim = 11
+
+    def __init__(self):
+        super().__init__()
+        self.initial_active_probability = .5
+        self.centered_initial_scores = False
+        nn.init.zeros_(self.network[-1].weight)
+
+    @staticmethod
+    def features(env):
+        # No computed routing, delay, headroom, desirability or service-plan scores.
+        # log1p changes numerical units only; every observation readout starts at zero.
+        w = env.w
+        shape = (env.K,env.N)
+        stage = np.column_stack((w.stages[:,:3],env.spec))
+        node = np.column_stack((w.nodes[:,0],w.nodes[:,3],env.capacity))
+        payload = [np.broadcast_to(np.log1p(col)[:,None],shape) for col in stage.T]
+        payload.extend(np.broadcast_to(np.log1p(col)[None,:],shape) for col in node.T)
+        payload.extend((np.log1p(w.node_demand()[:,w.stage_service].T),env.old))
+        return torch.as_tensor(np.stack(payload,axis=-1),dtype=torch.float32)
+
+    def specification(self):
+        spec = dict(kind='prior-free-matrix',version=1,stages=self.stages,nodes=self.nodes,
+                    features=self.feature_dim,initial_active_probability=self.initial_active_probability)
+        if self.centered_initial_scores:
+            spec['centered_initial_scores'] = True
+        return spec
+
+
 def install(learner, *, restoring=False):
     """Switch the placement actor and its optimizer, retaining all S/T state."""
-    if isinstance(learner.d, DirectMatrixPolicy):
+    return _install(learner,DirectMatrixPolicy,restoring,.5)
+
+
+def center_initial_cell_scores(scores):
+    """Remove chance row and column offsets once, retaining the scale of the Gaussian sample."""
+    residual = scores - scores.mean(0, keepdim=True) - scores.mean(1, keepdim=True) + scores.mean()
+    return residual * (scores.std(unbiased=False) / residual.std(unbiased=False))
+
+
+def install_prior_free(learner, *, restoring=False, initial_active_probability=.5, centered_initial_scores=False):
+    """The optional initial propensity shifts only the learned finish parameter on creation."""
+    if not 0 < initial_active_probability < 1:
+        raise ValueError('Initial active probability must be strictly between zero and one')
+    return _install(learner,PriorFreeMatrixPolicy,restoring,float(initial_active_probability),centered_initial_scores)
+
+
+def _install(learner, model, restoring, probability, centered=False):
+    if type(learner.d) is model:
+        if model is PriorFreeMatrixPolicy and (learner.d.initial_active_probability != probability or
+                                                learner.d.centered_initial_scores != centered):
+            if not restoring:
+                raise ValueError('Cannot reinitialize an existing deployment policy')
+            learner.d.initial_active_probability = probability
+            learner.d.centered_initial_scores = centered
         return learner.d
     if learner.arm != "multi" or (not restoring and (learner.d_updates or learner.dopt.state)):
         raise ValueError("Install direct placement on a fresh multi-stage D learner")
     from edge_joint.matched_service import key
     with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(key(learner.seed, "D_direct_matrix"))
-        learner.d = DirectMatrixPolicy()
-    learner.cfg = replace(learner.cfg, d_actor="direct-matrix", location_transform=None)
+        seed = key(learner.seed, "D_direct_matrix")
+        torch.manual_seed(seed)
+        original = DirectMatrixPolicy()
+        if model is DirectMatrixPolicy:
+            learner.d = original
+        else:
+            # Match exactly the native individual IID logits even though the new
+            # input dimension differs. No resource-dependent output is copied.
+            torch.manual_seed(seed)
+            learner.d = PriorFreeMatrixPolicy()
+            learner.d.initial_active_probability = probability
+            with torch.no_grad():
+                learner.d.centered_initial_scores = centered
+                scores = center_initial_cell_scores(original.cell_bias) if centered else original.cell_bias
+                learner.d.cell_bias.copy_(scores)
+                learner.d.finish.fill_(-.75*NormalDist().inv_cdf(probability))
+    learner.cfg = replace(learner.cfg, d_actor=learner.d.specification()['kind'], location_transform=None)
     learner.dopt = torch.optim.Adam(learner.d.parameters(), lr=learner.cfg.d_lr)
     return learner.d

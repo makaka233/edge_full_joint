@@ -1,0 +1,15 @@
+{
+  "cases": ["923","924","925","926"],
+  "seen_cases": ["923","924"],
+  "holdout_cases": ["925","926"],
+  "phases": [32,368,704],
+  "model_seeds": [20261113,20261117],
+  "reference": "Static cap10.5, once per case.",
+  "observations": "168 consecutive settled native physical windows per case and frozen policy. Use all seven policies, including the static rule, with equal policy and equal window weight.",
+  "dispersion": "Population SD over the observed finite trajectory, linear-interpolated IQR, range, adjacent signed/absolute differences, lag-1 correlation, OLS trend per 100 windows and last-minus-first 42-window mean.",
+  "decomposition": "Balanced descriptive two-way decomposition of raw rewards into fixed policy mean, shared window mean, and interaction. The shared window term may include common responses in controlled queues. It is not a causal estimate of exogenous variance.",
+  "paired_contrasts": "All 21 distinct frozen-policy pairs per case, preserving order within identical arrivals. Reward change is to minus from. Divide the mean change by both the from-policy SD and the SD of the common time effect. Report concurrent and first-difference Pearson correlations.",
+  "separation": "Check request counts, physical request and external hashes window by window. Compare the common time effect with the policy-independent optimistic raw-reward ceiling and with exogenous arrival counts, and quantify cross-policy variation of the queue at matched windows. No inferential tests treat windows as independent.",
+  "repeat": "Re-run the very same original seed 20261113 checkpoint at 32 GS on historical demand 923, all 168 windows, in a separate output directory with no trajectory reuse.",
+  "visibility": "Analyze the two previously seen cases separately now. Release 925/926 figures and numbers only after the selected training runs finish."
+}

@@ -1,0 +1,7 @@
+{
+  "registered_before_any_704_checkpoint": true,
+  "purpose": "Attribute combined treatment differences on both primary tests, conditional on fixed D/T weights. D/T decisions and queues may respond to changed dispatch consequences.",
+  "gs": 704, "model_seeds": [20261113,20261117], "cases": ["923","924"],
+  "added_frozen_cells": [["native D/T","candidate S"],["candidate D/T","native S"],["candidate D/T","unit-weight physical S"]],
+  "reuse": "Both diagonals come from primary independent evaluations. No selection, optimizer steps or simulator changes."
+}

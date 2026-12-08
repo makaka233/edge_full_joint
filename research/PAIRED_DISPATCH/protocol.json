@@ -1,0 +1,15 @@
+{
+  "base": "8a20f892cccea0b3d3d7217786138a08768998b4",
+  "training_seeds": [20261113, 20261117],
+  "main_windows_per_seed": 704,
+  "initial_policy": "Repeat the original native cold scheduler and direct deployment from zero through 64 main windows. Preserve its full training buffers and random state.",
+  "change": "On-policy pairwise action-value comparisons at common dispatch states in the real continuous T trajectory. The actor sees only current measurements. Keep baseline D and T algorithms in the loop and native DS terminal semantics. No factual DDQN residual.",
+  "controls": ["original joint procedure at matched GS", "cap10.5 fixed layout and unit-weight physical dispatch", "previous failed factual DDQN on the two historical streams"],
+  "primary_holdouts": [[20390513,925,168],[20390514,926,168]],
+  "diagnostic_holdouts": [[20390511,923,168],[20390512,924,168]],
+  "primary_contrasts": ["704 relative to same-seed original on identical requests", "candidate 368 to 704 within the same frozen demand", "candidate 32 to 704", "704 relative to feasible physical rule"],
+  "metrics": ["mean native raw window reward", "request weighted penalized mean delay", "exact per-request penalized P99", "total actual fees", "severe reward windows", "censored requests", "drops", "terminal backlog"],
+  "promotion": "Require the joint benefit of higher raw reward and lower latency against the same-budget original in both seeds on each of the two new workloads, no extra severe or censored failures, and continued 368-to-704 benefit. Report absolute rule comparison independently. Formal five-seed training reserved for user.",
+  "training_semantics": "Native 8-window DS true terminal, 168-window T continuous each 8 windows, 32-window initial T redeploy shadow. Keep the original 16-window safety stop. No training on held-out seeds, no accept/reject filtering by held-out reward.",
+  "early_diagnostic": "Historical 923/924 only. At fixed D/T32 measure S32 with original 0-GS temperature 0.5 and trained weights. Compare to the already measured S0 at the same temperature, and to S32 with its own zero temperature. This is an ordered decomposition, not a causal decomposition independent of ordering."
+}

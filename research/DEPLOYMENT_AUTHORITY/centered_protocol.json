@@ -1,0 +1,6 @@
+{
+  "reason": "The first 16 windows of diagnostic demand 924 with model 20261117 showed severe queueing when starting the unguided actor at nominal .25.",
+  "treatment": "Doubly center the same random logit matrix across stages and hosts a single time and restore its original empirical standard deviation. The same trainable .25 initial threshold then applies. No prespecified replica count, CPU/route score, admission rule, or online pruning.",
+  "unseen": {"929":[20390517,929], "930":[20390518,930]},
+  "comparison": "Same seeds 20261113,20261117, uncentered versus centered, identical 64-window raw-reward training schedule with original cold S. Freeze matched GS0 and GS64 joint policies on 16 true windows for onset and 168 true windows at GS64. Also compare neutral .5 GS0 and GS64 reference for spike risk. Preserve unsuccessful runs. These demands will not be used to retune."
+}

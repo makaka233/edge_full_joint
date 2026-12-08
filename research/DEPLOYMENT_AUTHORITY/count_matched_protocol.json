@@ -1,0 +1,10 @@
+{
+  "study": "Post-hoc mechanism diagnostic after the return-credit experiment; no changes to training or the full-horizon primary outcome.",
+  "model_seeds": [20261113,20261117],
+  "demands": {"931":[20390519,"test",931,168],"932":[20390520,"test",932,168]},
+  "horizon": "First 16 consecutive native physical windows, with a real final 8-second settlement. Eight new frozen trajectories.",
+  "conditions": ["Actual first legal matrix of centered p=.25 return-credit trained D64","Same-seed centered p=.25 GS0 score order with a scalar cut to match the actual count of the D64 opening matrix."],
+  "rank_matching": "Only legal installed counts on the opening state enter scalar-threshold calibration. If no threshold achieves the target, retain the nearest achievable count (smaller count wins a tie). Freeze all four matched matrices before running outcome evaluation. No access to reward, latency, subsequent demand, or learned matrix locations during calibration.",
+  "fixed_controls": "All conditions use exactly the same fixed causal physics scheduler with all four coefficients equal to one and T=KEEP after BOOTSTRAP. Each arm pays its actual placement costs. Same training seeds, stage capacities and same external arrival fingerprints.",
+  "quantities": "Report native raw window-mean reward, request-weighted mean and exact request P99 penalized delay, fee, severe/censored/dropped/terminal risk, matrix, counts, gross spatial differences and paired comparison in each cell. This diagnostic holds total copies fixed; it allows differences in stage-specific counts, host selection and fees, and does not identify a pure location effect conditional on per-stage counts."
+}

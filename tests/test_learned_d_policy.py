@@ -98,3 +98,79 @@ def test_restore_switches_actor_and_preserves_learned_scheduler():
     assert b.hashes() == a.hashes() and b.cfg.d_actor == "direct-matrix"
     b.restore(legacy_columns)
     assert b.hashes() == original_hashes and b.cfg.d_actor == "structured"
+
+
+def test_prior_free_scores_raw_inputs_draws_and_checkpoint_restore():
+    from statistics import NormalDist
+    from edge_joint.matched_service import Learners
+    from research.D_LEARNED.policy import install_prior_free
+    from research.S_LEARNED.joint import enable_outcome
+
+    seed = 20261113
+    legacy, neutral, selective = (Learners(seed) for _ in range(3))
+    for learner in (legacy,neutral,selective):
+        enable_outcome(learner,cold_start=True,cold_sampling='resident-count')
+    install(legacy)
+    install_prior_free(neutral)
+    install_prior_free(selective,initial_active_probability=.25)
+    for learner in (neutral,selective):
+        actor = learner.d
+        assert torch.equal(actor.cell_bias,legacy.d.cell_bias)
+        for k in ('S_online','S_target','T','T_target'):
+            assert learner.hashes()[k]==legacy.hashes()[k]
+        dims = (actor.stages,actor.nodes,actor.feature_dim)
+        x0,x1=torch.zeros(dims),torch.randn(dims)
+        assert torch.equal(actor.mean_from_features(x0),actor.mean_from_features(x1))
+        assert torch.equal(actor.mean_from_features(x1), (actor.cell_bias - actor.finish).flatten())
+        assert actor.plan_feature_dim==legacy.d.plan_feature_dim
+    assert selective.d.finish.item()==pytest.approx(-.75*NormalDist().inv_cdf(.25),abs=1e-7)
+
+    # A factual Gaussian return changes trainable observations, per-cell logits and finish.
+    with torch.no_grad():
+        old_finish=selective.d.finish.item()
+    x=torch.ones(dims)
+    actions=selective.d.mean_from_features(x).detach()+.1
+    loss=-torch.distributions.Normal(selective.d.mean_from_features(x),.5).log_prob(actions).sum()
+    selective.dopt.zero_grad()
+    loss.backward()
+    selective.dopt.step()
+    assert selective.d.finish.item()!=old_finish
+    assert torch.count_nonzero(selective.d.skip.weight.grad).item()>0
+    changed = deepcopy(selective.state())
+    fresh = Learners(seed)
+    fresh.restore(changed)
+    assert fresh.hashes()==selective.hashes()
+    assert fresh.d.specification()==changed['d_architecture']
+    assert fresh.d.finish.item()==selective.d.finish.item()
+    assert torch.equal(fresh.d.mean_from_features(x),selective.d.mean_from_features(x))
+    fresh.restore(neutral.state())
+    assert fresh.hashes()==neutral.hashes() and fresh.d.initial_active_probability==.5
+    fresh.restore(legacy.state())
+    assert fresh.cfg.d_actor=='direct-matrix' and fresh.hashes()==legacy.hashes()
+    fresh.restore(changed)
+    assert fresh.cfg.d_actor=='prior-free-matrix' and fresh.hashes()==selective.hashes()
+
+
+def test_centered_initialization_is_not_a_runtime_constraint():
+    from research.D_LEARNED.policy import center_initial_cell_scores, install_prior_free
+    from edge_joint import matched_service as native
+
+    native.install('multi')
+    original = native.Learners(20261117)
+    baseline = install_prior_free(original, initial_active_probability=.25)
+    learner = native.Learners(20261117)
+    actor = install_prior_free(learner, initial_active_probability=.25, centered_initial_scores=True)
+    torch.testing.assert_close(actor.cell_bias, center_initial_cell_scores(baseline.cell_bias))
+    torch.testing.assert_close(actor.cell_bias.std(), baseline.cell_bias.std())
+    assert actor.cell_bias.mean(1).abs().max() < 1e-6
+    assert actor.cell_bias.mean(0).abs().max() < 1e-6
+    with torch.no_grad():
+        actor.cell_bias[0] += 1.
+        actor.finish.add_(.37)
+    assert actor.cell_bias.mean(1)[0] > .99
+    state = learner.state(include_scheduler_replay=False)
+    recovered = native.Learners(20261117)
+    recovered.restore(state)
+    torch.testing.assert_close(recovered.d.cell_bias, actor.cell_bias)
+    torch.testing.assert_close(recovered.d.finish, actor.finish)
+    assert recovered.d.specification()['centered_initial_scores']

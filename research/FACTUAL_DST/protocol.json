@@ -1,0 +1,18 @@
+{
+  "source": "2d86f127effbe9536f611ed1dc4d9065115ccd0e",
+  "registered_before_candidate_training": true,
+  "model_seeds": [20261113, 20261117],
+  "checkpoint_gs": [0,32,64,96,176,368,704],
+  "fixed_exogenous_tests": [
+    {"seed":20390511,"index":923,"windows":168,"role":"previously unused primary test"},
+    {"seed":20390512,"index":924,"windows":168,"role":"previously unused primary test"},
+    {"seed":20261113,"index":0,"windows":168,"role":"historical A"},
+    {"seed":20270923,"index":101,"windows":16,"role":"historical short test"},
+    {"seed":20270924,"index":102,"windows":16,"role":"historical short test"}
+  ],
+  "clock":"Same 64 from-zero D/S warm-up GS, 32 shadow T windows, 168 consecutive physical windows per T episode with an eight-window genuinely terminal DS episode at each autonomous training boundary. Native early-stop condition from exp112_training_safety retained.",
+  "control":"Original direct-matrix plus cold-outcome-ranker from the same seed, same exogenous schedules and main GS.",
+  "objective":"Report native per-window raw reward, request-weighted penalized E2E, P99, total physical fees, severe/censored/dropped and terminal backlog. Preserve all raw training windows. Account for optimization and extra physical sampling separately.",
+  "treatment":"Factual continuous T dispatch observations and subsequent system outcomes enter masked dueling Double DQN; direct-matrix D receives credit only for executed stochastic deployment; T's factually chosen action receives multi-step action-value credit. Native independent DS episodes retained. Mechanistic comparisons and independent fixed evaluation are reported separately.",
+  "phase5":"Reserve all five-seed 5040-GS formal execution for the user. Consider promotion only if both model seeds show continuing reward and latency gains after warm-up across independent workloads relative to the same-budget baseline, with controlled failures. Present contrary results and the 368-to-704 change."
+}

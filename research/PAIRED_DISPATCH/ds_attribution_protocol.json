@@ -1,0 +1,9 @@
+{
+  "population":"Frozen native cold-start D/S/T policies, model seeds 20261113 and 20261117; historical requests 923 and 924 only, all 168 windows and the native 8 second tail.",
+  "early":{"start":0,"end":32,"fixed_T":0,"reuse":"Native diagonal frozen window ledgers and eight previously measured off-diagonal early physical trajectories. Require identical online T type, state tensors and input contract at 0/32, and greedy action logic independent of training-only scale metadata."},
+  "late":{"start":32,"end":704,"fixed_T":32,"retain":"Native 32 diagonal; run all other three combinations anew per seed and demand, with natural state-dependent actions from exactly the restored 32-GS timing policy."},
+  "timing":"Measure the conditional final T increment as D704/S704/T704 minus D704/S704/T32. This is the last-entering T increment, not a third Shapley value.",
+  "metrics":["native raw reward","penalized mean milliseconds","request-level physical P99 milliseconds","total fees","severe windows","censored requests","dropped requests","terminal backlog"],
+  "quantities":"For each metric compute D and S two-player Shapley values by averaging the two action orders; interaction is the difference of differences. Keep native measurement units; exact complete decomposition including the conditional T increment. Shapley is conditional on the chosen timing rule and interaction is already shared between the two allocations.",
+  "secondary": "Preserve original cooler and resident-count initialization inside an exchanged S state. Do not use 925/926 or alter training; hold policy weights frozen; match each request, external clock and checkpoint fingerprint."
+}

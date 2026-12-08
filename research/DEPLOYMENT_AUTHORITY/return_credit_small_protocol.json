@@ -1,0 +1,14 @@
+{
+  "treatment": "Final 64-GS validation of a smaller actual return-only training probe. All initial conditions, sequencing, fitted directions, independent openings, reward units, decoder, step and update bound match the centered .25 return-only pilot. Only the physical symmetric probe amplitude changes from 0.60 to 0.20. Actual policy may diverge immediately after GS32.",
+  "initial_active_probability": 0.25,
+  "centered_initial_scores": true,
+  "return_only_credit": true,
+  "return_probe_amplitude": 0.20,
+  "reference_amplitude": 0.60,
+  "seeds": [20261113, 20261117],
+  "main_gs": 64,
+  "inference_gs": [0, 8, 16, 32, 64],
+  "feedback": "GS32 and GS64 training openings only; seven seeded raw-affine directions x two train openings x two opposite layouts, two physically settled reward windows per branch, with cost and separate exposure accounting. New model update enabled.",
+  "risk": "Report all native main-window raw rewards, severe <=-20, censoring and drops, and all unique intervention-window raw rewards, severity, worst and tail by seed and update. Match first 32 to the centered bare models. Keep subsequent deviations and record real simulator counts.",
+  "evaluation": "Use the already registered 931/932 physical and joint full-168-window evaluation as a reutilized confirmation set, no additional hyperparameter search or formal training."
+}

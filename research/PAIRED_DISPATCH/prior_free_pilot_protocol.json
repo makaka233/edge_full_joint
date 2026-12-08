@@ -1,0 +1,12 @@
+{
+  "question": "Remove the engineering priors and the physical auxiliary labels from native D, keep the original cold-start outcome S and unchanged raw system reward. Compare two matched model seeds before T becomes autonomous.",
+  "seeds": [20261113,20261117], "gs": [0,8,16,32,64], "training_limit": 64,
+  "known_fixed_demands": [[20390511,923],[20390512,924]],
+  "short": "Measure 16 actual physical windows including their native 8-second tail at all five checkpoints; T sees the original 168-window clock. These are historical workload diagnostics.",
+  "long": "At 64 GS also run each model on all 168 windows with the same exogenous requests, preserving continuity and terminal backlog. Keep the original S and T respective to each trained joint model; frozen-S causal attribution is a separate study.",
+  "native_baseline": "Use the verified original native direct matrix and cold-outcome-ranker. For 0/8/16/32 short cells use exact matching onset archive. For 64 full cells use the original frozen archive. Recompute missing 64 short cells with unchanged original weights. Keep a fixed cap10.5 physical policy for context.",
+  "safety_measurements": "Preserve every unsmoothed training window. Native severe cutoff is raw reward <= -20; report counts, requests/drops/censored/severe, worst single window and mean of worst ceil(10 percent) rows, p99/e2e delay, terminal and peak backlog, fees, measured training update counts plus original physical auxiliary measurements. Compute matched per-window reward and latency differences against native. No invented reward, filtering, test-time selection, adaptive threshold or extra safety loss in this pilot.",
+  "arms": "Primary prior-free initial propensity p=0.5; a separately declared p=0.25 treatment has identical downstream training. This experiment does not impose physical hand-tuned replica quotas. Software priors still include layout feasibility, original world constraints, scheduling inputs and native S cold start.",
+  "selection": "Complete the registered 64-GS pilots and report early and late behavior before proposing further training. No progression to the formal five-seed stage.",
+  "budgets": "Each treatment trains two seeds x 64 actual GS; 20 fresh short plus 4 fresh full frozen trajectories, totaling 992 candidate evaluation windows. First native comparison needs 4 missing short controls (64 windows), then matching controls may be reused across treatments."
+}

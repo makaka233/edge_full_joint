@@ -1,0 +1,10 @@
+{
+  "purpose": "Exploratory matched intervention on the size of training probes, fixed before evaluating the smaller size.",
+  "seeds": [20261113, 20261117],
+  "base": "Bare prior-free centered-initial-scores with initial probability 0.25, frozen at 32 native GS immediately before the first auxiliary fit. No optimizer or model updates.",
+  "reference": 0.60,
+  "intervention": 0.20,
+  "training_inputs": "Use the very same two native training DS openings and seven signed raw-feature orthonormal directions used in the first historical return-only refit for each seed. Bootstrap on the same prior policy and settle two actual consecutive windows per proposed matrix. Reuse registered 0.60 physical histories only after matching weight hashes, basis, case and history.",
+  "primary": "Number of actual settled intervention windows with native raw reward <= -20 at each amplitude. Count unique executed layouts within opening and separately list paired branch-arm counts. Report by seed plus pooled descriptive totals. Also show worst and lower-tail raw reward. No test demand and no model training.",
+  "information": "For each seed report nonzero decoded plus-minus matrix differences and reward differences, median absolute raw-reward difference, same-sign between openings and same-sign between amplitudes on matched seed/opening/direction tuples. Record zero differences separately. Register no decision threshold or sweep."
+}

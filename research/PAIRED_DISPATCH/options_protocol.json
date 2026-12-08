@@ -1,0 +1,13 @@
+{
+  "purpose": "Strong-rule initialization and two sequential placement decisions trained from settled unmodified system rewards. A bounded structural pilot, not the native joint training or a production policy.",
+  "train": [[20270411,53000],[20270411,53001],[20270411,53002],[20270411,53003],[20270411,53004],[20270411,53005]],
+  "test": [[20390513,925],[20390514,926]],
+  "horizon": 168,
+  "decision_periods": [1,85],
+  "actions": ["install or keep the opening cap6 legal matrix","install or keep the opening cap10.5 legal matrix"],
+  "scheduler": "Unit-weight causal physical rule in every trajectory including zero-update.",
+  "initialization": "Zero-update control always uses cap10.5. Report both static choices and a causal proxy-only selector, regardless of learned results.",
+  "training": "Evaluate all four complete action sequences on each training demand with identical exogenous requests and the real continuing queue. Regress second-decision return differences using current physical delay proxy and exact prospective fees. Cross-fit on training cases to choose continuation targets for first-decision return differences. Fit a two-stage policy on all training cases. No test-based tuning. Ridge penalty 1 on the standardized proxy coefficient only. Zero predicted advantage selects cap10.5.",
+  "primary": "Positive difference in mean raw reward against both constant layouts and the untrained proxy on each fresh workload, with no additional severe, censored or dropped outcomes. Report latency, fees, switches and terminal backlog. This does not test long-term convergence of the native agents.",
+  "extra": "Exact post-hoc best of four feasible sequences bounds attainable gain in this two-decision family only. No test rollouts used for fitting, selection or deployment."
+}

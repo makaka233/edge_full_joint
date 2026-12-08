@@ -1,0 +1,12 @@
+{
+  "question": "Does explicitly withdrawing deployment guidance leave the actor able to choose and learn useful placements without severe physical delay, including from a less redundant start?",
+  "seeds": [20261113, 20261117],
+  "arms": {"native":"Original cold-S direct-matrix with directed auxiliary updates.", "neutral":"Legal-only decoder, raw-input zero readouts, original Gaussian cell parameters, no directed auxiliary update, initial positive probability 0.5.", "sparser":"Same as neutral with a freely trainable initial finish intercept yielding 0.25 nominal positive probability. Density is not enforced after initialization."},
+  "physics": "Original 28 x 32 placements, stage coverage, node RAM/SSD, service eligibility for dispatch, CPU/link KKT allocation, tariffs, deadlines and continuing queues.",
+  "training": "First 64 original global training windows from scratch, S cold, both candidate arms have identical training schedule. GS counts exclude extra native auxiliary simulations; disclose actual updates and costs. The 64-GS pilot ends before trained timing decisions.",
+  "additional_workloads": {"927":[20390515,927], "928":[20390516,928]},
+  "component": "For each checkpoint GS 0,32,64, each of the three arms and both model seeds, freeze the same unit-weight causal physical S, install the first actual D action and retain it. Evaluate the first 16 real windows and native eight-second tail on 927 and 928. The purpose is to isolate D.",
+  "full": "On both new evaluation cases and both seeds physically run the unchanged joint policy frozen at GS64 for 168 windows in all arms. Compare severe raw windows (reward <= -20), censored, dropped, terminal backlog, worst raw reward, penalized E2E, P99, tariff, and mean original reward. A fixed physical cap10.5 rule is a separate reference.",
+  "stress": "At zero training also test nominal 0.125 on the same neutral scores only as a sensitivity intervention, on both seeds and new cases. Use the same frozen physical S and also the original cold S for all three nominal probabilities, 16 windows. No learned checkpoint is promoted or selected from this sweep. Display all outcomes including spikes.",
+  "decision": "Only recommend a new default after it improves raw reward over native at equal GS with no worse mean delay and no extra severe/censored/dropped/terminal counts on both seeds and both fresh demands. Report signs even if mixed. This pilot alone does not qualify five-seed formal training."
+}

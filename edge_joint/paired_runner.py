@@ -47,7 +47,7 @@ def record_native(root, worker, learner, arm, index, result, checkpoint):
         save_period(worker,row,'native.jsonl')
 
 
-def train_before_shadow(learner, root, worker, candidate, arm):
+def train_before_shadow(learner, root, worker, candidate, arm, intermediate_snapshot=None):
     if learner.episodes != 4 or learner.steps != 32 or learner.t.updates or learner.t.decisions:
         raise ValueError('Staging requires the common native 32-GS warmup with an untrained timing policy')
     initial_t = learner.hashes()
@@ -59,6 +59,9 @@ def train_before_shadow(learner, root, worker, candidate, arm):
             raise AssertionError('Timing policy changed during the D/S-only phase')
         append(worker/'stages.jsonl',[dict(phase='native_before_timing',case=result['case']['id'],
             index=index,checkpoint_gs=learner.steps,counts=learner.counts(),hashes=current)])
+        # The caller snapshots 64 after any scheduled actor refit at that endpoint.
+        if intermediate_snapshot is not None and learner.steps < 64:
+            intermediate_snapshot(learner, learner.steps)
 
 
 def training_period_limit(current_gs, target):
@@ -127,6 +130,7 @@ def finish_budget_trajectory(L, env, sim, ctx, case, frozen, rows, cohort, prepa
 def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                    timing_transfer=None, train_periods=168, online_improvements=False, freeze_scheduler=False, experiment=None):
     direct = getattr(experiment, 'arm', None) == 'direct-matrix'
+    prior_free = getattr(experiment, 'arm', None) == 'prior-free-matrix'
     ds_options = {'freeze_scheduler': True} if freeze_scheduler else {}
     if online_improvements:
         from research.DST_5040.deployment_improvement import ONLINE_PERIODS, online_deployment_update
@@ -134,7 +138,7 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
     location_control = getattr(experiment, 'arm', None) == 'location' and hasattr(L.s, 'update_from_interventions')
     truncated_shadow = shadow_periods and train_periods < 168
     if (not 8 <= train_periods <= 168 or train_periods % 8
-            or truncated_shadow and not ((direct or location_control) and train_periods > shadow_periods)):
+            or truncated_shadow and not ((direct or prior_free or location_control) and train_periods > shadow_periods)):
         raise ValueError('A budget boundary requires full update blocks after staged preparation')
     case = make_case(DEMAND_SEED,'T',cycle,168)
     env=native.world(case,candidate)
@@ -275,13 +279,14 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                 deferred_stages.extend(stages)
                 result=None
             else:
-                auxiliary=deployment_objective(L,used)
+                auxiliary=None if prior_free else deployment_objective(L,used)
                 i=L.episodes
                 result=ds_episode(L,make_case(DEMAND_SEED,'DS',i,8),candidate,auxiliary,stages,
                                   **ds_options)
-                if online_improvements and direct and (period in ONLINE_PERIODS or cycle == 0 and period == 40):
+                if (online_improvements and (direct or getattr(experiment, "return_only_credit", False))
+                        and (period in ONLINE_PERIODS or cycle == 0 and period == 40)):
                     experiment.refit_direct(L, candidate, cycle, period)
-                elif online_improvements and period in ONLINE_PERIODS:
+                elif online_improvements and not prior_free and period in ONLINE_PERIODS:
                     d_report = online_deployment_update(L, candidate, worker, cycle, period)
                     append(worker/'online_deployment.jsonl', [d_report])
                 if experiment is not None and period in (56, 104, 152):
@@ -377,7 +382,8 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
         stage_meta['handover_t_source_sha256']=inherited_source
     direct = getattr(experiment, 'arm', None) == 'direct-matrix'
     location_control = getattr(experiment, 'arm', None) == 'location' and hasattr(L.s, 'update_from_interventions')
-    short_first_cycle = (direct or location_control) and staged_timing and until_gs == 176 and start_cycle == 0
+    prior_free = getattr(experiment, 'arm', None) == 'prior-free-matrix'
+    short_first_cycle = (direct or prior_free or location_control) and staged_timing and until_gs == 176 and start_cycle == 0
     registration={}
     timing_transfer=None
     if handover_t_from is not None:
@@ -403,11 +409,12 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
     native.write(worker/'started.json',dict(cycles=cycles,start_cycle=start_cycle,counts=L.counts(),hashes=L.hashes(),arm=arm,**stage_meta,**registration))
     began=monotonic()
     if staged_timing and start_cycle==0:
-        train_before_shadow(L,root,worker,candidate,arm)
+        train_before_shadow(L,root,worker,candidate,arm,experiment.snapshot if experiment is not None else None)
         if experiment is not None:
             experiment.fit(L,candidate,L.steps)
-            if direct:
+            if direct or getattr(experiment, "return_only_credit", False):
                 experiment.refit_direct(L,candidate,-1,64)
+            if direct or prior_free:
                 experiment.snapshot(L,L.steps)
     for cycle in range(start_cycle, start_cycle + cycles):
         if cycle == 1 and online_improvements:

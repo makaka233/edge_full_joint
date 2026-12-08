@@ -1,0 +1,12 @@
+{
+  "comparison": "Existing direct-matrix native joint learner with --scheduler outcome-ranker (cold_start=false) versus --scheduler cold-outcome-ranker. No transfer of pretrained weights. Native 32+32 GS D/S staging and T shadow retained. Independent two-second auxiliary labels and training epsilon retained.",
+  "training_seeds": [20261113,20261117],
+  "main_windows": 704,
+  "checkpoints": [0,32,64,176,368,704],
+  "primary": [[20390513,925,168],[20390514,926,168]],
+  "diagnostic": [[20390511,923,168],[20390512,924,168]],
+  "metrics": ["native raw reward","request-weighted penalized latency","penalized P99","total fee","severe","censored","drops","terminal backlog"],
+  "contrasts": ["0 to 32","32 to 704","368 to 704","same-budget no-cold minus cold","704 versus static cap10.5"],
+  "promotion": "Require higher reward and lower latency at 704 than original cold on both primary demands in both seeds, without increased severe, censored or dropped outcomes, and positive 368-to-704 changes in both metrics on all four cells. Report safety interruptions without filling forward.",
+  "selection": "Use the existing switch as-is. No test-based retuning. The random nonzero initial score may be severely congested; report these at GS0, including original native safety stop if triggered in training."
+}

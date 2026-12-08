@@ -20,6 +20,12 @@ S5-A 的 40% RAM 水平出现一次重大可靠性退化。P2 种子 `20261113` 
 python -m research.EXP116_FIVE_SCHEME_FROZEN.plot_results
 ```
 
+论文样式的平均任务时延单指标图位于 `figures/average_task_latency/S1.png` 至 `S8.png`。纵轴表示各轨迹完成请求的平均 E2E（ms），每个点取两个种子的等权均值。S5 将 RAM 与 SSD 并排显示，RAM 图的时延轴采用对数尺度，保留低 RAM 条件下的 P2 时延。SSD 图的横轴采用对数尺度。
+
+```powershell
+python -m research.EXP116_FIVE_SCHEME_FROZEN.plot_results --average-latency
+```
+
 ## 方案及配对口径
 
 | 方案 | 冻结执行方式 |

@@ -1,5 +1,6 @@
 """Render each registered EXP116 scenario from the frozen evaluation receipts."""
 
+import argparse
 from collections import defaultdict
 from pathlib import Path
 import json
@@ -34,6 +35,32 @@ STYLES = {
     "P3": ("确定性调度", "#00845D", "^", ":"),
     "P4": ("静态冗余部署", "#A14C83", "D", "-."),
     "P5": ("固定两小时部署", "#684F99", "x", (0, (3, 1, 1, 1))),
+}
+LATENCY_STYLE = {
+    "P1": ("P1 Proposed", "#ff0000", "s"),
+    "P2": ("P2 Full-service", "#008000", "P"),
+    "P3": ("P3 Deterministic", "#00cbd7", "d"),
+    "P4": ("P4 Static", "#e000dc", "x"),
+    "P5": ("P5 Fixed-period", "#2448e7", "o"),
+}
+LATENCY_AXES = {
+    "S1": ("Wired-link bandwidth multiplier", "wired-link bandwidth"),
+    "S2": ("Node CPU capacity multiplier", "node CPU capacity"),
+    "S3": ("Number of active users", "the number of active users"),
+    "S4": ("User distribution $\\sigma$", "user distribution"),
+    "S5-A": ("Available RAM multiplier", "RAM budget"),
+    "S5-B": ("Available SSD quota multiplier (log scale)", "SSD quota"),
+    "S6": ("Mean within-service workload CV", "stage workload CV"),
+    "S7": ("Intermediate data size multiplier", "intermediate data size"),
+    "S8": ("Intra-day load amplitude multiplier", "intra-day load amplitude"),
+}
+FAMILIES = ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8")
+LATENCY_LEGEND = {
+    "S4": ("upper left", (0.014, 0.74)),
+    "S5-B": ("upper right", (0.99, 0.80)),
+    "S6": ("upper center", (0.57, 0.92)),
+    "S7": ("upper right", (0.99, 0.91)),
+    "S8": ("upper left", (0.014, 0.71)),
 }
 METRICS = (
     ("task_e2e", "完成 E2E（ms）", 1000),
@@ -156,7 +183,82 @@ def render(report, family, subfamilies, aliases, groups, plan, definitions, outp
     plt.close(fig)
 
 
+def latency_panel(ax, family, points, groups, plan):
+    levels = [point["level"] for point in points]
+    x = workload_cv(plan, levels) if family == "S6" else levels
+    handles = {}
+    for scheme in ("P2", "P4", "P5", "P3", "P1"):
+        label, color, marker = LATENCY_STYLE[scheme]
+        means = [1000 * np.mean([groups[p["environment"]][seed, scheme]["task_e2e"] for seed in SEEDS])
+                 for p in points]
+        handles[scheme], = ax.plot(x, means, color=color, marker=marker, label=label, linewidth=1.05,
+                                   markersize=5.7 if scheme == "P5" else 4.3,
+                                   markerfacecolor="none" if scheme == "P5" else color,
+                                   markeredgewidth=0.9)
+    if family == "S5-A":
+        ax.set_yscale("log")
+        ax.set_yticks((300, 1000, 3000, 10000, 30000))
+        ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+        ax.set_title("(a) RAM budget", fontsize=10)
+        ax.set_ylabel("Average task latency (ms, log scale)")
+    else:
+        ax.yaxis.set_major_locator(MaxNLocator(7))
+        ax.set_ylabel("Average task latency (ms)")
+    if family == "S5-B":
+        ax.set_xscale("log")
+        ax.set_title("(b) SSD quota", fontsize=10)
+    ax.set_xticks(x, [f"{p:.3f}" if family == "S6" else f"{p:g}" for p in x])
+    ax.set_xlabel(LATENCY_AXES[family][0], labelpad=3)
+    ax.margins(x=0.025, y=0.075)
+    ax.set_axisbelow(True)
+    ax.grid(color="#a8a8a8", linewidth=0.65)
+    for spine in ax.spines.values():
+        spine.set_color("black")
+        spine.set_linewidth(0.85)
+        spine.set_visible(True)
+    default_loc = "upper right" if family == "S5-A" else "best"
+    loc, anchor = LATENCY_LEGEND.get(family, (default_loc, None))
+    ax.legend(handles=[handles[s] for s in SCHEMES], fontsize=7.8,
+              loc=loc, bbox_to_anchor=anchor, frameon=True,
+              facecolor="white", edgecolor="#555555", framealpha=1,
+              borderpad=0.37, handlelength=2, labelspacing=0.19)
+
+
+def render_average_latency(aliases, groups, plan, output):
+    with plt.rc_context({"font.family": "sans-serif", "font.sans-serif": ["Arial", "DejaVu Sans"],
+                         "font.size": 10, "axes.labelsize": 11, "xtick.labelsize": 9,
+                         "ytick.labelsize": 9, "axes.unicode_minus": False}):
+        for number, family in enumerate(FAMILIES, 1):
+            parts = ("S5-A", "S5-B") if family == "S5" else (family,)
+            double = len(parts) == 2
+            fig, axes = plt.subplots(1, len(parts), figsize=(8.8 if double else 4.9, 3.85), squeeze=False)
+            fig.subplots_adjust(left=0.114 if double else 0.177, right=0.963,
+                                bottom=0.205, top=0.915, wspace=0.40)
+            for ax, part in zip(axes[0], parts, strict=True):
+                latency_panel(ax, part, aliases[part], groups, plan)
+            subject = "deployment resource budgets" if double else LATENCY_AXES[family][1]
+            fig.text(0.018, 0.045, f"Fig. {number}.    Average task latency vs. {subject}.",
+                     fontfamily="serif", fontsize=11)
+            fig.savefig(output / f"{family}.png", dpi=300, facecolor="white")
+            plt.close(fig)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--average-latency", action="store_true", help="render paper-style latency-only PNGs")
+    args = parser.parse_args()
+    plan = read(ROOT / "registration.r02.json")
+    groups = load_receipts(plan)
+    aliases = defaultdict(list)
+    for point in plan["aliases"]:
+        aliases[point["family"]].append(point)
+    if args.average_latency:
+        output = ROOT / "figures" / "average_task_latency"
+        output.mkdir(parents=True, exist_ok=True)
+        render_average_latency(aliases, groups, plan, output)
+        print(f"{len(FAMILIES)} figures, {len(groups)} environments, {len(plan['jobs'])} verified trajectories")
+        return
+
     font_file = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/msyh.ttc"
     if font_file.is_file():
         font_manager.fontManager.addfont(font_file)
@@ -167,20 +269,14 @@ def main():
     plt.rcParams.update({"font.family": font_name, "font.size": 10, "axes.unicode_minus": False,
                         "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#9AA6B3",
                         "text.color": "#172537", "axes.labelcolor": "#25374A", "pdf.fonttype": 42})
-    plan = read(ROOT / "registration.r02.json")
-    groups = load_receipts(plan)
     definitions = scenario.levels()
-    aliases = defaultdict(list)
-    for point in plan["aliases"]:
-        aliases[point["family"]].append(point)
     output = ROOT / "figures"
     output.mkdir(exist_ok=True)
-    families = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"]
     with PdfPages(output / "EXP116_eight_scenarios.pdf", metadata={"Title": "EXP116 五方案八场景冻结对比"}) as report:
-        for family in families:
+        for family in FAMILIES:
             parts = ("S5-A", "S5-B") if family == "S5" else (family,)
             render(report, family, parts, aliases, groups, plan, definitions, output)
-    print(f"{len(families)} figures, {len(groups)} environments, {len(plan['jobs'])} verified trajectories")
+    print(f"{len(FAMILIES)} figures, {len(groups)} environments, {len(plan['jobs'])} verified trajectories")
 
 
 if __name__ == "__main__":

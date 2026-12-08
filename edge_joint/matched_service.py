@@ -91,7 +91,9 @@ class Learners:
         return z
     def state(self, *, include_scheduler_replay=True):
         scheduler_replay = replay_snapshot(self.sreplay) if include_scheduler_replay else dict(position=0, columns={})
-        z=dict(arm=self.arm,d=self.d.state_dict(),s=self.s.state_dict(),s_actions=self.s.actions,dopt=self.dopt.state_dict(),
+        scheduler_state = (self.s.state_dict(include_history=include_scheduler_replay)
+                           if hasattr(self.s, 'update_from_interventions') else self.s.state_dict())
+        z=dict(arm=self.arm,d=self.d.state_dict(),s=scheduler_state,s_actions=self.s.actions,dopt=self.dopt.state_dict(),
             gate=self.gate.state_dict(),gopt=self.gopt.state_dict(),sreplay=scheduler_replay,
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
@@ -102,7 +104,10 @@ class Learners:
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
-        if 'causal_dispatch' in z['s']:
+        if 'outcome_ranker' in z['s']:
+            from research.S_LEARNED.joint import enable_outcome
+            enable_outcome(self)
+        elif 'causal_dispatch' in z['s']:
             from research.S_LATENCY.neural import restore_architecture
             restore_architecture(self, z['s']['causal_dispatch'])
         self.d.load_state_dict(z['d']);self.s.load_state_dict(z['s']);self.s.actions=z['s_actions']

@@ -13,7 +13,7 @@ from scripts.prepare_joint_inputs import PROJECT, prepare
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True, help="New output directory for this arm")
-    parser.add_argument("--scheduler", choices=("native", "causal-ddqn"), default="native")
+    parser.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default="native")
     parser.add_argument("--arm", choices=("native", "location"), default="location")
     parser.add_argument("--windows", type=int, default=5040)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(20261113,20261118)))

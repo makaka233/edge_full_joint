@@ -64,12 +64,15 @@ def attach_location_head(learner, checkpoint, identity, checkpoint_sha=None):
 
 
 def run_case(output: Path, *, seed, part='test', index=0, periods=8, policy='p3',
-             weights=None, checkpoint=None, reference=None, layout=None, s_checkpoint=None):
+             weights=None, checkpoint=None, reference=None, layout=None, s_checkpoint=None,
+             dispatch_context=None):
     """With a reference, replay D/T while S and physical queues evolve causally."""
     if part not in ('DS', 'test') or not 1 <= periods <= (8 if part == 'DS' else 168):
         raise ValueError('Use 1..8 DS periods for fitting or 1..168 test periods for evaluation')
-    if policy not in ('p3', 'native', 'candidate', 'neural', 'neural-initial') or (policy == 'native' and checkpoint is None):
+    if policy not in ('p3', 'native', 'candidate', 'neural', 'neural-initial', 'external') or (policy == 'native' and checkpoint is None):
         raise ValueError('Native S requires its frozen checkpoint')
+    if policy == 'external' and dispatch_context is None:
+        raise ValueError('External scheduling requires an explicit dispatch context')
     if (s_checkpoint is not None) != (policy == 'neural'):
         raise ValueError('A neural S checkpoint must accompany exactly the neural policy')
     if policy in ('neural', 'neural-initial') and checkpoint is None and reference is None:
@@ -177,6 +180,8 @@ def run_case(output: Path, *, seed, part='test', index=0, periods=8, policy='p3'
             stack.enter_context(policy_context(learner, weights))
         if policy == 'p3':
             stack.enter_context(scheduler_override(learner, 'mectf'))
+        if dispatch_context is not None:
+            stack.enter_context(dispatch_context(learner))
         run_episode(output, learner, case, candidate, periods, allow_training_demand=part == 'DS')
     flows = read(output / 'flows.json')
     if reference is not None:

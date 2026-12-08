@@ -85,10 +85,14 @@ class PeriodUpdates:
         self.replay.add(fresh)
         self.replay.prune(gs)
         self.budget += self.cfg.s_updates_per_gs
-        used = self.budget if len(self.replay) >= self.cfg.s_batch else 0
+        physical_targets = hasattr(self.s, 'update_from_interventions')
+        ready = bool(self.s.history) if physical_targets else len(self.replay) >= self.cfg.s_batch
+        used = self.budget if ready else 0
         self.budget -= used
         factor = getattr(self.cfg, 's_laber_pool_factor', 1)
-        if getattr(self.cfg, 's_two_step_watkins', False):
+        if physical_targets:
+            batch_metrics = [self.s.update_from_interventions() for _ in range(used)]
+        elif getattr(self.cfg, 's_two_step_watkins', False):
             batch_metrics = []
             for _ in range(used):
                 batch = self.replay.sample(self.cfg.s_batch, gs, self.rng)
@@ -508,6 +512,9 @@ def episode(cfg, env, d, s, gate, scene, split, index, mode=None, *, recorded_ma
         if boundary is not None:
             boundary(env, sim, period, 'end')
         credit.append((gate_logp, d_logp, value))
+        if (period_updates is not None and cfg.s_updates_per_gs
+                and hasattr(s, 'collect_window')):
+            rows[-1]['s_interventions'] = s.collect_window(env, sim.deployment, arrivals, start)
         if period < cfg.periods or not finalize:
             if period_updates is not None:
                 rows[-1]['s_boundary'] = period_updates.advance(sim.transitions, gs)

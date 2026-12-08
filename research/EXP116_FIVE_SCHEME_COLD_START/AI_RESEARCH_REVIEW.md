@@ -27,6 +27,21 @@
 
 其余 350 条已登记场景任务在默认容量基线配对通过后启动。本节仅总结基线容量的实测结果。
 
+## 中断与接续
+
+2026-12-08 18:58（北京时间）按用户指示停止评价。已完成 292 条轨迹和 58 组完整五方案配对。当时的状态保存在 `user_stop_receipt.json`。
+
+23:46 接续同一轮实验。复核了执行提交、登记输入和模型摘要，以及 292 张已有回执的任务身份和历史请求摘要。`registration.resume02.json` 继承此前登记，只将 6 个中断任务的输出改到 `jobs/resume02/` 和 `logs/resume02/`。这 6 条从首窗重跑，另有 62 条首次启动。停止前的中断账本与日志保留，已完成的 292 条以原始回执接续。对应的登记和回执摘要见 `resume02.preflight.json`。
+
+当前接续入口如下。`run.lock` 由进程持有，已有主进程运行时请查看进度。
+
+```powershell
+$root = 'runs/results/EXP116_FIVE_SCHEME_COLD_START'
+python -u -m comparison.exp116_frozen.run run --root $root --registration "$root/registration.resume02.json" --workers 6
+```
+
+360 张回执齐备后，`python -m research.EXP116_FIVE_SCHEME_COLD_START.verify_results` 会核查冻结状态、配对身份、已保留回执及六条重跑任务的逐请求台账。核验结果写入 `completed_audit.json`。
+
 本轮产物位于 `runs/results/EXP116_FIVE_SCHEME_COLD_START/`。`progress.json` 记录已完成的轨迹数，`comparison.csv` 是逐场景、逐种子的结果，`paired_deltas.csv` 报告同一场景和种子下各对照相对 P1 的差值，`historical_deltas.csv` 报告各方案相对上一轮的差值。各任务的 `receipt.json`、`requests.jsonl.gz`、`periods.jsonl.gz` 保留权重校验与原始评价记录。CSV 的时延原始单位为秒。
 
 实时结果汇总可在仓库根目录查看。

@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import replace
 import csv
 import gzip
@@ -321,25 +322,37 @@ def execute(plan, name):
         if period % 8 == 0:
             native.write(output / "progress.json", dict(physical_GS=period))
 
-    hooks = [learner.d.register_forward_pre_hook(track("D")), learner.s.online.register_forward_pre_hook(track("S"))]
-    if hasattr(learner, "t"):
-        hooks.append(learner.t.online.register_forward_pre_hook(track("T")))
-    try:
-        with torch.no_grad(), patch.object(torch.optim.Adam, "step", no_update), \
-                patch.object(torch.optim.AdamW, "step", no_update):
-            if scheme in ("P2", "P4"):
-                result = fixed(learner, open_world(case, candidate), case, matrix, progress)
-            elif scheme == "P3":
-                simulator, scheduler = deterministic_hooks(learner)
-                with patch.object(native, "world", open_world), simulator, scheduler:
-                    result = physical_evaluation(learner, case, candidate, include_ledger=True, on_period=progress)
-            else:
-                with patch.object(native, "world", open_world):
-                    result = physical_evaluation(learner, case, candidate, include_ledger=True, on_period=progress,
-                                                 policy="2h" if scheme == "P5" else "joint")
-    finally:
-        for hook in hooks:
-            hook.remove()
+    with ExitStack() as checks:
+        checks.enter_context(torch.no_grad())
+        checks.enter_context(patch.object(torch.optim.Adam, "step", no_update))
+        checks.enter_context(patch.object(torch.optim.AdamW, "step", no_update))
+        checks.enter_context(learner.d.register_forward_pre_hook(track("D")))
+        if hasattr(learner, "t"):
+            checks.enter_context(learner.t.online.register_forward_pre_hook(track("T")))
+
+        online = learner.s.online
+        if hasattr(online, "costs"):
+            # OutcomeScheduler uses its frozen NumPy inference cache at dispatch.
+            costs = online.costs
+
+            def counted_costs(features):
+                actions["S"] += 1
+                return costs(features)
+
+            checks.enter_context(patch.object(online, "costs", counted_costs))
+        else:
+            checks.enter_context(online.register_forward_pre_hook(track("S")))
+
+        if scheme in ("P2", "P4"):
+            result = fixed(learner, open_world(case, candidate), case, matrix, progress)
+        elif scheme == "P3":
+            simulator, scheduler = deterministic_hooks(learner)
+            with patch.object(native, "world", open_world), simulator, scheduler:
+                result = physical_evaluation(learner, case, candidate, include_ledger=True, on_period=progress)
+        else:
+            with patch.object(native, "world", open_world):
+                result = physical_evaluation(learner, case, candidate, include_ledger=True, on_period=progress,
+                                             policy="2h" if scheme == "P5" else "joint")
     assert native.digest(learner.state()) == initial and learner.hashes() == weights
     rows = result["rows"]
     assert len(rows) == PERIODS and rows[-1]["score_deadline"] == 4040

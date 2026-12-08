@@ -1,0 +1,23 @@
+{
+  "branch": "research/dst-cold-plateau-audit",
+  "source_commit": "2d86f127effbe9536f611ed1dc4d9065115ccd0e",
+  "content_commit": "0d356aa4abc183a8afb338c5b319be9f2ea65bed",
+  "content_url": "https://github.com/makaka233/edge_full_joint/tree/0d356aa4abc183a8afb338c5b319be9f2ea65bed",
+  "scope": "read-only diagnosis; zero new physical GS and zero optimizer steps",
+  "files": [
+    "research/DST_COLD_PLATEAU_AUDIT/AI_RESEARCH_REVIEW.md",
+    "research/DST_COLD_PLATEAU_AUDIT/audit_checkpoints.py",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/analysis_data.json",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/analysis_data.py",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/audit_credit.py",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/checkpoint_audit.json",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/credit_audit.json",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/frozen_checkpoint_after32.png",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/frozen_checkpoint_trends.png",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/learning_mechanism_statistics.json",
+    "runs/results/DST_COLD_PLATEAU_AUDIT/manifest.json",
+    "runs/results/DST_cold_v2_validation_4400/interim_evaluation/summary.json",
+    "runs/results/DST_cold_v2_validation_4400/matched_previous_1712/summary.json"
+  ],
+  "original_index_preserved": true
+}

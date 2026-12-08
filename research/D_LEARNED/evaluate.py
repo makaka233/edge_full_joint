@@ -26,6 +26,8 @@ def restored(checkpoint):
     spec = dict(kind="checkpoint", path=str(path), sha256=file_hash(path))
     learner, identity = load_policy(spec)
     release_training_replay(learner, identity)
+    if hasattr(learner.s, "specification"):
+        identity = dict(identity, scheduler_specification=learner.s.specification())
     head_sha = attach_location_head(learner, path, identity, spec["sha256"])
     return learner, dict(**identity, file=spec, head_sha256=head_sha, d_actor=learner.cfg.d_actor)
 

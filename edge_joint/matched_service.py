@@ -118,7 +118,9 @@ class Learners:
             self.dopt = torch.optim.Adam(self.d.parameters(), lr=self.cfg.d_lr)
         if 'outcome_ranker' in z['s']:
             from research.S_LEARNED.joint import enable_outcome
-            enable_outcome(self)
+            spec = z['s']['outcome_ranker']
+            enable_outcome(self, cold_start=spec.get('cold_start', False),
+                           cold_sampling=spec.get('cold_sampling', 'uniform'), restoring=True)
         elif 'causal_dispatch' in z['s']:
             from research.S_LATENCY.neural import restore_architecture
             restore_architecture(self, z['s']['causal_dispatch'])

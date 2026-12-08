@@ -1,6 +1,8 @@
 """Action values learned from measured differences between alternative dispatches."""
 from contextlib import contextmanager
+import hashlib
 from pathlib import Path
+import struct
 from unittest.mock import patch
 
 import numpy as np
@@ -66,9 +68,19 @@ def candidate_features(sim, request, obs, mask):
     return out
 
 
+def request_gumbels(seed, sim, request, n):
+    """Common random numbers for one request/stage, independent of dispatch order and host mask."""
+    a = request.arrival
+    identity = struct.pack("<qqqdqqqq", int(seed), int(getattr(sim.w, "traffic_key", 0)),
+                           int(request.id), float(a.time), int(a.user), int(a.access),
+                           int(a.service), int(request.index))
+    key = int.from_bytes(hashlib.blake2b(identity, digest_size=8, person=b"cold-S-v1").digest(), "little")
+    return np.random.default_rng(key).gumbel(size=n).astype(np.float32)
+
+
 class LearnedRanker(nn.Module):
     """Shared node encoder; a linear term and a nonlinear term are jointly trainable."""
-    def __init__(self, seed):
+    def __init__(self, seed, *, cold_start=False):
         super().__init__()
         self.seed = int(seed)
         with torch.random.fork_rng(devices=[]):
@@ -76,6 +88,11 @@ class LearnedRanker(nn.Module):
             self.linear = nn.Linear(len(FEATURE_NAMES), 1, bias=False)
             self.encoder = nn.Linear(len(FEATURE_NAMES), 24)
             self.output = nn.Linear(24, 1, bias=False)
+            if cold_start:
+                nn.init.zeros_(self.linear.weight)
+                nn.init.zeros_(self.output.weight)
+        self.cold_temperature = 0.
+        self.cold_sampling = "uniform"
         self._inference = None
 
     def train(self, mode=True):
@@ -104,6 +121,23 @@ class LearnedRanker(nn.Module):
         linear, encoder, bias, output = self._inference
         return x @ linear + np.tanh(x @ encoder + bias) @ output
 
+    def sampled_costs(self, features, noise=None):
+        costs = self.costs(features)
+        if self.cold_temperature == 0:
+            return costs
+        if noise is None or noise.shape != costs.shape:
+            raise ValueError("Expected one request-keyed random value per legal host")
+        if self.cold_sampling == "resident-count":
+            # The sixth existing observation is the number of jobs resident on this CPU.
+            # Its soft prior has full support and drops out at the end of warm-up.
+            noise = noise - np.log1p(features[:,5])
+        return costs - self.cold_temperature * noise
+
+    def dispatch_costs(self, sim, request, mask, legal, features):
+        noise = (request_gumbels(self.seed, sim, request, len(mask))[legal]
+                 if self.cold_temperature else None)
+        return self.sampled_costs(features[legal], noise)
+
     def choose(self, sim, request, obs, mask):
         legal = np.flatnonzero(mask)
         if not len(legal):
@@ -111,7 +145,8 @@ class LearnedRanker(nn.Module):
         if len(legal) == 1:
             return int(legal[0])
         features = candidate_features(sim, request, obs, mask)
-        return int(legal[np.argmin(self.costs(features[legal]))])
+        costs = self.dispatch_costs(sim, request, mask, legal, features)
+        return int(legal[np.argmin(costs)])
 
 
 def build_policy(seed, model_path=None):
@@ -122,6 +157,12 @@ def build_policy(seed, model_path=None):
                 or saved["seed"] != int(seed)):
             raise ValueError("Incompatible scheduling policy, feature schema, or initialization seed")
         model.load_state_dict(saved["state_dict"])
+        model.cold_temperature = float(saved.get("cold_temperature", 0.))
+        model.cold_sampling = saved.get("cold_sampling", "uniform")
+        if model.cold_sampling not in ("uniform", "resident-count"):
+            raise ValueError("Unknown cold dispatch sampler")
+        if not np.isfinite(model.cold_temperature) or model.cold_temperature < 0:
+            raise ValueError("Invalid saved dispatch temperature")
     return model.freeze()
 
 

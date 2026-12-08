@@ -65,7 +65,10 @@ class Trial(MeasuredMultistageSimulator):
         else:
             legal = np.flatnonzero(mask)
             features = candidate_features(self, r, obs, mask)
-            costs = self.continuation_model.costs(features[legal])
+            if hasattr(self.continuation_model, "dispatch_costs"):
+                costs = self.continuation_model.dispatch_costs(self, r, mask, legal, features)
+            else:
+                costs = self.continuation_model.costs(features[legal])
             choices = legal[np.argsort(costs, kind="stable")].tolist()
         action = choices[0]
         if self.focal_action is not None and (r.id, r.index) == self.focal_action[:2]:

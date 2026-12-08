@@ -8,13 +8,13 @@ import subprocess
 import sys
 
 from scripts.prepare_joint_inputs import PROJECT, prepare
-from .train import DIRECT_ARM, default_scheduler, valid_budget
+from .train import DIRECT_ARM, SCHEDULERS, default_scheduler, valid_budget
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True, help="New output directory for this arm")
-    parser.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default=None)
+    parser.add_argument("--scheduler", choices=SCHEDULERS, default=None)
     parser.add_argument("--arm", choices=("native", "location", DIRECT_ARM), default="location")
     parser.add_argument("--windows", type=int, default=5040)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(20261113,20261118)))

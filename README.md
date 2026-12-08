@@ -1,6 +1,6 @@
 # 协同边缘计算 D/S/T 从零联合训练
 
-本分支新增了独立的 S 时延验证与 Windows 复验入口。训练结果、机制对照和本地命令见[调度时延实验](research/S_LATENCY/README.md)。
+本分支提供修订冷启动调度的 D/S/T 五种子正式训练入口。Windows 启动命令、零更新压力测试和复验方法见[冷启动训练说明](research/COLD_START/README.md)。早期 S 时延验证见[调度时延实验](research/S_LATENCY/README.md)。
 
 原版联合训练的入口是 `scripts.train_formal_joint`。D 生成满足各节点 RAM、SSD 约束的 28×32 部署矩阵，S 为每个到达请求的当前服务阶段选择执行节点，T 决定保持或切换布局。五个种子各从随机初始化开始，使用本次训练得到的原始系统收益更新三个模块。
 

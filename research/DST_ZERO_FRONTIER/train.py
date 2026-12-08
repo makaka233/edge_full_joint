@@ -16,6 +16,9 @@ from scripts.train_paired_joint import configure, warmup
 DIRECT_ARM = "direct-matrix"
 DIRECT_SHORT_GS = 176
 DIRECT_EXTRA_SNAPSHOTS = (32, 64, 112, 144, 176)
+COLD_SCHEDULER = "cold-outcome-ranker"
+UNIFORM_SCHEDULER = "uniform-outcome-ranker"
+SCHEDULERS = ("native", "causal-ddqn", "outcome-ranker", UNIFORM_SCHEDULER, COLD_SCHEDULER)
 DEFAULT_SNAPSHOTS = (0, 96, 192, 368, 704, 1712, 3056, 4400)
 
 
@@ -75,6 +78,8 @@ class Experiment:
         digest = file_hash(path)
         metadata = dict(seed=learner.seed, gs=gs, counts=counts, hashes=learner.hashes(),
                         checkpoint_sha256=digest, arm=self.arm)
+        if hasattr(learner.s, "specification"):
+            metadata["scheduler_specification"] = learner.s.specification()
         if self.position is not None:
             head_path = path.with_suffix(".head.pt")
             publish(head_path, dict(version=1, checkpoint_sha256=digest, model_seed=learner.seed,
@@ -94,9 +99,10 @@ def train(args):
         candidate = native.read("runs/results/EXP112/protocol.json")["candidate"]
         learner = native.Learners(args.seed)
         scheduler_type = getattr(args, "scheduler", None) or default_scheduler(args.arm)
-        if scheduler_type == "outcome-ranker":
+        if scheduler_type in ("outcome-ranker", UNIFORM_SCHEDULER, COLD_SCHEDULER):
             from research.S_LEARNED.joint import enable_outcome
-            enable_outcome(learner)
+            enable_outcome(learner, cold_start=scheduler_type != "outcome-ranker",
+                           cold_sampling="resident-count" if scheduler_type == COLD_SCHEDULER else "uniform")
         elif scheduler_type == "causal-ddqn":
             from research.S_LATENCY.neural import enable_neural
             enable_neural(learner)
@@ -117,7 +123,10 @@ def train(args):
                     or not saved["staged_timing"] or saved["checkpoint_gs"] != saved["state"]["steps"]+168*(saved["cycle"]+1)):
                 raise ValueError("Expected a complete earlier joint cycle of the same seed")
             scheduler_state = saved["state"]["s"]
-            saved_type = ("outcome-ranker" if "outcome_ranker" in scheduler_state else
+            spec = scheduler_state.get("outcome_ranker", {})
+            saved_type = (COLD_SCHEDULER if spec.get("cold_sampling") == "resident-count" else
+                          UNIFORM_SCHEDULER if spec.get("cold_start") else
+                          "outcome-ranker" if "outcome_ranker" in scheduler_state else
                           "causal-ddqn" if "causal_dispatch" in scheduler_state else "native")
             if saved_type != scheduler_type:
                 raise ValueError("Continuation must use the original scheduler type")
@@ -142,7 +151,7 @@ def train(args):
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default=None)
+    p.add_argument("--scheduler", choices=SCHEDULERS, default=None)
     p.add_argument("--arm",required=True,choices=("native","location",DIRECT_ARM))
     p.add_argument("--seed",type=int,required=True)
     p.add_argument("--root",type=Path,required=True)

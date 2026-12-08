@@ -8,13 +8,14 @@ import subprocess
 import sys
 
 from scripts.prepare_joint_inputs import PROJECT, prepare
+from .train import DIRECT_ARM, default_scheduler, valid_budget
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True, help="New output directory for this arm")
-    parser.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default="native")
-    parser.add_argument("--arm", choices=("native", "location"), default="location")
+    parser.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default=None)
+    parser.add_argument("--arm", choices=("native", "location", DIRECT_ARM), default="location")
     parser.add_argument("--windows", type=int, default=5040)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(20261113,20261118)))
     parser.add_argument("--jobs", type=int, default=2)
@@ -22,8 +23,9 @@ def main():
     args = parser.parse_args()
     if args.jobs <= 0 or len(set(args.seeds)) != len(args.seeds):
         parser.error("Use at least one worker and distinct seeds")
-    if args.windows < 368 or (args.windows - 368) % 16:
-        parser.error("Use 368 GS plus complete blocks of 16")
+    if not valid_budget(args.arm, args.windows, args.scheduler):
+        parser.error("Use 368 GS plus complete blocks of 16, or 176 GS for direct-matrix or the location/outcome-ranker comparison")
+    args.scheduler = args.scheduler or default_scheduler(args.arm)
     prepare()
     root = args.root.resolve()
     root.mkdir(parents=True, exist_ok=False)

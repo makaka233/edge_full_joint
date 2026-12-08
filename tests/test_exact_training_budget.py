@@ -41,3 +41,43 @@ def test_formal_5040_receipt_requires_every_native_update_and_scheduled_refit(tm
     timing_file.write_text("\n".join(map(json.dumps, pairs)))
     with pytest.raises(ValueError, match="timing pairs or refits"):
         verify_completed_run(tmp_path, receipt, 5040)
+
+
+@pytest.mark.parametrize("arm,target,periods,expected_updates", [
+    ("direct-matrix", 176, 72, 5),
+    ("direct-matrix", 368, 168, 17),
+    ("location", 176, 72, 5),
+])
+def test_learned_schedule_first_cycle_counts_shadow_once(monkeypatch, tmp_path, arm, target, periods, expected_updates):
+    from types import SimpleNamespace
+    from edge_joint import paired_runner as runner
+    from research.DST_ZERO_FRONTIER.train import Experiment, valid_budget, default_scheduler
+
+    assert valid_budget("direct-matrix", target)
+    assert valid_budget("location", target) == (target == 368)
+    assert valid_budget("location", target, "outcome-ranker")
+    assert default_scheduler("direct-matrix") == "outcome-ranker"
+    experiment = Experiment(arm, tmp_path/"snapshots", tmp_path, {0,32,64,96,112,144,176})
+    s = SimpleNamespace(steps=32, seed=10, t=SimpleNamespace(scales={}),
+                        s=SimpleNamespace(update_from_interventions=True), counts=lambda: {},
+                        hashes=lambda: {}, state=lambda: {})
+    monkeypatch.setattr(runner, "train_before_shadow", lambda *args: setattr(s, "steps", 64))
+    snapshots, fits = [], []
+    monkeypatch.setattr(experiment, "fit", lambda *args: None)
+    monkeypatch.setattr(experiment, "snapshot", lambda learner, gs: snapshots.append(gs))
+    monkeypatch.setattr(experiment, "refit_direct", lambda learner, candidate, cycle, period: fits.append((cycle,period)))
+    def simulated_cycle(learner, root, worker, candidate, arm, cycle, **opts):
+        assert opts["shadow_periods"] == 32 and opts["train_periods"] == periods and cycle == 0
+        learner.steps += periods - opts["shadow_periods"]
+        assert (periods - opts["shadow_periods"])//8 == expected_updates
+        return periods, False, 0
+    monkeypatch.setattr(runner, "timing_episode", simulated_cycle)
+    saves, records = [], {}
+    monkeypatch.setattr(runner, "publish", lambda path, value: saves.append(value))
+    monkeypatch.setattr(runner.native, "write", lambda path, value: records.__setitem__(path.name, value))
+    runner.run(s, tmp_path, tmp_path, {}, "paired", 1, staged_timing=True, until_gs=target,
+               online_improvements=True, experiment=experiment)
+    assert fits == ([(-1,64)] if arm == "direct-matrix" else [])
+    assert snapshots == ([64] if arm == "direct-matrix" else [])
+    assert saves[0]["checkpoint_gs"] == records["finished.json"]["checkpoint_gs"] == target
+    assert (saves[0].get("kind") == "budget_boundary") == (periods < 168)

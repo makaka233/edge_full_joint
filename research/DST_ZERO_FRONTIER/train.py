@@ -5,12 +5,28 @@ from pathlib import Path
 import torch
 
 from edge_joint import matched_service as native
-from edge_joint.adaptive_storage import publish, run_lock
+from edge_joint.adaptive_storage import append, publish, run_lock
 from edge_joint.paired_runner import run, training_period_limit
 from edge_joint.system_timing import configure_system_timing
 from scripts.joint_compare_frozen import file_hash
 from scripts.prepare_joint_inputs import prepare
 from scripts.train_paired_joint import configure, warmup
+
+
+DIRECT_ARM = "direct-matrix"
+DIRECT_SHORT_GS = 176
+DIRECT_EXTRA_SNAPSHOTS = (32, 64, 112, 144, 176)
+DEFAULT_SNAPSHOTS = (0, 96, 192, 368, 704, 1712, 3056, 4400)
+
+
+def valid_budget(arm, windows, scheduler=None):
+    effective = scheduler or default_scheduler(arm)
+    short = arm == DIRECT_ARM or (arm == "location" and effective == "outcome-ranker")
+    return (short and windows == DIRECT_SHORT_GS) or (windows >= 368 and (windows - 368) % 16 == 0)
+
+
+def default_scheduler(arm):
+    return "outcome-ranker" if arm == DIRECT_ARM else "native"
 
 
 class Experiment:
@@ -27,6 +43,12 @@ class Experiment:
     def fit(self, learner, candidate, gs):
         if self.position is not None:
             self.position.fit(learner, candidate, gs, self.worker)
+
+    def refit_direct(self, learner, candidate, cycle, period):
+        from research.D_LEARNED.credit import online_update
+        report = online_update(learner, candidate, self.worker, cycle, period)
+        gs = learner.steps if cycle < 0 else learner.steps + 168*cycle + period
+        append(self.worker/"online_deployment.jsonl", [dict(report, gs=gs, cycle=cycle, period=period)])
 
     def training_state(self):
         return dict(version=1, arm=self.arm, position=self.position.state() if self.position else None)
@@ -71,14 +93,20 @@ def train(args):
         configure(worker)
         candidate = native.read("runs/results/EXP112/protocol.json")["candidate"]
         learner = native.Learners(args.seed)
-        scheduler_type = getattr(args, "scheduler", "native")
+        scheduler_type = getattr(args, "scheduler", None) or default_scheduler(args.arm)
         if scheduler_type == "outcome-ranker":
             from research.S_LEARNED.joint import enable_outcome
             enable_outcome(learner)
         elif scheduler_type == "causal-ddqn":
             from research.S_LATENCY.neural import enable_neural
             enable_neural(learner)
-        exp = Experiment(args.arm,base / "snapshots" / str(args.seed),worker,set(args.snapshots) | {args.windows})
+        endpoints = set(args.snapshots if args.snapshots is not None else DEFAULT_SNAPSHOTS)
+        if args.arm == DIRECT_ARM:
+            from research.D_LEARNED.policy import install
+            install(learner)
+            if args.snapshots is None:
+                endpoints.update(DIRECT_EXTRA_SNAPSHOTS)
+        exp = Experiment(args.arm,base / "snapshots" / str(args.seed),worker,endpoints | {args.windows})
         if exp.position is not None:
             exp.position.attach(learner)
         start = 0
@@ -103,6 +131,9 @@ def train(args):
                 raise FileExistsError(worker)
             exp.snapshot(learner,0)
             warmup(args.seed,base/"training",worker,candidate,learner=learner,save=False)
+        if not start and args.arm == DIRECT_ARM:
+            exp.refit_direct(learner,candidate,-1,32)
+            exp.snapshot(learner,32)
         if not start:
             configure_system_timing(learner.t,"risk",native.read("configs/experiment.json")["cost_model"]["delay_weight"])
         run(learner,base/"training",worker,candidate,"paired",1,start_cycle=start,staged_timing=True,
@@ -111,14 +142,14 @@ def train(args):
 
 if __name__ == "__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default="native")
-    p.add_argument("--arm",required=True,choices=("native","location"))
+    p.add_argument("--scheduler", choices=("native", "causal-ddqn", "outcome-ranker"), default=None)
+    p.add_argument("--arm",required=True,choices=("native","location",DIRECT_ARM))
     p.add_argument("--seed",type=int,required=True)
     p.add_argument("--root",type=Path,required=True)
     p.add_argument("--windows",type=int,default=368)
-    p.add_argument("--snapshots",type=int,nargs="+",default=(0,96,192,368,704,1712,3056,4400))
+    p.add_argument("--snapshots",type=int,nargs="+",default=None)
     p.add_argument("--continue-from",type=Path)
     args=p.parse_args()
-    if args.windows < 368 or (args.windows - 368) % 16:
-        p.error("Use 368 GS plus complete blocks of 16, including 704 or 5040")
+    if not valid_budget(args.arm, args.windows, args.scheduler):
+        p.error("Use 368 GS plus complete blocks of 16, or 176 GS for direct-matrix or the location/outcome-ranker comparison")
     train(args)

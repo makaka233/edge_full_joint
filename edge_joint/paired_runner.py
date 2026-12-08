@@ -126,11 +126,15 @@ def finish_budget_trajectory(L, env, sim, ctx, case, frozen, rows, cohort, prepa
 
 def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                    timing_transfer=None, train_periods=168, online_improvements=False, freeze_scheduler=False, experiment=None):
+    direct = getattr(experiment, 'arm', None) == 'direct-matrix'
     ds_options = {'freeze_scheduler': True} if freeze_scheduler else {}
     if online_improvements:
         from research.DST_5040.deployment_improvement import ONLINE_PERIODS, online_deployment_update
         from edge_joint.online_timing_calibration import observe
-    if not 8 <= train_periods <= 168 or train_periods % 8 or (shadow_periods and train_periods < 168):
+    location_control = getattr(experiment, 'arm', None) == 'location' and hasattr(L.s, 'update_from_interventions')
+    truncated_shadow = shadow_periods and train_periods < 168
+    if (not 8 <= train_periods <= 168 or train_periods % 8
+            or truncated_shadow and not ((direct or location_control) and train_periods > shadow_periods)):
         raise ValueError('A budget boundary requires full update blocks after staged preparation')
     case = make_case(DEMAND_SEED,'T',cycle,168)
     env=native.world(case,candidate)
@@ -275,7 +279,9 @@ def timing_episode(L, root, worker, candidate, arm, cycle, *, shadow_periods=0,
                 i=L.episodes
                 result=ds_episode(L,make_case(DEMAND_SEED,'DS',i,8),candidate,auxiliary,stages,
                                   **ds_options)
-                if online_improvements and period in ONLINE_PERIODS:
+                if online_improvements and direct and (period in ONLINE_PERIODS or cycle == 0 and period == 40):
+                    experiment.refit_direct(L, candidate, cycle, period)
+                elif online_improvements and period in ONLINE_PERIODS:
                     d_report = online_deployment_update(L, candidate, worker, cycle, period)
                     append(worker/'online_deployment.jsonl', [d_report])
                 if experiment is not None and period in (56, 104, 152):
@@ -369,6 +375,9 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
     inherited_source=getattr(L,'handover_t_source_sha256',None)
     if inherited_source is not None:
         stage_meta['handover_t_source_sha256']=inherited_source
+    direct = getattr(experiment, 'arm', None) == 'direct-matrix'
+    location_control = getattr(experiment, 'arm', None) == 'location' and hasattr(L.s, 'update_from_interventions')
+    short_first_cycle = (direct or location_control) and staged_timing and until_gs == 176 and start_cycle == 0
     registration={}
     timing_transfer=None
     if handover_t_from is not None:
@@ -383,9 +392,9 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
     if until_gs is not None:
         current_gs = L.steps + start_cycle*168
         if start_cycle == 0 and online_improvements:
-            if current_gs != 32 or until_gs < 368 or (until_gs - 368) % 16:
+            if current_gs != 32 or (not short_first_cycle and (until_gs < 368 or (until_gs - 368) % 16)):
                 raise ValueError('Cold training needs the staged 32-window warmup and complete joint blocks')
-            cycles = 1 + (until_gs - 368 + 335) // 336
+            cycles = 1 if short_first_cycle else 1 + (until_gs - 368 + 335) // 336
         else:
             if not start_cycle or current_gs < (368 if online_improvements else 704):
                 raise ValueError('Continuation must begin at a complete registered cycle')
@@ -397,11 +406,18 @@ def run(L, root, worker, candidate, arm, cycles, start_cycle=0, *, staged_timing
         train_before_shadow(L,root,worker,candidate,arm)
         if experiment is not None:
             experiment.fit(L,candidate,L.steps)
+            if direct:
+                experiment.refit_direct(L,candidate,-1,64)
+                experiment.snapshot(L,L.steps)
     for cycle in range(start_cycle, start_cycle + cycles):
         if cycle == 1 and online_improvements:
             from edge_joint.system_timing import configure_system_timing
             configure_system_timing(L.t, 'risk', L.t.system_credit['delay_weight'], bounded_queue=True)
-        train_periods = 168 if until_gs is None or cycle == 0 else training_period_limit(L.steps+cycle*168, until_gs)
+        if short_first_cycle:
+            # Shadow advances T alone. Each subsequent eight T periods includes an eight-period D/S episode.
+            train_periods = SHADOW_PERIODS + training_period_limit(L.steps+SHADOW_PERIODS, until_gs)
+        else:
+            train_periods = 168 if until_gs is None or cycle == 0 else training_period_limit(L.steps+cycle*168, until_gs)
         periods,stopped,extra=timing_episode(L,root,worker,candidate,arm,cycle,train_periods=train_periods,
             shadow_periods=SHADOW_PERIODS if staged_timing and cycle==0 else 0,
             timing_transfer=timing_transfer if cycle==0 else None, online_improvements=online_improvements,

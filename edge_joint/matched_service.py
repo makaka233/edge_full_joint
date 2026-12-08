@@ -98,12 +98,24 @@ class Learners:
             drng=self.drng.bit_generator.state,srng=self.srng.bit_generator.state,rng=random_state(),offset=self.offset,
             steps=self.steps,episodes=self.episodes,d_updates=self.d_updates,value_updates=self.value_updates,hashes=self.hashes())
         if hasattr(self,'t'):z['t']=self.t.state()
+        if self.cfg.d_actor == 'direct-matrix':
+            z['d_architecture'] = self.d.specification()
         if hasattr(self, 'paired_d_optimizer'):
             from research.DST_5040.deployment_improvement import deployment_optimizer_state
             z['online_deployment'] = deployment_optimizer_state(self)
         return z
     def restore(self,z):
         assert z['arm']==self.arm and ('t' in z)==(self.arm=='multi')
+        if 'd_architecture' in z:
+            from research.D_LEARNED.policy import install
+            if install(self, restoring=True).specification() != z['d_architecture']:
+                raise ValueError('Incompatible direct placement checkpoint')
+        elif self.cfg.d_actor == 'direct-matrix':
+            # Generic restore also supports replacing a live direct actor with an older checkpoint.
+            with torch.random.fork_rng(devices=[]):
+                self.d = PlannedPlacementPolicy()
+            self.cfg = replace(self.cfg, d_actor=c.r.settings(self.seed).d_actor)
+            self.dopt = torch.optim.Adam(self.d.parameters(), lr=self.cfg.d_lr)
         if 'outcome_ranker' in z['s']:
             from research.S_LEARNED.joint import enable_outcome
             enable_outcome(self)

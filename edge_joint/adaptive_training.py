@@ -187,6 +187,9 @@ def matrix_hex(matrix):
 
 
 def decode_placement(cfg, env, latent, key, **kwargs):
+    if getattr(cfg, 'd_actor', None) == 'direct-matrix':
+        from research.D_LEARNED.policy import decode_scores
+        return decode_scores(env, latent)
     if getattr(cfg,'d_actor','global')=='structured':
         placement = decode(env,latent[:8],key,True,stage_controls=latent[8:].reshape(env.K,3),
                            link_priced=cfg.d_decoder=='link-priced',**kwargs)

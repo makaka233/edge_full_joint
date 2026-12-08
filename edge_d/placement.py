@@ -116,7 +116,7 @@ def link_marginals(world, node_demand, stage_rates):
 class Placement:
     matrix: np.ndarray
     coverage_fallback: bool
-    global_cpu_lb: float
+    global_cpu_lb: float | None
     transport_cpu_ceiling: float | None
     inventory_reroutes: int = 0
 

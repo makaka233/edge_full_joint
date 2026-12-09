@@ -1,5 +1,11 @@
 # EXP116 冷启动版正式冻结对比
 
+**研究状态　阶段性成果** · Git 标签 `milestone/exp116-cold-start-2384gs`
+
+里程碑记录冷启动版 2,384 GS 检查点的 EXP116 八场景五方案冻结评价。360 条轨迹及 72 组配对已核验。结论适用于登记的两个种子、36 个实际环境及对应请求流。
+
+回查入口见[运行协议](PROTOCOL.md)、[生效登记](../../runs/results/EXP116_FIVE_SCHEME_COLD_START/registration.resume02.json)、[完整核验](../../runs/results/EXP116_FIVE_SCHEME_COLD_START/completed_audit.json)、[逐轨迹结果](../../runs/results/EXP116_FIVE_SCHEME_COLD_START/comparison.csv)和[八张平均任务时延图](../../runs/results/EXP116_FIVE_SCHEME_COLD_START/figures/average_task_latency/)。登记、原始账本及图表保存在项目本地结果目录。
+
 本轮使用冷启动版共同可恢复的 2,384 GS 权重，按原 EXP116 八场景水平比较 P1–P5。环境、种子、需求、原始 Reward 与费用口径沿用已登记协议。训练预算为 0 GS。P2 的历史聚合权重独立加载并重新运行，P3–P5 按原对照定义采用相应的现版模块。 [运行协议](PROTOCOL.md)
 
 正式扫描执行提交为 `caf061e678557d76d190decc3c37afea8b2c8b14`，生效登记为 `registration.recovery01.json`。源训练提交为 `2d86f127effbe9536f611ed1dc4d9065115ccd0e`，逐种子的源权重路径和 SHA256 见登记文件。原比较执行提交为 `2faecfd45011f1418ed6c4ca264b11a03b651312`。上轮的请求身份和指标已纳入本轮登记，用于核验历史配对。 [评价分支](https://github.com/makaka233/edge_full_joint/tree/research/exp116-five-scheme-cold-start)

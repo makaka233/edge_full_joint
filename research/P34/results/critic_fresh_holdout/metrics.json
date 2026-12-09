@@ -1,0 +1,115 @@
+{
+  "train_cases": [
+    978,
+    979,
+    980,
+    981,
+    982,
+    983,
+    988,
+    989
+  ],
+  "validation_cases": [
+    1011,
+    1012
+  ],
+  "training_pairs": 80,
+  "validation_pairs": 24,
+  "selected_ridge_alpha": 10.0,
+  "leave_case_out_cv": [
+    {
+      "alpha": 0.01,
+      "logo_mse": 0.0005577136921755173,
+      "logo_sign": 0.5885416666666667
+    },
+    {
+      "alpha": 0.1,
+      "logo_mse": 0.0003429831778119089,
+      "logo_sign": 0.6666666666666667
+    },
+    {
+      "alpha": 1,
+      "logo_mse": 0.0001407447063471626,
+      "logo_sign": 0.7447916666666666
+    },
+    {
+      "alpha": 10,
+      "logo_mse": 5.342641433071929e-05,
+      "logo_sign": 0.8020833333333334
+    },
+    {
+      "alpha": 100,
+      "logo_mse": 7.068490392106846e-05,
+      "logo_sign": 0.7447916666666667
+    },
+    {
+      "alpha": 1000,
+      "logo_mse": 0.00010716376141516065,
+      "logo_sign": 0.6614583333333334
+    }
+  ],
+  "train": {
+    "pairs": 80,
+    "mae_reward": 0.0027194765034832197,
+    "sign_accuracy": 0.725,
+    "spearman": 0.6955696202531645,
+    "reward_abs_mean": 0.004598771029111004,
+    "predicted_std": 0.0058317134920204215
+  },
+  "validation": {
+    "pairs": 24,
+    "mae_reward": 0.006892728512390899,
+    "sign_accuracy": 0.8333333333333334,
+    "spearman": 0.8173913043478259,
+    "reward_abs_mean": 0.009739861535325689,
+    "predicted_std": 0.014289517595474003
+  },
+  "validation_location_only": {
+    "pairs": 8,
+    "mae_reward": 0.00796081718922564,
+    "sign_accuracy": 0.75,
+    "spearman": 0.4047619047619048,
+    "reward_abs_mean": 0.005039706491307028,
+    "predicted_std": 0.012608172948816108
+  },
+  "training_reward_is_native": true,
+  "original_physics_unchanged": true,
+  "uses_no_validation_for_alpha_selection": true,
+  "is_diagnostic_not_accepted_policy": true,
+  "feature_names": [
+    "replicas",
+    "replicas_demand_weighted",
+    "inverse_replicas_demand",
+    "stage_cpu_mean",
+    "stage_cpu_p90",
+    "stage_cpu_variance",
+    "best_service_cpu",
+    "cpu_load_l2",
+    "cpu_load_l3",
+    "cpu_load_max",
+    "cpu_load_p90",
+    "cpu_load_var",
+    "cpu_load_min",
+    "cpu_load_entrop",
+    "node_stage_colocation",
+    "node_load_cross",
+    "ram_mean_fraction",
+    "ssd_mean_fraction",
+    "ram_max_fraction",
+    "ssd_max_fraction",
+    "ram_variance",
+    "ssd_variance",
+    "ram_cpu_cov",
+    "ingress_path",
+    "ingress_path_p90",
+    "chain_path",
+    "chain_path_p90",
+    "stage_replica_variance",
+    "stage_replica_max",
+    "stage_coverage_regions",
+    "traffic_weighted_cpu_count",
+    "traffic_weighted_capacity",
+    "top_node_load_sum",
+    "shortest_service_spread"
+  ]
+}

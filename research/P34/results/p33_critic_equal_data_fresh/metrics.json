@@ -1,0 +1,25 @@
+{
+  "model": "P33 CompleteMatrixValue(width=32), only model 0 completed",
+  "n_train": 80,
+  "training_steps": 200,
+  "validation_cases": [
+    1011,
+    1012
+  ],
+  "full": {
+    "pairs": 24,
+    "mae_reward": 0.007463766727596521,
+    "sign_accuracy": 0.5833333333333334,
+    "spearman": 0.5078260869565216,
+    "reward_abs_mean": 0.009739861823618412,
+    "predicted_std": 0.009059874340891838
+  },
+  "location_only": {
+    "pairs": 8,
+    "mae_reward": 0.006639108061790466,
+    "sign_accuracy": 0.375,
+    "spearman": 0.023809523809523815,
+    "reward_abs_mean": 0.005039706826210022,
+    "predicted_std": 0.005451366771012545
+  }
+}

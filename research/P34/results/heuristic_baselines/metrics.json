@@ -1,0 +1,74 @@
+{
+  "smaller_mean_CPU_seconds": {
+    "all": {
+      "pairs": 24,
+      "mae_reward": 0.009073550105662966,
+      "sign_accuracy": 0.7083333333333334,
+      "spearman": 0.6730434782608695,
+      "reward_abs_mean": 0.009739861535325689,
+      "predicted_std": 0.0012675035976743069
+    },
+    "count_preserved": {
+      "pairs": 8,
+      "mae_reward": 0.00486925288002607,
+      "sign_accuracy": 0.75,
+      "spearman": 0.523809523809524,
+      "reward_abs_mean": 0.005039706491307028,
+      "predicted_std": 0.00032047314313395976
+    }
+  },
+  "lower_CPU_load_concentration": {
+    "all": {
+      "pairs": 24,
+      "mae_reward": 0.009746035895903947,
+      "sign_accuracy": 0.4166666666666667,
+      "spearman": -0.1660869565217391,
+      "reward_abs_mean": 0.009739861535325689,
+      "predicted_std": 2.090637418171032e-05
+    },
+    "count_preserved": {
+      "pairs": 8,
+      "mae_reward": 0.0050369417770233784,
+      "sign_accuracy": 0.625,
+      "spearman": 0.5476190476190477,
+      "reward_abs_mean": 0.005039706491307028,
+      "predicted_std": 6.075987395310313e-06
+    }
+  },
+  "fewer_replicas": {
+    "all": {
+      "pairs": 24,
+      "mae_reward": 0.6670774220975929,
+      "sign_accuracy": 0.4583333333333333,
+      "spearman": 0.15481405396264195,
+      "reward_abs_mean": 0.009739861535325689,
+      "predicted_std": 0.816496580927726
+    },
+    "count_preserved": {
+      "pairs": 8,
+      "mae_reward": 0.005039706491307028,
+      "sign_accuracy": 0.0,
+      "spearman": NaN,
+      "reward_abs_mean": 0.005039706491307028,
+      "predicted_std": 0.0
+    }
+  },
+  "shorter_stage_link_distance": {
+    "all": {
+      "pairs": 24,
+      "mae_reward": 0.009692470408272353,
+      "sign_accuracy": 0.7916666666666666,
+      "spearman": 0.6599999999999999,
+      "reward_abs_mean": 0.009739861535325689,
+      "predicted_std": 7.931214333848267e-05
+    },
+    "count_preserved": {
+      "pairs": 8,
+      "mae_reward": 0.005025367877975416,
+      "sign_accuracy": 0.75,
+      "spearman": 0.5714285714285715,
+      "reward_abs_mean": 0.005039706491307028,
+      "predicted_std": 2.4085579763293587e-05
+    }
+  }
+}

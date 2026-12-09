@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "training_pairs_new": 24,
+  "heldout_pairs_fresh": 24,
+  "actor_eval_rows": 20,
+  "continuous_168_trajectories": 8,
+  "original_reward_unchanged": true,
+  "request_fingerprint_equal": true,
+  "no_model_trained_on_new_frozen_cases": true,
+  "all_failed_trials_retained": true
+}

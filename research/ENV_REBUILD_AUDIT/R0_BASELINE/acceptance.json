@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "recovered_windows": 3520,
+  "physical_windows": 128,
+  "physical_requests": 64982,
+  "repeat_request_records_identical": true,
+  "reward_tolerance": 1e-08,
+  "new_reward_tolerance": 1e-09,
+  "historical_metadata_incomplete": true
+}

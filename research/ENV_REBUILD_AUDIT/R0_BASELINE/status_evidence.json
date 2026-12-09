@@ -1,0 +1,31 @@
+{
+  "committed": {
+    "phase": "training",
+    "status": "running",
+    "updated": "2026-12-08T15:09:30+08:00",
+    "pid": 20720
+  },
+  "local": {
+    "phase": "training",
+    "status": "stopped_by_user",
+    "updated": "2026-12-08T16:55:15+08:00",
+    "decision": "preliminary convergence on the two evaluated workloads",
+    "resume_gs": {
+      "20261113": 2384,
+      "20261114": 2384,
+      "20261115": 2384,
+      "20261116": 2384,
+      "20261117": 2384
+    },
+    "last_logged_gs": {
+      "20261113": 2448,
+      "20261114": 2480,
+      "20261115": 2480,
+      "20261116": 2448,
+      "20261117": 2464
+    },
+    "formal_holdout_4400": "not_run",
+    "evidence": "user_stop_receipt.json"
+  },
+  "local_sha256": "46ed512def27d3deebd75e995808057decb874d8b75f0df5dc415f26cd3b0bb9"
+}

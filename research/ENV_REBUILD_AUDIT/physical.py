@@ -1,0 +1,154 @@
+"""Read-only frozen physical diagnostics using the original evaluation engine."""
+import argparse
+from contextlib import ExitStack, nullcontext
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import time
+import traceback
+from unittest.mock import patch
+
+import numpy as np
+import torch
+
+from edge_joint import matched_service as native
+from edge_joint.joint_report import physical_evaluation
+from edge_joint.adaptive_physics import capacity_ok
+from research.D_LEARNED.evaluate import restored
+from research.D_LEARNED.policy import decode_scores
+from research.DST_ARCHITECTURE_AUDIT.scheduler_control import scheduler_override
+from scripts import exp088_run as physics, exp115_train, exp115_parallel
+from scripts.joint_compare_frozen import request_records, dumps
+from scripts.prepare_joint_inputs import prepare
+
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(dumps(data),encoding='utf-8')
+
+
+def matrix(text):
+    return np.unpackbits(np.frombuffer(bytes.fromhex(text), dtype=np.uint8)).reshape(28,32).astype(bool)
+
+
+def edit(env, base, mode):
+    """Finite offline diagnostic edits, selected using visible physical inputs."""
+    result=base.copy()
+    rate=env.w.node_demand()
+    work=env.w.stages[:,0,None]/env.w.nodes[None,:,0]
+    for stage in range(env.K):
+        service=int(env.w.stage_service[stage])
+        demand=rate[:,service]
+        route=np.average(env.w.path_seconds_per_mbit,axis=0,weights=demand+1e-12)*env.w.stages[stage,1]
+        score=work[stage]+route
+        on=np.flatnonzero(result[stage]);off=np.flatnonzero(~result[stage])
+        source=int(on[np.argmax(score[on])])
+        if mode=='remove' and len(on)>1:
+            result[stage,source]=False
+        elif mode in ('position','add'):
+            for target in sorted(off,key=lambda n:score[n]):
+                if mode=='position' and score[target]>=score[source]:break
+                changed=result.copy()
+                if mode=='position':changed[stage,source]=False
+                changed[stage,target]=True
+                if capacity_ok(changed,env.spec,env.capacity):
+                    result=changed
+                    break
+    assert result.any(1).all() and capacity_ok(result,env.spec,env.capacity)
+    if mode=='position':assert np.array_equal(result.sum(1),base.sum(1))
+    return result
+
+
+def run(task, history, out):
+    prepare();torch.set_num_threads(1)
+    if (out/'receipt.json').exists():return json.loads((out/'receipt.json').read_bytes())
+    out.mkdir(parents=True,exist_ok=False)
+    started=time.monotonic()
+    save(out/'task.json',task)
+    try:
+        native.ROOT=out/'private';native.install('multi')
+        exp115_parallel.plan_guard=lambda _:nullcontext()
+        snapshots=history/'runs/results/DST_cold_v2_4400/snapshots'/str(task['seed'])
+        learner,identity=restored(snapshots/f'{task.get("sgs",704)}.pt')
+        donor,didentity=restored(snapshots/f'{task.get("dgs",704)}.pt')
+        learner.d=donor.d
+        if task.get('tgs',task.get('sgs',704))!=task.get('sgs',704):
+            timing,_=restored(snapshots/f'{task["tgs"]}.pt');learner.t=timing.t
+        if task.get('scheduler')=='no_prior':
+            learner.s.online.cold_sampling='uniform'
+            learner.s.cold_sampling='uniform'
+        before=learner.hashes()
+        case=exp115_train.make_case(task['demand'],'test',task['index'])
+        candidate=native.read('runs/results/EXP112/protocol.json')['candidate']
+        chosen=None
+        observations=[]
+        original=physics.observation
+        def transform(env, proposed, period):
+            nonlocal chosen
+            if chosen is None:
+                if task.get('matrix'):chosen=matrix(task['matrix'])
+                elif task.get('sample_key') is not None:
+                    rng=np.random.default_rng(task['sample_key'])
+                    mean=learner.d(env).detach().numpy()
+                    chosen=decode_scores(env,mean+rng.normal(0,learner.cfg.sigma,mean.shape)).matrix
+                else:chosen=edit(env,proposed,task.get('edit','identity'))
+            if task.get('schedule'):
+                eligible=[int(p) for p in task['schedule'] if int(p)<=period]
+                if eligible:return matrix(task['schedule'][str(max(eligible))])
+            return chosen.copy() if task.get('policy','keep')=='keep' or task.get('matrix') or task.get('sample_key') is not None else proposed
+        def observe(*a,**kw):
+            env,sim,ctx,p=a[:4]
+            prepared=original(*a,**kw)
+            x=prepared['x']
+            q=None if x is None else learner.t.act([*x,(169-p)/167],0.)[1]
+            observations.append(dict(period=p,lifecycle=env.w.lifecycle_audit(),demand=env.w.node_demand().tolist(),
+                                     q=None if q is None else np.asarray(q).tolist(),audit=prepared['audit']))
+            return prepared
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(physics,'observation',observe))
+            if task.get('scheduler')=='mectf':stack.enter_context(scheduler_override(learner,'mectf'))
+            if task.get('schedule'):
+                commands=iter(int(p in {int(k) for k in task['schedule']}) for p in range(2,task['windows']+1))
+                real_act=learner.t.act
+                # Observation instrumentation uses the real prediction, execution consumes one command.
+                def act(obs,epsilon):
+                    value=real_act(obs,epsilon)
+                    return (next(commands),*value[1:])
+                # Prefer the original evaluator's placement/action callback at the physical boundary.
+                real_step=physics.step
+                def step(e,sim,ctx,p,c,model,prepared,action,*args,**kwargs):
+                    action=int(p==1 or str(p) in task['schedule'])
+                    return real_step(e,sim,ctx,p,c,model,prepared,action,*args,**kwargs)
+                stack.enter_context(patch.object(physics,'step',step))
+            with (out/'periods.jsonl').open('w',encoding='utf-8') as stream:
+                def settled(row):
+                    fields={k:v for k,v in row.items() if k not in ('penalized_delays','completed_delays','arriving_users','placement_observation','d_observation','focal_dispatch')}
+                    assert abs(row['reward_raw']+10*row['e2e_penalized']+row['holding_cost']+row['switch_cost'])<1e-9
+                    stream.write(dumps(fields)+'\n');stream.flush()
+                result=physical_evaluation(learner,case,candidate,periods=task['windows'],policy=task.get('policy','keep'),
+                                           placement_transform=transform,on_settled=settled,include_ledger=True)
+        assert before==learner.hashes()
+        with gzip.open(out/'requests.jsonl.gz','wt',encoding='utf-8') as stream:
+            for row in request_records(result):stream.write(dumps(row)+'\n')
+        save(out/'observations.json',observations)
+        save(out/'metrics.json',result['metrics'])
+        save(out/'layout.json',dict(matrix=physics.matrix_hex(chosen),replicas=int(chosen.sum()),stage_replicas=chosen.sum(1).tolist()))
+        receipt=dict(task=task,base=identity,deployment=didentity,hashes=before,weights_frozen=True,
+                     trace_hash=result['trace_hash'],external_hashes=result['external_step_hashes'],
+                     windows=len(result['rows']),requests=result['metrics']['requests'],seconds=time.monotonic()-started,
+                     metrics=result['metrics'])
+        save(out/'receipt.json',receipt)
+        print(task['name'],receipt['windows'],receipt['requests'],receipt['metrics']['reward'],flush=True)
+        return receipt
+    except BaseException:
+        (out/'failure.txt').write_text(traceback.format_exc(),encoding='utf-8')
+        raise
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--tasks',type=Path,required=True)
+    p.add_argument('--history',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    args=p.parse_args()
+    tasks=json.loads(args.tasks.read_bytes())
+    for task in tasks:run(task,args.history,args.output/task['name'])

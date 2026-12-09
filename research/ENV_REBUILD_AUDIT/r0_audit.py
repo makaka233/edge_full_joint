@@ -64,6 +64,7 @@ def main(args):
             receipts.append((p, d))
         receipts.sort(key=lambda item: item[1]['meta']['training_start'])
         native_rows = iter(lines(worker / 'native.jsonl'))
+        sources[str(worker/'native.jsonl')]=sha(worker/'native.jsonl')
         details = {}
         for p, d in receipts:
             meta = d['meta']
@@ -85,6 +86,13 @@ def main(args):
         for cycle in (0, 1):
             p = worker / f'timing.{cycle}.jsonl'
             sources[str(p)] = sha(p)
+            pairpath=worker/f'pairs.{cycle}.jsonl'
+            sources[str(pairpath)]=sha(pairpath)
+            probabilities={r['period']:r['probability'] for r in lines(pairpath)}
+            if cycle==0:
+                shadowpath=worker/'shadow_decisions.jsonl'
+                sources[str(shadowpath)]=sha(shadowpath)
+                probabilities.update({r['period']:r['behavior_redeploy_probability'] for r in lines(shadowpath)})
             for r in lines(p):
                 period = r['period']
                 gs = (64+period if period <= 32 else 64+period+8*((period-33)//8)) if cycle == 0 else 368+period+8*((period-1)//8)
@@ -94,6 +102,7 @@ def main(args):
                     physical_period=period, continuous_horizon=168, completed_e2e_ms=1000*r['e2e_completed'],
                     **{k: None for k in missing_fields},
                     **{k: r.get(k) for k in ('trace_sha256','active_matrix','old_matrix','candidate_matrix','backlog_in')})
+                details[gs]['t_probability']=probabilities.get(period)
             trajectories.append(dict(seed=seed,trajectory=f'{seed}:EXP115.20261113.T.{cycle}',source=str(p),windows=168,
                 first_gs=65 if cycle==0 else 369,last_gs=360 if cycle==0 else 696,genuine_terminal=True,physical_seconds=4040))
         for row in records:

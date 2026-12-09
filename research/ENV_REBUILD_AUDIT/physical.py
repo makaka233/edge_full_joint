@@ -90,10 +90,13 @@ def run(task, history, out):
         candidate=native.read('runs/results/EXP112/protocol.json')['candidate']
         chosen=None
         observations=[]
+        dispatch_counts=np.zeros(32,dtype=np.int64)
+        opening_scores=None
         original=physics.observation
         def transform(env, proposed, period):
-            nonlocal chosen
+            nonlocal chosen,opening_scores
             if chosen is None:
+                opening_scores=learner.d(env).detach().numpy()
                 if task.get('matrix'):chosen=matrix(task['matrix'])
                 elif task.get('sample_key') is not None:
                     rng=np.random.default_rng(task['sample_key'])
@@ -122,6 +125,16 @@ def run(task, history, out):
         with ExitStack() as stack:
             stack.enter_context(patch.object(physics,'observation',observe))
             if task.get('scheduler')=='mectf':stack.enter_context(scheduler_override(learner,'mectf'))
+            scheduler=learner.s.scheduler
+            def counted_scheduler(*args,**kwargs):
+                choose=scheduler(*args,**kwargs)
+                def action(obs,mask):
+                    node=choose(obs,mask)
+                    assert mask[node]
+                    dispatch_counts[node]+=1
+                    return node
+                return action
+            stack.enter_context(patch.object(learner.s,'scheduler',counted_scheduler))
             if task.get('schedule'):
                 # Prefer the original evaluator's placement/action callback at the physical boundary.
                 real_step=physics.step
@@ -142,6 +155,9 @@ def run(task, history, out):
         save(out/'observations.json',observations)
         save(out/'metrics.json',result['metrics'])
         save(out/'layout.json',dict(matrix=physics.matrix_hex(chosen),replicas=int(chosen.sum()),stage_replicas=chosen.sum(1).tolist()))
+        save(out/'policy_diagnostics.json',dict(dispatch_counts=dispatch_counts.tolist(),
+             opening_mean_scores=opening_scores.tolist(),cell_bias=learner.d.cell_bias.detach().numpy().tolist(),
+             cold_temperature=getattr(learner.s.online,'cold_temperature',None),sample_key=task.get('sample_key')))
         receipt=dict(task=task,base=identity,deployment=didentity,hashes=before,weights_frozen=True,
                      trace_hash=result['trace_hash'],external_hashes=result['external_step_hashes'],
                      windows=len(result['rows']),requests=result['metrics']['requests'],seconds=time.monotonic()-started,

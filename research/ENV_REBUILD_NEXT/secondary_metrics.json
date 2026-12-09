@@ -1,0 +1,112 @@
+{
+  "source_commit": "33e406355638a50b787c9523c8ed84a10ee8d32b",
+  "kind": "READ_ONLY_SECONDARY_ANALYSIS",
+  "new_physical_windows": 0,
+  "new_training_gs": 0,
+  "r1": {
+    "comparisons": 4,
+    "current_info_vs_in_sample_best_static_cumulative_reward": [
+      {
+        "seed": 20261113,
+        "demand": 200,
+        "delta": 0.16429825937655096
+      },
+      {
+        "seed": 20261113,
+        "demand": 203,
+        "delta": -3.183361101882838
+      },
+      {
+        "seed": 20261117,
+        "demand": 200,
+        "delta": 0.2570913772970016
+      },
+      {
+        "seed": 20261117,
+        "demand": 203,
+        "delta": -1.7909931610082594
+      }
+    ],
+    "wins": 2,
+    "limits": "In-sample static picked with evaluation demand, not a held-out static policy; finite search."
+  },
+  "r2_timing": {
+    "distinct_states": 12,
+    "candidate_noop_states": 4,
+    "candidate_changed_states": 8,
+    "observed_actual_redeploy_states": 2,
+    "hold_periods": [
+      {
+        "h": 2,
+        "positive": 4,
+        "negative": 4,
+        "zero": 4,
+        "missed": 3,
+        "wrong_accept": 1
+      },
+      {
+        "h": 8,
+        "positive": 3,
+        "negative": 5,
+        "zero": 4,
+        "missed": 2,
+        "wrong_accept": 1
+      },
+      {
+        "h": 16,
+        "positive": 4,
+        "negative": 4,
+        "zero": 4,
+        "missed": 3,
+        "wrong_accept": 1
+      },
+      {
+        "h": 32,
+        "positive": 3,
+        "negative": 5,
+        "zero": 4,
+        "missed": 2,
+        "wrong_accept": 1,
+        "conditional_abs_regret_sum": 0.1282057456050012
+      }
+    ],
+    "sign_changes_across_horizons": 1,
+    "limits": "Twelve shared states re-used at each horizon. Not 48 independent decisions; conditional regret not whole-policy regret."
+  },
+  "r2_d": {
+    "zero_mean_replica_counts": [
+      416,
+      414,
+      403,
+      401
+    ],
+    "gs704_mean_replica_counts": [
+      509,
+      474,
+      503,
+      473
+    ],
+    "mature_s_conditional_e2e_gains_ms": [
+      10.9352394294971,
+      21.99866944904568,
+      11.92799100386248,
+      15.95949185602883
+    ],
+    "limits": "Model checkpoints are not adjacent optimizer updates; fixed mature-S controlled frozen 16-period runs."
+  },
+  "r2_s": {
+    "prior_ms_range": [
+      14.413637558208507,
+      39.47580250256112
+    ],
+    "weights_ms_range": [
+      95.71098732357075,
+      103.4025
+    ],
+    "temperature_exit_ms_range": [
+      76.297,
+      88.05086635774956
+    ],
+    "limits": "Path-dependent sequential ablation of existing physical evidence, not globally independent causal contribution."
+  }
+}

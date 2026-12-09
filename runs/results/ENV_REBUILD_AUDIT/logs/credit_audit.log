@@ -1,0 +1,1 @@
+{'paired_samples': 210, 'positive_pairs': 30, 'observed_native_updates': 190, 'native_gradient_median': 229.42754364013672, 'native_gradient_max': 1654.875, 'clipped': 190, 'directional_updates': 35, 'directional_physical_windows': 2485, 'missing': 'First eight native D optimizer traces per seed not in updates.jsonl; no adjacent checkpoint before/after every optimizer update'}

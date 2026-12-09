@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "runs": 36,
+  "windows": 6048,
+  "requests": 3164094,
+  "reward_max_error": 9.582612481295882e-15,
+  "request_fingerprints_matched": true,
+  "limits": [
+    "finite offline search, not global optimum",
+    "static selection uses evaluated demand",
+    "local break-even for dynamic-reference switches unmeasured; R2 registered forks separate"
+  ]
+}

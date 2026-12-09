@@ -14,7 +14,7 @@ from scripts import exp088_run as physics,exp115_train,exp115_parallel
 from scripts.exp027_cases import fork
 from scripts.prepare_joint_inputs import prepare
 from research.D_LEARNED.evaluate import restored
-from research.ENV_REBUILD_AUDIT.physical import save
+from research.ENV_REBUILD_AUDIT.physical import save,LOADED_SOURCE
 
 def main():
     cli=argparse.ArgumentParser();cli.add_argument('--seed',type=int,required=True);cli.add_argument('--history',type=Path,required=True);cli.add_argument('--output',type=Path,required=True);a=cli.parse_args()
@@ -22,7 +22,7 @@ def main():
     native.ROOT=a.output/'private';native.install('multi');exp115_parallel.plan_guard=lambda _:nullcontext()
     learner,identity=restored(a.history/f'runs/results/DST_cold_v2_4400/snapshots/{a.seed}/704.pt')
     candidate=native.read('runs/results/EXP112/protocol.json')['candidate']
-    save(a.output/'registration.json',dict(seed=a.seed,demand=20261220,indices=[200,203],anchors=[9,57,113],horizons=[2,8,16,32],max_windows=2064//2,identity=identity))
+    save(a.output/'registration.json',dict(seed=a.seed,demand=20261220,indices=[200,203],anchors=[9,57,113],horizons=[2,8,16,32],max_windows=2064//2,identity=identity,execution=LOADED_SOURCE,counterfactual_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()))
     original=physics.observation
     def full_summary(row):
         return {k:v for k,v in row.items() if k not in ('arriving_users','penalized_delays','completed_delays','placement_observation','d_observation','focal_dispatch')}

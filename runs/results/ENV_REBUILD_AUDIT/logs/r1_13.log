@@ -1,0 +1,7 @@
+python : C:\tool\python\python.exe: No module named research.ENV_REBUILD_AUDIT.r1_run
+所在位置 行:2 字符: 1
++ python -X utf8 -m research.ENV_REBUILD_AUDIT.r1_run --seed 20261113 - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\tool\python\...LD_AUDIT.r1_run:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

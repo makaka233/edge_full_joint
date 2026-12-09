@@ -27,6 +27,9 @@ def main():
                 rows=[json.loads(x) for x in (a.runtime/name/'periods.jsonl').read_text(encoding='utf-8').splitlines()]
                 assert r['windows']==168 and len(rows)==168 and r['external_hashes']==common and r['weights_frozen']
                 assert [x['period'] for x in rows]==list(range(1,169))
+                if name.endswith('_online_current'):
+                    assert all(x['active_replicas']==rows[0]['active_replicas'] for x in rows)
+                    assert all(abs(x['holding_cost']-rows[0]['holding_cost'])<1e-10 for x in rows)
                 for x in rows:
                     assert x['conservation_error']<1e-6 and x['capacity_error']<1e-8
                     err=abs(x['reward_raw']+10*x['e2e_penalized']+x['holding_cost']+x['switch_cost']);max_error=max(max_error,err);assert err<1e-9

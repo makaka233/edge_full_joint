@@ -1,0 +1,32 @@
+F                                                                        [100%]
+================================== FAILURES ===================================
+________________ test_full_stage_replay_is_not_outcome_history ________________
+
+    def test_full_stage_replay_is_not_outcome_history():
+        # Only a sentinel replay adapter is synthetic. No rewards/weights are invented,
+        # no physical samples are claimed, and no optimizer step is executed.
+        history=Path(__file__).resolve().parents[5]
+        checkpoint=history/'runs/results/DST_cold_v2_4400/snapshots/20261113/704.pt'
+>       learner,_=restored(checkpoint)
+                  ^^^^^^^^^^^^^^^^^^^^
+
+research\ENV_REBUILD_AUDIT\test_replay_routing.py:12: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+research\D_LEARNED\evaluate.py:25: in restored
+    path = checkpoint.resolve(strict=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\tool\python\Lib\pathlib.py:993: in resolve
+    s = os.path.realpath(self, strict=strict)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+path = 'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\runs\\results\\DST_cold_v2_4400\\snapshots\\20261113\\704.pt'
+strict = True
+
+>   ???
+E   FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\runs\\results\\DST_cold_v2_4400\\snapshots\\20261113\\704.pt'
+
+<frozen ntpath>:696: FileNotFoundError
+=========================== short test summary info ===========================
+FAILED research/ENV_REBUILD_AUDIT/test_replay_routing.py::test_full_stage_replay_is_not_outcome_history
+1 failed in 2.92s

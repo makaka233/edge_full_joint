@@ -1,0 +1,21 @@
+{
+  "attempted_new_pairs_per_seed": 18,
+  "completed_new_pairs_per_seed": 4,
+  "reason": "Subsequent physical candidate sampling exceeded execution budget; no fabricated outcomes; complete prefix retained",
+  "earlier_seed13_initial_pilot": "first full actor pilot on H1002 recorded physical negative outcome and a metadata JSON serialization failure; not used for acceptance",
+  "source_P32_pairs": 48,
+  "source_P32_position_training_only_pairs": 12,
+  "new_prefix_pairs": 8,
+  "actor_training_pairs_per_seed": 34,
+  "P32_986_987_labels_used_in_actor_training": true,
+  "holdout_cases_untouched_at_training_time": [
+    998,
+    999,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1010
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "checked_pairs": 68,
+  "support_positive_and_negative": true,
+  "original_d0_replicas": 416,
+  "critic_gradients_finite_and_nonzero": true,
+  "decoder_exact_reachability": true,
+  "full_matrix_shape": [
+    28,
+    32
+  ],
+  "position_only_keeps_each_stage_count": true,
+  "sampled_movements": 1,
+  "train_cases": [
+    978,
+    979,
+    980,
+    981,
+    982,
+    983,
+    986,
+    987
+  ]
+}

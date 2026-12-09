@@ -1,0 +1,146 @@
+{
+  "training_cases": [
+    978,
+    979,
+    980,
+    981,
+    982,
+    983
+  ],
+  "validation_cases": [
+    986,
+    987
+  ],
+  "n_train": 56,
+  "n_calibration_validation": 12,
+  "models": [
+    {
+      "model_seed": 0,
+      "train": {
+        "mae_reward": 0.0027620710898190737,
+        "sign_accuracy": 0.6428571428571429,
+        "spearman": 0.5332877648667123,
+        "pairs": 56,
+        "target_abs_mean_reward": 0.003985279239714146,
+        "predicted_std_reward": 0.004627462476491928
+      },
+      "validation": {
+        "mae_reward": 0.011673233471810818,
+        "sign_accuracy": 0.8333333333333334,
+        "spearman": 0.9090909090909092,
+        "pairs": 12,
+        "target_abs_mean_reward": 0.030660323798656464,
+        "predicted_std_reward": 0.03183577209711075
+      },
+      "training_curve": [
+        {
+          "step": 1,
+          "loss": 0.2889780104160309
+        },
+        {
+          "step": 51,
+          "loss": 0.24091008305549622
+        },
+        {
+          "step": 101,
+          "loss": 0.2161223143339157
+        },
+        {
+          "step": 151,
+          "loss": 0.17561888694763184
+        },
+        {
+          "step": 200,
+          "loss": 0.17087039351463318
+        }
+      ],
+      "elapsed_seconds": 4.571911326999725
+    },
+    {
+      "model_seed": 1,
+      "train": {
+        "mae_reward": 0.0026666130870580673,
+        "sign_accuracy": 0.6428571428571429,
+        "spearman": 0.49166097060833913,
+        "pairs": 56,
+        "target_abs_mean_reward": 0.003985279239714146,
+        "predicted_std_reward": 0.006394748110324144
+      },
+      "validation": {
+        "mae_reward": 0.01280355453491211,
+        "sign_accuracy": 0.8333333333333334,
+        "spearman": 0.9510489510489512,
+        "pairs": 12,
+        "target_abs_mean_reward": 0.030660323798656464,
+        "predicted_std_reward": 0.03233899921178818
+      },
+      "training_curve": [
+        {
+          "step": 1,
+          "loss": 0.28900066018104553
+        },
+        {
+          "step": 51,
+          "loss": 0.2369593381881714
+        },
+        {
+          "step": 101,
+          "loss": 0.17919231951236725
+        },
+        {
+          "step": 151,
+          "loss": 0.16430841386318207
+        },
+        {
+          "step": 200,
+          "loss": 0.1513848751783371
+        }
+      ],
+      "elapsed_seconds": 4.571333095000227
+    },
+    {
+      "model_seed": 2,
+      "train": {
+        "mae_reward": 0.002836217638105154,
+        "sign_accuracy": 0.6428571428571429,
+        "spearman": 0.5550922761449077,
+        "pairs": 56,
+        "target_abs_mean_reward": 0.003985279239714146,
+        "predicted_std_reward": 0.004347948357462883
+      },
+      "validation": {
+        "mae_reward": 0.011686648242175579,
+        "sign_accuracy": 0.8333333333333334,
+        "spearman": 0.9160839160839163,
+        "pairs": 12,
+        "target_abs_mean_reward": 0.030660323798656464,
+        "predicted_std_reward": 0.026401091367006302
+      },
+      "training_curve": [
+        {
+          "step": 1,
+          "loss": 0.288992315530777
+        },
+        {
+          "step": 51,
+          "loss": 0.24963271617889404
+        },
+        {
+          "step": 101,
+          "loss": 0.22658555209636688
+        },
+        {
+          "step": 151,
+          "loss": 0.20345963537693024
+        },
+        {
+          "step": 200,
+          "loss": 0.17654208838939667
+        }
+      ],
+      "elapsed_seconds": 4.683310194999649
+    }
+  ],
+  "no_holdout_training": true,
+  "architecture": "complete-layout aggregate stage+node+cell plus co-location, mean physical Reward delta"
+}

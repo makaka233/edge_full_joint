@@ -1,0 +1,62 @@
+{
+  "seed_count": 2,
+  "training_rounds_per_seed": 8,
+  "independent_train_episodes_per_seed": 8,
+  "train_windows_each_trajectory": 8,
+  "physical_train_windows_per_seed": 128,
+  "optimizer_steps_per_method_per_seed": 96,
+  "holdout_cases": [
+    1060,
+    1061
+  ],
+  "matched_requests_every_evaluation": true,
+  "original_reward_kept_raw": true,
+  "all_failed_samples_kept": true,
+  "no_training_or_test_case_overlap": true,
+  "summary": [
+    {
+      "checkpoint": 4,
+      "arm": "decoder",
+      "n": 4,
+      "mean_delta_reward": -0.00042722582515253293,
+      "mean_delta_e2e_ms": 0.06845359569783227,
+      "positive_reward": 1,
+      "negative_reward": 3,
+      "mean_changed_cells": 2.5,
+      "mean_replica_delta": -0.5
+    },
+    {
+      "checkpoint": 4,
+      "arm": "rank",
+      "n": 4,
+      "mean_delta_reward": -0.00125823064565167,
+      "mean_delta_e2e_ms": 0.09413217683884056,
+      "positive_reward": 0,
+      "negative_reward": 4,
+      "mean_changed_cells": 2.0,
+      "mean_replica_delta": 2.0
+    },
+    {
+      "checkpoint": 8,
+      "arm": "decoder",
+      "n": 4,
+      "mean_delta_reward": -0.0005313055593523242,
+      "mean_delta_e2e_ms": 0.04490745820409359,
+      "positive_reward": 2,
+      "negative_reward": 2,
+      "mean_changed_cells": 10.25,
+      "mean_replica_delta": 2.75
+    },
+    {
+      "checkpoint": 8,
+      "arm": "rank",
+      "n": 4,
+      "mean_delta_reward": -0.0012623499588391152,
+      "mean_delta_e2e_ms": 0.0029642965437091107,
+      "positive_reward": 1,
+      "negative_reward": 3,
+      "mean_changed_cells": 11.5,
+      "mean_replica_delta": 6.0
+    }
+  ]
+}

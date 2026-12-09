@@ -1,0 +1,39 @@
+{
+  "physics_unchanged": true,
+  "reward_unchanged": true,
+  "decoder_preserves_freedom": true,
+  "seed_checks": [
+    {
+      "seed": 20261113,
+      "feasible_exact_decode": [
+        [
+          "D0",
+          416,
+          28
+        ],
+        [
+          "static224",
+          224,
+          28
+        ]
+      ],
+      "distinct_replica_counts": true
+    },
+    {
+      "seed": 20261117,
+      "feasible_exact_decode": [
+        [
+          "D0",
+          422,
+          28
+        ],
+        [
+          "static224",
+          224,
+          28
+        ]
+      ],
+      "distinct_replica_counts": true
+    }
+  ]
+}

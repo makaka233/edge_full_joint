@@ -1,0 +1,17 @@
+seed,index,checkpoint,metric,prior_gain,weight_gain_at_matched_temperature,temperature_exit_gain,total_gain,caveat
+20261113,200,32,task_penalized,39.47580250256112,101.24932112444657,78.91512474270326,219.64024836971095,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,200,32,reward,0.3811679124486069,1.0013057160645866,0.7912224941050425,2.173696122618236,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,200,704,task_penalized,39.47580250256112,101.265061764483,80.19557739740634,220.93644166445046,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,200,704,reward,0.3811679124486069,1.0015378292717574,0.8039092279321047,2.186614969652469,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,203,32,task_penalized,14.413637558208507,95.92529867418796,87.84919402927915,198.1881302616756,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,203,32,reward,0.1410713571979958,0.9509931553126485,0.8800092285634138,1.972073741074058,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,203,704,task_penalized,14.413637558208507,97.19435590708304,88.05086635774956,199.6588598230411,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261113,203,704,reward,0.1410713571979958,0.9637461310492625,0.8818839339441484,1.9867014221914068,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,200,32,task_penalized,35.508658315744015,103.40330619975299,76.29696946507437,215.20893398057137,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,200,32,reward,0.3451361094911354,1.0247542748553622,0.7640690486820345,2.133959433028532,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,200,704,task_penalized,35.508658315744015,102.52716662902935,77.75545445569384,215.7912794004672,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,200,704,reward,0.3451361094911354,1.016387988939516,0.778300584281709,2.1398246827123604,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,203,32,task_penalized,16.611367229468158,97.55951054287954,82.01179408707327,196.18267185942096,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,203,32,reward,0.15890236332179164,0.967755337333557,0.8216013144373333,1.948259015092682,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,203,704,task_penalized,16.611367229468158,95.71098732357075,84.90929911490167,197.23165366794058,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share
+20261117,203,704,reward,0.15890236332179164,0.9502809045163536,0.8498637063494496,1.9590469741875949,Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share

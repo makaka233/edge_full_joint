@@ -15,6 +15,8 @@ import torch
 from edge_joint import matched_service as native
 from edge_joint.joint_report import physical_evaluation
 from edge_joint.adaptive_physics import capacity_ok
+from edge_joint.adaptive_physics import solo_delay_bounds, switch_cost
+from research.DST_ARCHITECTURE_AUDIT.matrix_search import optimize_matrix
 from research.D_LEARNED.evaluate import restored
 from research.D_LEARNED.policy import decode_scores
 from research.DST_ARCHITECTURE_AUDIT.scheduler_control import scheduler_override
@@ -35,6 +37,11 @@ def matrix(text):
 def edit(env, base, mode):
     """Finite offline diagnostic edits, selected using visible physical inputs."""
     result=base.copy()
+    if mode=='optimized':return optimize_matrix(env,result)[0]
+    if mode.startswith('reduce') or mode.startswith('expand'):
+        count=int(mode.split('_')[1])
+        for _ in range(count):result=edit(env,result,'remove' if mode.startswith('reduce') else 'add')
+        return optimize_matrix(env,result)[0]
     rate=env.w.node_demand()
     work=env.w.stages[:,0,None]/env.w.nodes[None,:,0]
     for stage in range(env.K):
@@ -93,6 +100,13 @@ def run(task, history, out):
                     mean=learner.d(env).detach().numpy()
                     chosen=decode_scores(env,mean+rng.normal(0,learner.cfg.sigma,mean.shape)).matrix
                 else:chosen=edit(env,proposed,task.get('edit','identity'))
+            if task.get('online') and period>1:
+                # Diagnostic only: current-demand no-queue proxy, no future actual requests.
+                old=env.old.copy();new=edit(env,old,'optimized')
+                demand=env.w.node_demand()
+                gain=env.cost['delay_weight']*np.sum(demand*(solo_delay_bounds(env.w,old)-solo_delay_bounds(env.w,new)))/demand.sum()
+                if gain>switch_cost(env,old,new)+1e-12:return new
+                return old
             if task.get('schedule'):
                 eligible=[int(p) for p in task['schedule'] if int(p)<=period]
                 if eligible:return matrix(task['schedule'][str(max(eligible))])
@@ -109,12 +123,6 @@ def run(task, history, out):
             stack.enter_context(patch.object(physics,'observation',observe))
             if task.get('scheduler')=='mectf':stack.enter_context(scheduler_override(learner,'mectf'))
             if task.get('schedule'):
-                commands=iter(int(p in {int(k) for k in task['schedule']}) for p in range(2,task['windows']+1))
-                real_act=learner.t.act
-                # Observation instrumentation uses the real prediction, execution consumes one command.
-                def act(obs,epsilon):
-                    value=real_act(obs,epsilon)
-                    return (next(commands),*value[1:])
                 # Prefer the original evaluator's placement/action callback at the physical boundary.
                 real_step=physics.step
                 def step(e,sim,ctx,p,c,model,prepared,action,*args,**kwargs):

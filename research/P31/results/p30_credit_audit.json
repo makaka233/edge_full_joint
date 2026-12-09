@@ -1,0 +1,10 @@
+{
+  "seed13_block0_rejected": 122,
+  "seed13_block1_rejected": 125,
+  "seed17_block0_rejected": 94,
+  "seed17_block1_rejected": 98,
+  "total_proposals": 672,
+  "accepted": 233,
+  "rejected": 439,
+  "rejected_fraction": 0.6532738095238095
+}

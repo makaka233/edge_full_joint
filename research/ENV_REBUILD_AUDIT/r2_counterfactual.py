@@ -1,5 +1,5 @@
 """Registered actual-state forks, separate terminal tails for each horizon."""
-import argparse,gzip,json
+import argparse,gzip,json,hashlib
 from pathlib import Path
 from copy import deepcopy
 from contextlib import nullcontext
@@ -36,6 +36,11 @@ def main():
             if busy or p not in (9,57,113):return prepared
             busy=True;actions=learner.s.actions
             try:
+                def signature():
+                    state=(sim.now,physics.matrix_hex(sim.deployment),[(r.id,r.index,r.destination,r.finish) for r in sim.requests],
+                           [(r.outstanding(),len(r.jobs)) for r in sim.resources])
+                    return hashlib.sha256(repr(state).encode()).hexdigest()
+                initial_signature=signature()
                 obs=[*prepared['x'],(169-p)/167]
                 action,q=learner.t.act(obs,0.)[:2]
                 old=physics.matrix_hex(sim.deployment);new=physics.matrix_hex(prepared['candidate'])
@@ -57,13 +62,14 @@ def main():
                     carry=-10*(arms[1]['first_released_p']-arms[0]['first_released_p'])/old_n if old_n else 0.
                     cumulative=np.cumsum([r['reward_raw']-k['reward_raw'] for k,r in zip(arms[0]['rows'],arms[1]['rows'])])+carry
                     payback=next((i+1 for i,x in enumerate(cumulative) if x>1e-8 and np.all(cumulative[i:]>1e-8)),None)
-                    records.append(dict(seed=a.seed,index=index,period=p,horizon=hold,action=int(action),q=np.asarray(q).tolist(),old=old,candidate=new,
+                    records.append(dict(seed=a.seed,index=index,period=p,horizon=hold,action=int(action),q=np.asarray(q).tolist(),old=old,candidate=new,factual_state_sha256=initial_signature,
                         delta_reward=delta,preceding_cohort_effect=carry,causal_delta=delta+carry,payback=payback,
                         request_count=sum(r['requests'] for r in arms[0]['rows']),
                         censored=[sum(r['censored'] for r in arm['rows']) for arm in arms],
                         terminal=[arm['terminal_backlog'] for arm in arms],
                         classification=('correct_redeploy' if action else 'missed_benefit') if delta+carry>1e-8 else ('wrong_redeploy' if action and delta+carry < -1e-8 else 'correct_keep_or_tie')))
                 assert physics.matrix_hex(sim.deployment)==old
+                assert signature()==initial_signature
             finally:learner.s.actions=actions;busy=False
             return prepared
         with patch.object(physics,'observation',observe):

@@ -135,11 +135,12 @@ def run(task, history, out):
                     return node
                 return action
             stack.enter_context(patch.object(learner.s,'scheduler',counted_scheduler))
-            if task.get('schedule'):
+            if task.get('schedule') or task.get('online_commands'):
                 # Prefer the original evaluator's placement/action callback at the physical boundary.
                 real_step=physics.step
                 def step(e,sim,ctx,p,c,model,prepared,action,*args,**kwargs):
-                    action=int(p==1 or str(p) in task['schedule'])
+                    action=(int(sim is None or not np.array_equal(sim.deployment,prepared['candidate']))
+                            if task.get('online_commands') else int(p==1 or str(p) in task['schedule']))
                     return real_step(e,sim,ctx,p,c,model,prepared,action,*args,**kwargs)
                 stack.enter_context(patch.object(physics,'step',step))
             with (out/'periods.jsonl').open('w',encoding='utf-8') as stream:

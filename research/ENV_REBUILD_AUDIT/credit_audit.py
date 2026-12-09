@@ -2,6 +2,7 @@
 import argparse,csv,json
 from pathlib import Path
 import numpy as np
+import torch
 
 def write(path,rows):
     keys=list(dict.fromkeys(k for r in rows for k in r))
@@ -11,9 +12,13 @@ def lines(p):return [json.loads(x) for x in p.read_bytes().splitlines() if x.str
 def main():
     cli=argparse.ArgumentParser();cli.add_argument('--history',type=Path,required=True);a=cli.parse_args()
     out=Path(__file__).parent/'R2_AGENT_CONTRIBUTIONS';out.mkdir(exist_ok=True)
-    pairs=[];updates=[];directions=[]
+    pairs=[];updates=[];directions=[];scheduler=[]
     for seed in range(20261113,20261118):
         w=a.history/f'runs/results/DST_cold_v2_4400/training/workers/paired/{seed}'
+        for gs in (0,32,64,96,176,368,704):
+            snap=a.history/f'runs/results/DST_cold_v2_4400/snapshots/{seed}/{gs}.pt'
+            state=torch.load(snap,map_location='cpu',weights_only=False)['state'];ss=state['s']
+            scheduler.append(dict(seed=seed,gs=gs,native_ds_steps=state['steps'],s_updates=ss['updates'],s_version=ss['version'],groups=ss['groups_measured'],measured_alternatives=ss['actions_measured'],source=str(snap)))
         for cycle in (0,1):
             for r in lines(w/f'pairs.{cycle}.jsonl'):
                 values=[]
@@ -34,6 +39,7 @@ def main():
             directions.append(dict(seed=seed,gs=r['gs'],rms=r['score_change_rms'],physical_windows=r['auxiliary_physical_windows'],
                                    before=r['D_before'],after=r['D_after'],change=r['D_before']!=r['D_after']))
     write(out/'credit_assignment_audit.csv',pairs);write(out/'historical_updates.csv',updates);write(out/'directional_updates.csv',directions)
+    write(out/'scheduler_history_counts.csv',scheduler)
     s=dict(paired_samples=len(pairs),positive_pairs=int(sum(r['difference']>0 for r in pairs)),
            observed_native_updates=len(updates),native_gradient_median=float(np.median([r['d_gradient'] for r in updates])),
            native_gradient_max=max(r['d_gradient'] for r in updates),clipped=sum(r['d_gradient']>1 for r in updates),

@@ -10,16 +10,18 @@ from research.ENV_REBUILD_AUDIT.credit_audit import write
 def main():
     p=argparse.ArgumentParser();p.add_argument('--runtime',type=Path,required=True);a=p.parse_args()
     out=Path(__file__).parent/'R1_PLACEMENT_VALUE';figs=a.runtime/'figures';figs.mkdir(exist_ok=True)
-    allrows=[];distribution=[];switches=[];pairs=[];variances=[];max_error=0.;physical_requests=0
+    allrows=[];distribution=[];switches=[];pairs=[];variances=[];demands=[];rankings=[];max_error=0.;physical_requests=0
     for seed in (20261113,20261117):
         for index in (200,203):
             paths=sorted(a.runtime.glob(f'{seed}_{index}_*/receipt.json'))
-            assert len(paths)==8,(seed,index,len(paths))
+            assert len(paths)==9,(seed,index,len(paths))
             results={p.parent.name:json.loads(p.read_bytes()) for p in paths}
             common=next(iter(results.values()))['external_hashes']
             selection=json.loads((a.runtime/f'selection_{seed}_{index}.json').read_bytes())
             best=results[selection['best_static']]
             best_rows=[json.loads(x) for x in (a.runtime/selection['best_static']/'periods.jsonl').read_text(encoding='utf-8').splitlines()]
+            demands.append(dict(seed=seed,index=index,min_users=min(r['lifecycle']['active_users'] for r in best_rows),max_users=max(r['lifecycle']['active_users'] for r in best_rows),hot_region_changes=sum(x['hot_region']!=y['hot_region'] for x,y in zip(best_rows,best_rows[1:])),hot_service_changes=sum(x['hot_service']!=y['hot_service'] for x,y in zip(best_rows,best_rows[1:])),min_offered_cpu=min(r['offered_cpu_load'] for r in best_rows),max_offered_cpu=max(r['offered_cpu_load'] for r in best_rows),first_region_users=best_rows[0]['lifecycle']['region_users'],last_region_users=best_rows[-1]['lifecycle']['region_users']))
+            static_blocks={}
             fig,axes=plt.subplots(3,1,figsize=(13,9),sharex=True,layout='constrained')
             for name,r in results.items():
                 rows=[json.loads(x) for x in (a.runtime/name/'periods.jsonl').read_text(encoding='utf-8').splitlines()]
@@ -29,6 +31,8 @@ def main():
                     assert x['conservation_error']<1e-6 and x['capacity_error']<1e-8
                     err=abs(x['reward_raw']+10*x['e2e_penalized']+x['holding_cost']+x['switch_cost']);max_error=max(max_error,err);assert err<1e-9
                 m=r['metrics'];assert abs(sum(x['reward_raw'] for x in rows)-m['reward_sum'])<1e-8
+                if '_static_' in name:
+                    static_blocks[name]=[sum(x['reward_raw'] for x in rows[start:start+56]) for start in (0,56,112)]
                 factual=np.array([x['reward_raw'] for x in rows]);baseline=np.array([x['reward_raw'] for x in best_rows]);delta=factual-baseline
                 covariance=float(np.mean((baseline-baseline.mean())*(delta-delta.mean())))
                 assert abs(float(factual.var()-baseline.var()-delta.var()-2*covariance))<1e-8
@@ -46,9 +50,13 @@ def main():
             for ax in axes:ax.grid(alpha=.2)
             fig.suptitle(f'{seed} | native demand {index} | all registered outcomes')
             fig.savefig(figs/f'raw_{seed}_{index}.png',dpi=150);plt.close(fig)
+            for block in range(3):
+                ranking=sorted(static_blocks,key=lambda n:static_blocks[n][block],reverse=True)
+                rankings.append(dict(seed=seed,index=index,first_period=1+56*block,last_period=56*(block+1),order=ranking,best=ranking[0],best_reward_sum=static_blocks[ranking[0]][block]))
     write(out/'static_dynamic_comparison.csv',allrows);write(out/'deployment_value_distribution.csv',distribution)
     write(out/'paired_differences.csv',pairs)
     write(out/'frozen_variance_decomposition.csv',variances)
+    write(out/'native_demand_dynamics.csv',demands);write(out/'static_block_rankings.csv',rankings)
     write(out/'redeployment_break_even.csv',switches or [dict(status='no_actual_changes',payback=None)])
     result=dict(passed=True,runs=len(allrows),windows=len(allrows)*168,requests=physical_requests,reward_max_error=max_error,request_fingerprints_matched=True,
                 limits=['finite offline search, not global optimum','static selection uses evaluated demand','local break-even for dynamic-reference switches unmeasured; R2 registered forks separate'])

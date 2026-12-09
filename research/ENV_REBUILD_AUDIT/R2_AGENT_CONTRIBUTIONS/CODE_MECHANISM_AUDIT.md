@@ -16,7 +16,9 @@
 
 本轮实际 `research/S_LEARNED/joint.py:OutcomeScheduler`，不是旧Dueling DDQN。学习预测同状态单次派发干预产生的整体延迟差，原阶段/资源特征仍供输入，但标签来自独立2秒cohort的物理分叉。每GS采4个cohort，每cohort3状态、5替代动作；history2048，batch64，AdamW lr .003，8次更新。target是报告镜像，没有TD自举。D/S阶段每GS更新，而T连续事实执行本身冻结DS；新版本在下个8窗T块生效。
 
-`ranker.sampled_costs`的冷启动Gumbel扰动带`−log(1+resident_jobs)`，对应驻留数负载规避。temperature由已测group/192与updates/128的最小进度衰减。成熟S仍学习真实代价，不能把全部收益记作先验；移除先验只用于固定布局诊断。名义“S replay25000”是兼容旧接口，不能直接当作当前S回归history来源。
+`ranker.sampled_costs`的冷启动Gumbel扰动带`−log(1+resident_jobs)`，对应驻留数负载规避。temperature由已测group/192与updates/128的最小进度衰减。成熟S仍学习真实代价，不能把全部收益记作先验；移除先验只用于固定布局诊断。种子13的32检查点实际已执行256次S更新、374个干预状态、1,870个替代动作测量，不是32次网络训练。
+
+**经验入口存在具体断点**：`paired_native.episode`把T阶段经验加入`sreplay`；但`adaptive_training.PeriodUpdates.advance`检测到`update_from_interventions`后完全走`self.s.history`更新分支，没有采样`sreplay`。`collect_window`又要求`period_updates is not None`，T的`exp088_run.step`未传入它，所以T实际轨迹不会填充OutcomeScheduler的干预history。T的阶段经验入旧库不等于被当前S学习。这是本精确版本的代码事实；不外推为所有历史联合方案都存在该问题。D/T两窗配对仍实际存在，S更新仍会影响后续D/T，不应把系统描述为完全独立。
 
 ## T、次序和版本
 
@@ -25,6 +27,10 @@
 `paired_runner`每8窗先更新D/S，再生成真实下一候选，建立next_obs；旧block归属于旧版本，下一块再bind新版本。物理队列延续，版本不是清空物理系统的理由。不可把早期分支168窗冻结DS的结论直接移植过来。
 
 `system_timing.SystemTimingNetwork.forward(factual=True)`对action_gap detach。事实TD主要学习公共value，不能单独改善两动作相对排序；排序来自真实配对gap损失以及`paired_layout_timing`等原有校准。paired_loss目标为两窗U差；部分布局gap还显式将切换费除以2。因此T虽在168窗连续环境训练，**动作对比的直接监督时间范围仍主要是两窗**。本轮不修改该结构。R2分别测2/8/16/32窗以检验短期收益符号是否能代表较长持有。
+
+这里还需区分“源码支持”与“该检查点已生效”：704快照的paired_fit_history.seen=42，online状态没有paired_layout_scales；在线ridge校准需63个pair才首次安装。因此704实际采用原SystemTimingNetwork的9项物理差分和学得correction（含bounded_queue），不是后续ridge校准版本。`constrained_timing.py:107`确实以factual=True调用网络，detach不是未使用的辅助实现。
+
+190次clip不能换算为“Adam有效学习率直接缩小229倍”；Adam的矩估计会改变全局缩放的作用。没有方向一致性实验前，不建议仅提高clip或改网络来宣称修复。
 
 历史210个测量pair仅30个两窗U正收益。它们是训练选择的Gaussian提案、不同版本，不是总体无偏抽样；不能把30/210当作整个环境的动态价值占比。新冻结反事实使用预登记固定时点，另行报告样本范围。
 

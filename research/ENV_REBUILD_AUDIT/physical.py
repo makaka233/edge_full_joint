@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import time
 import traceback
+import subprocess
+import sys
 from unittest.mock import patch
 
 import numpy as np
@@ -23,6 +25,9 @@ from research.DST_ARCHITECTURE_AUDIT.scheduler_control import scheduler_override
 from scripts import exp088_run as physics, exp115_train, exp115_parallel
 from scripts.joint_compare_frozen import request_records, dumps
 from scripts.prepare_joint_inputs import prepare
+
+LOADED_SOURCE=dict(head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+    physical_wrapper_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),command=sys.argv)
 
 
 def save(path, data):
@@ -85,6 +90,9 @@ def run(task, history, out):
         if task.get('scheduler')=='no_prior':
             learner.s.online.cold_sampling='uniform'
             learner.s.cold_sampling='uniform'
+        if 'temperature' in task:
+            learner.s.online.cold_temperature=float(task['temperature'])
+            learner.s.target.cold_temperature=float(task['temperature'])
         before=learner.hashes()
         case=exp115_train.make_case(task['demand'],'test',task['index'])
         candidate=native.read('runs/results/EXP112/protocol.json')['candidate']
@@ -159,7 +167,7 @@ def run(task, history, out):
         save(out/'policy_diagnostics.json',dict(dispatch_counts=dispatch_counts.tolist(),
              opening_mean_scores=opening_scores.tolist(),cell_bias=learner.d.cell_bias.detach().numpy().tolist(),
              cold_temperature=getattr(learner.s.online,'cold_temperature',None),sample_key=task.get('sample_key')))
-        receipt=dict(task=task,base=identity,deployment=didentity,hashes=before,weights_frozen=True,
+        receipt=dict(task=task,execution=LOADED_SOURCE,base=identity,deployment=didentity,hashes=before,weights_frozen=True,
                      trace_hash=result['trace_hash'],external_hashes=result['external_step_hashes'],
                      windows=len(result['rows']),requests=result['metrics']['requests'],seconds=time.monotonic()-started,
                      metrics=result['metrics'])

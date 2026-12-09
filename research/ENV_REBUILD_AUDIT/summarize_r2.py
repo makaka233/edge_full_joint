@@ -14,7 +14,7 @@ def main():
     srows=[];drows=[];decode=[];forks=[];physical_requests=0
     for seed in (20261113,20261117):
         for index in (200,203):
-            receipts=list(a.runtime.glob(f'{seed}_{index}_*/receipt.json'));assert len(receipts)==14,(seed,index,len(receipts))
+            receipts=list(a.runtime.glob(f'{seed}_{index}_*/receipt.json'));assert len(receipts)==16,(seed,index,len(receipts))
             common=None
             zero=json.loads((a.runtime/f'{seed}_{index}_D0_mean/policy_diagnostics.json').read_bytes())
             zero_m=matrix(json.loads((a.runtime/f'{seed}_{index}_D0_mean/layout.json').read_bytes())['matrix'])
@@ -56,13 +56,24 @@ def main():
                     assert len(record['rows'])==r['horizon']
                     assert all(x['conservation_error']<1e-6 and x['capacity_error']<1e-8 for x in record['rows'])
     write(out/'scheduler_ablation.csv',srows);write(out/'deployment_ablation.csv',drows);write(out/'d_policy_decoding_audit.csv',decode);write(out/'timing_counterfactual.csv',forks)
+    effects=[]
+    for seed in (20261113,20261117):
+        for index in (200,203):
+            group={r['arm']:r for r in srows if r['seed']==seed and r['index']==index}
+            for gs in (32,704):
+                for metric,factor in (('task_penalized',1000),('reward',-1)):
+                    initial=group['S0_no_prior'][metric]*factor;prior=group['S0'][metric]*factor
+                    learned=group[f'S{gs}_matched_temperature'][metric]*factor;actual=group[f'S{gs}'][metric]*factor
+                    effects.append(dict(seed=seed,index=index,checkpoint=gs,metric=metric,prior_gain=initial-prior,weight_gain_at_matched_temperature=prior-learned,temperature_exit_gain=learned-actual,total_gain=initial-actual,
+                          caveat='Order-specific matched-layout decomposition; interactions and negative gains retained; not a global causal share'))
+    write(out/'scheduler_effect_decomposition.csv',effects)
     fig,axes=plt.subplots(1,4,figsize=(15,3.5),layout='constrained')
     for ax,h in zip(axes,(2,8,16,32)):
         part=[r for r in forks if r['horizon']==h]
         ax.scatter([r['q'][1]-r['q'][0] for r in part],[r['causal_delta'] for r in part]);ax.axhline(0,c='gray');ax.axvline(0,c='gray');ax.set_title(f'{h} periods');ax.set_xlabel('Predicted Q(redeploy)-Q(keep)')
     axes[0].set_ylabel('Actual cumulative causal reward gain');fig.savefig(figs/'timing_value.png',dpi=150);plt.close(fig)
     summary=dict(passed=True,ablation_runs=len(srows)+len(drows),counterfactual_states=12,counterfactual_pairs=len(forks),
-                 windows=2960,requests=physical_requests,missing='No saved weights immediately around each historical D update; short ablations are 16 periods',
+                 windows=3088,requests=physical_requests,missing='No saved weights immediately around each historical D update; short ablations are 16 periods',
                  outcomes={str(h):{c:sum(r['horizon']==h and r['classification']==c for r in forks) for c in ('correct_redeploy','missed_benefit','wrong_redeploy','correct_keep_or_tie')} for h in (2,8,16,32)})
     (out/'acceptance.json').write_text(json.dumps(summary,indent=2),encoding='utf-8');print(summary)
 if __name__=='__main__':main()

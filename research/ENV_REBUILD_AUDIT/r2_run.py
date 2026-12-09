@@ -15,6 +15,8 @@ def main():
             tasks.append(dict(base,name=f'{a.seed}_{index}_S{gs}',sgs=gs,matrix=layout))
         tasks.append(dict(base,name=f'{a.seed}_{index}_S0_no_prior',sgs=0,matrix=layout,scheduler='no_prior'))
         tasks.append(dict(base,name=f'{a.seed}_{index}_mectf',matrix=layout,scheduler='mectf'))
+        for gs in (32,704):
+            tasks.append(dict(base,name=f'{a.seed}_{index}_S{gs}_matched_temperature',sgs=gs,matrix=layout,temperature=.5))
         for gs in (0,32,176,704):
             tasks.append(dict(base,name=f'{a.seed}_{index}_D{gs}_mean',dgs=gs))
             tasks.append(dict(base,name=f'{a.seed}_{index}_D{gs}_sample',dgs=gs,sample_key=2026122101))

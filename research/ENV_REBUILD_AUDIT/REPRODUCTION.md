@@ -36,7 +36,7 @@ $python = 'C:\tool\python\python.exe'
 
 ## R2
 
-R1验收文件必须通过后才启动。下列两类物理运行合计预登记2960窗口，不训练。
+R1验收文件必须通过后才启动。下列两类物理运行合计预登记3088窗口（含预先补充的S温度控制），不训练。
 
 ```powershell
 & $python -X utf8 -m research.ENV_REBUILD_AUDIT.credit_audit --history $H

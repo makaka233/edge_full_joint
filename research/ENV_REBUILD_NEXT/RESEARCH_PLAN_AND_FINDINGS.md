@@ -2,10 +2,10 @@
 
 ## 身份与状态
 
-- 从固定提交 \`33e406355638a50b787c9523c8ed84a10ee8d32b\` 独立派生。
+- 从固定提交 `33e406355638a50b787c9523c8ed84a10ee8d32b` 独立派生。
 - **本提交是代码审计、已有真实物理证据的二次定量分析、可复现实验程序；不是新增物理实验完成证书。**
-- 新增真实仿真窗口 **0**，新增训练GS **0**。本执行环境没有 \`DST_cold_v2_4400/snapshots/*/*.pt\` 原始模型和完整物理原始日志，不得填造运行结果。
-- 不改动 \`edge_joint/\`、\`edge_d/\`、\`edge_s/\`、\`configs/\`、\`scripts/\`、物理参数、Reward或KKT实现。
+- 新增真实仿真窗口 **0**，新增训练GS **0**。本执行环境没有 `DST_cold_v2_4400/snapshots/*/*.pt` 原始模型和完整物理原始日志，不得填造运行结果。
+- 不改动 `edge_joint/`、`edge_d/`、`edge_s/`、`configs/`、`scripts/`、物理参数、Reward或KKT实现。
 
 ## 已经检查且可以复核的结果
 
@@ -18,10 +18,10 @@
 
 ## 源码证据支持的断点
 
-- \`edge_joint/paired_runner.py\` 从T的168期事实执行采集阶段经验，再由 \`edge_joint/paired_native.py\` 将其插入 \`sreplay\`。
-- \`edge_joint/adaptive_training.py:PeriodUpdates.advance\` 检测到 \`update_from_interventions\` 时，当前S只调用该方法；它读取 \`research/S_LEARNED/joint.py:OutcomeScheduler.history\`，并不采样旧Replay。
-- \`OutcomeScheduler.collect_window\` 从收到的真实24秒到达中切取若干2秒子段，**使用全新短时队列**进行一决策反事实测量；此训练样本与T连续真实队列的状态分布差异尚待量化。
-- T的候选观察在 \`scripts/exp088_run.py:observation\` 中先生成候选、再输出特征，不能再声称此版本T在不知道候选的情况下做动作。
+- `edge_joint/paired_runner.py` 从T的168期事实执行采集阶段经验，再由 `edge_joint/paired_native.py` 将其插入 `sreplay`。
+- `edge_joint/adaptive_training.py:PeriodUpdates.advance` 检测到 `update_from_interventions` 时，当前S只调用该方法；它读取 `research/S_LEARNED/joint.py:OutcomeScheduler.history`，并不采样旧Replay。
+- `OutcomeScheduler.collect_window` 从收到的真实24秒到达中切取若干2秒子段，**使用全新短时队列**进行一决策反事实测量；此训练样本与T连续真实队列的状态分布差异尚待量化。
+- T的候选观察在 `scripts/exp088_run.py:observation` 中先生成候选、再输出特征，不能再声称此版本T在不知道候选的情况下做动作。
 
 **数据接口断点已经确认，断点造成多少性能损失仍未知；短时训练样本与真实连续队列的分布差异仍是假说。** 不可把旧Replay的逐阶段TD转移直接塞进OutcomeScheduler的候选差异标签内。
 
@@ -29,7 +29,7 @@
 
 ### E1：合法矩阵的资源覆盖/承载密度曲线
 
-运行 \`research/ENV_REBUILD_NEXT/density_pilot.py\`。固定D704/S704权重、需求和初始队列，按D704原始均值评分从低到高，在每个阶段删除0/2/4/6/8个已部署副本，不移动剩余副本。**这只是有意的诊断干预，并非对算法添加副本配额。** 每个被干预矩阵保持RAM/SSD合法且覆盖28个阶段。严格使用原Reward和物理引擎。
+运行 `research/ENV_REBUILD_NEXT/density_pilot.py`。固定D704/S704权重、需求和初始队列，按D704原始均值评分从低到高，在每个阶段删除0/2/4/6/8个已部署副本，不移动剩余副本。**这只是有意的诊断干预，并非对算法添加副本配额。** 每个被干预矩阵保持RAM/SSD合法且覆盖28个阶段。严格使用原Reward和物理引擎。
 
 预注册：两种子(20261113/20261117) × 两需求(200/203) × 五个密度档 × 16周期 = **320个评价窗口**（所有运行正常完成时）。每个实验验证原始请求指纹、每阶段副本数、系统回报、惩罚E2E、P99、截尾、严重负峰和终态积压。严重失败必须保留，不得以“可用性”为由删除。若短评有方向性和物理一致性，再用相同矩阵做168期持续实验。
 
@@ -44,7 +44,7 @@
 - B 完整路由：T阶段从**同一个可见需求、真实队列快照和冻结S**构造与现有候选成本组语义一致的单动作配对标签，提供给S的history；保留原生更新预算。
 - C 等预算控制：将和B相同的额外物理干预预算用于原DS阶段的干预（不在T状态），S更新总次数、样本数量、探索和目标保持一致。
 
-先做无梯度的账本测试： \`sreplay.added\`、\`history.added\`、\`history.sampled\`、 \`S.update_count\`、\`extra_physical_GS\` 按预期变化；B、C真实短时标签的外生请求和初始状态完整指纹、候选与后继调度版本一致。再从**相同D/S/T参数与优化器状态**开始小规模等预算训练，冻结验证使用独立需求。任何样本语义不兼容应报错并停止，不可直接复制Replay条目进入history。
+先做无梯度的账本测试： `sreplay.added`、`history.added`、`history.sampled`、 `S.update_count`、`extra_physical_GS` 按预期变化；B、C真实短时标签的外生请求和初始状态完整指纹、候选与后继调度版本一致。再从**相同D/S/T参数与优化器状态**开始小规模等预算训练，冻结验证使用独立需求。任何样本语义不兼容应报错并停止，不可直接复制Replay条目进入history。
 
 独立统计T事实资源队列与2秒空队列干预组的CPU/链路待处理工作量、合法节点数、阶段/节点拥塞特征分位数、超出训练分布范围的比例。若存在显著分布错位，作为另一项单独假说测试，而非预先认定这是导致平台期的原因。
 
@@ -58,7 +58,7 @@
 
 ## 程序入口
 
-\`\`\`bash
+```bash
 # 读取已有R1/R2 CSV生成二次统计，不需要模型或训练
 python -m research.ENV_REBUILD_NEXT.reanalysis --repo . --output /tmp/next_phase_reanalysis.json
 
@@ -71,8 +71,8 @@ python -m research.ENV_REBUILD_NEXT.density_pilot \
   --output /path/to/new_empty_dir/ENV_REBUILD_NEXT_DENSITY \
   --seeds 20261113 20261117 --indices 200 203 \
   --windows 16 --levels 0 2 4 6 8 --fail-fast
-\`\`\`
+```
 
-运行结束应具备 \`registration.json\`、各组 \`receipt.json\`、原始 \`periods.jsonl\`、逐请求 \`requests.jsonl.gz\`、\`summary.json\`。失败目录含 \`failure.txt\`，统计不得删失败样本。
+运行结束应具备 `registration.json`、各组 `receipt.json`、原始 `periods.jsonl`、逐请求 `requests.jsonl.gz`、`summary.json`。失败目录含 `failure.txt`，统计不得删失败样本。
 
 **晋级条件**：E1可重复并观察到实际承载特征；E2通过完整证据和等预算验证；E3判断候选产生率与T识别率；E4建立跨需求严格静态参考。此后才开展物理环境重构及新算法设计。

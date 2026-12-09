@@ -42,6 +42,18 @@ python -u -m comparison.exp116_frozen.run run --root $root --registration "$root
 
 360 张回执齐备后，`python -m research.EXP116_FIVE_SCHEME_COLD_START.verify_results` 会核查冻结状态、配对身份、已保留回执及六条重跑任务的逐请求台账。核验结果写入 `completed_audit.json`。
 
+## 八场景完成结果与图表
+
+2026-12-09 01:56（北京时间）完成 360 条冻结评价轨迹，共 60,480 个评价窗口，覆盖 36 个实际环境、43 个登记水平及 72 组五方案配对。请求身份与同组各方案及上轮对应任务一致。全部回执通过模型摘要、时机调用和零梯度检查，六条重跑轨迹的请求账本也已独立复算。汇总见 `completed_audit.json`。
+
+以每个环境的两种子等权均值比较，P5 在 35 个环境取得最低平均完成 E2E，P1 在 1 个环境取得最低值。逐种子配对时，P1 相对 P5 的平均完成 E2E 中位差为 +0.096 ms，总费用的中位差为 −0.693。P1 在全部 72 组降低总费用，在 68 组提高原始 Reward。两者时延接近，图中的红、蓝折线多处重叠。
+
+P1 相对确定性调度 P3 在 72 组的平均完成 E2E 均下降，中位差为 −2.518 ms，费用逐组相同。P1 的两种子平均原始 Reward 在 36 个环境中的 34 个最高，P4 的两种子平均总费用在全部 36 个环境最低。
+
+40% RAM 的 P2 在种子 `20261113` 下有 26,706 条截尾请求、22,433 条终态积压和 89 个严重 Reward 窗口，惩罚 E2E 为 12.696 秒。其余 359 条轨迹的截尾、终态积压和严重 Reward 窗口均为零。全轮丢弃为零。
+
+八张 300 dpi 图保存在 `runs/results/EXP116_FIVE_SCHEME_COLD_START/figures/average_task_latency/`。纵轴为各轨迹已完成请求的平均任务时延，单位 ms，每个点取两个种子的等权均值。S5 将 RAM 与 SSD 分面，RAM 面板使用对数时延轴保留 P2 异常点。绘图沿用上一轮 `research/EXP116_FIVE_SCHEME_FROZEN/plot_results.py` 的 `render_average_latency`，源码提交为 `28ab9b216511911aa9aa5be3c903c46340b69fdd`。此次输入为 `registration.resume02.json` 所指的本轮回执。
+
 本轮产物位于 `runs/results/EXP116_FIVE_SCHEME_COLD_START/`。`progress.json` 记录已完成的轨迹数，`comparison.csv` 是逐场景、逐种子的结果，`paired_deltas.csv` 报告同一场景和种子下各对照相对 P1 的差值，`historical_deltas.csv` 报告各方案相对上一轮的差值。各任务的 `receipt.json`、`requests.jsonl.gz`、`periods.jsonl.gz` 保留权重校验与原始评价记录。CSV 的时延原始单位为秒。
 
 实时结果汇总可在仓库根目录查看。

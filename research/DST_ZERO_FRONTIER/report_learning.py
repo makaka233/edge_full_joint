@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .evaluation_fleet import jobs
-from .timeline import timeline
+from .timeline import timeline, contiguous_physical_segments
 
 
 SEEDS = tuple(range(20261113, 20261118))
@@ -154,13 +154,19 @@ def plot_physical(rows,seeds,output):
             ax=axes[i,j]
             for arm in colors:
                 subset=[r for r in rows if r["seed"]==seed and r["arm"]==arm]
-                ax.plot([r["gs"] for r in subset],[r[key] for r in subset],color=colors[arm],lw=.8,alpha=.84,label=arm)
+                # A GS index is a training-budget index, not proof of physical
+                # continuity. Never draw a connecting line through a D/S reset
+                # or through T periods separated by an independent episode.
+                for index, segment in enumerate(contiguous_physical_segments(subset)):
+                    ax.plot([r["gs"] for r in segment],[r[key] for r in segment],
+                            color=colors[arm],lw=.8,alpha=.84,marker=".",ms=1.6,
+                            label=arm if index==0 else None)
             ax.set_ylabel(label)
             ax.set_title(str(seed),loc="left",fontsize=9)
             ax.grid(True,alpha=.2)
     axes[0,0].legend(ncol=2,fontsize=8,loc="best")
     for ax in axes[-1]:ax.set_xlabel("Physical training window (GS)")
-    fig.suptitle("From-zero joint training: every settled physical window, unsmoothed")
+    fig.suptitle("Unsmoothed training observations; gaps mark separate physical trajectories")
     fig.tight_layout()
     fig.savefig(output/"raw_training.png",dpi=155)
     plt.close(fig)

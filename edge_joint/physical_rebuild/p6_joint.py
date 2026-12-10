@@ -128,6 +128,23 @@ class ContinuousJointPhysicalRollout:
         self.previous = self.anchor = None
         self.changed = self.executed = 1
         self.training_updates = 0
+        self.s_learning = None
+
+    def enable_native_s_training(self, *, seed, capacity=32768,
+                                 updates_per_macro=1, samples_per_update=64,
+                                 min_experience=64):
+        """Opt in to real stage-only S learning, after physical P7 construction."""
+        from .p7_s_learning import OnlineSUpdate
+        if self.s_learning is not None:
+            raise RuntimeError("S training can only be attached once")
+        if not hasattr(self.runner.sim, "drain_stage_samples"):
+            raise RuntimeError("S online learning requires a P7 stage-streaming simulator")
+        self.s_learning=OnlineSUpdate(
+            self.learners.s, seed=seed, capacity=capacity,
+            updates_per_macro=updates_per_macro,
+            samples_per_update=samples_per_update,
+            min_experience=min_experience)
+        return self.s_learning
 
     @torch.no_grad()
     def proposal(self, period):
@@ -203,6 +220,10 @@ class ContinuousJointPhysicalRollout:
                 self.changed = p+1
                 self.anchor = opening_demand.copy()
         self.previous = opening_demand.copy()
+        s_learning_report = None
+        if self.s_learning is not None:
+            s_learning_report = self.s_learning.advance(sim, p)
+            self.training_updates += s_learning_report["S_optimizer_steps"]
         return dict(physical=dict(period=p, physical_start=p*runner.macro_seconds,
                          physical_end=sim.now, physical_trajectory_id=f"P6:{L.seed}",
                          action=action, proposal_sha256=proposal_sha,
@@ -210,7 +231,8 @@ class ContinuousJointPhysicalRollout:
                          external_tape_sha256=result["meta"]["tape_sha256"],
                          pending_reward_periods=sorted(self.ledger.pending),
                          training_updates=self.training_updates,
-                         exact_physical=True), settled_credits=credits)
+                         exact_physical=True), settled_credits=credits,
+                    s_learning=s_learning_report)
 
 
 def build_p4_joint_rollout(learners, env, *, archive_root, timeout_seconds,

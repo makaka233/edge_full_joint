@@ -194,6 +194,9 @@ class ContinuousJointPhysicalRollout:
         sim.scheduler = L.s.scheduler(rng, epsilon_s)
         sim.scheduler_observation = getattr(L.s, "observe_dispatch", None)
         sim.version = int(L.s.version)
+        # Cross-period stages keep the S version at the actual dispatch.
+        sim.collection_step = p
+        sim.window_index = p
         proposal_sha = matrix_identity(candidate)
         identity = sha256(json.dumps(dict(period=p, seed=L.seed, hashes=L.hashes(),
                     proposal=proposal_sha, action=action), sort_keys=True).encode()).hexdigest()

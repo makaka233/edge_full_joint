@@ -1,0 +1,60 @@
+name: Paired high-risk micro credit versus full P4 exact
+on:
+  push:
+    branches:
+      - research/highrisk-paired-credit-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired-physical-truth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            edge_d
+            edge_s
+            edge_joint
+            configs
+            comparison
+            research
+            scripts
+            tests
+            requirements.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Paired micro physical unit tests
+        run: |
+          mkdir -p paired_evidence
+          set -o pipefail
+          python -m pytest -x -q tests/test_highrisk_pair.py \
+            2>&1 | tee paired_evidence/tests.log
+      - name: Two paired exact P4 physical holdouts
+        run: |
+          set -o pipefail
+          python -u -m research.FAST_6X40_VALIDATE.paired_highrisk \
+            --out paired_evidence/actual \
+            2>&1 | tee paired_evidence/paired.log
+      - name: Save identity and failed outcomes
+        if: always()
+        run: |
+          git rev-parse HEAD > paired_evidence/commit.txt
+          python --version > paired_evidence/python.txt
+      - name: Upload unfiltered physical and estimated credit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: highrisk-paired-full-physical-raw
+          path: paired_evidence/
+          if-no-files-found: warn

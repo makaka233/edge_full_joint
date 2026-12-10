@@ -1,0 +1,74 @@
+name: V1 exact-physics candidate validation
+
+on:
+  push:
+    branches:
+      - research/sim-v1-physical-validation-20261210
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physical-truth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Checkout validation branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            edge_d
+            edge_s
+            edge_joint
+            configs
+            comparison
+            research
+            scripts
+            tests
+            requirements.txt
+      - name: Install Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Confirm new V1 contract and physical CPU scaling
+        run: |
+          mkdir -p v1_results
+          set -o pipefail
+          python -m pytest -q -x tests/test_sim_v1_physics.py 2>&1 | tee v1_results/unit.log
+          python -m research.SIM_V1_VALIDATION.run --output v1_results/structure --structural-only
+      - name: Compare equal-replica layouts at nominal 20 requests per second
+        run: |
+          set -o pipefail
+          python -u -m research.SIM_V1_VALIDATION.run --output v1_results/normal20 \
+            --rate 20 --periods 2 --scenario stable --arms A B \
+            2>&1 | tee v1_results/normal20.log
+      - name: Compare additional replicas and one true reconfiguration on gradual request mix
+        run: |
+          set -o pipefail
+          python -u -m research.SIM_V1_VALIDATION.run --output v1_results/gradual3 \
+            --rate 3 --periods 2 --scenario gradual --arms A B PLUS A_TO_B \
+            2>&1 | tee v1_results/gradual3.log
+      - name: Preserve code identity and dependencies
+        if: always()
+        run: |
+          mkdir -p v1_results
+          git rev-parse HEAD > v1_results/commit.txt
+          python --version > v1_results/python.txt
+          python -m pip freeze > v1_results/pip_freeze.txt
+      - name: Publish full raw validation receipts including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V1-raw-physical-validation
+          path: v1_results/
+          if-no-files-found: warn

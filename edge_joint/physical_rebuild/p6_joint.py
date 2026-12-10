@@ -100,8 +100,11 @@ def native_t_observation(runner, candidate, *, previous, anchor, changed, execut
         stats = [last.requests, last.requests-last.completed,
                  last.completed_delay_sum_seconds]
     phase = float(getattr(env.w, "macro_time", sim.now)) / 86400. * (2*np.pi)
+    # Historical T input is 53 observed features + 20 lifecycle features
+    # + ONE 168-period remaining-horizon coordinate = 74 in total.
     obs = np.r_[compact(x), np.sin(phase), np.cos(phase), slog(stats),
-                env.w.user_plan.summary(env.w.plan_period)].astype(np.float32)
+                env.w.user_plan.summary(env.w.plan_period),
+                (169. - p) / 167.].astype(np.float32)
     if obs.shape != (74,) or not np.isfinite(obs).all():
         raise ValueError("T requires 74 finite live-state features")
     return obs

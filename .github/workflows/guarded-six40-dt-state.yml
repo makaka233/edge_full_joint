@@ -1,0 +1,80 @@
+name: Guarded fast macro samples and D-T macro state
+on:
+  push:
+    branches:
+      - research/guarded-six40-dt-state-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired-physical-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            edge_d
+            edge_s
+            edge_joint
+            configs
+            comparison
+            research
+            scripts
+            tests
+            requirements.txt
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Test high-risk guards and bounded macro state
+        run: |
+          mkdir -p guard_results
+          set -o pipefail
+          python -m pytest -q -x \
+            tests/test_fast_guarded_macro.py \
+            tests/test_fast_6x40_validate.py \
+            tests/test_sim_v1_physics.py \
+            2>&1 | tee guard_results/tests.txt
+      - name: Full 20rps 2GS two equal-replica physical comparisons
+        run: |
+          set -o pipefail
+          python -u -m research.FAST_6X40_VALIDATE.guarded_eval \
+            --output guard_results/stable20 --case stable20 --arms A B \
+            2>&1 | tee guard_results/stable20.txt
+      - name: Gradual 3rps demand, replica count and deployment switch
+        run: |
+          set -o pipefail
+          python -u -m research.FAST_6X40_VALIDATE.guarded_eval \
+            --output guard_results/gradual3 --case gradual3 \
+            --arms A B PLUS A_TO_B \
+            2>&1 | tee guard_results/gradual3.txt
+      - name: Adverse 5rps P99 and timeout risk should fail closed
+        run: |
+          set -o pipefail
+          python -u -m research.FAST_6X40_VALIDATE.guarded_eval \
+            --output guard_results/adverse5 --case adverse_legacy5 \
+            --arms FIRST 2>&1 | tee guard_results/adverse5.txt
+      - name: Collect Git and dependency identity
+        if: always()
+        run: |
+          git rev-parse HEAD > guard_results/commit.txt
+          python --version > guard_results/python.txt
+          python -m pip freeze > guard_results/dependencies.txt
+      - name: Preserve ALL exact and estimated raw evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guarded-fast-six40-raw-results
+          path: guard_results/
+          if-no-files-found: warn

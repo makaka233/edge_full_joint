@@ -25,7 +25,9 @@ def test_near_threshold_and_bad_failures_detected():
     a=[fixture_row(k,n=200,failed=2) for k in range(6)]
     r=assess_risk(a)
     assert r['high_risk'] and 'OBSERVED_FAILURES' in r['reason']
-    assert 'FAILURE_TAIL_P99' in r['reason']
+    # Exactly 1% timeouts need not yet place the *empirical* P99 into the
+    # failure mass, so the threshold-uncertainty alert is the correct gate.
+    assert 'P99_FAILURE_THRESHOLD_CROSSED' in r['reason']
     b=[fixture_row(k,n=60,failed=(3 if k==5 else 0)) for k in range(6)]
     assert assess_risk(b)['high_risk']
 

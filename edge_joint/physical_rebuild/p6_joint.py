@@ -210,13 +210,15 @@ class ContinuousJointPhysicalRollout:
                          exact_physical=True), settled_credits=credits)
 
 
-def build_p4_joint_rollout(learners, env, *, archive_root, timeout_seconds):
+def build_p4_joint_rollout(learners, env, *, archive_root, timeout_seconds,
+                           collect_stage_samples=False, stage_capacity=4096):
     """Install D's own legal matrix, then retain one real P4 simulator."""
     from edge_d.world import stable_seed
     from edge_joint.adaptive_training import decode_placement
     from edge_joint.adaptive_physics import switch_cost
     from .p4_streaming import StreamingFastPeriodSimulator
     from .p4_runner import BoundedMacroRunner
+    from .p7_stages import OnlineStageStreamingSimulator
     if abs(float(env.w.c.period_seconds) - 7200.) > 1e-6:
         raise ValueError("Expected a real 7200-second environment")
     with torch.no_grad():
@@ -224,9 +226,16 @@ def build_p4_joint_rollout(learners, env, *, archive_root, timeout_seconds):
     layout = decode_placement(learners.cfg, env, scores,
                 stable_seed("P6-full7200-D", learners.seed, 0)).matrix
     rng = np.random.default_rng(stable_seed("P6-full7200-S", learners.seed, 0))
-    sim = StreamingFastPeriodSimulator(env, layout, learners.s.scheduler(rng, 0.),
+    if collect_stage_samples and not hasattr(learners.s, "team_q"):
+        raise ValueError("P7 replay currently supports native masked-DDQN S only")
+    sim_type = OnlineStageStreamingSimulator if collect_stage_samples else StreamingFastPeriodSimulator
+    stage_options = (dict(stage_capacity=stage_capacity,
+                          stage_seed=stable_seed("P7-stage-sample",learners.seed))
+                     if collect_stage_samples else {})
+    sim = sim_type(env, layout, learners.s.scheduler(rng, 0.),
                  1, int(learners.s.version), False,
-                 request_timeout_seconds=timeout_seconds, observe_placement=True)
+                 request_timeout_seconds=timeout_seconds, observe_placement=True,
+                 **stage_options)
     sim.scheduler_observation = getattr(learners.s, "observe_dispatch", None)
     cost = switch_cost(env, np.zeros_like(layout, dtype=bool), layout)
     runner = BoundedMacroRunner(sim, archive_root=archive_root,

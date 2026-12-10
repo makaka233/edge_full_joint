@@ -48,3 +48,16 @@ recorded. These credits are NOT fit to evaluate policy improvement and are
 NEVER allowed into the native exact-P4 P8 ledger. Long training and scientific
 claims remain blocked until independent full-P4 validation of the learned S
 and the fast state is complete.
+
+## Causal macro demand, not fabricated cross-GS physical queue
+
+The first learned-S joint smoke failed because 24/48-second empty-start
+terminal queue replays disagreed. The fast learner now passes only the
+actually observed closed-period node/service demand distribution plus
+the registered lifecycle state between 7200s boundaries. Queue is
+`NOT_OBSERVED`, with no saved CPU, wired, wireless or live-request
+work, not a zero-work assertion. Four T feature slots carry neutral
+placeholders with a separate observation-validity mask of 0; this is
+a **new** T74 contract and is not the native P9 T74. D's 28x32x39
+actor receives previous observed macro demand, real UserPlan forecasts
+and executed matrix. Original P9/P8 code remains untouched.

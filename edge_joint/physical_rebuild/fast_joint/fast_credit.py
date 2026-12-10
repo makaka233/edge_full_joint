@@ -29,16 +29,23 @@ def t_observation(env,previous,old,candidate,p,changed):
     if previous is None:
         drift=np.zeros(4);queue=np.zeros(4);has=0.
     else:
-        if previous['end_seconds']!=p*7200. or previous['queue']['status']=='FULL_REQUIRED':
-            raise ValueError('T predecessor time or queue invalid')
+        if previous['end_seconds']!=p*7200.:
+            raise ValueError('T previous demand state is not adjacent')
         earlier=np.asarray(previous['demand']['region_service_rate'],float)
         drift=(regional.sum(1)-earlier.sum(1))/np.maximum(earlier.sum(1),.01)
         q=previous['queue']
-        queue=np.array([q['active_foreground']/100.,
-            sum(q['cpu_remaining'])/max(float(env.w.nodes[:,0].sum()),1.),
-            sum(q['wired_remaining'])/max(sum(link[2] for link in env.w.directed),1.),
-            sum(q['wireless_remaining'])/max(32.*300.,1.)])
-        has=1.
+        if q['status']=='NOT_OBSERVED':
+            # The last feature is an explicit MISSINGNESS MASK.
+            # Zeros in four queue slots are neutral placeholders only,
+            # NOT physical claims of no queue or no residual work.
+            queue=np.zeros(4);has=0.
+        elif q['status'] in ('EMPIRICAL_MATCH','EXACT_CERTIFIED'):
+            queue=np.array([q['active_foreground']/100.,
+                sum(q['cpu_remaining'])/max(float(env.w.nodes[:,0].sum()),1.),
+                sum(q['wired_remaining'])/max(sum(link[2] for link in env.w.directed),1.),
+                sum(q['wireless_remaining'])/max(32.*300.,1.)])
+            has=1.
+        else:raise ValueError('Queue provenance not supported by fast T')
     x.extend(np.sign(drift)*np.log1p(np.abs(drift)))
     work=env.w.stages[:,0]
     for region in range(4):

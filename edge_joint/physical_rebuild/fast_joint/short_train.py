@@ -145,20 +145,23 @@ def run(seed,gs,out,*,diagnostic_unvalidated_credit=False):
         switching=switch_cost(env,current,executable) if p else switch_cost(
             env,np.zeros_like(executable),executable)
         reward=-env.cost['delay_weight']*estimate['mean_e2e_ms']/1000.-holding-switching
-        # Reconstruct the end-of-GS shadow with the S model BEFORE gradients.
-        # Do not let the newly updated S model rewrite history retroactively.
-        frozen=s.scheduler(np.random.default_rng(seed+20000+p),0.)
-        closed=macro_state(env,executable,frozen,tape,period=p,
-                           prefix=seen,previous=previous)
-        if closed['queue']['status']=='FULL_REQUIRED':
-            raise RuntimeError('FULL_REQUIRED: macro successor state')
-        if closed['queue']['status']=='EXACT_CERTIFIED':
-            # The inherited P4 causal proof requires a fixed stateless S rule.
-            # Our S is learned and changes between GS; keep only an EMPIRICAL
-            # 24/48s agreement, never a false formal certificate.
-            closed['queue']['status']='EMPIRICAL_MATCH'
-            closed['queue']['exact_causal_proof']=None
-        closed['queue']['learned_S_not_causally_certified']=True
+        # Keep the observed macro demand.  Under learned S, 24s and 48s
+        # empty-start queue replays disagreed in real CI.  A fast D/T learner
+        # must not invent a zero queue or claim an exact P4 successor.
+        from edge_joint.physical_rebuild.fast_guarded_macro import macro_demand
+        from hashlib import sha256
+        demand=macro_demand(env,tape)
+        prior=None if previous is None else np.asarray(
+            previous['demand']['region_service_rate'],dtype=float)
+        regional=np.asarray(demand['region_service_rate'],dtype=float)
+        closed=dict(schema='FAST_MACRO_STATE_V1',period=p,
+            end_seconds=float((p+1)*7200),demand=demand,
+            region_service_drift=None if prior is None else (regional-prior).tolist(),
+            layout_sha256=sha256(executable.tobytes()).hexdigest(),
+            queue=dict(status='NOT_OBSERVED',
+                       reason='learned-S queue state not physically certified'),
+            can_restore_original_p4_checkpoint=False,
+            formal_D_T_training_authorized=False)
         # Even high-risk short windows contain real failure stage samples.
         # The diagnostic flag permits an UNVALIDATED statistical D/T credit,
         # but never a production-authorized or P8-exact credit.
@@ -186,6 +189,7 @@ def run(seed,gs,out,*,diagnostic_unvalidated_credit=False):
            D_optimizer_steps=dt.updates['D'],S_optimizer_steps=s.updates,
            T_optimizer_steps=dt.updates['T'],
            queue_provenance=closed['queue']['status'],
+           queue_observation_valid=False,
            learned_S_not_independently_calibrated=True,
            diagnostic_unvalidated_credit=bool(diagnostic_unvalidated_credit),
            sampled_high_risk=bool(risk['high_risk']),

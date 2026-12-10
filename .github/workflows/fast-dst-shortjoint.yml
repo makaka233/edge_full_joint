@@ -46,7 +46,7 @@ jobs:
         run: |
           set -o pipefail
           python -u -m edge_joint.physical_rebuild.fast_joint.short_train \
-            --output fast_joint_results/training --seeds 13 17 --gs 8 \
+            --output fast_joint_results/training --seeds 13 17 --gs 8 --diagnostic-unvalidated-credit \
             2>&1 | tee fast_joint_results/train_stdout.txt
       - name: Save build identity
         if: always()

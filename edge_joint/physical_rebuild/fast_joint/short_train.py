@@ -100,7 +100,7 @@ def simulate_short(env,matrix,agent,tape,p,seed):
             delays=scores,start=a,end=b))
     return result,transitions
 
-def run(seed,gs,out):
+def run(seed,gs,out,*,diagnostic_unvalidated_credit=False):
     torch.set_num_threads(1)
     env=setup(seed)
     s=SchedulingAgent(seed)
@@ -134,17 +134,34 @@ def run(seed,gs,out):
             period=p,score_windows=selected,scheduler_mode='learned_dynamic_policy')
         dangerous={k:v for k,v in exogenous['reasons'].items()
                    if k!='UNVERIFIED_STATEFUL_OR_LEARNED_S_POLICY'}
-        if dangerous:
+        if dangerous and not diagnostic_unvalidated_credit:
             raise RuntimeError('FULL_REQUIRED: unsampled exogenous load '+str(dangerous))
         rows,stages=simulate_short(env,executable,s,tape,p,seed)
         risk=assess_risk(rows)
-        if risk['high_risk']:
+        if risk['high_risk'] and not diagnostic_unvalidated_credit:
             raise RuntimeError('FULL_REQUIRED: sampled timeout/tail '+str(risk['reason']))
         estimate=summarize_samples(rows)
         holding=env.cost['holding_weight']*footprint(env,executable)
         switching=switch_cost(env,current,executable) if p else switch_cost(
             env,np.zeros_like(executable),executable)
         reward=-env.cost['delay_weight']*estimate['mean_e2e_ms']/1000.-holding-switching
+        # Reconstruct the end-of-GS shadow with the S model BEFORE gradients.
+        # Do not let the newly updated S model rewrite history retroactively.
+        frozen=s.scheduler(np.random.default_rng(seed+20000+p),0.)
+        closed=macro_state(env,executable,frozen,tape,period=p,
+                           prefix=seen,previous=previous)
+        if closed['queue']['status']=='FULL_REQUIRED':
+            raise RuntimeError('FULL_REQUIRED: macro successor state')
+        if closed['queue']['status']=='EXACT_CERTIFIED':
+            # The inherited P4 causal proof requires a fixed stateless S rule.
+            # Our S is learned and changes between GS; keep only an EMPIRICAL
+            # 24/48s agreement, never a false formal certificate.
+            closed['queue']['status']='EMPIRICAL_MATCH'
+            closed['queue']['exact_causal_proof']=None
+        closed['queue']['learned_S_not_causally_certified']=True
+        # Even high-risk short windows contain real failure stage samples.
+        # The diagnostic flag permits an UNVALIDATED statistical D/T credit,
+        # but never a production-authorized or P8-exact credit.
         replay.add(stages)
         s_loss=None
         if len(replay)>=64:
@@ -152,11 +169,6 @@ def run(seed,gs,out):
                 stable_seed('fast-DST-batch',seed,p)))
             s_loss=float(s.update(mini)['s_loss'])
             s.version+=1
-        frozen=s.scheduler(np.random.default_rng(seed+20000+p),0.)
-        closed=macro_state(env,executable,frozen,tape,period=p,
-                           prefix=seen,previous=previous)
-        if closed['queue']['status']=='FULL_REQUIRED':
-            raise RuntimeError('FULL_REQUIRED: macro successor state')
         dt.finish(p,tobs,action,reward,CREDIT,proposed,bool(action))
         if not np.array_equal(current,executable):changed=p
         current=executable.copy()
@@ -175,6 +187,10 @@ def run(seed,gs,out):
            T_optimizer_steps=dt.updates['T'],
            queue_provenance=closed['queue']['status'],
            learned_S_not_independently_calibrated=True,
+           diagnostic_unvalidated_credit=bool(diagnostic_unvalidated_credit),
+           sampled_high_risk=bool(risk['high_risk']),
+           sampled_risk_reasons=risk['reason'],
+           unsampled_exogenous_flags=dangerous,
            estimated_reward_is_not_P4_truth=True,
            elapsed_wall_seconds=time.perf_counter()-tick))
         (out/'raw_windows.jsonl').write_text(
@@ -191,6 +207,9 @@ def run(seed,gs,out):
         e2e_ms=[z['mean_e2e_ms_estimate'] for z in history],
         reward_provenance=CREDIT,
         training_kind='EXPERIMENTAL_UNCALIBRATED_LEARNED_S_FAST_MACRO',
+        diagnostic_unvalidated_credit=bool(diagnostic_unvalidated_credit),
+        unsafe_statistical_credit_periods=sum(bool(x['sampled_high_risk']) or
+            bool(x['unsampled_exogenous_flags']) for x in history),
         exact_training=False,convergence_proven=False)
     (out/'summary.json').write_text(json.dumps(result,indent=2))
     if not all(v>0 for v in result['updates'].values()):
@@ -203,11 +222,14 @@ def main():
     a.add_argument('--output',required=True,type=Path)
     a.add_argument('--seeds',type=int,nargs='+',default=[13,17])
     a.add_argument('--gs',type=int,default=8)
+    a.add_argument('--diagnostic-unvalidated-credit',action='store_true',
+        help='ONLY for engineering gradient smoke; full-risk GS estimated reward is NOT reliable')
     args=a.parse_args()
     if not (8<=args.gs<=16):raise ValueError('Only 8-16 GS short training')
     args.output.mkdir(parents=True,exist_ok=True)
     for seed in args.seeds:
-        try:run(seed,args.gs,args.output/f'seed{seed}')
+        try:run(seed,args.gs,args.output/f'seed{seed}',
+            diagnostic_unvalidated_credit=args.diagnostic_unvalidated_credit)
         except BaseException:
             (args.output/f'seed{seed}_FAILED.txt').write_text(traceback.format_exc())
             raise

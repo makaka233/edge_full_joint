@@ -33,3 +33,18 @@ Reproduce:
 CAUTION: This is an opt-in experimental trainer, NOT authorized 5040GS
 training. It may fail closed before gradients if untrained D/S produce
 timeouts. Such failure is a useful factual result, not a reason to drop them.
+
+## Diagnostic-only supervised bootstrapping under observed high-risk demand
+
+Untrained D/S can cause real timeouts in the first sampled GS, which is a
+valuable failure, not a reason to delete or smooth it. Standard invocation
+continues to fail closed and refuses its uncertain D/T macro reward.
+The CI invokes an explicit `--diagnostic-unvalidated-credit` engineering
+smoke so that D/S/T gradients and provenance can be tested despite
+high-risk estimates. Every sampled failure remains in the raw negative
+Reward, with `sampled_high_risk`, `sampled_risk_reasons`,
+`unsafe_statistical_credit_periods` and `diagnostic_unvalidated_credit`
+recorded. These credits are NOT fit to evaluate policy improvement and are
+NEVER allowed into the native exact-P4 P8 ledger. Long training and scientific
+claims remain blocked until independent full-P4 validation of the learned S
+and the fast state is complete.

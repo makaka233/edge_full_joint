@@ -176,6 +176,12 @@ class BoundedMacroRunner(FullPhysicalMacroRunner):
             self.active_writer=None
 
     def checkpoint(self,*,external_fingerprint):
+        # The P4 snapshot restores StreamingFastPeriodSimulator, not the P7
+        # stage-version mapping/reservoir. Until P7's state is serialized
+        # atomically, resuming would silently lose live cross-period S credit.
+        if hasattr(self.sim, 'stage_reservoir'):
+            raise RuntimeError('P7 online-stage replay checkpoint is not yet supported; '
+                               'refusing to lose pending cross-period stage credit')
         if self.active_writer is not None:
             raise RuntimeError('Cannot checkpoint in the middle of a physical step')
         bundle=super().checkpoint(external_fingerprint=external_fingerprint)

@@ -1,0 +1,54 @@
+{
+  "kind": "P5_POLICY_SPECIFIC_FULL_VS_PROBES",
+  "model_seed": 20261210,
+  "layout_seed": 101,
+  "traffic_seed": 101023,
+  "requested_rps": 20.0,
+  "scheduler": "queue",
+  "replicas": 140,
+  "tape_size": 144891,
+  "approx": {
+    "penalized_e2e_seconds": 0.4381976097039299,
+    "p99_penalized_seconds": 0.8662917439787634,
+    "timeout_fraction": 0.0,
+    "elapsed_wall_seconds": 3.3063621289993534,
+    "tail_warmup_match": true,
+    "proposed_boundary": {
+      "active": 8,
+      "cpu_work": 6.218257234324251,
+      "wired_work": 0.0,
+      "wireless_work": 1.8179592793090573,
+      "arrivals_id_counter": 144891
+    },
+    "sample_count": 8
+  },
+  "p5_is_approximate": true,
+  "learning_updates": 0,
+  "full": {
+    "penalized_e2e_seconds": 0.4349688481652435,
+    "p99_lower_seconds": 0.853515625,
+    "p99_upper_seconds": 0.85491943359375,
+    "timeout_fraction": 6.9017399286360094e-06,
+    "completed": 144890,
+    "timed_out": 1,
+    "reward_raw": -4.544765061097596,
+    "physical_wall_seconds": 72.29605215100037,
+    "events": 1538271,
+    "requests": 144891,
+    "boundary": {
+      "active": 0,
+      "cpu_work": 0.0,
+      "wired_work": 0.0,
+      "wireless_work": 0.0
+    }
+  },
+  "errors": {
+    "mean_seconds": 0.0032287615386863977,
+    "timeout_fraction": 6.9017399286360094e-06,
+    "p99_seconds": 0.011372310385013407,
+    "active_count": 8,
+    "cpu_work": 6.218257234324251,
+    "link_work": 0.0
+  },
+  "apparent_speedup": 21.865739241599723
+}

@@ -1,0 +1,181 @@
+{
+  "kind": "P5_EMPIRICAL_MACRO_ESTIMATE",
+  "macro_start": 0.0,
+  "physical_seconds": 7200.0,
+  "approximate": true,
+  "training_authorized": false,
+  "successor_proven_exact": false,
+  "replayed_seconds": 336.0,
+  "elapsed_wall_seconds": 3.3835257650007406,
+  "samples": [
+    {
+      "block": 4,
+      "start": 96.0,
+      "weight": 49.5,
+      "stratum": [
+        0,
+        100
+      ],
+      "offered_work": 1745.775414461169,
+      "selection": "independent-time-sample",
+      "n": 495,
+      "failed": 0,
+      "delay_sum": 222.9086385362782,
+      "warm_start": 84.0,
+      "score_start": 96.0,
+      "score_end": 120.0
+    },
+    {
+      "block": 16,
+      "start": 384.0,
+      "weight": 49.5,
+      "stratum": [
+        0,
+        100
+      ],
+      "offered_work": 1662.952792463373,
+      "selection": "independent-time-sample",
+      "n": 495,
+      "failed": 0,
+      "delay_sum": 213.16627770120903,
+      "warm_start": 372.0,
+      "score_start": 384.0,
+      "score_end": 408.0
+    },
+    {
+      "block": 26,
+      "start": 624.0,
+      "weight": 1.0,
+      "stratum": [
+        "certainty",
+        0
+      ],
+      "offered_work": 1903.9782758095416,
+      "selection": "high-offered-work-certainty",
+      "n": 553,
+      "failed": 0,
+      "delay_sum": 248.9765441562712,
+      "warm_start": 612.0,
+      "score_start": 624.0,
+      "score_end": 648.0
+    },
+    {
+      "block": 138,
+      "start": 3312.0,
+      "weight": 49.5,
+      "stratum": [
+        100,
+        200
+      ],
+      "offered_work": 1715.2860032423703,
+      "selection": "independent-time-sample",
+      "n": 501,
+      "failed": 0,
+      "delay_sum": 217.64303554182516,
+      "warm_start": 3300.0,
+      "score_start": 3312.0,
+      "score_end": 3336.0
+    },
+    {
+      "block": 177,
+      "start": 4248.0,
+      "weight": 49.5,
+      "stratum": [
+        100,
+        200
+      ],
+      "offered_work": 1703.5162728180767,
+      "selection": "independent-time-sample",
+      "n": 494,
+      "failed": 0,
+      "delay_sum": 212.384429489387,
+      "warm_start": 4236.0,
+      "score_start": 4248.0,
+      "score_end": 4272.0
+    },
+    {
+      "block": 199,
+      "start": 4776.0,
+      "weight": 1.0,
+      "stratum": [
+        "certainty",
+        0
+      ],
+      "offered_work": 1847.3815425231764,
+      "selection": "high-offered-work-certainty",
+      "n": 539,
+      "failed": 0,
+      "delay_sum": 238.264379748618,
+      "warm_start": 4764.0,
+      "score_start": 4776.0,
+      "score_end": 4800.0
+    },
+    {
+      "block": 218,
+      "start": 5232.0,
+      "weight": 50.0,
+      "stratum": [
+        200,
+        300
+      ],
+      "offered_work": 1692.85677608299,
+      "selection": "independent-time-sample",
+      "n": 501,
+      "failed": 0,
+      "delay_sum": 219.55799488271532,
+      "warm_start": 5220.0,
+      "score_start": 5232.0,
+      "score_end": 5256.0
+    },
+    {
+      "block": 219,
+      "start": 5256.0,
+      "weight": 50.0,
+      "stratum": [
+        200,
+        300
+      ],
+      "offered_work": 1743.3341864747874,
+      "selection": "independent-time-sample",
+      "n": 499,
+      "failed": 0,
+      "delay_sum": 217.71178468935977,
+      "warm_start": 5244.0,
+      "score_start": 5256.0,
+      "score_end": 5280.0
+    }
+  ],
+  "sample_count": 8,
+  "penalized_e2e_seconds": 0.43671252850065956,
+  "timeout_fraction": 0.0,
+  "p99_penalized_seconds": 0.8565213672727623,
+  "estimated_requests": 149349.5,
+  "total_observed_requests": 4077,
+  "tail_warmup_match": true,
+  "proposed_boundary": {
+    "active": 8,
+    "cpu_work": 6.218257234324251,
+    "wired_work": 0.0,
+    "wireless_work": 1.8179592793090573,
+    "arrivals_id_counter": 144891
+  },
+  "conditions": {
+    "policy_stateless": true,
+    "background_absent": true,
+    "warmup_seconds": 12.0,
+    "timeout": 1.5,
+    "sampling_mode": "risk",
+    "boundary_warmups": [
+      12.0,
+      24.0
+    ]
+  },
+  "p99_risk_gate": {
+    "rejected": false,
+    "reason": "P99_TIMEOUT_TAIL_NOT_OBSERVED",
+    "observed_failure_fraction": 0.0,
+    "plausible_failure_upper": 2.0087111105159374e-05,
+    "timeout_cutoff": 11.5,
+    "heuristic_not_confidence_bound": true
+  }
+}

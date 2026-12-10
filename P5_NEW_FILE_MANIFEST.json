@@ -1,0 +1,30 @@
+{
+  "base": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "files": [
+    {
+      "path": "edge_joint/physical_rebuild/p5_surrogate.py",
+      "sha256": "449f3dc70ac65f16d64f16ab598d99a0a3f998368d2db418ce54f35f87d75d2b",
+      "bytes": 17049
+    },
+    {
+      "path": "research/P5_ADAPTIVE_MACRO.py",
+      "sha256": "08ca12bffaccbd59b73f48378e0523dadbc4eadc3d9c51b8c9a5bc44bb6cf2fc",
+      "bytes": 7329
+    },
+    {
+      "path": "tests/test_physical_rebuild_P5.py",
+      "sha256": "52f534ae9a7921e327210a5d479a438be577eeb1c6b82e423e66727a2071ee89",
+      "bytes": 6387
+    },
+    {
+      "path": "README_P5.md",
+      "sha256": "8224edd74f7d544b3c182f75d22979f41d95775961f88045cc8b14dfc6ca5ac0",
+      "bytes": 1585
+    },
+    {
+      "path": "P5_RESEARCH_REPORT.md",
+      "sha256": "1998a1a5a4828535dc1f805fc356831696ce784d96c5c97f4251abbdb4586b95",
+      "bytes": 7675
+    }
+  ]
+}

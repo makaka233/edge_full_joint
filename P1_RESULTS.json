@@ -1,0 +1,72 @@
+{
+  "research_round": "PHYSICAL_REBUILD_P1",
+  "baseline_commit": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "input_source": "P30 source archive; P0 report verifies hash-matched original physical components",
+  "scope": "Opt-in real 7200s macro full reference on the true 28-stage event engine",
+  "status": "P1 macro time / score / cost / snapshot implemented and tested; fast path not implemented",
+  "tests": {
+    "P0": 21,
+    "P1": 23,
+    "total": 44,
+    "failed": 0
+  },
+  "network": {
+    "nodes": 32,
+    "undirected_links": 52,
+    "services": 10,
+    "stages": 28
+  },
+  "macro_seconds": 7200,
+  "reference_smoke": {
+    "independent_seeds": [
+      20261210,
+      20261211
+    ],
+    "physical_seconds_per_seed": [
+      14400.0,
+      14400.0
+    ],
+    "synthetic_tape_requests_per_seed": [
+      982,
+      699
+    ],
+    "total_synthetic_requests": 1681,
+    "max_physical_signature_deviation": 2.220446049250313e-16,
+    "max_work_conservation_error": 1.05769970559777e-09,
+    "max_capacity_error": 5.684341886080802e-14,
+    "continuous_vs_macro_and_resume_match_within_1e-9": true,
+    "kept_negative_outcomes": true,
+    "smoke_kind": "SPARSE SYNTHETIC COMPLETE TAPES; NOT original 20 req/s full load"
+  },
+  "functional": {
+    "macro_real_7200_clock": true,
+    "source_period_reward_delayed_until_terminal": true,
+    "real_time_holding_cost": true,
+    "single_execution_switch_cost": true,
+    "paired_physical_state_snapshot": true,
+    "demand_rng_identity_guard": true,
+    "unverified_FAST_denied": true,
+    "cancel_resource_release": true,
+    "legacy_training_changed": false,
+    "new_agent_training": false,
+    "full_load_20_per_second_7200_seconds_tested": false
+  },
+  "engine_source_core_files_sha1_from_P0_verification": {
+    "edge_d/_engine/edge_rl/physics.py": "dbf455dbcc6b26436a7c45184ff505f62be18f4a",
+    "edge_d/_engine/edge_rl/model.py": "1ed365236b57c9b92af7defd5e355b0ade4a2c86",
+    "edge_d/_engine/edge_rl/cpu_allocation.py": "40847402bd38833752933c1df48cadd99e9b3d33",
+    "edge_joint/adaptive_physics.py": "0182804d85cc6f269cabe091dccea3a6a49ea801",
+    "edge_d/user_lifecycle.py": "5dd7fa5dfe1337335148990fac16e791384683b8",
+    "edge_d/long_demand.py": "df1a1b7784e0ed110766b8dfbf847532a807596f",
+    "edge_d/world.py": "27cc24cae80d67876d7a333c2e7550c3774ed154",
+    "edge_d/_engine/edge_rl/config.py": "ec05f6f4fabd27ba948d5e11a599f172daab40d6",
+    "edge_d/_engine/dynamic.py": "4557c863bc167afdcd7ce442780ce324c6728ff1",
+    "edge_d/_engine/environment.py": "116a996e3a047e792c799d88d17360c1897d4d76",
+    "edge_d/_engine/edge_rl/deployment.py": "b65dccb20ee113c0835a1c154365e6546b32c37f",
+    "configs/world.json": "6d000414193ddb8408daef9bba2e5431c1eea4c3",
+    "configs/experiment.json": "ddbd394e43df5ed2596b311e88ef6e99635cd754",
+    "edge_d/resource_catalog.py": "c9dd03c6d6ec67e91a949e9fd329a5628364cd52",
+    "scripts/exp115_train.py": "777e47c81ec7cd2563d20f7edfdc0ec10825c166"
+  },
+  "artifact_identity_note": "All tests are in an independently reconstructed P30 engine with hash-matched physics. Not a full exact 46676aa checkout and not uploaded to GitHub."
+}

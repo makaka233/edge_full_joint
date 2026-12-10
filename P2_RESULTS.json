@@ -1,0 +1,113 @@
+{
+  "stage": "PHYSICAL_REBUILD_P2",
+  "baseline_commit": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "source_note": "Recovered P30 archive; physical core files hash-match baseline; not complete Git checkout",
+  "tests": {
+    "P0": 21,
+    "P1": 23,
+    "P2": 29,
+    "total": 73,
+    "failed": 0
+  },
+  "physical_reference": {
+    "macro_seconds": 7200,
+    "network": {
+      "nodes": 32,
+      "undirected_links": 52,
+      "services": 10,
+      "stages": 28
+    },
+    "seeds": [
+      20261210,
+      20261211
+    ],
+    "real_7200_s_synthetic_trajectories": 4,
+    "total_synthetic_arrivals": 6685,
+    "original_20_per_second_full_7200_tested": false
+  },
+  "sampling_audit": {
+    "evaluations": 160,
+    "budget_blocks": [
+      4,
+      8,
+      16,
+      32,
+      60
+    ],
+    "max_timeout_abs_error_burst_4_blocks": 0.29090073529411764,
+    "max_timeout_abs_error_burst_16_blocks": 0.4319114498078125,
+    "sampling_trusted_for_online_reward": false
+  },
+  "exact_cache": {
+    "only_repeated_frozen_stateless_S": true,
+    "speedup_examples": [
+      15.943845567421086,
+      18.618499246905635
+    ],
+    "next_state_checksum_equal": true,
+    "unseen_policy_or_matrix_acceleration": false
+  },
+  "load_probe": {
+    "seconds_simulated": 120.0,
+    "requests_per_second_target": 20.0,
+    "seed": 20261210,
+    "counts": {
+      "total": 2398,
+      "completed": 682,
+      "timed_out": 1716
+    },
+    "physical_events": 27860,
+    "wall_seconds": 1.2719193080001787,
+    "requests_per_wall_second": 1885.339726283692,
+    "conservation_error": 2.337530169427282e-11,
+    "capacity_error": 2.842170943040401e-14,
+    "exact": true,
+    "finite_timeout": 1.5,
+    "configured_layout": "synthetic_one_per_stage",
+    "not_a_full_7200s_training_benchmark": true
+  },
+  "engine_integration": {
+    "legacy_unchanged": true,
+    "safe_runtime_modes": [
+      "FULL_REFERENCE",
+      "EXACT_CACHE"
+    ],
+    "unvalidated_fast_runtime_rejected": true,
+    "training_migrated": false,
+    "background_long_term_approximation_complete": false,
+    "generic_7200s_fast_state_advance": false
+  },
+  "status": "P2 partial: repeated-exact transition caching and gap-certified live-work regeneration; generic fast 7200s RL not solved",
+  "regeneration_experiment": {
+    "conditions": "ID-independent frozen S; no background/migration; complete traffic gap >= max request TTL",
+    "full_7200_trajectories": 4,
+    "active_at_boundary": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "max_active_work_deviation": 0.0,
+    "skipped_arrival_counts": [
+      1187,
+      1232,
+      2090,
+      2176
+    ],
+    "full_reward_restored": false,
+    "complete_P1_checkpoint_restored": false,
+    "generally_applicable_to_20_rps": false
+  },
+  "full_7200_20rps_synthetic_stress": {
+    "physical_sim_seconds": 7200.0,
+    "requests": 144891,
+    "completed": 46100,
+    "timed_out": 98791,
+    "events": 1683393,
+    "physical_run_wall_seconds": 83.44449245599981,
+    "conservation_error": 3.714376362040639e-08,
+    "capacity_error": 5.684341886080802e-14,
+    "all_reconciled": true,
+    "not_historical_demand_or_learned_policy": true
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "kind": "P5_POLICY_SPECIFIC_FULL_VS_PROBES",
+  "model_seed": 20261210,
+  "layout_seed": 101,
+  "traffic_seed": 101023,
+  "requested_rps": 20.0,
+  "scheduler": "queue",
+  "replicas": 140,
+  "tape_size": 144891,
+  "approx": {
+    "penalized_e2e_seconds": 0.43671252850065956,
+    "p99_penalized_seconds": 0.8565213672727623,
+    "timeout_fraction": 0.0,
+    "elapsed_wall_seconds": 3.3835257650007406,
+    "tail_warmup_match": true,
+    "proposed_boundary": {
+      "active": 8,
+      "cpu_work": 6.218257234324251,
+      "wired_work": 0.0,
+      "wireless_work": 1.8179592793090573,
+      "arrivals_id_counter": 144891
+    },
+    "sample_count": 8,
+    "p99_risk_gate": {
+      "rejected": false,
+      "reason": "P99_TIMEOUT_TAIL_NOT_OBSERVED",
+      "observed_failure_fraction": 0.0,
+      "plausible_failure_upper": 2.0087111105159374e-05,
+      "timeout_cutoff": 11.5,
+      "heuristic_not_confidence_bound": true
+    }
+  },
+  "p5_is_approximate": true,
+  "learning_updates": 0
+}

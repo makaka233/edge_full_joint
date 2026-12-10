@@ -1,0 +1,156 @@
+{
+  "kind": "P5_EMPIRICAL_MACRO_ESTIMATE",
+  "macro_start": 0.0,
+  "physical_seconds": 7200.0,
+  "approximate": true,
+  "training_authorized": false,
+  "successor_proven_exact": false,
+  "replayed_seconds": 336.0,
+  "elapsed_wall_seconds": 3.975969544000691,
+  "samples": [
+    {
+      "block": 10,
+      "start": 240.0,
+      "weight": 6.0,
+      "stratum": [
+        0,
+        12
+      ],
+      "n": 450,
+      "failed": 0,
+      "delay_sum": 194.5955603722698,
+      "warm_start": 228.0,
+      "score_start": 240.0,
+      "score_end": 264.0
+    },
+    {
+      "block": 11,
+      "start": 264.0,
+      "weight": 6.0,
+      "stratum": [
+        0,
+        12
+      ],
+      "n": 470,
+      "failed": 0,
+      "delay_sum": 196.81587742052812,
+      "warm_start": 252.0,
+      "score_start": 264.0,
+      "score_end": 288.0
+    },
+    {
+      "block": 50,
+      "start": 1200.0,
+      "weight": 44.0,
+      "stratum": [
+        12,
+        100
+      ],
+      "n": 490,
+      "failed": 0,
+      "delay_sum": 214.05947658171476,
+      "warm_start": 1188.0,
+      "score_start": 1200.0,
+      "score_end": 1224.0
+    },
+    {
+      "block": 69,
+      "start": 1656.0,
+      "weight": 44.0,
+      "stratum": [
+        12,
+        100
+      ],
+      "n": 490,
+      "failed": 0,
+      "delay_sum": 211.20130598207083,
+      "warm_start": 1644.0,
+      "score_start": 1656.0,
+      "score_end": 1680.0
+    },
+    {
+      "block": 147,
+      "start": 3528.0,
+      "weight": 50.0,
+      "stratum": [
+        100,
+        200
+      ],
+      "n": 473,
+      "failed": 0,
+      "delay_sum": 209.4720817713569,
+      "warm_start": 3516.0,
+      "score_start": 3528.0,
+      "score_end": 3552.0
+    },
+    {
+      "block": 191,
+      "start": 4584.0,
+      "weight": 50.0,
+      "stratum": [
+        100,
+        200
+      ],
+      "n": 482,
+      "failed": 0,
+      "delay_sum": 209.03333375780585,
+      "warm_start": 4572.0,
+      "score_start": 4584.0,
+      "score_end": 4608.0
+    },
+    {
+      "block": 248,
+      "start": 5952.0,
+      "weight": 50.0,
+      "stratum": [
+        200,
+        300
+      ],
+      "n": 502,
+      "failed": 0,
+      "delay_sum": 221.1287338849179,
+      "warm_start": 5940.0,
+      "score_start": 5952.0,
+      "score_end": 5976.0
+    },
+    {
+      "block": 265,
+      "start": 6360.0,
+      "weight": 50.0,
+      "stratum": [
+        200,
+        300
+      ],
+      "n": 530,
+      "failed": 0,
+      "delay_sum": 236.14427459634408,
+      "warm_start": 6348.0,
+      "score_start": 6360.0,
+      "score_end": 6384.0
+    }
+  ],
+  "sample_count": 8,
+  "penalized_e2e_seconds": 0.4381976097039299,
+  "timeout_fraction": 0.0,
+  "p99_penalized_seconds": 0.8662917439787634,
+  "estimated_requests": 147990.0,
+  "total_observed_requests": 3887,
+  "tail_warmup_match": true,
+  "proposed_boundary": {
+    "active": 8,
+    "cpu_work": 6.218257234324251,
+    "wired_work": 0.0,
+    "wireless_work": 1.8179592793090573,
+    "arrivals_id_counter": 144891
+  },
+  "conditions": {
+    "policy_stateless": true,
+    "background_absent": true,
+    "warmup_seconds": 12.0,
+    "timeout": 1.5,
+    "boundary_warmups": [
+      12.0,
+      24.0
+    ]
+  }
+}

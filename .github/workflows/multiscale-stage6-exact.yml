@@ -1,15 +1,5 @@
 name: Multiscale Stage 6 Exact Native Clock and Analytic KKT Audit
 on:
-  push:
-    branches:
-      - research/dual-timescale-continuous-46676aa
-    paths:
-      - 'edge_joint/multiscale/**'
-      - 'research/MULTISCALE/**'
-      - 'tests/test_exact_*'
-      - 'tests/test_virtual_kkt*'
-      - 'tests/test_factual_credit.py'
-      - '.github/workflows/multiscale-stage6-exact.yml'
   workflow_dispatch:
     inputs:
       full_exp114_7200:

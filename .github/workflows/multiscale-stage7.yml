@@ -1,0 +1,122 @@
+name: Multiscale Stage 7 Full-clock Feasibility and Factual Optimizers
+on:
+  push:
+    branches:
+      - research/dual-timescale-continuous-46676aa
+    paths:
+      - 'edge_joint/multiscale/**'
+      - 'research/MULTISCALE/**'
+      - '.github/workflows/multiscale-stage7.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: multiscale-stage7-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact-probe-and-optimizers:
+    name: 24s original optimizer wiring and 7200s original physics bounded pilots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install full original physical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Native original physical and multiscale regressions
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p runs/results/MULTISCALE_STAGE7_CI
+          python -m pytest -q tests/test_exact_native_compat.py tests/test_exact_stream_macro.py tests/test_exact_learning.py tests/test_native_7200_preflight.py tests/test_stage7_summary.py \
+            2>&1 | tee runs/results/MULTISCALE_STAGE7_CI/tests.log
+      - name: Seed 20261113 factual D S 74T optimizer smoke on 8 continuous genuine 24s physical periods
+        id: micro13
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.native_exact_joint \
+            --seed 20261113 --periods 8 --period-seconds 24 --chunk-seconds 24 \
+            --max-wall-seconds 240 --out runs/results/MULTISCALE_STAGE7_CI \
+            2>&1 | tee runs/results/MULTISCALE_STAGE7_CI/micro_13.log
+      - name: Seed 20261117 factual D S 74T optimizer smoke on 8 continuous genuine 24s physical periods
+        id: micro17
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.native_exact_joint \
+            --seed 20261117 --periods 8 --period-seconds 24 --chunk-seconds 24 \
+            --max-wall-seconds 240 --out runs/results/MULTISCALE_STAGE7_CI \
+            2>&1 | tee runs/results/MULTISCALE_STAGE7_CI/micro_17.log
+      - name: Seed 20261113 genuinely 7200s original EXP114 performance pilot
+        id: full13
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.native_7200_preflight \
+            --seed 20261113 --periods 1 --max-wall-seconds 240 \
+            --max-active 100000 --chunk-seconds 24 \
+            --root runs/results/MULTISCALE_STAGE7_CI \
+            2>&1 | tee runs/results/MULTISCALE_STAGE7_CI/full_13.log
+      - name: Seed 20261117 genuinely 7200s original EXP114 performance pilot
+        id: full17
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.native_7200_preflight \
+            --seed 20261117 --periods 1 --max-wall-seconds 240 \
+            --max-active 100000 --chunk-seconds 24 \
+            --root runs/results/MULTISCALE_STAGE7_CI \
+            2>&1 | tee runs/results/MULTISCALE_STAGE7_CI/full_17.log
+      - name: Guarded true-7200s 8GS D S 74T joint experiment only if physically affordable
+        id: full_joint
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if python - <<'PYGUARD'
+          from pathlib import Path
+          import json
+          root=Path('runs/results/MULTISCALE_STAGE7_CI')
+          rows=[]
+          for seed in (20261113,20261117):
+              try:rows.append(json.loads((root/f'preflight_{seed}.json').read_text()))
+              except (OSError,ValueError):pass
+          passed=(len(rows)==2 and all(x.get('completed') and x.get('wall_seconds',1e9)<80.
+              and x.get('actual_macro_seconds')==7200. for x in rows))
+          (root/'full_8gs_gate.json').write_text(json.dumps(dict(eligible=passed,
+              reason='both true-7200s native pilots must be complete and <80s each'))+'\n')
+          print('full joint physical train', 'eligible' if passed else 'skipped: physical budget not verified')
+          raise SystemExit(0 if passed else 3)
+          PYGUARD
+          then :; else exit 0; fi
+          for SEED in 20261113 20261117; do
+            python -m research.MULTISCALE.native_exact_joint \
+              --seed "$SEED" --periods 8 --period-seconds 7200 --chunk-seconds 24 \
+              --max-wall-seconds 900 --out runs/results/MULTISCALE_STAGE7_CI \
+              2>&1 | tee "runs/results/MULTISCALE_STAGE7_CI/true7200_joint_${SEED}.log" || true
+          done
+      - name: Fail-closed scientific acceptance summary
+        if: always()
+        run: |
+          python -m research.MULTISCALE.stage7_summary \
+            --root runs/results/MULTISCALE_STAGE7_CI
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiscale-stage7-actual-${{ github.sha }}
+          path: runs/results/MULTISCALE_STAGE7_CI/
+          if-no-files-found: warn
+          retention-days: 14

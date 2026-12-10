@@ -1,0 +1,106 @@
+name: Multiscale Stage 6 Exact Native Clock and Analytic KKT Audit
+on:
+  push:
+    branches:
+      - research/dual-timescale-continuous-46676aa
+    paths:
+      - 'edge_joint/multiscale/**'
+      - 'research/MULTISCALE/**'
+      - 'tests/test_exact_*'
+      - 'tests/test_virtual_kkt*'
+      - 'tests/test_factual_credit.py'
+      - '.github/workflows/multiscale-stage6-exact.yml'
+  workflow_dispatch:
+    inputs:
+      full_exp114_7200:
+        description: 'Also run a real 32-node 2h physically continuous KKT exploratory reference (may be slow)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: multiscale-stage6-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install original physical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Original native and new analytic engine regression
+        id: tests
+        run: |
+          mkdir -p runs/results/MULTISCALE_EXACT6
+          set -o pipefail
+          python -m pytest -q \
+            tests/test_exact_stream_macro.py \
+            tests/test_exact_native_compat.py \
+            tests/test_virtual_kkt.py \
+            tests/test_virtual_kkt_native_compat.py \
+            tests/test_factual_credit.py \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/tests.log
+      - name: Historical original KKT vs streaming parity on paired arrivals
+        id: parity
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.exact_native_macro_smoke \
+            --seeds 13 17 --epochs 8 --period-seconds 24 --rate .15 \
+            --output runs/results/MULTISCALE_EXACT6/legacy_short.json \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/legacy_short.log
+      - name: True 7200-second native event clock (low-rate two-node reference)
+        id: long_clock
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.exact_native_macro_smoke \
+            --seeds 13 17 --epochs 2 --period-seconds 7200 --rate .003 \
+            --output runs/results/MULTISCALE_EXACT6/legacy_long_clock.json \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/legacy_long_clock.log
+      - name: Continuous analytic KKT vs historical fixed-between-events physical model
+        id: compare
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.compare_kkt_models \
+            --seeds 13 17 --duration 30 --rate .5 \
+            --output runs/results/MULTISCALE_EXACT6/virtual_vs_legacy.json \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/kkt_compare.log
+      - name: Original EXP112/114 32-node deployment/scheduler 24s integration
+        id: exp114
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.exact_exp114_reference \
+            --seconds-per-period 24 --periods 2 --physics original \
+            --output runs/results/MULTISCALE_EXACT6/exp114_native_24s.json \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/exp114_native_24s.log
+      - name: Optional EXP112/114 full 7200s analytic-continuous KKT performance trial
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_exp114_7200 }}
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.exact_exp114_reference \
+            --seconds-per-period 7200 --periods 2 --physics continuous-kkt \
+            --output runs/results/MULTISCALE_EXACT6/exp114_analytic_7200.json \
+            2>&1 | tee runs/results/MULTISCALE_EXACT6/exp114_analytic_7200.log
+      - name: Preserve original evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiscale-stage6-exact-${{ github.sha }}
+          path: runs/results/MULTISCALE_EXACT6/
+          if-no-files-found: warn
+          retention-days: 30

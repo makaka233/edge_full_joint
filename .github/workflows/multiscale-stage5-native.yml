@@ -1,12 +1,5 @@
 name: Multiscale Stage 5 Native Optimizers and Nonempty KKT Calibration
 on:
-  push:
-    branches:
-      - research/dual-timescale-continuous-46676aa
-    paths:
-      - 'research/MULTISCALE/**'
-      - 'edge_joint/multiscale/**'
-      - '.github/workflows/multiscale-stage5-native.yml'
   workflow_dispatch:
 permissions:
   contents: read

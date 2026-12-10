@@ -1,0 +1,103 @@
+name: Multiscale Stage 5 Native Optimizers and Nonempty KKT Calibration
+on:
+  push:
+    branches:
+      - research/dual-timescale-continuous-46676aa
+    paths:
+      - 'research/MULTISCALE/**'
+      - 'edge_joint/multiscale/**'
+      - '.github/workflows/multiscale-stage5-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: multiscale-stage5-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-integrity:
+    name: Native 74T short training and pressure reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install historical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Multiscale regressions and baseline native checks
+        id: tests
+        continue-on-error: true
+        run: |
+          mkdir -p runs/results/MULTISCALE_STEP5
+          set -o pipefail
+          python -m pytest -q tests/test_real_native_optional.py tests/test_short_native_contract.py tests/test_stage5_audit.py tests/test_stage5_stress_contract.py 2>&1 | tee runs/results/MULTISCALE_STEP5/tests.log
+      - name: Nonempty pressure KKT original versus fluid trajectory
+        id: stress
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.stress_native \
+             --seeds 13 17 --duration 24 --rate 12 \
+             --out runs/results/MULTISCALE_STEP5/nonempty_stress.json \
+             2>&1 | tee runs/results/MULTISCALE_STEP5/stress.log
+      - name: Corrected real EXP112/114 D and S original optimizer smoke
+        id: ds
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.short_native_joint_corrected \
+             --seeds 20261113 20261117 --episodes 2 \
+             --output runs/results/MULTISCALE_STEP5/corrected_ds.json \
+             2>&1 | tee runs/results/MULTISCALE_STEP5/ds.log
+      - name: Canonical from-zero 176GS original 74-feature T training
+        id: t74
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.DST_ZERO_FRONTIER.fleet \
+            --arm direct-matrix --scheduler cold-outcome-ranker \
+            --windows 176 --seeds 20261113 20261117 --jobs 2 \
+            --root runs/results/MULTISCALE_STAGE5_ORIGINAL74 \
+            2>&1 | tee runs/results/MULTISCALE_STEP5/t74.log
+      - name: Audit original 74T training counters and raw physical trajectory
+        id: t74_audit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.audit_original_74 \
+            --root runs/results/MULTISCALE_STAGE5_ORIGINAL74 \
+            --output runs/results/MULTISCALE_STEP5/original_74_audit.json \
+            --raw-to runs/results/MULTISCALE_STEP5/real_74_raw_periods \
+            --seeds 20261113 20261117 \
+            2>&1 | tee runs/results/MULTISCALE_STEP5/audit.log
+      - name: Report independently and fail-closed
+        if: always()
+        run: |
+          python -m research.MULTISCALE.stage5_summary \
+            --root runs/results/MULTISCALE_STEP5 \
+            --tests '${{ steps.tests.outcome }}' \
+            --stress '${{ steps.stress.outcome }}' \
+            --ds '${{ steps.ds.outcome }}' \
+            --t74 '${{ steps.t74.outcome }}' \
+            --t74_audit '${{ steps.t74_audit.outcome }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiscale-stage5-native-${{ github.sha }}
+          path: |
+            runs/results/MULTISCALE_STEP5/
+            runs/results/MULTISCALE_STAGE5_ORIGINAL74/outcomes.json
+            runs/results/MULTISCALE_STAGE5_ORIGINAL74/seed_*.log
+          if-no-files-found: warn
+          retention-days: 14

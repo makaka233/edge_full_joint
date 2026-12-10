@@ -1,21 +1,16 @@
 name: Multiscale Native Calibration and Short Training Smoke
 on:
-  push:
-    branches:
-      - research/dual-timescale-continuous-46676aa
-    paths:
-      - 'edge_joint/multiscale/**'
-      - 'research/MULTISCALE/**'
-      - '.github/workflows/multiscale-native-smoke.yml'
   workflow_dispatch:
 permissions:
   contents: read
+
 concurrency:
   group: ms-native-${{ github.ref }}
   cancel-in-progress: false
+
 jobs:
   native-checks:
-    name: Original KKT reference and D/S/Gate smoke
+    name: Native KKT vs fluid and 8-GS actor/critic smoke
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -29,31 +24,31 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - name: Install historical dependencies
+      - name: Install original project dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements.txt
-      - name: Run unit and historical native tests
+      - name: Run original physics and multi-scale unit regressions
         id: tests
         continue-on-error: true
         run: |
           mkdir -p runs/results/MULTISCALE_STEP4_CI
           python -m pytest -q tests/test_real_native_optional.py tests/test_latency_calibration.py tests/test_free_flow_latency.py tests/test_native_pair.py tests/test_short_native_contract.py 2>&1 | tee runs/results/MULTISCALE_STEP4_CI/tests.log
           test ${PIPESTATUS[0]} -eq 0
-      - name: Original KKT vs fluid empirical calibration
+      - name: Run 32-node/52-link original event physics vs fluid calibration
         id: calibrate
         continue-on-error: true
         run: |
           python -m research.MULTISCALE.calibrate_native --shape synthetic32 --seeds 13 17 19 --out runs/results/MULTISCALE_STEP4_CI/native_accuracy.json 2>&1 | tee runs/results/MULTISCALE_STEP4_CI/calibration.log
           test ${PIPESTATUS[0]} -eq 0
-      - name: Original D/S/12D-Gate actual optimizer smoke
+      - name: Run genuine original D/S/12D-Gate optimizer short smoke, two random seeds
         id: short_training
         continue-on-error: true
         run: |
           python -m research.MULTISCALE.short_native_joint --episodes 2 --seeds 20261113 20261117 --out runs/results/MULTISCALE_STEP4_CI/native_short_training.json 2>&1 | tee runs/results/MULTISCALE_STEP4_CI/training.log
           test ${PIPESTATUS[0]} -eq 0
-      - name: Fail-closed acceptance report
+      - name: Explicit acceptance status (never promote unverified 7200s reward)
         if: always()
         run: |
           python -m research.MULTISCALE.ci_summary \

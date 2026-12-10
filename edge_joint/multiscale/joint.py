@@ -23,13 +23,17 @@ class CertifiedSystemReturn:
     provenance: str  # e.g. independently checked 'exact_native_state_matched'
     validation_id: str
 
-    def check(self, period):
+    def check(self, period, *, verifier=None):
         if (self.period != period or not self.validation_id or
                 self.provenance not in ('exact_native_state_matched', 'calibrated_with_bound') or
                 not all(math.isfinite(x) for x in (self.reward,self.e2e_seconds,
                     self.holding_cost,self.switching_cost)) or
                 self.e2e_seconds < 0 or self.holding_cost < 0 or self.switching_cost < 0):
-            raise ValidationError('Cannot use unverified macro reward for policy gradients')
+            raise ValidationError('Invalid macro reward identity or physical values')
+        # A caller-supplied provenance label is NOT independent physical proof.
+        # A trusted native evaluator must validate the actual matching receipt.
+        if verifier is None or not callable(verifier) or verifier(self) is not True:
+            raise ValidationError('Missing/rejected independent physical reward verifier')
 
 
 @dataclass
@@ -43,7 +47,7 @@ class JointHooks:
     demand_and_graph: Callable[[int, Any, str, Any], tuple]
     probe: Callable[[int, Any], Any]
     system_return: Callable[[int, Any], CertifiedSystemReturn]
-    verify_return: Callable[[CertifiedSystemReturn, int], bool] | None = None
+    verify_system_return: Callable[[CertifiedSystemReturn], bool] | None = None
 
 
 class JointTrainingBridge:
@@ -65,6 +69,7 @@ class JointTrainingBridge:
         for j in range(count):
             gs=len(self.rows)+1
             state_before=self.fluid.state.snapshot()
+            original_graph=self.fluid.graph
             proposal=self.hooks.propose_d(state_before)
             action='BOOTSTRAP' if gs==1 else self.hooks.decide_t(state_before,proposal)
             if action not in ('KEEP','REDEPLOY','BOOTSTRAP'):
@@ -81,12 +86,17 @@ class JointTrainingBridge:
             probe=self.hooks.probe(gs,state_before)
             if probe is None:
                 raise ValidationError('S needs a real matched micro sample')
-            # Reconcile physical capacity and request-mass, but no fake E2E.
-            surrogate=self.fluid.advance(self.duration,rates,step_seconds=self.step_seconds)
-            physical=self.hooks.system_return(gs,self.fluid.state.snapshot())
-            physical.check(gs)
-            if self.hooks.verify_return is None or not self.hooks.verify_return(physical, gs):
-                raise ValidationError("No independent auditor accepted the certified reward")
+            # The surrogate does not issue its own certified Reward. Rejecting
+            # an unmatched exact-period receipt must leave the fluid clock and
+            # routing graph at the original pre-decision state.
+            try:
+                surrogate=self.fluid.advance(self.duration,rates,step_seconds=self.step_seconds)
+                physical=self.hooks.system_return(gs,self.fluid.state.snapshot())
+                physical.check(gs,verifier=self.hooks.verify_system_return)
+            except Exception:
+                self.fluid.state=state_before.snapshot()
+                self.fluid.graph=original_graph
+                raise
             self.hooks.update_s(gs,probe)
             row=dict(gs=gs,action=action,proposal_executed=action!='KEEP',
                      system_reward=physical.reward,e2e_seconds=physical.e2e_seconds,

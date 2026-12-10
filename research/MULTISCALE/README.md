@@ -39,3 +39,25 @@ Run command from the repository root; tests require NumPy and pytest. The native
 ## Stage-3 interface (proof of orchestration, not learning validation)
 
 `edge_joint/multiscale/joint.py` exposes `JointTrainingBridge` and `JointHooks` so a native implementation can produce a D proposal, execute T's decision, collect S transitions, then update S each GS and D/T every 8 GS. The interface blocks an explicitly *unvalidated* system reward and excludes rejected D proposals from D policy updates. The accompanying test uses dummy callbacks and a synthetic certified-return fixture; this validates update ordering and record attribution **only**, not native neural-network learning. A mere provenance string is **not sufficient evidence of physical accuracy**; a real calibrated/independent evaluator must verify the reward source and associated measurement hash.
+
+## Stage 3: age, continuous references and fail-closed error gates
+
+See [`PROGRESS_STEP3.md`](PROGRESS_STEP3.md). New modules:
+
+- `age_moments.py`: low-memory age-moment diagnostics (NOT a deadline or E2E estimator).
+- `age_ledger.py`: optional age-band diagnostics with a fixed memory cap.
+- `state_projection.py`: CPU, in-flight wired and wireless request-equivalent progress.
+- `native_checkpoint.py` and `native_continuous.py`: exact original engine projections and nonterminal continuous windows, without resetting the native heap.
+- `native_pair.py` and `validation_gate.py`: common cold genesis, identical external arrivals, independently advanced models, per-resource workload errors and fail-closed workload gate. No macro Reward authorization.
+- `joint.py`: requires a trusted external physical reward verifier; a string provenance tag is insufficient.
+
+From the full repository root:
+
+```bash
+python -m pytest -q tests/test_age_moments.py tests/test_age_ledger.py \
+  tests/test_native_continuous.py tests/test_native_pair.py tests/test_validation_gate.py \
+  tests/test_state_projection.py tests/test_real_native_optional.py
+python -m research.MULTISCALE.benchmark_synthetic --periods 168 --age moments
+```
+
+The standalone ZIP lacks the old `edge_d` engine; real-native integration tests are explicitly **skipped**, not treated as passes. The original `PeriodSimulator` checkout is required to run them.

@@ -148,6 +148,28 @@ class NativeSparseFluid:
         self.steps = 0
         self.resource_served = np.zeros(len(self.capacities), dtype=float)
         self._kernel = csr_matrix((self.kernel_data.copy(), self.indices, self.indptr), shape=(p, p))
+        self.age_ledger = None
+
+    def enable_age_tracking(self, *, floors=None, max_bytes=64*1024*1024):
+        """Opt into bounded lower-age tracking; cannot infer lost history later."""
+        from .age_ledger import AgeLedger, DEFAULT_AGE_FLOORS
+        if self.age_ledger is not None or np.any(self.queue > 1e-10):
+            raise ValueError('Age tracking must start at a truly empty state')
+        self.age_ledger = AgeLedger(self.operation_count,
+                                    floors=DEFAULT_AGE_FLOORS if floors is None else floors,
+                                    max_bytes=max_bytes)
+        return self.age_ledger
+
+    def enable_age_moments(self, *, max_bytes=16*1024*1024):
+        """Enable lower-memory approximate age-moment tracking from empty state.
+
+        Mutually exclusive with age-band mode. Not valid for tail/Reward metrics.
+        """
+        from .age_moments import AgeMomentLedger
+        if self.age_ledger is not None or np.any(self.queue > 1e-10):
+            raise ValueError('Age tracking must start at a truly empty state')
+        self.age_ledger=AgeMomentLedger(self.operation_count,max_bytes=max_bytes)
+        return self.age_ledger
 
     def set_dispatch(self, deployment: np.ndarray, probability: np.ndarray):
         """Set stage/source -> destination shares for *future* dispatches.
@@ -264,6 +286,8 @@ class NativeSparseFluid:
             self.queue[ids]-=finished
             served[ids]=finished
             self.queue += np.asarray(finished @ self._kernel[ids, :]).ravel()
+            if self.age_ledger is not None:
+                self.age_ledger.transfer(ids, finished, self._kernel)
         forwarded = np.asarray(served @ self._kernel).ravel()
         self.completed += float(served.sum()-forwarded.sum())
         workdone = served*self.work_per_job
@@ -290,6 +314,9 @@ class NativeSparseFluid:
             old_pending = float(self.queue.sum())
             delta = arrivals*step
             self.admitted += float(delta.sum())
+            if self.age_ledger is not None:
+                self.age_ledger.begin(step, delta, self.queue)
+            completed_before = self.completed
             if integration == "dag":
                 self._dag_step(delta, step)
             else:
@@ -299,6 +326,10 @@ class NativeSparseFluid:
                 new = np.asarray(done @ self._kernel).ravel()
                 self.queue += new
                 self.completed += float(done.sum()-new.sum())
+                if self.age_ledger is not None:
+                    self.age_ledger.transfer(np.arange(self.operation_count), done, self._kernel)
+            if self.age_ledger is not None:
+                self.age_ledger.end(self.queue, self.completed - completed_before)
             new_pending = float(self.queue.sum())
             self.delay_area += step*(old_pending+new_pending)*.5
             self.time += step

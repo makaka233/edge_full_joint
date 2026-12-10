@@ -184,7 +184,10 @@ def tape_source(env, rate, duration, scenario, seed):
 
 
 def run_arm(name, tapes, hashes, root, seed):
-    env=world(seed)
+    # Use original internal work units: CPU and stage work scale equally,
+    # preserving service times while P9's absolute conservation tolerance
+    # remains unchanged at high traffic counts.
+    env=world(seed,scaled=False)
     mat=deployment(env,'A' if name=='A_TO_B' else name)
     sim=StreamingFastPeriodSimulator(env,mat,
        LoadAwareHeuristic().scheduler(np.random.default_rng(seed),0.),
@@ -230,6 +233,9 @@ def run_arm(name, tapes, hashes, root, seed):
                          for r in ordered if r['completed'])/completed)*1000
     else:mean_success=None
     return dict(arm=name,first_layout_replicas=int(mat.sum()),
+       physical_engine_cpu_units="legacy units; external CU scaled consistently to 7200",
+       cpu_capacity_external_cu_per_second=7200.,
+       cpu_unit_conversion_time_invariant=True,
        nominal_rate_req_s=len([a for tape in tapes for a in tape])/(PERIOD*len(tapes)),
        requests=req,completed=completed,timed_out=timed,
        mean_penalized_e2e_ms=1000*pen/req if req else None,

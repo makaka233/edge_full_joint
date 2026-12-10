@@ -63,3 +63,13 @@ for every arm; raw arrival hashes and physical interval scores are preserved.
 Unit/parameter validity and real physical performance are separate gates.
 A difference in raw reward is not evidence of learned deployment, and a
 successful CI job does not by itself validate demand realism.
+## Failed first real-load run (retained)
+
+The first full-load CI attempt at commit `f4be3e637ca07eefec894af29347f421090b2618`
+failed strict P9 physical conservation after the direct 19.62x CPU unit rescaling:
+absolute error `1.260018226645343e-06` versus `1e-06` threshold; capacity
+error `1.1368683772161603e-13`. See GitHub Actions run 48554085000.
+This revision keeps CPU work/capacity in their original numerical units inside
+P9's event accumulator, applying equal x19.6228856 conversion for externally
+reported CU. Service times and KKT allocation are mathematically identical.
+No P9 tolerance, Reward, or failure record is adjusted.

@@ -24,7 +24,7 @@ from research.FAST_6X40_VALIDATE.compare import windows
 from edge_s.agent import SchedulingAgent
 from .fast_credit import FastDTCredit,CREDIT,t_observation
 
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=Path(__file__).resolve().parents[3]
 
 def setup(seed,split='train'):
     zeros=dict(regime_evolution=False,seasonal_evolution=False,

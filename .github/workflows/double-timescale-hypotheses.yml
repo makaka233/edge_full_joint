@@ -1,0 +1,59 @@
+name: Double timescale hypothesis physical pilot
+on:
+  push:
+    branches:
+      - research/double-timescale-assumptions-20261211
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  micro-state:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Coupled states and aliasing under exact P9
+        run: |
+          mkdir -p pilot/micro
+          set -o pipefail
+          python -u -m research.DOUBLE_TIMESCALE_PILOT.run --mode micro --output pilot/micro 2>&1 | tee pilot/micro/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-micro-complete
+          path: pilot/
+          if-no-files-found: warn
+  macro-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Full 7200s same-tape A/B vs stratified 12x8s samples
+        run: |
+          mkdir -p pilot/paired
+          set -o pipefail
+          python -u -m research.DOUBLE_TIMESCALE_PILOT.run --mode paired --output pilot/paired 2>&1 | tee pilot/paired/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-paired-complete
+          path: pilot/
+          if-no-files-found: warn

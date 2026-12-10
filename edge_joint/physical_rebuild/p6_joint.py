@@ -1,7 +1,7 @@
 """P6 experimental D/S/T policy execution on the P4 exact 7200-second queue.
 
-This is NOT a gradient-training loop. P4 intentionally disables legacy S replay.
-Only physically settled, arrival-owned rewards may be passed to future learners.
+Frozen P4 execution is the default. P7/P8 training is explicitly opt-in and
+may use only physically settled, arrival-owned rewards.
 No synthetic 8-window restarts, false terminations, or 24-second estimates.
 """
 from __future__ import annotations
@@ -97,14 +97,19 @@ def native_t_observation(runner, candidate, *, previous, anchor, changed, execut
         last = runner.scores.periods.get(runner.period - 1)
         if last is None:
             raise RuntimeError("Missing previous real physical cohort")
-        stats = [last.requests, last.requests-last.completed,
+        stats = [last.requests, last.requests-last.completed-last.timed_out,
                  last.completed_delay_sum_seconds]
     phase = float(getattr(env.w, "macro_time", sim.now)) / 86400. * (2*np.pi)
     # Historical T input is 53 observed features + 20 lifecycle features
     # + ONE 168-period remaining-horizon coordinate = 74 in total.
+    # T's 168-period learning horizon rolls over; the P4 physical queue does not.
+    elapsed = runner.period % 168
+    remaining = (168. - elapsed) / 167.
+    if runner.period and elapsed == 0:
+        remaining = 1.0
     obs = np.r_[compact(x), np.sin(phase), np.cos(phase), slog(stats),
                 env.w.user_plan.summary(env.w.plan_period),
-                (169. - p) / 167.].astype(np.float32)
+                remaining].astype(np.float32)
     if obs.shape != (74,) or not np.isfinite(obs).all():
         raise ValueError("T requires 74 finite live-state features")
     return obs
@@ -113,7 +118,7 @@ def native_t_observation(runner, candidate, *, previous, anchor, changed, execut
 class ContinuousJointPhysicalRollout:
     """Execute complete D, native S, and native T against ONE continuous P4 sim.
 
-    No learning or optimizer steps are performed: training_updates remains zero.
+    Frozen by default. Optional P7/P8 gradients use exactly this physical queue.
     """
     def __init__(self, runner, learners, *, t_observation=None):
         if runner.period != 0:
@@ -129,6 +134,7 @@ class ContinuousJointPhysicalRollout:
         self.changed = self.executed = 1
         self.training_updates = 0
         self.s_learning = None
+        self.dt_learning = None
 
     def enable_native_s_training(self, *, seed, capacity=32768,
                                  updates_per_macro=1, samples_per_update=64,
@@ -146,6 +152,13 @@ class ContinuousJointPhysicalRollout:
             min_experience=min_experience)
         return self.s_learning
 
+    def enable_native_dt_training(self, *, seed, **kwargs):
+        from .p8_learning import OnlineDTCredit
+        if self.dt_learning is not None:
+            raise RuntimeError('D/T training can only be attached once')
+        self.dt_learning = OnlineDTCredit(self.learners, seed=seed, **kwargs)
+        return self.dt_learning
+
     @torch.no_grad()
     def proposal(self, period):
         from edge_d.world import stable_seed
@@ -153,17 +166,21 @@ class ContinuousJointPhysicalRollout:
         sim, L = self.runner.sim, self.learners
         sim.refresh_pressure()
         sim.env.old = sim.deployment.copy()
-        scores = L.d(sim.env).detach().cpu().numpy()
-        matrix = np.asarray(decode_placement(L.cfg, sim.env, scores,
-                          stable_seed("P6-full7200-D", L.seed, period)).matrix, dtype=bool)
+        key = stable_seed("P6-full7200-D", L.seed, period)
+        if self.dt_learning is not None:
+            matrix = self.dt_learning.propose(sim.env, period, decode_key=key)
+        else:
+            scores = L.d(sim.env).detach().cpu().numpy()
+            matrix = decode_placement(L.cfg, sim.env, scores, key).matrix
+        matrix = np.asarray(matrix, dtype=bool)
         if (matrix.shape != sim.deployment.shape or not matrix.any(axis=1).all()
                 or np.any(matrix.T @ sim.env.spec > sim.env.capacity + 1e-8)):
             raise ValueError("D proposed an illegal full matrix")
         return matrix
 
     @torch.no_grad()
-    def run_period(self, arrivals, *, expected_tape_sha256, epsilon_t=0.,
-                   epsilon_s=0., on_settled=None):
+    def run_period(self, arrivals, *, expected_tape_sha256, epsilon_t=None,
+                   epsilon_s=None, on_settled=None):
         from edge_d.world import stable_seed
         runner, L = self.runner, self.learners
         sim, p = runner.sim, runner.period
@@ -186,18 +203,30 @@ class ContinuousJointPhysicalRollout:
                        anchor=self.anchor, changed=self.changed, executed=self.executed)
             if len(obs) != 74 or not np.isfinite(obs).all():
                 raise ValueError("T observation is not finite 74-dimensional")
-            move = int(L.t.act(list(obs), float(epsilon_t))[0])
+            teps = (self.dt_learning.t_exploration(p) if epsilon_t is None
+                    and self.dt_learning is not None else
+                    0. if epsilon_t is None else float(epsilon_t))
+            if not 0. <= teps <= 1.:
+                raise ValueError('T epsilon outside [0,1]')
+            move = int(L.t.act(list(obs), teps)[0])
             if move not in (0, 1):
                 raise ValueError("T must select KEEP or REDEPLOY")
             action = "REDEPLOY" if move else "KEEP"
         rng = np.random.default_rng(stable_seed("P6-full7200-S", L.seed, p))
-        sim.scheduler = L.s.scheduler(rng, epsilon_s)
+        seps = (max(.05, .25-.20*min(1.,p/5040.)) if epsilon_s is None
+                and self.s_learning is not None else
+                0. if epsilon_s is None else float(epsilon_s))
+        if not 0. <= seps <= 1.:
+            raise ValueError('S epsilon outside [0,1]')
+        sim.scheduler = L.s.scheduler(rng, seps)
         sim.scheduler_observation = getattr(L.s, "observe_dispatch", None)
         sim.version = int(L.s.version)
         # Cross-period stages keep the S version at the actual dispatch.
         sim.collection_step = p
         sim.window_index = p
         proposal_sha = matrix_identity(candidate)
+        if self.dt_learning is not None and p:
+            self.dt_learning.observe_decision(p, action, obs, proposal_sha, old_sha)
         identity = sha256(json.dumps(dict(period=p, seed=L.seed, hashes=L.hashes(),
                     proposal=proposal_sha, action=action), sort_keys=True).encode()).hexdigest()
         decision = PeriodDecision(p, action, proposal_sha, old_sha, identity,
@@ -212,6 +241,8 @@ class ContinuousJointPhysicalRollout:
             raise RuntimeError("Physical clock reset or skipped")
         self.ledger.admit(decision)
         credits = self.ledger.settle(result["released_rewards"])
+        if self.dt_learning is not None:
+            self.dt_learning.settle(credits)
         if on_settled is not None:
             for row in credits:
                 on_settled(row)
@@ -225,8 +256,17 @@ class ContinuousJointPhysicalRollout:
         self.previous = opening_demand.copy()
         s_learning_report = None
         if self.s_learning is not None:
-            s_learning_report = self.s_learning.advance(sim, p)
+            # run_period has no_grad for physical decisions; optimizers MUST
+            # explicitly rebuild a gradient tape for actual sampled transitions.
+            with torch.enable_grad():
+                s_learning_report = self.s_learning.advance(sim, p)
             self.training_updates += s_learning_report["S_optimizer_steps"]
+        dt_report = None
+        if self.dt_learning is not None:
+            with torch.enable_grad():
+                dt_report = self.dt_learning.finish_period(p)
+            self.training_updates += int(dt_report["T_update"] is not None)
+            self.training_updates += sum("loss" in x for x in dt_report["D_updates"])
         return dict(physical=dict(period=p, physical_start=p*runner.macro_seconds,
                          physical_end=sim.now, physical_trajectory_id=f"P6:{L.seed}",
                          action=action, proposal_sha256=proposal_sha,
@@ -235,7 +275,7 @@ class ContinuousJointPhysicalRollout:
                          pending_reward_periods=sorted(self.ledger.pending),
                          training_updates=self.training_updates,
                          exact_physical=True), settled_credits=credits,
-                    s_learning=s_learning_report)
+                    s_learning=s_learning_report, dt_learning=dt_report)
 
 
 def build_p4_joint_rollout(learners, env, *, archive_root, timeout_seconds,

@@ -1,0 +1,47 @@
+{
+  "status": "read_only_pre_design_audit",
+  "source_commit": "733dbbc77d8e392e33808456efd1ed0297ab64df",
+  "source_blobs": {
+    "configs/world.json": "6d000414193ddb8408daef9bba2e5431c1eea4c3",
+    "configs/frozen/EXP114/resource_tables.json": "1e22c3d15460f713902d81c60f30866dd06197b3",
+    "configs/frozen/EXP043/protocol.json": "10a3366739ab7aae62b01b94e2971ca254c826b5",
+    "configs/frozen/EXP112/protocol.json": "5fb84e58d7ea698aca4d10e7ba54bb78a03aaaae",
+    "configs/exp093_environment.json": "aade6856b1b895e162b133a993624a73233c7f33",
+    "configs/experiment.json": "ddbd394e43df5ed2596b311e88ef6e99635cd754"
+  },
+  "counts": {
+    "nodes": 32,
+    "stages": 28,
+    "services": 10,
+    "internal_edges": 18,
+    "wired_links": 52
+  },
+  "units": {
+    "cpu": "historical configuration work units per second",
+    "ram": "GiB",
+    "ssd": "GiB",
+    "wired": "Mbps",
+    "interstage": "Mbit"
+  },
+  "formal_cpu_multiplier_from_base": 1.2,
+  "totals": {
+    "cpu_capacity": 366.9185126748571,
+    "available_ram_gib": 604,
+    "available_ssd_gib": 10703.408020973206,
+    "full28_stage_ram_gib": 12.340624906122684,
+    "full28_stage_ssd_gib": 27.984908297657967,
+    "full28_fit_nodes": 16,
+    "replicas_if_all_such_nodes_host_all28": 448,
+    "original_internal_mbit_sum": 27.367087015532903,
+    "formal_compact_internal_mbit_sum": 1.039136,
+    "formal_compact_fraction": 0.037970281579848504
+  },
+  "cautions": [
+    "P9 base world and EXP114 adapted world are distinct configurations",
+    "EXP114 original_cpu already includes 1.2x scaling",
+    "Interstage sums are not network throughput; route and demand mix matter",
+    "Derived fit validates storage only, not CPU/network sustainability",
+    "Historical 24s training and P9 true 7200s not directly comparable",
+    "No parameters or algorithm changed"
+  ]
+}

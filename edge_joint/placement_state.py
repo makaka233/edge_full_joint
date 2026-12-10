@@ -1,4 +1,4 @@
-"""Read the live event queue at a deployment decision, without advancing it."""
+"""Read live event queue at a placement decision, without advancing physics."""
 
 from dataclasses import dataclass
 
@@ -22,8 +22,39 @@ class PlacementResources:
         return {key: value.tolist() for key, value in vars(self).items()}
 
 
+def _cpu_stage(env, sim, job_id, job):
+    """Resolve a foreground CPU stage from P0's exact job ownership ledger.
+
+    The historical 24-feature S engine need not mark Resource.Job.stage_id;
+    this is OBSERVATION ONLY. Never assign background CPU work to a service
+    stage, or invent an owner when the ledger cannot verify one.
+    """
+    stage = int(job.stage_id)
+    if 0 <= stage < env.K:
+        return stage
+    if stage >= env.K:
+        raise AssertionError('Running CPU job has a nonexistent stage')
+    jobs = getattr(sim, 'job_specs', None)
+    owner = jobs.get(job_id) if jobs is not None else None
+    if owner is None:
+        raise AssertionError('A running CPU job lacks stage ID and owner record')
+    if owner.get('owner') == 'background':
+        return None
+    if owner.get('owner') != 'request':
+        raise AssertionError('Unknown physical CPU job owner')
+    request = sim.requests[int(owner['id'])]
+    if request.id != int(owner['id']) or getattr(request, 'current_handle', None) is None:
+        raise AssertionError('CPU job owner has no live request handle')
+    if request.current_handle[0] != 'cpu' or request.current_handle[2] != job_id:
+        raise AssertionError('CPU job owner handle disagrees with resource ledger')
+    stage = int(env.c.services[request.arrival.service][request.index])
+    if not 0 <= stage < env.K:
+        raise AssertionError('CPU job owner has an invalid service stage')
+    return stage
+
+
 def capture_resources(env, sim):
-    """Use stage IDs from running CPU jobs and dispatches still in transit."""
+    """Use verified stage identity for foreground CPU jobs and transit requests."""
     cpu_work = np.zeros((env.K, env.N))
     cpu_jobs = np.zeros_like(cpu_work, dtype=int)
     inflight_work = np.zeros_like(cpu_work)
@@ -33,11 +64,12 @@ def capture_resources(env, sim):
         if sim.cpu_requests is None:
             raise ValueError('Resource capture requires dispatch tracking from bootstrap')
         for n, resource in enumerate(sim.cpu):
-            for job in resource.jobs.values():
-                if job.stage_id < 0:
-                    raise AssertionError('A running CPU job lacks its deployment stage')
-                cpu_work[job.stage_id, n] += max(0., job.remaining-job.rate*(sim.now-resource.last))
-                cpu_jobs[job.stage_id, n] += 1
+            for job_id, job in resource.jobs.items():
+                stage = _cpu_stage(env, sim, job_id, job)
+                if stage is None:  # Actual background work; no fictional stage.
+                    continue
+                cpu_work[stage, n] += max(0., job.remaining-job.rate*(sim.now-resource.last))
+                cpu_jobs[stage, n] += 1
         for request in sim.requests:
             if request.pending is None or request.id in sim.cpu_requests:
                 continue

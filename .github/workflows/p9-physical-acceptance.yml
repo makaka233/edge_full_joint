@@ -1,0 +1,75 @@
+name: P9 exact-physics acceptance
+
+on:
+  push:
+    branches:
+      - research/p9-physical-acceptance-20261210
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  physical-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout research code without historical run artifacts
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            .github
+            edge_d
+            edge_s
+            edge_joint
+            comparison
+            configs
+            scripts
+            research
+            tests
+            requirements.txt
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Run P0-P9 correctness regressions
+        run: |
+          mkdir -p p9_ci_results
+          set -o pipefail
+          python -m pytest -q -x \
+            tests/test_physical_rebuild_production.py \
+            tests/test_physical_rebuild_macro_P1.py \
+            tests/test_physical_rebuild_P2.py \
+            tests/test_physical_rebuild_P3.py \
+            tests/test_physical_rebuild_P4.py \
+            tests/test_physical_rebuild_P5.py \
+            tests/test_p6_joint.py \
+            tests/test_p7_online.py \
+            tests/test_p8_learning.py \
+            tests/test_p9_physical_acceptance.py \
+            2>&1 | tee p9_ci_results/pytest.txt
+      - name: Run real 32-node two-macro P7 learning smoke
+        run: |
+          python -m research.PHYSICAL_REBUILD_P7.smoke --output p9_ci_results/p7_real_smoke \
+            2>&1 | tee p9_ci_results/p7_smoke_stdout.txt
+      - name: Collect source and CI status
+        if: always()
+        run: |
+          git rev-parse HEAD > p9_ci_results/checked_commit.txt
+          python --version > p9_ci_results/python.txt
+          python -m pip freeze > p9_ci_results/pip_freeze.txt
+      - name: Preserve pass/fail logs and raw physical receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p9-physical-acceptance
+          path: p9_ci_results/
+          if-no-files-found: warn

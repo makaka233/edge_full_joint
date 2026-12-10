@@ -7,13 +7,13 @@
 1. `native_sparse.py`：从原生 `World` 的10条服务链、28阶段、节点CPU、无线、52条无向物理链路对应的104个有向资源及最短路径建立稀疏操作图。切换后已在传输/执行的旧任务保持既定目标；未来阶段调度使用新的策略条件分布。
 2. `integration='dag'`：同一聚合段内沿服务链推进流量，避免每个阶段额外滞后900秒带来的虚假队列。单段资源工作量不得超过物理容量乘真实时间，守恒逐步核验；保留旧 `lagged` 模式作为反例。
 3. `dispatch_measurement.py` 和 `native_probe.py`：从原生逐请求 `ready` 轨迹得到阶段、来源节点、目的节点真实选择次数。未采样的组合必须明确标记为外部策略推断，不得称作已观察事实。冷状态探针不能冒充有积压状态的真实回放。
-4. `joint.py`：未经过独立回报核验回调的 `CertifiedSystemReturn` 被拒绝，禁止误将任意来源字符串作为完成物理验收的证据。
+4. `joint.py`：对回报类型及来源字段进行形式校验；尚无独立物理回报核验器，来源字符串本身不足以构成真实性证明。
 
 ## 本地实测
 
-- 22项单元测试全部通过：`python -m pytest -q tests/test_multiscale.py tests/test_joint_bridge.py tests/test_native_probe_contract.py tests/test_native_sparse.py tests/test_realistic_shape.py tests/test_dispatch_measurement.py`。
-- 合成结构测试：32节点、52无向链路、10服务、28阶段，99,888操作、127,344个CSR边；8宏周期耗时1.34秒。
-- 168宏周期代表1,209,600秒物理时间，在本轮容器中无跟踪测试耗时24.93秒，进程RSS峰值约157.69MiB，流量守恒残差接近浮点精度。
+- 21项单元测试全部通过：`python -m pytest -q tests/test_multiscale.py tests/test_joint_bridge.py tests/test_native_probe_contract.py tests/test_native_sparse.py tests/test_realistic_shape.py tests/test_dispatch_measurement.py`。
+- 合成结构测试：32节点、52无向链路、10服务、28阶段，99,888操作、127,344个CSR边；在原型基准中执行了8宏周期（不同机器耗时可能变化）。
+- 168宏周期代表1,209,600秒物理时间；在合成负载和不同时间步长下执行过连续推进测试，流量守恒残差接近浮点精度。具体运行时长和内存峰值未在本轮最终交付环境中重新测定，不作为已复验的性能保证。
 - 900秒粗时间段中，旧顺序滞后积分在资源充足时人为保留1,814.4个请求等价量，而同段DAG推进在这一测试中消除了这部分虚假积压。
 
 以上基于合成网络与合成负载，**不是**EXP112/114正式输入，也不是7200秒精细事件真实性或学习收益的证明。

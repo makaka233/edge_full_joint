@@ -145,6 +145,10 @@ class NativeSparseFluid:
         self.time = 0.
         self.admitted = self.completed = self.work_served = 0.
         self.delay_area = 0.
+        # The coarse queue integral loses in-step service time; track this
+        # explicitly as a diagnostic, not as certified E2E or D/T credit.
+        self.free_flow_latency_mass = 0.
+        self._free_flow_by_operation = None
         self.steps = 0
         self.resource_served = np.zeros(len(self.capacities), dtype=float)
         self._kernel = csr_matrix((self.kernel_data.copy(), self.indices, self.indptr), shape=(p, p))
@@ -196,6 +200,14 @@ class NativeSparseFluid:
         self._kernel = csr_matrix((updated, self.indices, self.indptr),
                                   shape=(self.operation_count, self.operation_count))
         self.layout = layout.copy()
+        base = self.work_per_job/self.capacities[self.resource_of]
+        expected = base.copy()
+        for ids in reversed(self.layers):
+            if len(ids):
+                expected[ids] += np.asarray(self._kernel[ids, :] @ expected).ravel()
+        if not np.isfinite(expected).all() or np.any(expected <= 0):
+            raise ArithmeticError('Uncontended operation delay invalid')
+        self._free_flow_by_operation = expected
         # Every routing edge must progress to a later service-chain layer.
         for row in np.flatnonzero(np.diff(self.indptr)):
             targets=self.indices[self.indptr[row]:self.indptr[row+1]]
@@ -313,6 +325,9 @@ class NativeSparseFluid:
             arrivals = static if static is not None else self.demands(demand(self.time))
             old_pending = float(self.queue.sum())
             delta = arrivals*step
+            self.free_flow_latency_mass += float(np.dot(
+                delta[self.wireless].reshape(-1),
+                self._free_flow_by_operation[self.wireless].reshape(-1)))
             self.admitted += float(delta.sum())
             if self.age_ledger is not None:
                 self.age_ledger.begin(step, delta, self.queue)
@@ -343,7 +358,15 @@ class NativeSparseFluid:
                     operation_count=self.operation_count, edge_count=int(self._kernel.nnz),
                     mass_residual=self._check(), source='sparse_fluid_approximation',
                     integration=integration,
-                    exact_e2e=False, exact_p99=False)
+                    exact_e2e=False, exact_p99=False,
+                    free_flow_latency_mass=self.free_flow_latency_mass,
+                    conservative_latency_proxy_mean=self.latency_proxy_mean())
+
+    def latency_proxy_mean(self):
+        """Diagnostic ONLY: cannot certify true stage E2E, P99, or deadline loss."""
+        if self.admitted <= 0:
+            return None
+        return max(self.delay_area, self.free_flow_latency_mass)/self.admitted
 
     def snapshot(self) -> SparseObservation:
         work = self.queue*self.work_per_job

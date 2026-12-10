@@ -1,0 +1,190 @@
+name: Multiscale Stage 8 risk-gated sampled D S T 168-336GS
+on:
+  push:
+    branches:
+      - research/dual-timescale-continuous-46676aa
+    paths:
+      - 'edge_joint/multiscale/representative.py'
+      - 'research/MULTISCALE/representative*.py'
+      - 'research/MULTISCALE/calibrate_sampled.py'
+      - 'research/MULTISCALE/stage8_summary.py'
+      - '.github/workflows/multiscale-stage8-sampled.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stage8-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Pure risk and attribution contracts
+        id: tests
+        continue-on-error: true
+        run: |
+          mkdir -p runs/results/MULTISCALE_STAGE8
+          set -o pipefail
+          python -m pytest -q tests/test_representative.py tests/test_stage8_contract.py \
+            2>&1 | tee runs/results/MULTISCALE_STAGE8/risk_contracts.log
+      - name: Compare same exogenous records with original continuous 192s queues
+        id: short_cal
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.calibrate_sampled \
+            --seeds 13 17 --factors 1.0 1.35 \
+            --out runs/results/MULTISCALE_STAGE8/calibration.json \
+            2>&1 | tee runs/results/MULTISCALE_STAGE8/calibration.log
+      - name: Independent 192s empirical gate (not a 7200s certificate)
+        run: |
+          python - <<'PY2'
+          import json,pathlib
+          assert '${{ steps.tests.outcome }}'=='success','Native risk unit tests failed'
+          assert '${{ steps.short_cal.outcome }}'=='success','Native paired calibration script failed'
+          p=pathlib.Path('runs/results/MULTISCALE_STAGE8/calibration.json')
+          z=json.loads(p.read_text())
+          normal=[x for x in z['cases'] if x['demand_multiplier']==1.0]
+          stressed=[x for x in z['cases'] if x['demand_multiplier']!=1.0]
+          assert len(normal)>=2 and len(stressed)>=2
+          assert all(x['estimate']['status']=='sampled_eligible' and x['error_mean_seconds']<=0.08 for x in normal),normal
+          assert all(x['estimate']['status']=='abstain' or x['error_mean_seconds']<=0.08 for x in stressed),stressed
+          print('192s empirical check PASSED; exact 7200s equivalence NOT proven')
+          PY2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-calibration-${{ github.sha }}
+          path: runs/results/MULTISCALE_STAGE8/
+          retention-days: 14
+          if-no-files-found: warn
+  train:
+    needs: calibration
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [20261113, 20261117]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Original-network 48 GS engineering prefix; not a genuine terminal
+        id: prefix
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p runs/results/MULTISCALE_STAGE8
+          python -m research.MULTISCALE.representative_joint \
+            --seed ${{ matrix.seed }} --gs 168 --stop-after 48 \
+            --max-wall-seconds 360 \
+            --root runs/results/MULTISCALE_STAGE8/smoke_${{ matrix.seed }} \
+            2>&1 | tee runs/results/MULTISCALE_STAGE8/smoke_${{ matrix.seed }}.log || test "$?" = 2
+          python - <<'PY'
+          import json,pathlib
+          seed=${{ matrix.seed }}
+          root=pathlib.Path('runs/results/MULTISCALE_STAGE8')/f'smoke_{seed}'
+          path=root/f'seed_{seed}_summary.json'
+          z=json.loads(path.read_text())
+          assert z['status']=='engineering_prefix_only_not_a_complete_episode',z
+          assert z['trained_gs']==48,z
+          counts=z['counts']
+          assert all(counts.get(k,0)>0 for k in ('D','S','T')),counts
+          assert not z['scientific_acceptance']
+          PY
+      - name: Actual two seeded 336GS demand-calendars (two independent 168GS trajectories)
+        id: long
+        if: steps.prefix.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python -m research.MULTISCALE.representative_joint \
+            --seed ${{ matrix.seed }} --gs 336 --max-wall-seconds 3000 \
+            --root runs/results/MULTISCALE_STAGE8/seed_${{ matrix.seed }} \
+            2>&1 | tee runs/results/MULTISCALE_STAGE8/seed_${{ matrix.seed }}.log
+      - name: Preserve real completion, failure and rejection logs
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          seed=${{ matrix.seed }}
+          root=pathlib.Path('runs/results/MULTISCALE_STAGE8')
+          paths=list(root.rglob('*.json'))
+          (root/f'run_manifest_{seed}.json').write_text(json.dumps(dict(seed=seed,files=[str(p) for p in paths]),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-seed-${{ matrix.seed }}-${{ github.sha }}
+          path: runs/results/MULTISCALE_STAGE8/
+          retention-days: 14
+          if-no-files-found: warn
+  evidence:
+    needs: [calibration, train]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stage8-*-${{ github.sha }}
+          path: downloaded
+      - name: Combine independent reports and preserve invalid cases
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          src=Path('downloaded')
+          out=Path('runs/results/MULTISCALE_STAGE8_COMBINED')
+          out.mkdir(parents=True,exist_ok=True)
+          for file in src.rglob('*'):
+            if not file.is_file():continue
+            if file.name=='calibration.json':
+              shutil.copy2(file,out/file.name)
+            elif file.name.startswith('seed_') and file.parent.name.startswith('seed_'):
+              dst=out/file.parent.name/file.name
+              dst.parent.mkdir(exist_ok=True,parents=True)
+              shutil.copy2(file,dst)
+          PY
+          python -m research.MULTISCALE.stage8_summary \
+             --root runs/results/MULTISCALE_STAGE8_COMBINED \
+             --gs 336 --out runs/results/MULTISCALE_STAGE8_COMBINED/acceptance.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage8-independent-acceptance-${{ github.sha }}
+          path: runs/results/MULTISCALE_STAGE8_COMBINED/
+          retention-days: 14

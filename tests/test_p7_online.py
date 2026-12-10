@@ -77,7 +77,7 @@ class FakeSim:
     def drain_stage_samples(self):
         xs=self.items
         self.items=[]
-        return xs,dict(observed=40,selected=40,terminal=0,
+        return xs,dict(observed=len(xs),selected=len(xs),terminal=0,
                        timed_out=0,pending_decisions=self.open_stages,
                        hash="physical-event-digest")
 

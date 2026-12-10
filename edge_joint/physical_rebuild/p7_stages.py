@@ -86,6 +86,7 @@ class OnlineStageStreamingSimulator(StreamingFastPeriodSimulator):
     def __init__(self, *args, stage_capacity=4096, stage_seed=0, **kwargs):
         self.stage_reservoir = StageTransitionReservoir(stage_capacity,stage_seed)
         self._stage_versions = {}
+        self._timeout_recording = set()
         self.total_stages_observed = 0
         super().__init__(*args, **kwargs)
         if self.collect or self.system_credit:
@@ -105,6 +106,18 @@ class OnlineStageStreamingSimulator(StreamingFastPeriodSimulator):
             raise RuntimeError("Duplicate live stage decision")
         self._stage_versions[key] = (int(self.version), int(self.collection_step))
 
+    def cancel_request(self, request_id):
+        """Mark the actual pending stage timeout BEFORE the parent calls record()."""
+        request = self.requests[int(request_id)]
+        if getattr(request, "lifecycle_status", "ACTIVE") != "ACTIVE":
+            return super().cancel_request(request_id)
+        if request.pending is not None:
+            self._timeout_recording.add(int(request_id))
+        try:
+            return super().cancel_request(request_id)
+        finally:
+            self._timeout_recording.discard(int(request_id))
+
     def record(self, request, pending, next_obs, next_mask, terminated):
         if self.collect:
             raise RuntimeError("Do not enable legacy P4 collection in P7")
@@ -118,7 +131,7 @@ class OnlineStageStreamingSimulator(StreamingFastPeriodSimulator):
             raise RuntimeError("Physical stage finished before dispatch")
         cost = (float(request.stage_credit) if self.resource_credit
                 else max(0.0, duration))
-        is_timeout = getattr(request, "lifecycle_status", "") == "TIMED_OUT"
+        is_timeout = int(request.id) in self._timeout_recording
         if is_timeout:
             if not terminated:
                 raise RuntimeError("Request timeout must terminate its stage")

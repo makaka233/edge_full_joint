@@ -73,3 +73,36 @@ def test_d_bridge_requires_registered_real_plan_and_no_fake_t():
         d_observation_from_closed_macro(e,macro,current_layout=m)
     with pytest.raises(FastStateNotAdmitted,match='native T74'):
         verify_t_native_not_fabricated()
+
+
+def test_registered_lifecycle_generates_real_native_D_observation():
+    """Positive shape/provenance test, not end-to-end approximate training."""
+    import json
+    from pathlib import Path
+    import torch
+    from edge_d.user_lifecycle import UserPlan
+    from research.D_LEARNED.policy import DirectMatrixPolicy
+
+    e=make_case_env('stable20',20261210)
+    cfg=json.loads(Path('configs/exp112_lifecycle.json').read_text(encoding='utf-8'))
+    plan=UserPlan.generate(cfg,20261210,'stable',e.w.regions)
+    assert len(plan.summary(1))==20
+    assert len(plan.active[0])==3500
+    e.w.user_plan=plan
+    # First physical macro has already closed; D reads observed prior demand
+    # and real UserPlan's next (period 2) known population forecast.
+    e.w.plan_period=2
+    macro=dict(schema='FAST_MACRO_STATE_V1',period=0,end_seconds=7200.,
+        queue={'status':'EMPIRICAL_MATCH'},
+        demand={'node_service_rate':(np.ones((32,10))*.003).tolist()})
+    layout=make_layout('stable20',e,'A',0)
+    receipt=d_observation_from_closed_macro(e,macro,current_layout=layout)
+    x=receipt['feature_tensor']
+    assert x.shape==(28,32,39)
+    assert torch.isfinite(x).all()
+    assert receipt['lifecycle_source']=='REAL_USER_PLAN'
+    model=DirectMatrixPolicy()
+    with torch.no_grad():
+        scores=model.mean_from_features(x)
+    assert scores.shape==(896,) and torch.isfinite(scores).all()
+    assert receipt['d_t_training_authorized'] is False

@@ -6,7 +6,7 @@
 
 - 起点：`2917796c8a6f96a55c322791b6fc317a296611d1`，已直接核验 GitHub 恢复点。
 - 独立分支：`research/core-structure-simplify-20261212`，沿用唯一项目主工作区。
-- 源码提交和发布回执：见本目录 `PUBLICATION.json`；运行时实际文件与二进制 SHA 见结果中的 `source_identity.json`。
+- 实际源码提交：`b7cfba8e83e489a5c1dee070e2591e9669e6a262`，已推送并直接核验远端一致。发布回执见本目录 `PUBLICATION.json`；运行时实际文件与二进制 SHA 见结果中的 `source_identity.json`，运行提交关联见 `RUN_IDENTITY.json`。回执属于后续文档提交。
 - 本轮结果：`runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/`。
 - 当前候选完整验收仍为 `UNVERIFIED_BACKUP_BLOCKED`。EXP116 的历史正式身份不变。
 

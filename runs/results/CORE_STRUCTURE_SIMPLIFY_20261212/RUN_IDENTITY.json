@@ -1,0 +1,30 @@
+{
+  "experiment": "CORE_STRUCTURE_SIMPLIFY_20261212",
+  "branch": "research/core-structure-simplify-20261212",
+  "base_commit": "2917796c8a6f96a55c322791b6fc317a296611d1",
+  "implementation_commit": "b7cfba8e83e489a5c1dee070e2591e9669e6a262",
+  "remote_implementation_verified": true,
+  "executed_source_identity": "source_identity.json",
+  "selected_tests_passed": 124,
+  "config_checks_passed": 9,
+  "physical_GS": 4,
+  "seed": 13,
+  "traffic_scale": 0.001,
+  "requests_per_trajectory": 319,
+  "total_request_executions": 638,
+  "cross_refactor_parity": "PASS",
+  "same_source_resume_parity": "PASS",
+  "historical_resume_guard": "PASS",
+  "complete_candidate_acceptance": "UNVERIFIED_BACKUP_BLOCKED",
+  "official_long_training_started": false,
+  "system_environment_modified": false,
+  "dependencies_installed": false,
+  "entry_config_command": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-m",
+    "scripts.native_7200s",
+    "audit-config"
+  ],
+  "entry_config_exit": 0
+}

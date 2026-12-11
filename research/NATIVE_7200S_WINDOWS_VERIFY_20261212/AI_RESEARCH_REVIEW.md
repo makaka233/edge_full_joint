@@ -6,7 +6,7 @@
 
 - 分支：`research/native-7200s-windows-verify-20261212`。
 - 起点：`0d495fe137924be7234eca22c7791fe2a7d80be8`；候选备份来源 `2a3575739256f94d1557ee74a075f6ef830e84bd`。
-- 实际源码交付 SHA 记录在本目录 `PUBLICATION.json`；运行时为上述起点加本轮工作区补丁，实际源码/二进制哈希封存在检查点与构建manifest中。
+- 实际源码交付 SHA：`c496f9cb302f4f620b56aefa87d54533b20962a8`，已推送并核验远端一致；发布回执在本目录 `PUBLICATION.json`。运行时为上述起点加本轮工作区补丁，实际源码/二进制哈希封存在检查点与构建manifest中，与交付源码相符。
 - 用户明确授权现有便携编译器和最小物理验证。本轮没有安装软件、修改系统PATH、升级全局Python或改动Windows设置。
 - 历史EXP116身份和原ZIP不变。当前候选完整发布状态仍为 `UNVERIFIED_BACKUP_BLOCKED`。
 

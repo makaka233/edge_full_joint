@@ -1,0 +1,15 @@
+[
+  "C:\\tool\\python\\python.exe",
+  "-B",
+  "-m",
+  "pytest",
+  "-q",
+  "tests/native7200",
+  "tests/test_native_entry.py",
+  "tests/test_native_platform.py",
+  "--basetemp",
+  "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\pytest_full_001",
+  "-o",
+  "cache_dir=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\pytest_cache",
+  "--junitxml=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\tests_001.xml"
+]

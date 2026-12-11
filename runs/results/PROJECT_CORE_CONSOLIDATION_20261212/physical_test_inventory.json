@@ -1,0 +1,139 @@
+{
+  "schema": "native7200-physical-regression-inventory-v1",
+  "status": "PRE_EXECUTION_REGISTERED_NOT_RUN_BY_INVENTORY",
+  "scope": "Existing migrated native7200 test cases; no formal training or new experimental GS",
+  "registered_date": "2026-12-12",
+  "base_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "count_definitions": {
+    "cases": "pytest parameterized physical event cases",
+    "kernel_executions": "Runner instances or CLI invocations that advance physical events, including restored branches",
+    "rows_submitted": "external input rows submitted by test code, including duplicate paired runs; restored in-flight state is counted separately, not as new requests",
+    "time": "absolute simulator seconds; sparse boundary tests are not full native-demand GS or formal learning trajectories"
+  },
+  "totals": {
+    "parameterized_physical_cases": 12,
+    "kernel_executions": 27,
+    "external_rows_submitted_including_pairs": 13445,
+    "full_formal_training_gs": 0,
+    "maximum_absolute_clock_s_approximately": 7202.000001
+  },
+  "cases": [
+    {
+      "test": "test_336_semantics.py::test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore",
+      "cases": 1,
+      "parameters": {
+        "decode_seed": 44
+      },
+      "request_identities_per_case": 120,
+      "rows_submitted_total": 240,
+      "kernel_executions": 3,
+      "advancement": "primary to 7200 then 7202; independently created sibling to 7200; restored copy 7200 to 7202",
+      "restored_request_state": 120,
+      "expected": "120 timeouts retained, exact checkpoint and resource accounting"
+    },
+    {
+      "test": "test_physical_state_metamorphic.py::test_real_physical_stress_keep_redeploy_cross_boundary_and_restore",
+      "cases": 4,
+      "parameters": {
+        "seed": [
+          13,
+          14
+        ],
+        "stress": [
+          false,
+          true
+        ]
+      },
+      "request_identities_per_case": {
+        "normal": 230,
+        "stress": 1290
+      },
+      "rows_submitted_total": 6440,
+      "kernel_executions": 12,
+      "advancement": "primary and sibling to 7200 with different partitions, then primary/sibling/restored to 7202",
+      "restored_request_state": "first cohort 140 (normal) or 1200 (stress); 90 fresh rows submitted to each of three branches",
+      "expected": "identical final state despite partitioning and restore; failures not dropped"
+    },
+    {
+      "test": "test_p9_archived_source_direct.py::test_archived_original_python_p9_request_outcomes_match_cpp",
+      "cases": 2,
+      "parameters": {
+        "arm": [
+          "A",
+          "B"
+        ]
+      },
+      "request_identities_per_case": 2101,
+      "compared_completed_or_timed_out_prefix": 2067,
+      "source_archive_rows_per_arm": 2111,
+      "rows_submitted_total": 4202,
+      "kernel_executions": 2,
+      "advancement": "CLI --end 100; deadline drain approximately to 101.500001",
+      "expected": "genuine archived Python-P9 prefix outcomes equal native"
+    },
+    {
+      "test": "test_p9_archived_source_direct.py::test_archived_reference_replay_rejects_modified_finish_time",
+      "cases": 1,
+      "parameters": {
+        "arm": "A"
+      },
+      "request_identities_per_case": 2101,
+      "rows_submitted_total": 2101,
+      "kernel_executions": 1,
+      "advancement": "same 100 s scored prefix + 1.5 s deadline drain",
+      "expected": "intentionally modified reference finish must raise; original fixture untouched"
+    },
+    {
+      "test": "test_p9_cli_reference_and_preflight.py::test_cli_switch_does_not_rewind_first_post_boundary_event",
+      "cases": 1,
+      "request_identities_per_case": 8,
+      "rows_submitted_total": 16,
+      "kernel_executions": 2,
+      "advancement": "Runner to 7200 then 7202; CLI --end 7200.5 + 1.5 s deadline drain",
+      "expected": "CLI and library terminal records equal"
+    },
+    {
+      "test": "test_p9_learned_s_event_trace.py::test_learned_s_native_event_trace_does_not_change_physical_outcome",
+      "cases": 1,
+      "parameters": {
+        "seed": 13
+      },
+      "request_identities_per_case": 32,
+      "rows_submitted_total": 64,
+      "kernel_executions": 2,
+      "advancement": "to 3.1 s with learned S, trace disabled/enabled",
+      "expected": "trace causes no state/result differences"
+    },
+    {
+      "test": "test_p9_native_event_export.py::test_native_p9_trace_self_consistency_and_no_perturbation",
+      "cases": 1,
+      "request_identities_per_case": 126,
+      "scored_arrivals_before_end": 95,
+      "rows_submitted_total": 378,
+      "kernel_executions": 3,
+      "advancement": "three CLI runs --end 4.5 + 1.5 s deadline drain",
+      "expected": "two trace and one untraced run equal; source provenance correctly rejects native-only reference"
+    },
+    {
+      "test": "test_p9_trace_switch.py::test_cli_trace_reports_actual_macro_deployment_boundary",
+      "cases": 1,
+      "request_identities_per_case": 2,
+      "rows_submitted_total": 4,
+      "kernel_executions": 2,
+      "advancement": "two CLI runs --end 7200.3 + 1.5 s deadline drain",
+      "expected": "one actual layout event at 7200; trace does not change outcome"
+    }
+  ],
+  "nonphysical_scope": [
+    "Source demand generation can span 336 periods without submitting arrivals to physical Runner.",
+    "Runner construction, observations and native S action parity alone do not advance physical events.",
+    "Synthetic optimizer and reward bookkeeping tests are unit fixtures, not trained physical results.",
+    "Seven-case original Python-P9 event/KKT release acceptance remains a separate incomplete-evidence requirement; this suite does not satisfy it."
+  ],
+  "preserved_boundaries": [
+    "No source reference bytes changed.",
+    "No physical demand, reward, resource, timeout or algorithm changes.",
+    "No original test case deleted or skipped.",
+    "All diagnostics outputs must remain in current round results or pytest basetemp."
+  ]
+}

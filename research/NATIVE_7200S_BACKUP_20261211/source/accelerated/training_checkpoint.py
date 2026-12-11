@@ -1,110 +1,22 @@
-"""Atomic training checkpoints and strict source/physical identity checks.
+"""Compatibility path only; current implementation lives in the core package.
 
-Extracted from run_formal without changing serialization or recovery order.
-Checkpoints remain tied to the exact source files and native library that
-created them; this module does not migrate or rewrite historical states.
+Historical source and checkpoints must use their original Git identity.
+Pre-consolidation source is recoverable at dfc62bfc9aa5112c3a460d3a1faef49582043aed.
 """
-from __future__ import annotations
+from pathlib import Path as _Path
+import sys as _sys
 
-import hashlib
-import json
-from pathlib import Path
-import random
-import shutil
-import tempfile
+_PROJECT = _Path(__file__).resolve().parents[4]
+_sys.path.insert(0, str(_PROJECT))
 
-import numpy as np
-import torch
-
-from formal_demand import H
-from native_bridge import Runner, NATIVE_LIBRARY_PATH
-
-
-ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = 'EXP112-P7-P8-native-formal-flow-v4-registered-arrival-law'
-SOURCES = [
-    'native_exact.cpp', 'native_api.cpp', 'scenario.hpp', 'native_bridge.py',
-    'formal_agents.py', 'formal_demand.py', 'formal_userplan.py',
-    'strict_agents.py', 'formal_observation.py', 'run_formal.py', 'native_paths.py',
-    'training_checkpoint.py', 'training_records.py',
-]
-
-
-def digest(path):
-    h = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for b in iter(lambda: f.read(1024 * 1024), b''):
-            h.update(b)
-    return h.hexdigest()
-
-
-def code_identity():
-    out = {name: digest(Path(__file__).with_name(name)) for name in SOURCES}
-    out[NATIVE_LIBRARY_PATH.name] = digest(NATIVE_LIBRARY_PATH)
-    out.update({name: digest(ROOT / name) for name in [
-        'configs/exp112_lifecycle.json', 'configs/exp086_long_demand.json',
-        'physical_inputs.json', 'deployment_resources.py',
-    ]})
-    return out
-
-
-def save_cp(folder, seed, next_period, steps, mode, runstate, runner, *, keep=2):
-    root = folder / f'seed{seed}_checkpoints'
-    root.mkdir(exist_ok=True, parents=True)
-    final = root / f'gs{next_period:05d}'
-    if final.exists():
-        raise RuntimeError('Refusing to overwrite a committed training checkpoint')
-    tmp = Path(tempfile.mkdtemp(prefix='.pending_', dir=root))
-    try:
-        runner.save_physical(tmp / 'physical.bin')
-        runstate['next_period'] = next_period
-        runstate['python_rng'] = random.getstate()
-        runstate['torch_rng'] = torch.get_rng_state()
-        runstate['numpy_rng'] = np.random.get_state()
-        torch.save(runstate, tmp / 'learner.pt')
-        manifest = dict(
-            schema=SCHEMA, seed=seed, next_period=next_period, total_periods=steps,
-            lifecycle_mode=mode, arrival_mode=runstate['arrival_mode'],
-            advance_chunk_seconds=runstate['advance_chunk_seconds'],
-            code_sha256=code_identity(), physical_time=runner.time,
-            physical_verify=runner.verify(),
-            files={name: digest(tmp / name) for name in ['physical.bin', 'learner.pt']},
-        )
-        if manifest['physical_verify']['code'] != 0:
-            raise RuntimeError('Physical conservation failure')
-        (tmp / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-        tmp.rename(final)
-        for old in sorted(root.glob('gs[0-9]*'))[:-keep]:
-            shutil.rmtree(old)
-        return final
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
-
-
-def load_cp(path, seed, steps, mode, arrival_mode, advance_chunk_seconds):
-    path = Path(path)
-    manifest = json.loads((path / 'manifest.json').read_text())
-    if (manifest['schema'], manifest['seed'], manifest['total_periods'], manifest['lifecycle_mode']) != (SCHEMA, seed, steps, mode):
-        raise RuntimeError('Checkpoint identity mismatch')
-    if manifest.get('arrival_mode') != arrival_mode:
-        raise RuntimeError('Checkpoint arrival-law identity mismatch')
-    if manifest.get('advance_chunk_seconds') != advance_chunk_seconds:
-        raise RuntimeError('Checkpoint physical-call partition mismatch')
-    if manifest['code_sha256'] != code_identity():
-        raise RuntimeError('Code/physical input changed since checkpoint')
-    for name, sha in manifest['files'].items():
-        if digest(path / name) != sha:
-            raise RuntimeError('Checkpoint file corrupted: ' + name)
-    # Only use self-generated, trusted pickled project states.
-    state = torch.load(path / 'learner.pt', map_location='cpu', weights_only=False)
-    runner = Runner('A')
-    runner.restore_physical(path / 'physical.bin')
-    if abs(runner.time - state['next_period'] * H) > 1e-8:
-        raise RuntimeError('Physical clock split-brain')
-    if runner.verify()['code'] != 0:
-        raise RuntimeError('Restored physical state invalid')
-    random.setstate(state['python_rng'])
-    torch.set_rng_state(state['torch_rng'])
-    np.random.set_state(state['numpy_rng'])
-    return state, runner
+if __name__ == '__main__':
+    import os as _os
+    import runpy as _runpy
+    _os.chdir(_PROJECT)
+    _runpy.run_module('edge_joint.native7200.training_checkpoint', run_name='__main__')
+else:
+    from importlib import import_module as _import_module
+    _implementation = _import_module('edge_joint.native7200.training_checkpoint')
+    globals().update({name: value for name, value in vars(_implementation).items()
+                      if name not in {'__name__', '__loader__', '__package__', '__spec__', '__file__'}})
+    _sys.modules[__name__] = _implementation

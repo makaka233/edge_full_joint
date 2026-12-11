@@ -1,0 +1,36 @@
+{
+  "status": "PASSED",
+  "compiler": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+  "output_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001",
+  "commands": [
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "-shared",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\native\\native_api.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001\\fast_exact.dll"
+    ],
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\native\\native_exact.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001\\native_exact.exe"
+    ]
+  ],
+  "zero_arrival_check": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-c",
+    "import ctypes as C,sys; lib=C.CDLL(sys.argv[1]); lib.fast_create.argtypes=[C.c_int]; lib.fast_create.restype=C.c_void_p; lib.fast_destroy.argtypes=[C.c_void_p]; lib.fast_verify.argtypes=[C.c_void_p,C.POINTER(C.c_double),C.POINTER(C.c_double)]; lib.fast_verify.restype=C.c_int; r=lib.fast_create(0); assert r; a,b=C.c_double(),C.c_double(); code=lib.fast_verify(r,C.byref(a),C.byref(b)); lib.fast_destroy(r); print(dict(code=code,conservation_error=a.value,capacity_error=b.value)); assert code==0",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001\\fast_exact.dll"
+  ],
+  "elapsed_seconds": 64.75
+}

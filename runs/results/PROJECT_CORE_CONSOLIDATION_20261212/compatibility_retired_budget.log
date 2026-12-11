@@ -1,0 +1,1 @@
+Historical automatic long-acceptance entry is retired. No training started. Review the budget, then inspect: python -m edge_joint.native7200.validation.run_official_acceptance_sequential --help

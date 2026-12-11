@@ -1,0 +1,9 @@
+[
+  "C:\\tool\\python\\python.exe",
+  "-B",
+  "-m",
+  "scripts.native_7200s",
+  "--build-dir",
+  "runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001",
+  "prepare"
+]

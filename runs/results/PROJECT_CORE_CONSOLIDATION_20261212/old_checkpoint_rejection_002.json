@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "command": "from edge_joint.native7200.training_checkpoint import load_cp;load_cp(*['C:\\\\Users\\\\1\\\\Desktop\\\\edge_full_joint\\\\runs\\\\results\\\\CORE_STRUCTURE_SIMPLIFY_20261212\\\\continuous\\\\seed13_checkpoints\\\\gs00001', 13, 2, 'variable', 'source-thinning', 300])",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\training_checkpoint.py\", line 88, in load_cp\n    raise RuntimeError('Code/physical input changed since checkpoint')\nRuntimeError: Code/physical input changed since checkpoint\n",
+  "files_unchanged": true,
+  "source_guard_reached": true,
+  "physical_GS": 0
+}

@@ -1,54 +1,22 @@
-#!/usr/bin/env python3
-"""Full 7200s original LongDemandWorld vs FormalDemand request-key parity.
+"""Compatibility path only; current implementation lives in the core package.
 
-Uses the exact original SHA-verified class AST imported by the source direct tests.
-This is an EXTERNAL demand audit, not simulated RL training or physics parity.
-The output records sha256 of every real (time,UID,access,service) tuple.
+Historical source and checkpoints must use their original Git identity.
+Pre-consolidation source is recoverable at dfc62bfc9aa5112c3a460d3a1faef49582043aed.
 """
-from __future__ import annotations
-import argparse,hashlib,json,struct,sys,time
-from pathlib import Path
-import numpy as np
-ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT),str(ROOT/'tests'),str(ROOT/'accelerated')]
-from test_demand_source_direct import ref_world_and_plan
-from formal_demand import H
+from pathlib import Path as _Path
+import sys as _sys
 
-def digest_pairs(rows):
-    h=hashlib.sha256()
-    for r in rows:h.update(struct.pack('<dQii',float(r.time),int(r.user),int(r.access),int(r.service)))
-    return h.hexdigest()
+_PROJECT = _Path(__file__).resolve().parents[4]
+_sys.path.insert(0, str(_PROJECT))
 
-def audit(seed,periods):
-    original,adapted=ref_world_and_plan(seed,336)
-    src_rng=np.random.default_rng(seed+9202);new_rng=np.random.default_rng(seed+9202)
-    audit=[]
-    for p in range(periods):
-        start=p*H;end=start+H
-        before=time.perf_counter()
-        src=original.arrivals(start,end,src_rng)
-        dst=adapted.arrivals(start,end,new_rng)
-        assert len(src)==len(dst),(seed,p,'number of arrivals',len(src),len(dst))
-        for k,(a,b) in enumerate(zip(src,dst)):
-            assert (a.time,a.user,a.access,a.service)==(b.time,b.user,b.access,b.service),(
-                seed,p,k,vars(a),vars(b))
-        receipt=dict(seed=seed,gs=p,source_arrivals=len(src),adapted_arrivals=len(dst),
-            source_sha256=digest_pairs(src),adapted_sha256=digest_pairs(dst),
-            elapsed_s=round(time.perf_counter()-before,2))
-        assert receipt['source_sha256']==receipt['adapted_sha256']
-        audit.append(receipt)
-        print('PASS_FULL_7200S_DEMAND',json.dumps(receipt),flush=True)
-        if p<periods-1:original.advance();adapted.advance()
-    return audit
-
-def main():
-    ap=argparse.ArgumentParser()
-    ap.add_argument('--seeds',nargs='+',type=int,default=[13,14]);ap.add_argument('--periods',type=int,default=2)
-    ap.add_argument('--output',type=Path,required=True)
-    a=ap.parse_args()
-    result=[r for seed in a.seeds for r in audit(seed,a.periods)]
-    o=dict(status='PASS',scope='demand source, not physics source',actual_GS_per_seed=a.periods,
-           comparison=result,total_arrivals=sum(r['source_arrivals'] for r in result))
-    a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text(json.dumps(o,indent=2,ensure_ascii=False)+'\n')
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    import os as _os
+    import runpy as _runpy
+    _os.chdir(_PROJECT)
+    _runpy.run_module('edge_joint.native7200.validation.audit_full_period_arrivals', run_name='__main__')
+else:
+    from importlib import import_module as _import_module
+    _implementation = _import_module('edge_joint.native7200.validation.audit_full_period_arrivals')
+    globals().update({name: value for name, value in vars(_implementation).items()
+                      if name not in {'__name__', '__loader__', '__package__', '__spec__', '__file__'}})
+    _sys.modules[__name__] = _implementation

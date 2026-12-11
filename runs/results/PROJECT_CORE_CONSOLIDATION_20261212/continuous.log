@@ -1,0 +1,37 @@
+{
+  "action": "train",
+  "dry_run": false,
+  "commit": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "edge_joint.native7200.run_formal",
+    "--seeds",
+    "13",
+    "--steps",
+    "2",
+    "--traffic-scale",
+    "0.001",
+    "--arrival-mode",
+    "source-thinning",
+    "--advance-chunk-seconds",
+    "300",
+    "--checkpoint-every",
+    "1",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\continuous"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\continuous",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+GS 13 0 users 3500 requests 181 settled [] S 1 D 0 T 0 KEEP 0 REDEPLOY 0 pending 1 elapsed_s 1.55
+GS 13 1 users 3500 requests 138 settled [0] S 2 D 0 T 0 KEEP 0 REDEPLOY 1 pending 1 elapsed_s 1.81
+SUMMARY [{"seed": 13, "gs": 2, "status": "DONE", "S_steps": 2, "D_steps": 0, "T_steps": 0, "timeouts": 0}]

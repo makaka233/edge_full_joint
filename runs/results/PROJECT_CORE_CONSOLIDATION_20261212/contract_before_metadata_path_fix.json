@@ -1,0 +1,212 @@
+{
+  "schema": "native7200-config-contract-v1",
+  "profile_id": "native7200-frozen-current-inputs",
+  "source_reference_commit": "733dbbc77d8e392e33808456efd1ed0297ab64df",
+  "base_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "registered_by_round": "PROJECT_CORE_CONSOLIDATION_20261212",
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "policy": "Explicitly reviewed authority registration. Runtime cannot auto-update or reseal this file. Parameter/source changes require an intentional reviewed contract revision and new run identity.",
+  "files": {
+    "configs/native7200/physical_inputs.json": {
+      "sha256": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+      "role": "authoritative input; unique active JSON copy"
+    },
+    "edge_joint/native7200/native/scenario.hpp": {
+      "sha256": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+      "role": "authoritative native implementation/compiled table; strict cross-source checks apply"
+    },
+    "edge_joint/native7200/formal_observation.py": {
+      "sha256": "a62083b20707c00909e1db6a05d88ca79d3bc37dde069301d71d8eb11b00ebce",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/formal_demand.py": {
+      "sha256": "2a6f2f19c5279fce450eb9e4315715812264293182e61d88cceb4393e06b8875",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/formal_userplan.py": {
+      "sha256": "ab3adf2209c5f82246601528ea87ea9993fca87ef214426bdd1e2b5f12a01de8",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/run_formal.py": {
+      "sha256": "c6279aef9275be89514baa8c856060bf8463b8e3e20db5228539ac9083259177",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/native/native_exact.cpp": {
+      "sha256": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab",
+      "role": "authoritative native implementation/compiled table; strict cross-source checks apply"
+    },
+    "edge_joint/native7200/deployment_resources.py": {
+      "sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+      "role": "authoritative six-decimal storage tables and cost equations"
+    },
+    "configs/native7200/exp086_long_demand.json": {
+      "sha256": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+      "role": "authoritative input; unique active JSON copy"
+    },
+    "configs/native7200/exp112_lifecycle.json": {
+      "sha256": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+      "role": "authoritative input; unique active JSON copy"
+    },
+    "edge_joint/native7200/native/native_api.cpp": {
+      "sha256": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc",
+      "role": "authoritative native implementation/compiled table; strict cross-source checks apply"
+    },
+    "edge_joint/native7200/training_records.py": {
+      "sha256": "0e9b47902945775c9a96288d46736da3eebaac114119d899bd9f7df01420eca3",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/training_checkpoint.py": {
+      "sha256": "4dc2280d9c5dcd4ef4eb365b507d27c420bd7c4fd1cb863beb52b7d25da46795",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/evaluate_formal.py": {
+      "sha256": "401deaa169f57a63c3c40f45094b3bb167750b0d45528cd7481941370fb44a16",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/native_bridge.py": {
+      "sha256": "45070d8e1e76eb76c2f729e0c161c0047a9f75c8a462dabfce91f536a0edc813",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/native_paths.py": {
+      "sha256": "a18c6d882aa788d3f2d06948f5f58c37b1a2ed7ba5014b930b5eeadfd98b7b8e",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/paths.py": {
+      "sha256": "973965d2838b885498b350a1719689af27eaefa9c5213e67cd0a04791461acef",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/configuration.py": {
+      "sha256": "31bf7d831b717dfbee05a4598e4c3d6d1c85e2e2dfad58036048edaa3ab6d2a0",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/build_native.py": {
+      "sha256": "0b72b127c6f591ec700a65b9abb9a35e0fa99be1ee4ecd67bc056a5c6c9fb80c",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/restartable_train.py": {
+      "sha256": "ef08603068792958df88a4f8cec5cd206d8ade2be80f7f1794ddb2bc3780455e",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/timing.py": {
+      "sha256": "5ff29323d7adafc814ca4d0d0ea2f8e5a50139b9bed243442e2ac59a19dc9951",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/runtime_identity.py": {
+      "sha256": "ed8b51c11348981ff5cda09d79ae8cd2c2d95b64f87a655202ccb5afc6aaab78",
+      "role": "active source consumer and dependency"
+    },
+    "edge_d/native7200.py": {
+      "sha256": "ba7e3ec9913248c1716418c276c99b9feeebdb9cc4d8b01ab557dbf11bc01a4b",
+      "role": "active source consumer and dependency"
+    },
+    "edge_s/native7200.py": {
+      "sha256": "4df503fe2af2be4362ad47331eb42c58aa899969310d7c49b8e1099412a6e37b",
+      "role": "active source consumer and dependency"
+    },
+    "edge_d/__init__.py": {
+      "sha256": "b42af802e8b24343f41ff866b49b8632bc21aa5b7cd7796ce18bfe5c69ee21ee",
+      "role": "active source consumer and dependency"
+    },
+    "edge_s/__init__.py": {
+      "sha256": "6f966142165018fc66569032118732e82e10c1132a798666f33e878437d6eec0",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/__init__.py": {
+      "sha256": "58ec3efda40aa649bcac3eb5bd5ded7c2b2f1576c59d7aa5eae22ffb84722f4c",
+      "role": "active source consumer and dependency"
+    },
+    "edge_joint/native7200/__init__.py": {
+      "sha256": "c90ae6c8c0157681ca3ee8bac8bd980951a98f3ecd35164b565c626a8f833a40",
+      "role": "active source consumer and dependency"
+    }
+  },
+  "authorities": {
+    "cpu_work_input_service_topology": {
+      "source": "configs/native7200/physical_inputs.json",
+      "compiled_representation": "edge_joint/native7200/native/scenario.hpp",
+      "units": {
+        "cpu": "CU/s",
+        "work": "CU",
+        "input": "Mbit",
+        "topology": "node indices/undirected edges"
+      },
+      "validation": "CPU/WORK/INPUT exact double agreement; service order and route connectivity checked"
+    },
+    "output_routes_bandwidth": {
+      "source": "edge_joint/native7200/native/scenario.hpp",
+      "units": {
+        "output": "Mbit",
+        "bandwidth": "Mbps",
+        "path_time": "seconds per Mbit"
+      },
+      "validation": "Registered complete source SHA; OUTPUT known rounding differences checked without tolerance; no regenerated tables"
+    },
+    "native_time_wireless_penalty": {
+      "source": "edge_joint/native7200/native/native_exact.cpp",
+      "units": {
+        "time": "seconds",
+        "wireless": "Mbps",
+        "timeout_penalty": "seconds"
+      },
+      "validation": "Registered source SHA and explicit constant checks"
+    },
+    "storage_and_costs": {
+      "source": "edge_joint/native7200/deployment_resources.py",
+      "units": {
+        "RAM": "GiB",
+        "SSD": "GiB",
+        "cost": "dimensionless normalized footprint per macro period"
+      },
+      "precision": "Original six-decimal transcription retained; historical higher-precision tables are not runtime inputs",
+      "validation": "Registered complete source SHA, array dimensions and original expression AST"
+    },
+    "user_lifecycle": {
+      "source": "configs/native7200/exp112_lifecycle.json",
+      "consumer": "edge_joint/native7200/formal_userplan.py",
+      "units": "users, macro periods, requests/s, dimensionless probabilities"
+    },
+    "long_demand": {
+      "source": "configs/native7200/exp086_long_demand.json",
+      "consumer": "edge_joint/native7200/formal_demand.py",
+      "units": "macro seconds, residence hours, dimensionless AR/noise/probabilities",
+      "inactive_metadata": [
+        "decoder",
+        "micro_seconds",
+        "rate_matching",
+        "version"
+      ]
+    },
+    "demand_hardcoded_parameters": {
+      "source": "edge_joint/native7200/formal_demand.py",
+      "related_source": "edge_joint/native7200/formal_userplan.py",
+      "validation": "Registered source SHA; all JSON and top-level parameter values plus source numeric literals exported"
+    },
+    "training_reward": {
+      "source": "edge_joint/native7200/training_records.py",
+      "validation": "Original expression AST; settled arrival-owner layout costs"
+    },
+    "fixed_layout_evaluation_reward": {
+      "source": "edge_joint/native7200/evaluate_formal.py",
+      "validation": "Original delay+holding formula; no fictitious switch charge"
+    },
+    "build_identity": {
+      "source": "build_manifest.json in the selected --build-dir",
+      "validation": "Successful zero-arrival receipt, exact current C++3 SHA, DLL/EXE bytes and optional BLAS dependency hash; Python source paths are separately registered"
+    }
+  },
+  "metrics": {
+    "physical_s": "seconds",
+    "e2e_penalized_ms": "milliseconds; 1000 * arrival-period mean penalized seconds",
+    "reward_raw": "-(10 * mean_penalized_seconds + holding_cost + switch_cost)",
+    "holding_cost": "dimensionless normalized storage footprint cost per macro period",
+    "switch_cost": "dimensionless added/removed footprint charge at actual layout change",
+    "gs": "one continuous 7200-second physical period; not an optimizer step",
+    "arrived_completed_timed_out": "request counts owned by arrival period",
+    "replicas": "number of true cells in the 28x32 deployed matrix",
+    "rss_max_kib": "original platform observation, -1 when unavailable; not a Reward input"
+  },
+  "runtime_controls": {
+    "policy": "Seeds, steps, mode, traffic_scale, arrival_mode, chunking, output and checkpoint selection remain explicit run arguments. CLI defaults are exported separately and actual arguments must be recorded with each run.",
+    "physical_default": "traffic_scale=1.0 retains the original nominal 20 requests/s reference; reduced rates are engineering diagnostics only"
+  }
+}

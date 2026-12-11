@@ -1,0 +1,135 @@
+{
+  "seed13_raw.csv": {
+    "rows": 2,
+    "deterministic_fields_equal": true,
+    "exact_bytes": true,
+    "left_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+    "right_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+    "excluded_fields": []
+  },
+  "seed13_engineering.csv": {
+    "rows": 2,
+    "deterministic_fields_equal": true,
+    "exact_bytes": true,
+    "left_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+    "right_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+    "excluded_fields": [
+      "rss_max_kib"
+    ]
+  },
+  "checkpoints": {
+    "gs00001": {
+      "manifest_equal_except_learner_zip_hash": true,
+      "files_integrity_verified": true,
+      "physical_bin_exact": true,
+      "physical_sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+      "learner_zip_exact": true,
+      "learner_left_sha256": "71ed34011441397004780b5bc6f07e69be5c81fb7e2f006717c8ccf5e5433920",
+      "learner_right_sha256": "71ed34011441397004780b5bc6f07e69be5c81fb7e2f006717c8ccf5e5433920",
+      "restored_learning_state_exact": true,
+      "optimizer_bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      },
+      "top_level_keys": [
+        "s",
+        "d",
+        "demand",
+        "arrival_mode",
+        "advance_chunk_seconds",
+        "traffic_rng",
+        "layout",
+        "initial",
+        "initial_s",
+        "initial_d",
+        "open_periods",
+        "history",
+        "engine_history",
+        "cursor",
+        "previous",
+        "anchor",
+        "changed",
+        "executed",
+        "next_period",
+        "python_rng",
+        "torch_rng",
+        "numpy_rng"
+      ],
+      "compared_nodes": {
+        "mappings": 23772,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 102,
+        "sequences": 57015,
+        "scalars": 188918,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 2244,
+        "sets": 1
+      },
+      "excluded_machine_statistics": [
+        "state.engine_history[0].rss_max_kib"
+      ],
+      "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+    },
+    "gs00002": {
+      "manifest_equal_except_learner_zip_hash": true,
+      "files_integrity_verified": true,
+      "physical_bin_exact": true,
+      "physical_sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+      "learner_zip_exact": false,
+      "learner_left_sha256": "f55e31639bc0bf69f84f84d9c3631d45ff2d6a07ab48fb743f41a1510cb75c14",
+      "learner_right_sha256": "e42cc7d32d4eb2654a7e9b7405ba1daee49101927a937e8bb37cf64493278da5",
+      "restored_learning_state_exact": true,
+      "optimizer_bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      },
+      "top_level_keys": [
+        "s",
+        "d",
+        "demand",
+        "arrival_mode",
+        "advance_chunk_seconds",
+        "traffic_rng",
+        "layout",
+        "initial",
+        "initial_s",
+        "initial_d",
+        "open_periods",
+        "history",
+        "engine_history",
+        "cursor",
+        "previous",
+        "anchor",
+        "changed",
+        "executed",
+        "next_period",
+        "python_rng",
+        "torch_rng",
+        "numpy_rng"
+      ],
+      "compared_nodes": {
+        "mappings": 24169,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 104,
+        "sequences": 57019,
+        "scalars": 192184,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 3816,
+        "dataclasses": 1,
+        "sets": 1
+      },
+      "excluded_machine_statistics": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib"
+      ],
+      "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+    }
+  },
+  "status": "PASS"
+}

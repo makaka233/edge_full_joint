@@ -1,0 +1,26 @@
+{
+  "reason": "Correct three human-readable report metadata values to canonical package/config paths; no runtime parameter or algorithm changes",
+  "old_contract_sha256": "3e14eac8d880d137e1fb53bfbbc4b23886f63b125aeee588bbe33758ab3ab7df",
+  "new_contract_sha256": "fd7168de22da77eb66d99cf8baa5d6fe89bbba48056393be785c82a0c2b26bb0",
+  "only_registered_hash_changed": [
+    "edge_joint/native7200/configuration.py"
+  ],
+  "old_configuration_sha256": "31bf7d831b717dfbee05a4598e4c3d6d1c85e2e2dfad58036048edaa3ab6d2a0",
+  "new_configuration_sha256": "a36be00444b7bff0e5a9ffd7d3645ac58ec8ae76183ac80d43031a63f702ae2e",
+  "other_registry_entries_unchanged": true,
+  "checked_report_paths": [
+    "edge_joint/native7200/native/scenario.hpp",
+    "configs/native7200/physical_inputs.json",
+    "edge_joint/native7200/formal_observation.py",
+    "edge_joint/native7200/deployment_resources.py",
+    "configs/native7200/exp112_lifecycle.json",
+    "edge_joint/native7200/formal_userplan.py",
+    "edge_joint/native7200/formal_demand.py",
+    "configs/native7200/exp086_long_demand.json",
+    "edge_joint/native7200/formal_demand.py"
+  ],
+  "all_report_paths_exist": true,
+  "static_and_binary_checks_passed": 13,
+  "physical_GS": 0,
+  "runtime_auto_reseal": false
+}

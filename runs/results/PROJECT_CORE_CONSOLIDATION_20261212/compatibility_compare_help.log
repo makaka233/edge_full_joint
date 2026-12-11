@@ -1,0 +1,18 @@
+usage: compare_resume.py [-h] [--seed SEED] [--checkpoints] [--output OUTPUT]
+                         continuous resumed
+
+Compare continuous/resumed outputs without advancing physical time. Checkpoint
+comparison is opt-in and loads only trusted, locally generated Torch
+checkpoints. Pickle/ZIP byte identity is reported, not used as a proxy for
+equality of restored model, optimizer, replay or RNG state.
+
+positional arguments:
+  continuous
+  resumed
+
+options:
+  -h, --help       show this help message and exit
+  --seed SEED
+  --checkpoints    Also inspect trusted local full-state checkpoints; never
+                   run physics
+  --output OUTPUT

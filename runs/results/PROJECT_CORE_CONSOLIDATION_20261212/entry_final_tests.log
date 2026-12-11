@@ -1,0 +1,8 @@
+Command: python -B -m pytest -q tests/test_native_entry.py tests/test_native_platform.py --basetemp runs/results/PROJECT_CORE_CONSOLIDATION_20261212/entry_final_tmp -o cache_dir=runs/results/PROJECT_CORE_CONSOLIDATION_20261212/entry_final_cache
+Reason: status report link updated to this round; no registered runtime source changed.
+Observed stdout:
+....................................                                     [100%]
+36 passed in 0.18s
+Exit code: 0
+Physical GS: 0
+These 36 tests are a repeated subset of the full 196, not 36 additional unique tests.

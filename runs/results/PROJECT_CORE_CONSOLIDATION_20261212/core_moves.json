@@ -1,0 +1,97 @@
+[
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/deployment_resources.py",
+    "new": "edge_joint/native7200/deployment_resources.py",
+    "before_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/physical_inputs.json",
+    "new": "configs/native7200/physical_inputs.json",
+    "before_sha256": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_userplan.py",
+    "new": "edge_joint/native7200/formal_userplan.py",
+    "before_sha256": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_demand.py",
+    "new": "edge_joint/native7200/formal_demand.py",
+    "before_sha256": "5143a0a15698003450e9917e1ffc343c08e5bc80127d2efaedc1b2933b2aef35"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_observation.py",
+    "new": "edge_joint/native7200/formal_observation.py",
+    "before_sha256": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/run_formal.py",
+    "new": "edge_joint/native7200/run_formal.py",
+    "before_sha256": "e6ae4e6bc326f50d9652c0bafbdd5180368a3285b79c1573639c9b3e03b031d6"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/evaluate_formal.py",
+    "new": "edge_joint/native7200/evaluate_formal.py",
+    "before_sha256": "757ac23a362e4cd28c732439d7d8153f48c73b53820afdc63ce9e46a707bef2b"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_bridge.py",
+    "new": "edge_joint/native7200/native_bridge.py",
+    "before_sha256": "822070041ae6bfb6d983184d2d55f60107a0c7d55f91903096fffeafadd71cb1"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_paths.py",
+    "new": "edge_joint/native7200/native_paths.py",
+    "before_sha256": "fd5d67622db7a79c3d3d4f12d1dfa0cc7df22fab7c821bf926679c053f38ede7"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.py",
+    "new": "edge_joint/native7200/build_native.py",
+    "before_sha256": "d3d7e38fdcdba6073e8e086b7319fc158e8cc7ce6805df9cc0f9ab78c15b94ee"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_checkpoint.py",
+    "new": "edge_joint/native7200/training_checkpoint.py",
+    "before_sha256": "34a6750c4a55bb741c58901bb6bcb07a2ef0ca457fca951a04b311ac4376fbf9"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_records.py",
+    "new": "edge_joint/native7200/training_records.py",
+    "before_sha256": "c4dab06abff551928ee23b518b1a6825d34f97a97c0562fe451260ebc3ad3bb0"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/restartable_train.py",
+    "new": "edge_joint/native7200/restartable_train.py",
+    "before_sha256": "8e8adbbc7819049f776fe9e0e30ce8c6cfe149000429311ea55a2f959709b297"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py",
+    "new": "edge_joint/native7200/preflight_official.py",
+    "before_sha256": "6761d81ec986ca8e1b78e7724f2aa3859b296b77aeaddf8b99aca505a766ab7e"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_exact.cpp",
+    "new": "edge_joint/native7200/native/native_exact.cpp",
+    "before_sha256": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_api.cpp",
+    "new": "edge_joint/native7200/native/native_api.cpp",
+    "before_sha256": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/scenario.hpp",
+    "new": "edge_joint/native7200/native/scenario.hpp",
+    "before_sha256": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/configs/exp112_lifecycle.json",
+    "new": "configs/native7200/exp112_lifecycle.json",
+    "before_sha256": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/configs/exp086_long_demand.json",
+    "new": "configs/native7200/exp086_long_demand.json",
+    "before_sha256": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "registered_sources": 28,
+  "contract_sha256": "3e14eac8d880d137e1fb53bfbbc4b23886f63b125aeee588bbe33758ab3ab7df",
+  "base_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "unchanged_authority_bytes": {
+    "configs/native7200/physical_inputs.json": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+    "configs/native7200/exp112_lifecycle.json": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+    "configs/native7200/exp086_long_demand.json": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+    "edge_joint/native7200/deployment_resources.py": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+    "edge_joint/native7200/native/native_exact.cpp": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab",
+    "edge_joint/native7200/native/native_api.cpp": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc",
+    "edge_joint/native7200/native/scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c"
+  },
+  "runtime_reseal_available": false
+}

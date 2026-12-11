@@ -1,0 +1,41 @@
+............F                                                            [100%]
+================================== FAILURES ===================================
+_ test_agent_construction_uses_canonical_classes_without_loading_native_engine _
+
+    def test_agent_construction_uses_canonical_classes_without_loading_native_engine():
+        # A fresh interpreter guards against earlier tests having populated aliases.
+        code = '''
+    import sys
+    from edge_d.native7200 import DirectMatrix39
+    from edge_s.native7200 import StrictS, DuelingS24
+    from edge_joint.native7200.timing import StrictP8, Timing74, DSample
+    s = StrictS(13)
+    d = StrictP8(13)
+    assert type(s.online) is DuelingS24
+    assert type(d.d) is DirectMatrix39
+    assert type(d.t) is Timing74
+    assert type(s).__module__ == 'edge_s.native7200'
+    assert type(d).__module__ == 'edge_joint.native7200.timing'
+    assert DSample.__module__ == 'edge_joint.native7200.timing'
+    assert not any(name.startswith(('research.', 'scripts.')) for name in sys.modules)
+    assert 'edge_joint.native7200.native_bridge' not in sys.modules
+    assert 'native_bridge' not in sys.modules
+    assert 'formal_agents' not in sys.modules
+    assert 'strict_agents' not in sys.modules
+    '''
+        completed = subprocess.run([sys.executable, '-B', '-c', code], cwd=PROJECT,
+                                   capture_output=True, text=True)
+>       assert completed.returncode == 0, completed.stdout + completed.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "<string>", line 3, in <module>
+E           File "C:\Users\1\Desktop\edge_full_joint\edge_d\native7200.py", line 12, in <module>
+E             from edge_joint.native7200.deployment_resources import (
+E         ModuleNotFoundError: No module named 'edge_joint.native7200.deployment_resources'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\tool\\python\\python.exe', '-B', '-c', "\nimport sys\nfrom edge_d.native7200 import Direct....deployment_resources import (\nModuleNotFoundError: No module named \'edge_joint.native7200.deployment_resources\'\n').returncode
+
+tests\native7200\test_agent_migration.py:82: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/native7200/test_agent_migration.py::test_agent_construction_uses_canonical_classes_without_loading_native_engine
+1 failed, 12 passed in 1.83s

@@ -1,33 +1,22 @@
-#!/usr/bin/env python3
-"""Plot only unfiltered arrival-owned original GS values; diagnostic label mandatory."""
-from pathlib import Path
-import csv,argparse
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
+"""Compatibility path only; current implementation lives in the core package.
 
-def load(path):
-    with open(path,newline='') as f:return list(csv.DictReader(f))
+Historical source and checkpoints must use their original Git identity.
+Pre-consolidation source is recoverable at dfc62bfc9aa5112c3a460d3a1faef49582043aed.
+"""
+from pathlib import Path as _Path
+import sys as _sys
 
-p=argparse.ArgumentParser();p.add_argument('result_dir');p.add_argument('--label',required=True)
-p.add_argument('--output',default='figures');p.add_argument('--seeds',nargs='+',type=int,default=[13,14]);args=p.parse_args()
-root=Path(args.result_dir);dst=Path(args.output);dst.mkdir(exist_ok=True,parents=True)
-series={}
-for seed in args.seeds:
-    r=load(root/f'seed{seed}_raw.csv')
-    series[seed]=r
-for key,title,unit in (
-    ('reward_raw','Raw Reward','Reward (unmodified)'),
-    ('e2e_penalized_ms','Penalized E2E','E2E (ms)'),
-    ('timed_out','Real request deadlines','Timed-out requests')):
-    fig,ax=plt.subplots(figsize=(12,4.4))
-    for seed,rows in series.items():
-        x=[int(r['gs']) for r in rows]
-        y=[float(r[key]) for r in rows]
-        ax.plot(x,y,linewidth=.8,alpha=.86,label=f'Seed{seed}')
-    ax.set(title=f'{args.label}: {title} (no smoothing or omissions)',
-           xlabel='Continuous physical GS index (0-based)',ylabel=unit)
-    ax.grid(alpha=.2);ax.legend()
-    fig.tight_layout()
-    fig.savefig(dst/f'{key}_raw.png',dpi=155)
-    plt.close(fig)
+_PROJECT = _Path(__file__).resolve().parents[4]
+_sys.path.insert(0, str(_PROJECT))
+
+if __name__ == '__main__':
+    import os as _os
+    import runpy as _runpy
+    _os.chdir(_PROJECT)
+    _runpy.run_module('edge_joint.native7200.validation.plot_raw', run_name='__main__')
+else:
+    from importlib import import_module as _import_module
+    _implementation = _import_module('edge_joint.native7200.validation.plot_raw')
+    globals().update({name: value for name, value in vars(_implementation).items()
+                      if name not in {'__name__', '__loader__', '__package__', '__spec__', '__file__'}})
+    _sys.modules[__name__] = _implementation

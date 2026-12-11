@@ -7,11 +7,7 @@ import sys
 
 import pytest
 
-ROOT=Path(__file__).resolve().parents[1]
-SPEC=spec_from_file_location('native_preflight_under_test',ROOT/
-    'research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py')
-preflight=module_from_spec(SPEC)
-SPEC.loader.exec_module(preflight)
+from edge_joint.native7200 import preflight_official as preflight
 GIB=1<<30
 
 

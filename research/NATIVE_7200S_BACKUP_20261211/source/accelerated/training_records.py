@@ -1,77 +1,22 @@
-"""Arrival-owned training accounts and stable CSV output schemas.
+"""Compatibility path only; current implementation lives in the core package.
 
-No simulator advance, demand generation, or optimizer update belongs here.
-The caller decides when a cohort is settled, including the final deadline tail.
-Frozen fixed-layout evaluation has a different cost contract; it does not use
-this training settlement function.
+Historical source and checkpoints must use their original Git identity.
+Pre-consolidation source is recoverable at dfc62bfc9aa5112c3a460d3a1faef49582043aed.
 """
-from __future__ import annotations
+from pathlib import Path as _Path
+import sys as _sys
 
-import csv
-from pathlib import Path
+_PROJECT = _Path(__file__).resolve().parents[4]
+_sys.path.insert(0, str(_PROJECT))
 
-from deployment_resources import holding_cost, switch_cost
-
-
-ENGINEERING_COLUMNS = (
-    'gs', 'arrival_mode', 'advance_chunk_seconds', 'physical_s', 'arrivals',
-    'active_users', 'pending_credits', 'active_requests', 'S_updates',
-    'D_updates', 'T_updates', 'heap_size', 'ring_capacity',
-    'queued_arrival_records', 'events', 'stale_events', 'rss_max_kib',
-    'conservation_error', 'capacity_error',
-)
-REWARD_COLUMNS = (
-    'gs', 'action', 'reward_raw', 'e2e_penalized_ms', 'arrived', 'completed',
-    'timed_out', 'replicas', 'reward_source',
-)
-
-
-def settled_record(period, deployment, cohort):
-    """Compute one factual arrival cohort using the original arithmetic order.
-
-    ``deployment`` is the layout pair saved at that cohort's arrival period,
-    not the latest layout when its last request finishes. Pending cohorts must
-    remain in the caller's open-period map and must not reach this function.
-    """
-    score = -(10 * cohort['mean_penalized_s']
-              + holding_cost(deployment['layout'])
-              + switch_cost(deployment['old'], deployment['layout']))
-    return dict(
-        gs=period,
-        reward_raw=score,
-        e2e_penalized_ms=cohort['mean_penalized_s'] * 1000,
-        arrived=cohort['arrived'],
-        completed=cohort['completed'],
-        timed_out=cohort['timed_out'],
-        action=deployment['action'],
-        replicas=int(deployment['layout'].sum()),
-        reward_source='FULL_PHYSICAL_ARRIVAL_PERIOD',
-    )
-
-
-def settle_period(period, deployment, cohort, learner, history):
-    """Admit factual credit before recording it, as in the original driver."""
-    row = settled_record(period, deployment, cohort)
-    learner.settle(period, deployment['action'], row['reward_raw'])
-    history.append(row)
-
-
-def write_engineering(folder, seed, history):
-    """One physical chronology row per GS; never a Reward or agent input."""
-    path = Path(folder) / f'seed{seed}_engineering.csv'
-    with path.open('w', newline='') as stream:
-        writer = csv.DictWriter(stream, ENGINEERING_COLUMNS)
-        writer.writeheader()
-        writer.writerows(history)
-
-
-def write_reward_history(folder, seed, history, steps):
-    """Keep original chronological ordering and final exactly-once check."""
-    history.sort(key=lambda row: row['gs'])
-    if [row['gs'] for row in history] != list(range(steps)):
-        raise RuntimeError('Missing/duplicate original GS credit')
-    path = Path(folder) / f'seed{seed}_raw.csv'
-    with path.open('w', newline='') as stream:
-        writer = csv.DictWriter(stream, REWARD_COLUMNS)
-        writer.writeheader()
-        writer.writerows(history)
+if __name__ == '__main__':
+    import os as _os
+    import runpy as _runpy
+    _os.chdir(_PROJECT)
+    _runpy.run_module('edge_joint.native7200.training_records', run_name='__main__')
+else:
+    from importlib import import_module as _import_module
+    _implementation = _import_module('edge_joint.native7200.training_records')
+    globals().update({name: value for name, value in vars(_implementation).items()
+                      if name not in {'__name__', '__loader__', '__package__', '__spec__', '__file__'}})
+    _sys.modules[__name__] = _implementation

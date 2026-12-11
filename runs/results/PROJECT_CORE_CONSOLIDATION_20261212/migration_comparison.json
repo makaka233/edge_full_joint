@@ -1,0 +1,101 @@
+{
+  "csv": {
+    "seed13_raw.csv": {
+      "rows": 2,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+      "right_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+      "excluded_fields": []
+    },
+    "seed13_engineering.csv": {
+      "rows": 2,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+      "right_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+      "excluded_fields": [
+        "rss_max_kib"
+      ]
+    }
+  },
+  "checkpoints": {
+    "gs00001": {
+      "physical_bin_exact": true,
+      "physical_sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+      "learning_values_exact_after_explicit_class_map": true,
+      "optimizer_bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      },
+      "compared_nodes": {
+        "mappings": 23772,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 102,
+        "sequences": 57015,
+        "scalars": 188918,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 2244,
+        "sets": 1
+      },
+      "excluded_machine_fields": [
+        "state.engine_history[0].rss_max_kib"
+      ]
+    },
+    "gs00002": {
+      "physical_bin_exact": true,
+      "physical_sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+      "learning_values_exact_after_explicit_class_map": true,
+      "optimizer_bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      },
+      "compared_nodes": {
+        "mappings": 24169,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 104,
+        "sequences": 57019,
+        "scalars": 192184,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 3816,
+        "dataclasses": 1,
+        "sets": 1
+      },
+      "excluded_machine_fields": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib"
+      ]
+    }
+  },
+  "class_map": {
+    "formal_agents.DuelingS24": "edge_s.native7200.DuelingS24",
+    "formal_agents.RealStageS24": "edge_s.native7200.RealStageS24",
+    "formal_agents.DirectMatrix39": "edge_d.native7200.DirectMatrix39",
+    "formal_agents.Timing74": "edge_joint.native7200.timing.Timing74",
+    "formal_agents.DecisionCredit": "edge_joint.native7200.timing.DecisionCredit",
+    "strict_agents.StrictS": "edge_s.native7200.StrictS",
+    "strict_agents.DSample": "edge_joint.native7200.timing.DSample",
+    "strict_agents.StrictP8": "edge_joint.native7200.timing.StrictP8",
+    "formal_demand.FormalDemand": "edge_joint.native7200.formal_demand.FormalDemand",
+    "formal_demand.Arrival": "edge_joint.native7200.formal_demand.Arrival",
+    "formal_userplan.UserPlan": "edge_joint.native7200.formal_userplan.UserPlan"
+  },
+  "exact_files": {
+    "seed13_initial_layout.npy": "e217b45007eb33713bb861a11df52b2a8d35ed9b81a735ff555076492f44b545",
+    "seed13_final_layout.npy": "aad9c4ff20264651d45d6807543626a295fc14176edd7fe938531207d6c3ae0f",
+    "seed13_userplan.json": "3eb2109ab5afb3c5f8b2a7160453e0f7c176d876c13f5e1fe4da7620dfa23107"
+  },
+  "status": "PASS",
+  "physical_GS_executed": 0,
+  "summary_excluded": [
+    "runtime_s",
+    "peak_rss_kib"
+  ],
+  "scope": "Inspection only. No cross-version simulator restore or checkpoint conversion."
+}

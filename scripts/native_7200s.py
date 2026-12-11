@@ -15,16 +15,16 @@ import subprocess
 import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
-BACKUP = PROJECT / 'research/NATIVE_7200S_BACKUP_20261211'
-SOURCE = BACKUP / 'source'
+SOURCE = PROJECT / 'edge_joint/native7200'
+CONFIG = PROJECT / 'configs/native7200'
 RESULTS = PROJECT / 'runs/results'
 WINDOWS_RESULTS = RESULTS / 'NATIVE_7200S_WINDOWS'
 WINDOWS = os.name == 'nt'
 COMMANDS = {
-    'train': 'accelerated/run_formal.py',
-    'resume': 'accelerated/run_formal.py',
-    'train-safe': 'scripts/restartable_train.py',
-    'evaluate': 'accelerated/evaluate_formal.py',
+    'train': 'edge_joint.native7200.run_formal',
+    'resume': 'edge_joint.native7200.run_formal',
+    'train-safe': 'edge_joint.native7200.restartable_train',
+    'evaluate': 'edge_joint.native7200.evaluate_formal',
 }
 
 
@@ -38,11 +38,12 @@ def build_directory(override=None):
     configured = override or os.environ.get('FAST_NATIVE_BUILD_DIR')
     if configured:
         return Path(configured).expanduser().resolve()
-    return WINDOWS_RESULTS / 'build' if WINDOWS else SOURCE / 'accelerated'
+    return RESULTS / 'NATIVE7200_BUILD'
 
 
 def status(build_dir=None):
-    metadata = json.loads((BACKUP / 'BACKUP_METADATA.json').read_text(encoding='utf-8'))
+    contract_path = CONFIG / 'contract.json'
+    contract = json.loads(contract_path.read_text(encoding='utf-8')) if contract_path.is_file() else {}
     library = build_directory(build_dir) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
     return {
         'project_root': str(PROJECT), 'branch': git('branch', '--show-current'),
@@ -51,24 +52,24 @@ def status(build_dir=None):
         'candidate_untracked_files': (git('ls-files', '--others', '--exclude-standard',
                                         SOURCE.relative_to(PROJECT).as_posix()) or '').splitlines(),
         'candidate_source': str(SOURCE),
-        'source_reference_commit': metadata['source_reference_commit'],
-        'acceptance_status': metadata['status'],
+        'source_reference_commit': contract.get('source_reference_commit'),
+        'configuration_contract': str(contract_path),
+        'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
         'windows_validation': 'BASIC_SCOPE_RECORDED_IN_RESEARCH_REPORT; not rerun by status',
-        'windows_validation_report': 'research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md',
+        'windows_validation_report': 'research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md',
         'native_build_manifest': str(library.parent / 'build_manifest.json'),
         'native_build_manifest_exists': (library.parent / 'build_manifest.json').is_file(),
         'python': sys.version.split()[0], 'executable': sys.executable,
         'native_library': str(library), 'native_library_exists': library.is_file(),
-        'portable_build_adapter_exists': (SOURCE / 'accelerated/build_native.py').is_file(),
-        'models_included_in_backup': metadata['models_included'],
+        'portable_build_adapter_exists': (SOURCE / 'build_native.py').is_file(),
+        'models_distributed_with_source': False,
         'note': 'File existence does not prove loading, physical parity, or training readiness.',
     }
 
 
 def environment(build_dir=None):
     env = os.environ.copy()
-    env['PYTHONPATH'] = os.pathsep.join([
-        str(SOURCE / 'accelerated'), str(SOURCE), env.get('PYTHONPATH', '')])
+    env['PYTHONPATH'] = os.pathsep.join([str(PROJECT), env.get('PYTHONPATH', '')])
     for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         env.setdefault(key, '1')
     env['PYTHONUTF8'] = '1'
@@ -132,39 +133,37 @@ def command_for(action, options, build_dir=None):
     env = environment(build_dir)
     output = None
     if action == 'prepare':
-        adapter = SOURCE / 'accelerated/build_native.py'
-        if WINDOWS:
-            if not adapter.is_file():
-                raise ValueError('Windows build adapter is not published/validated in this checkout. '
-                                 'See docs/WINDOWS.md; no automatic installation is performed.')
-            if option_value(options, '--output-dir'):
-                raise ValueError('Use the launcher --build-dir option to select one consistent build directory')
-            command = python + [str(adapter), '--output-dir', env['FAST_NATIVE_BUILD_DIR']]
-            compiler = WINDOWS_RESULTS / 'toolchain/ziglang/zig.exe'
-            if compiler.is_file() and option_value(options, '--cxx') is None:
-                command += ['--cxx', str(compiler)]
-        else:
-            command = ['bash', str(SOURCE / 'accelerated/build_native.sh')]
+        if option_value(options, '--output-dir'):
+            raise ValueError('Use the launcher --build-dir option to select one consistent build directory')
+        command = python + ['-m', 'edge_joint.native7200.build_native',
+                            '--output-dir', env['FAST_NATIVE_BUILD_DIR']]
+        compiler = WINDOWS_RESULTS / 'toolchain/ziglang/zig.exe'
+        if WINDOWS and compiler.is_file() and option_value(options, '--cxx') is None:
+            command += ['--cxx', str(compiler)]
     elif action == 'check':
         stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-        command = python + ['-m', 'pytest', '-q', str(SOURCE / 'tests'),
+        command = python + ['-m', 'pytest', '-q', str(PROJECT / 'tests/native7200'),
                             '--basetemp', str(WINDOWS_RESULTS / 'pytest_temp' / stamp),
                             '-o', 'cache_dir=' + str(WINDOWS_RESULTS / 'pytest_cache')]
     elif action == 'preflight':
-        command = python + [str(SOURCE / 'scripts/preflight_official.py'),
+        command = python + ['-m', 'edge_joint.native7200.preflight_official',
                             '--directory', str(WINDOWS_RESULTS)]
     elif action == 'audit-config':
-        command = python + [str(SOURCE / 'scripts/audit_config.py')]
+        command = python + ['-m', 'edge_joint.native7200.configuration']
+        if option_value(options, '--build-dir') is not None:
+            raise ValueError('Use the launcher --build-dir option')
+        if build_dir is not None:
+            command += ['--build-dir', env['FAST_NATIVE_BUILD_DIR']]
         if option_value(options, '--output') is not None:
             output = output_path(options)
     elif action == 'smoke':
         # Match archived run.sh. User overrides remain explicit in command argv.
-        command = python + [str(SOURCE / COMMANDS['train']), '--seeds', '13',
+        command = python + ['-m', COMMANDS['train'], '--seeds', '13',
                             '--steps', '2', '--traffic-scale', '0.025',
                             '--checkpoint-every', '2']
         output = output_path(options)
     else:
-        command = python + [str(SOURCE / COMMANDS[action])]
+        command = python + ['-m', COMMANDS[action]]
         output = output_path(options)
         if action == 'resume' and not option_value(options, '--resume'):
             raise ValueError('resume requires --resume <existing checkpoint>')

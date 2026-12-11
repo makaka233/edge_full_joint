@@ -1,0 +1,306 @@
+{
+  "baseline_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "physical_GS": 0,
+  "items": [
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/deployment_resources.py",
+      "target": "edge_joint/native7200/deployment_resources.py",
+      "before_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/deployment_resources.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "7dcda75fd068e4f6cf4b3c57d436c2c673fd045c12d049c71e0faa481392723b"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_userplan.py",
+      "target": "edge_joint/native7200/formal_userplan.py",
+      "before_sha256": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_userplan.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "308517354d5562c7abfdf1c150148e617662e60c54ce96df8873b8eee5d109c3"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_demand.py",
+      "target": "edge_joint/native7200/formal_demand.py",
+      "before_sha256": "5143a0a15698003450e9917e1ffc343c08e5bc80127d2efaedc1b2933b2aef35",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_demand.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "5ed2eae66fe005b31f7ada507b68b1d701dc6db0eeb6597b0f01ad3f4c462040"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_observation.py",
+      "target": "edge_joint/native7200/formal_observation.py",
+      "before_sha256": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_observation.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "832e492d655c7a818c5383c90d32698eff6f1c13390d6f38abe5ea396fe6b054"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/run_formal.py",
+      "target": "edge_joint/native7200/run_formal.py",
+      "before_sha256": "e6ae4e6bc326f50d9652c0bafbdd5180368a3285b79c1573639c9b3e03b031d6",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/run_formal.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "401a571317e58c391a9fe487f42fdcf2fb14c370467db8212a999eec13df7f89"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/evaluate_formal.py",
+      "target": "edge_joint/native7200/evaluate_formal.py",
+      "before_sha256": "757ac23a362e4cd28c732439d7d8153f48c73b53820afdc63ce9e46a707bef2b",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/evaluate_formal.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "29ec0e3cd88bb6878d5b44c431bfd5276475c79a41985de0fd59375c5a14ebe2"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_bridge.py",
+      "target": "edge_joint/native7200/native_bridge.py",
+      "before_sha256": "822070041ae6bfb6d983184d2d55f60107a0c7d55f91903096fffeafadd71cb1",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_bridge.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "bd62b2e7c39ba76d60f5aa481ec9a913a30c4d9037ef2fe56b6d53e4ca9eab1a"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_paths.py",
+      "target": "edge_joint/native7200/native_paths.py",
+      "before_sha256": "fd5d67622db7a79c3d3d4f12d1dfa0cc7df22fab7c821bf926679c053f38ede7",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_paths.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "6b8c0c471757a8f4ebd71388e18f46f3c108060836c804f66c38640ca1955318"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.py",
+      "target": "edge_joint/native7200/build_native.py",
+      "before_sha256": "d3d7e38fdcdba6073e8e086b7319fc158e8cc7ce6805df9cc0f9ab78c15b94ee",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "bed1484d5bdbdb13ceb2878b78218e2ef95e79c9e2c3b56f3ed10943176717e9"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_checkpoint.py",
+      "target": "edge_joint/native7200/training_checkpoint.py",
+      "before_sha256": "34a6750c4a55bb741c58901bb6bcb07a2ef0ca457fca951a04b311ac4376fbf9",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_checkpoint.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "3fd3d87d1fb36f8ec54469bb4c0b09177f29c54422d0834485347cb5fcdfb368"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_records.py",
+      "target": "edge_joint/native7200/training_records.py",
+      "before_sha256": "c4dab06abff551928ee23b518b1a6825d34f97a97c0562fe451260ebc3ad3bb0",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_records.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "5e8efc28961500cdd1e774dda5882bc408fe381e3139a376aef9a556af7610d6"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/restartable_train.py",
+      "target": "edge_joint/native7200/restartable_train.py",
+      "before_sha256": "8e8adbbc7819049f776fe9e0e30ce8c6cfe149000429311ea55a2f959709b297",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/restartable_train.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "0ae0eb3eece01089ad4b4666eb26aca9b579d6ca5bcd5f1d63f20b31d0ecd570"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py",
+      "target": "edge_joint/native7200/preflight_official.py",
+      "before_sha256": "6761d81ec986ca8e1b78e7724f2aa3859b296b77aeaddf8b99aca505a766ab7e",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "cfc15cb7f6442966296499edd9257aa829b60e8ed88a9335c76743351ec488da"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/acceptance_source_integrity.py",
+      "target": "edge_joint/native7200/validation/acceptance_source_integrity.py",
+      "before_sha256": "95dd70d9ea5834a6f6093742977661ce466aa831a88a6e14cb34f8f5c1f49dfc",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/acceptance_source_integrity.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "fddbeb1f727d6f98a5d7425d55a61227454dcbd8c28760c0895bf0f0b8e21e3b"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/assemble_test_shards.py",
+      "target": "edge_joint/native7200/validation/assemble_test_shards.py",
+      "before_sha256": "d8b618b53243df9c5ef68179cfac4b4414f12f0b99078e9de09083458394f4a6",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/assemble_test_shards.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "897917e3b027d5f64856c4e670bf2c9a5d595c965d725a4f6aa6149497bf35df"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_full_period_arrivals.py",
+      "target": "edge_joint/native7200/validation/audit_full_period_arrivals.py",
+      "before_sha256": "147dd38be325c5cab5cef2378400d1efe9534dede9f2a94e77618ce275e5165b",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_full_period_arrivals.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "e9ab3443629d1eedf9a1d22f62d4da52a3fb06b6ec4749d0905b5ccca612a3c1"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/build_p9_source_fixture.py",
+      "target": "edge_joint/native7200/validation/build_p9_source_fixture.py",
+      "before_sha256": "9b709558cbaded7be1a0e2c14401d5f09a3086f4bdce75667aaa5ee795c4c9f8",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/build_p9_source_fixture.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "7d3a74328a0448291bf90662e5c46a3d30946f5c07a36dd706999dc470a075e6"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_p9_tapes.py",
+      "target": "edge_joint/native7200/validation/compare_p9_tapes.py",
+      "before_sha256": "d23ea29d7f734621da826c8346809e20107f8be1e3daad5a35097fc956c2e9a2",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_p9_tapes.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "6702d115fb0f98f5bf6fc442c60c3d2d38e13ddb3c3d123fffa77d3e77421dd4"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_refactor.py",
+      "target": "edge_joint/native7200/validation/history_compare_refactor.py",
+      "before_sha256": "b88a2e1222504d2cb82afa0e5c96e5eea0500fffbbb8a8eb73c6d7604c1007ed",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_refactor.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "2d8fd05731ecfc3a2bef93264f6c0e46e4c3ba6c28e4bd3adcfc3f0403fb553f"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py",
+      "target": "edge_joint/native7200/validation/compare_resume.py",
+      "before_sha256": "a3a90ed0d04e9fa5abfafa160f4cb1263e7458c4ea52fbb24f77ea4ed5133ad0",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "721d0d54dc6519923b18dbbcc459bf11ffdd6c58e7f69d8ee4d4984c0355edcd"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/export_paused_credits.py",
+      "target": "edge_joint/native7200/validation/export_paused_credits.py",
+      "before_sha256": "5e4cfd9814dfcc9e2523ccb62b2b9c59163cdbe75c0bd72e08a4f73505226d70",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/export_paused_credits.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "6fe11f44984d726daa392db36e842a0f4773520d7eb2b1fb7e0ecbbc10f3dd7f"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/p9_original_trace_hook.py",
+      "target": "edge_joint/native7200/validation/p9_original_trace_hook.py",
+      "before_sha256": "213f6b3b0fd1729a8895a5c0af014b9b415e931702727db935d6b1857c06fbcf",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/p9_original_trace_hook.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "26d807aba56b0d11cd266faf9c07b6923e3977f31ef8be45f415e5529166a9da"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/plot_raw.py",
+      "target": "edge_joint/native7200/validation/plot_raw.py",
+      "before_sha256": "832a171e0b7545c84b27128a36807720e3ae5c2d30225a975811b0ad1e0ad968",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/plot_raw.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "548d91fe3fa2bf1b93af9ee45487c58ac09821997081a9edf768e2989fe53228"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/release_gate.py",
+      "target": "edge_joint/native7200/validation/release_gate.py",
+      "before_sha256": "0975363777a0a219ea31283ba0e673026ae772a6d8400f8d1c3117647d87c0f7",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/release_gate.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "354428b19a87e24a105f48806cb6334b1f6e869941b0c0ca0ee67af21577edc0"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/replay_archived_p9_reference.py",
+      "target": "edge_joint/native7200/validation/replay_archived_p9_reference.py",
+      "before_sha256": "ec9a2d862ce64eb5eb78cbc55b2d60d2a93caff189cb52a77f9f7d23d604e860",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/replay_archived_p9_reference.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "1a3d7474cbca453ad3a31da7aaa7be37bc0a4a343e5dbd302cb09b1ddb175c9a"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_sequential.py",
+      "target": "edge_joint/native7200/validation/run_official_acceptance_sequential.py",
+      "before_sha256": "74b2018d1315eac4041a5a7b3c43d2a300077d3a80e6dc896cee651013af18df",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_sequential.py",
+      "role": "Retired automatic long-budget CLI; canonical helper import only",
+      "after_sha256": "d23a24c7955ddc5c84fc8fc4ab5a14cdfafb0c05d15344264cdf2333c12c3057"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/validate_official_metrics.py",
+      "target": "edge_joint/native7200/validation/validate_official_metrics.py",
+      "before_sha256": "e06d86ebabd2c918d43796d79b44106d43c2beaf0b1903ee01e6c4a3ffeea6d7",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/validate_official_metrics.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "30d2e3941284d6e0f4aa7aa28fead0ff31c79162449b4d0bbca5df102147c10b"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/verify_official.py",
+      "target": "edge_joint/native7200/validation/verify_official.py",
+      "before_sha256": "46b806361d30018c2207ba5c694d5856945944985072b4faa1081012ccb470be",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/verify_official.py",
+      "role": "No algorithm: canonical import alias and runpy CLI forwarding",
+      "after_sha256": "ef1e9e0cdecc196b3db41989543912b859c2efde87d5902e68747031ca347fca"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_config.py",
+      "target": "edge_joint/native7200/configuration.py",
+      "before_sha256": "ba5d2dff8c88032e62f0ba103b253b2c155d31d76d08a48bd4aca558c786ee1c",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_config.py",
+      "role": "CLI forwards to protected root entry; import aliases canonical module",
+      "after_sha256": "a15550ba6b07d5cf86d1115ee6ccfe606ef9ad6f861829065b30876e64b5e334"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "target": "edge_d/native7200.py;edge_s/native7200.py;edge_joint/native7200/timing.py",
+      "before_sha256": "285054ef1154014a71d7f6d2c1993f971c3245973177c70a7fb5c9927edeb245",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "role": "Historical class-name compatibility exports; no algorithm body",
+      "after_sha256": "b46b2f17a767a37ad1084b1f41de675cfd7fa219f7d79bb511209afed22f7f12"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "target": "edge_d/native7200.py;edge_s/native7200.py;edge_joint/native7200/timing.py",
+      "before_sha256": "4e5bdb84153ea55cc42a0a5f320eefc35a9964affc649076d22e54f351a16789",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "role": "Historical class-name compatibility exports; no algorithm body",
+      "after_sha256": "65c20b0640004a07e7324f77f7e3baff931bfb14889e92565c3ddd4a128eef16"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/README.md",
+      "target": "README.md;docs/CURRENT_ARCHITECTURE.md",
+      "before_sha256": "65f28026aae728f766f539e50b3a4dc7e6122092f92f5ce7006f5fd07445b725",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/README.md",
+      "role": "Historical directory marker; current entry and exact Git recovery instructions",
+      "after_sha256": "61cd25d7e10694943b92ca39ff7497802f2643d96067b2c364a4bc6ffdc802bf"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/run.sh",
+      "target": "scripts/native_7200s.py",
+      "before_sha256": "844f8383f85e4a3393212f20de94c7936e7a8c228dbe9530930361a32a323e89",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/run.sh",
+      "role": "Legacy shell forwards to one root Python entry without a hidden budget",
+      "after_sha256": "47aff2b89004137b79f7c80005e56e54524e090bbe63ce6bbab990c6abfcd1e7"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.sh",
+      "target": "scripts/native_7200s.py prepare",
+      "before_sha256": "56d14c3d4c67424d6f917e9b4b7547962a9d9bca7b62dca6876ae39884dda80a",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.sh",
+      "role": "Legacy build shell forwards to root prepare; no duplicate compiler workflow",
+      "after_sha256": "fb233845a1802f4f941e4bde3654d7e426298120c53fce3b4534929e6498ef30"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance.sh",
+      "target": "disabled; use explicitly reviewed canonical validation module",
+      "before_sha256": "17a99e1c8fc243201907c08b2b848b814a866c0554d84462ecc02e8b51c85711",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance.sh",
+      "role": "Historical automatic formal budget entry explicitly stopped",
+      "after_sha256": "777a30aac8743428c5ff0635f5092d38f0bd1ecd075ca7233f4458c3a4963038"
+    },
+    {
+      "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_parallel.sh",
+      "target": "disabled; use explicitly reviewed canonical validation module",
+      "before_sha256": "1afb874a6e6315df0914d8be07ec5768b354157925951a5db727674cd84822bf",
+      "original_git": "dfc62bfc9aa5112c3a460d3a1faef49582043aed:research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_parallel.sh",
+      "role": "Historical automatic formal budget entry explicitly stopped",
+      "after_sha256": "777a30aac8743428c5ff0635f5092d38f0bd1ecd075ca7233f4458c3a4963038"
+    }
+  ],
+  "notes": [
+    "Original SHA checked before edits; moved source paths checked against Git and movement inventory.",
+    "Historical docs/reports remain unchanged.",
+    "No duplicate test forwarding created."
+  ],
+  "final_documentation_hash_update": [
+    {
+      "path": "research/NATIVE_7200S_BACKUP_20261211/source/README.md",
+      "recorded": "185b6e2165f374be30f7e44cc290e7bb5dd692ba6871e0a04ad59b1baa42e6f2",
+      "actual": "61cd25d7e10694943b92ca39ff7497802f2643d96067b2c364a4bc6ffdc802bf"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "baseline_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "source_sha256": {
+    "formal_agents.py": "285054ef1154014a71d7f6d2c1993f971c3245973177c70a7fb5c9927edeb245",
+    "strict_agents.py": "4e5bdb84153ea55cc42a0a5f320eefc35a9964affc649076d22e54f351a16789"
+  },
+  "definitions": [
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "DirectMatrix39",
+      "target": "edge_d/native7200.py",
+      "normalized_ast_sha256": "430f14d6fae64ce17b824d0c3026734a3616d27c10c370222d6b5657b17cfa96",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "decode_gaussian_scores",
+      "target": "edge_d/native7200.py",
+      "normalized_ast_sha256": "ea04d77fd7d5851eec81327efa16090068598b60a1555dcc7eeac19888494a6b",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "name": "can_complete",
+      "target": "edge_d/native7200.py",
+      "normalized_ast_sha256": "f3b1b6da22c1d5c77e590e03c0ad36b02c729e827b5a3fe6795dcbb5697c4e66",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "name": "decode_scores_original",
+      "target": "edge_d/native7200.py",
+      "normalized_ast_sha256": "95f9399e1055a1e8bba1f7646b28f8f826ed098594e9698f449fe7ff298aff93",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "DuelingS24",
+      "target": "edge_s/native7200.py",
+      "normalized_ast_sha256": "0bb28c2348005354efd2e35ee28822462bca355305c554e6067970e2ea2ba833",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "RealStageS24",
+      "target": "edge_s/native7200.py",
+      "normalized_ast_sha256": "de778f1708674fb25afd027dd276229563511a1cec9f31e53c8669f1584c4d04",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "name": "StrictS",
+      "target": "edge_s/native7200.py",
+      "normalized_ast_sha256": "45e197a1e868b32fcaa4a35f70ba98c68443a6eac6a25e900a900f3601e7db3a",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "Timing74",
+      "target": "edge_joint/native7200/timing.py",
+      "normalized_ast_sha256": "5cc65d1aa8c0171617e38621c6e9e562ed53246e400042b28a0a9054d6038092",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "name": "DecisionCredit",
+      "target": "edge_joint/native7200/timing.py",
+      "normalized_ast_sha256": "003bcdaa1b347aae99bc8e2c23724a8d82d6ffb1d3af5bd61526b59c74ea7f6c",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "name": "DSample",
+      "target": "edge_joint/native7200/timing.py",
+      "normalized_ast_sha256": "364c8add426205089522a310eed75ee3e096c01ca280f999d0551ff508e0203c",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    },
+    {
+      "source_file": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "name": "StrictP8",
+      "target": "edge_joint/native7200/timing.py",
+      "normalized_ast_sha256": "4d57a8e15906c948df29f1d92861f4c047073a2722f365ae7056c67f8765ec63",
+      "normalization": "Only native_bridge -> edge_joint.native7200.native_bridge ImportFrom"
+    }
+  ]
+}

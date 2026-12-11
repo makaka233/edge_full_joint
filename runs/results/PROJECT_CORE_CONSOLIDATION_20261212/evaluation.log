@@ -1,0 +1,33 @@
+{
+  "action": "evaluate",
+  "dry_run": false,
+  "commit": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "edge_joint.native7200.evaluate_formal",
+    "--checkpoint",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\continuous\\seed13_evaluation.pt",
+    "--eval-seeds",
+    "911",
+    "--d",
+    "late",
+    "--s",
+    "late",
+    "--rate",
+    "0.001",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\evaluation.json"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\evaluation.json",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+FROZEN {"eval_plan_seed": 911, "original_plan_identity": "fee6adef217b57d6071de5f33778e9313ed2bbdd8107bc5a2128ae87db132458", "d": "late", "s": "late", "traffic_scale": 0.001, "arrived": 163, "completed": 163, "timed_out": 0, "e2e_penalized_ms": 283.31784216504985, "raw_reward": -2.9231978173661153, "holding_cost": 0.09001939571561639, "replicas": 404, "physical_seconds": 7200.0, "wall_seconds": 0.05548050000015792, "physical_verify": {"conservation_error": 3.552713678800501e-15, "capacity_error": 5.684341886080802e-14, "code": 0}, "model": "frozen_native_P7_resource_Q", "warning": "Single GS; not proof of D/T convergence, 1.0 is official demand rate"}

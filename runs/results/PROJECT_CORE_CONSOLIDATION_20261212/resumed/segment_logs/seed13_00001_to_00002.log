@@ -1,0 +1,2 @@
+GS 13 1 users 3500 requests 138 settled [0] S 2 D 0 T 0 KEEP 0 REDEPLOY 1 pending 1 elapsed_s 1.03
+SUMMARY [{"seed": 13, "gs": 2, "status": "DONE", "S_steps": 2, "D_steps": 0, "T_steps": 0, "timeouts": 0}]

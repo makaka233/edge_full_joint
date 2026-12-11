@@ -1,0 +1,370 @@
+{
+  "original_rows": 633,
+  "added_rows": 72,
+  "old_bytes_preserved": true,
+  "original_sha256": "9e30c9aa42988f06268956607a587433f661fdde777f27c24059f052be57f7d5",
+  "new_sha256": "bf25d18d3cff73854c2644de5f6afab9e6ceae8cd90ea1b35b5f05a79b32ce40",
+  "pre_append_remote_recovery_commit": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "rows": [
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/deployment_resources.py",
+      "New": "edge_joint/native7200/deployment_resources.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/physical_inputs.json",
+      "New": "configs/native7200/physical_inputs.json",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_userplan.py",
+      "New": "edge_joint/native7200/formal_userplan.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_demand.py",
+      "New": "edge_joint/native7200/formal_demand.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_observation.py",
+      "New": "edge_joint/native7200/formal_observation.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/run_formal.py",
+      "New": "edge_joint/native7200/run_formal.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/evaluate_formal.py",
+      "New": "edge_joint/native7200/evaluate_formal.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_bridge.py",
+      "New": "edge_joint/native7200/native_bridge.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_paths.py",
+      "New": "edge_joint/native7200/native_paths.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.py",
+      "New": "edge_joint/native7200/build_native.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_checkpoint.py",
+      "New": "edge_joint/native7200/training_checkpoint.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/training_records.py",
+      "New": "edge_joint/native7200/training_records.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/restartable_train.py",
+      "New": "edge_joint/native7200/restartable_train.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py",
+      "New": "edge_joint/native7200/preflight_official.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_exact.cpp",
+      "New": "edge_joint/native7200/native/native_exact.cpp",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_api.cpp",
+      "New": "edge_joint/native7200/native/native_api.cpp",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/scenario.hpp",
+      "New": "edge_joint/native7200/native/scenario.hpp",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/configs/exp112_lifecycle.json",
+      "New": "configs/native7200/exp112_lifecycle.json",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/configs/exp086_long_demand.json",
+      "New": "configs/native7200/exp086_long_demand.json",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/acceptance_source_integrity.py",
+      "New": "edge_joint/native7200/validation/acceptance_source_integrity.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/assemble_test_shards.py",
+      "New": "edge_joint/native7200/validation/assemble_test_shards.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_full_period_arrivals.py",
+      "New": "edge_joint/native7200/validation/audit_full_period_arrivals.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/build_p9_source_fixture.py",
+      "New": "edge_joint/native7200/validation/build_p9_source_fixture.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_p9_tapes.py",
+      "New": "edge_joint/native7200/validation/compare_p9_tapes.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_refactor.py",
+      "New": "edge_joint/native7200/validation/history_compare_refactor.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py",
+      "New": "edge_joint/native7200/validation/compare_resume.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/export_paused_credits.py",
+      "New": "edge_joint/native7200/validation/export_paused_credits.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/p9_original_trace_hook.py",
+      "New": "edge_joint/native7200/validation/p9_original_trace_hook.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/plot_raw.py",
+      "New": "edge_joint/native7200/validation/plot_raw.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/release_gate.py",
+      "New": "edge_joint/native7200/validation/release_gate.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/replay_archived_p9_reference.py",
+      "New": "edge_joint/native7200/validation/replay_archived_p9_reference.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_sequential.py",
+      "New": "edge_joint/native7200/validation/run_official_acceptance_sequential.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/validate_official_metrics.py",
+      "New": "edge_joint/native7200/validation/validate_official_metrics.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/verify_official.py",
+      "New": "edge_joint/native7200/validation/verify_official.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_336_semantics.py",
+      "New": "tests/native7200/test_336_semantics.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_batched_arrivals.py",
+      "New": "tests/native7200/test_batched_arrivals.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_config_audit.py",
+      "New": "tests/native7200/test_config_audit.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_demand_source_direct.py",
+      "New": "tests/native7200/test_demand_source_direct.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_formal_training_semantics.py",
+      "New": "tests/native7200/test_formal_training_semantics.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p7_source_direct.py",
+      "New": "tests/native7200/test_p7_source_direct.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p8_source_direct.py",
+      "New": "tests/native7200/test_p8_source_direct.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_archived_source_direct.py",
+      "New": "tests/native7200/test_p9_archived_source_direct.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_cli_reference_and_preflight.py",
+      "New": "tests/native7200/test_p9_cli_reference_and_preflight.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_learned_s_event_trace.py",
+      "New": "tests/native7200/test_p9_learned_s_event_trace.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_native_event_export.py",
+      "New": "tests/native7200/test_p9_native_event_export.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_tape_comparator.py",
+      "New": "tests/native7200/test_p9_tape_comparator.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_trace_switch.py",
+      "New": "tests/native7200/test_p9_trace_switch.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_physical_state_metamorphic.py",
+      "New": "tests/native7200/test_physical_state_metamorphic.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_refactor_comparison.py",
+      "New": "tests/native7200/test_refactor_comparison.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_release_gate_fail_closed.py",
+      "New": "tests/native7200/test_release_gate_fail_closed.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_release_receipt_reverification.py",
+      "New": "tests/native7200/test_release_receipt_reverification.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_training_checkpoint.py",
+      "New": "tests/native7200/test_training_checkpoint.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_training_records.py",
+      "New": "tests/native7200/test_training_records.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_userplan_source_direct.py",
+      "New": "tests/native7200/test_userplan_source_direct.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+      "New": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+      "New": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/source_identity.json",
+      "New": "tests/fixtures/native7200/p9_original_v1_normal20/source_identity.json",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/__init__.py",
+      "New": "tests/fixtures/native7200/source_reference/__init__.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/_engine/dynamic.py",
+      "New": "tests/fixtures/native7200/source_reference/_engine/dynamic.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/agents.py",
+      "New": "tests/fixtures/native7200/source_reference/agents.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/edge_s_agent.py",
+      "New": "tests/fixtures/native7200/source_reference/edge_s_agent.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/long_demand.py",
+      "New": "tests/fixtures/native7200/source_reference/long_demand.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/p8_learning.py",
+      "New": "tests/fixtures/native7200/source_reference/p8_learning.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/replay.py",
+      "New": "tests/fixtures/native7200/source_reference/replay.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/user_lifecycle.py",
+      "New": "tests/fixtures/native7200/source_reference/user_lifecycle.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; active implementation/test moved; prior source recoverable at dfc62bfc; historical results unchanged"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "New": "edge_d/native7200.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "New": "edge_s/native7200.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/formal_agents.py",
+      "New": "edge_joint/native7200/timing.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "New": "edge_d/native7200.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "New": "edge_s/native7200.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/strict_agents.py",
+      "New": "edge_joint/native7200/timing.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; definitions split by responsibility; thin legacy alias retained; original at dfc62bfc"
+    },
+    {
+      "Old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_config.py",
+      "New": "edge_joint/native7200/configuration.py",
+      "Role": "PROJECT_CORE_CONSOLIDATION_20261212; extended authoritative registry and load gate; legacy CLI redirects"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "physical_GS": 0,
+  "Python_shims_AST_checked": 31,
+  "checks": [
+    {
+      "name": "class_aliases",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "name": "train_dry_run",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "name": "resume_dry_run",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "name": "build_dry_run",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "name": "compare_help",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "name": "retired_budget",
+      "exit_code": 1,
+      "expected_exit": 1
+    }
+  ],
+  "no_output_directories_created": true,
+  "shell_status": "Static inspection only; Windows host has not executed shell wrappers"
+}

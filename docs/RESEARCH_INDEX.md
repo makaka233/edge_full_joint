@@ -2,7 +2,7 @@
 
 当前开发边界见 [当前架构](CURRENT_ARCHITECTURE.md)，日常入口见 [根 README](../README.md)。本索引不重写历史报告，也不把报告中的“当前”“正在运行”解释为本机此刻状态。
 
-2026-12-12 工程整理按顺序查阅：[入口与身份](../research/PROJECT_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[Windows 最小运行](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心职责拆分](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)。三轮均保留独立提交与验证范围，不构成新的学习效果结论。
+2026-12-12 工程整理按顺序查阅：[入口与身份](../research/PROJECT_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[Windows 最小运行](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心职责拆分](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心收拢与重构验收](../research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md)。各轮保留独立提交与验证范围，不构成新的学习效果结论。当前活动源码已迁入根工程核心包，使用根 README 中的统一入口。
 
 ## 当前开发候选
 
@@ -17,7 +17,7 @@
 | [源 Python P9 档案配对](../research/NATIVE_7200S_BACKUP_20261211/source/docs/P9_ARCHIVED_PYTHON_REFERENCE_PARITY.md) | 归档请求终态配对的来源和有效范围 |
 | [配对之后剩余验收](../research/NATIVE_7200S_BACKUP_20261211/source/docs/REMAINING_ACCEPTANCE_AFTER_SOURCE_PARITY.md) | 防止将部分配对当作完整发布验收 |
 
-候选参考源码为 `733dbbc77d8e392e33808456efd1ed0297ab64df`。原 ZIP 保留浏览目录省略的部分原始证据与二进制测试输入；浏览目录并非完整实验档案。原报告中的 55 项测试、40 GS 前缀等属于此前执行环境，本轮没有在 Windows 复算这些结果。
+候选参考源码为 `733dbbc77d8e392e33808456efd1ed0297ab64df`。原 ZIP 保留浏览目录省略的部分原始证据与二进制测试输入；浏览目录并非完整实验档案。原报告中的 55 项测试、40 GS 前缀等属于此前执行环境，不能直接套用到本机。本轮本机回归和新增物理窗口单独登记于最新交接，未复算原40 GS前缀。
 
 ## 根工程 P0–P9 历史报告
 
@@ -60,4 +60,4 @@ P5 近似方案未获得正式训练授权。根 P9 报告与后来的原生备�
 4. 单独确认模型、Replay、原始请求和物理检查点是否真实存在。Git 中有源码或报告，不代表大型运行数据已有备份。
 5. 对缺失、只在本机存在或尚未核验的材料明确标注，不用新模型或新随机结果补充成历史记录。
 
-后续每轮统一在 `research/<实验编号>/AI_RESEARCH_REVIEW.md` 交接，原始产物位于 `runs/results/<实验编号>/`。只有实际归档时才向已有路径索引追加移动记录；本轮入口与文档整理没有移动历史文件。
+后续每轮统一在 `research/<实验编号>/AI_RESEARCH_REVIEW.md` 交接，原始产物位于 `runs/results/<实验编号>/`。最新重构已向[原有路径索引](../runs/archive/PATH_INDEX.csv)追加72条活动源码、测试、兼容入口映射；原633条记录的字节前缀保持不变。追加前原索引已保存在提交 `7d9c5169239caa21d15615150a871e59ece5e637` 的本轮结果目录中。本轮未重新验证全部旧633条记录的来源，也未移动历史模型、日志或本机独有研究材料。旧候选的完整可执行版本仍按 `dfc62bfc9aa5112c3a460d3a1faef49582043aed` 查询。

@@ -1,0 +1,12 @@
+{
+  "baseline_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "definitions_checked": 11,
+  "all_equal": true,
+  "allowed_difference": "One delayed ImportFrom module path in StrictS.__getstate__; no expressions or control flow changed",
+  "source_reference_fixture": "tests/fixtures/native7200/agent_ast_reference.json",
+  "targets_sha256": {
+    "edge_d/native7200.py": "ba7e3ec9913248c1716418c276c99b9feeebdb9cc4d8b01ab557dbf11bc01a4b",
+    "edge_s/native7200.py": "4df503fe2af2be4362ad47331eb42c58aa899969310d7c49b8e1099412a6e37b",
+    "edge_joint/native7200/timing.py": "5ff29323d7adafc814ca4d0d0ea2f8e5a50139b9bed243442e2ac59a19dc9951"
+  }
+}

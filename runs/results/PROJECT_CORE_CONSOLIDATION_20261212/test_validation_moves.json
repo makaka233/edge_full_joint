@@ -1,0 +1,278 @@
+[
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/acceptance_source_integrity.py",
+    "new": "edge_joint/native7200/validation/acceptance_source_integrity.py",
+    "original_sha256": "95dd70d9ea5834a6f6093742977661ce466aa831a88a6e14cb34f8f5c1f49dfc",
+    "migrated_sha256": "65dea93e170a99d4a385d543cc4a150afb4e94d1d214cedd78c64f1909f74379"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/assemble_test_shards.py",
+    "new": "edge_joint/native7200/validation/assemble_test_shards.py",
+    "original_sha256": "d8b618b53243df9c5ef68179cfac4b4414f12f0b99078e9de09083458394f4a6",
+    "migrated_sha256": "2d397650a53912b6f02940bd7eda76238af0d2ee263e09e1fda62086a43b5777"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/audit_full_period_arrivals.py",
+    "new": "edge_joint/native7200/validation/audit_full_period_arrivals.py",
+    "original_sha256": "147dd38be325c5cab5cef2378400d1efe9534dede9f2a94e77618ce275e5165b",
+    "migrated_sha256": "30c500a019f0d67c976368ca8bae70028b23882a2683378376066027c5def6d8"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/build_p9_source_fixture.py",
+    "new": "edge_joint/native7200/validation/build_p9_source_fixture.py",
+    "original_sha256": "9b709558cbaded7be1a0e2c14401d5f09a3086f4bdce75667aaa5ee795c4c9f8",
+    "migrated_sha256": "a1f83afc5d0042b268aa14310b4e27b88e533126b9a6e3cd0f56e4abada801a5"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_p9_tapes.py",
+    "new": "edge_joint/native7200/validation/compare_p9_tapes.py",
+    "original_sha256": "d23ea29d7f734621da826c8346809e20107f8be1e3daad5a35097fc956c2e9a2",
+    "migrated_sha256": "16c7ba32f499e6b9677cd3d155594743090d0e3b77ea324ae91d475899259aa5"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_refactor.py",
+    "new": "edge_joint/native7200/validation/history_compare_refactor.py",
+    "original_sha256": "b88a2e1222504d2cb82afa0e5c96e5eea0500fffbbb8a8eb73c6d7604c1007ed",
+    "migrated_sha256": "e39983e584d4f7ced37d3666e8102d5e962a375825ac730edbf40b58780e2929"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py",
+    "new": "edge_joint/native7200/validation/compare_resume.py",
+    "original_sha256": "a3a90ed0d04e9fa5abfafa160f4cb1263e7458c4ea52fbb24f77ea4ed5133ad0",
+    "migrated_sha256": "18332a53bc0f3e179f406df94f64b35a51c6ea84bbc0967764be694da5505f6f"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/export_paused_credits.py",
+    "new": "edge_joint/native7200/validation/export_paused_credits.py",
+    "original_sha256": "5e4cfd9814dfcc9e2523ccb62b2b9c59163cdbe75c0bd72e08a4f73505226d70",
+    "migrated_sha256": "9b1e234dc2795338d9eaf714d146241028c10dc971e4b18a387d3f93e8bf59bd"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/p9_original_trace_hook.py",
+    "new": "edge_joint/native7200/validation/p9_original_trace_hook.py",
+    "original_sha256": "213f6b3b0fd1729a8895a5c0af014b9b415e931702727db935d6b1857c06fbcf",
+    "migrated_sha256": "e96750be8be69e9b8db82b22c3c57ed06534a9fc45a35a04b56db60a10c79a88"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/plot_raw.py",
+    "new": "edge_joint/native7200/validation/plot_raw.py",
+    "original_sha256": "832a171e0b7545c84b27128a36807720e3ae5c2d30225a975811b0ad1e0ad968",
+    "migrated_sha256": "dd1471cb409e115b1dbc11d017f49edd4d26369f1ae74fa40a799b7ea4e08877"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/release_gate.py",
+    "new": "edge_joint/native7200/validation/release_gate.py",
+    "original_sha256": "0975363777a0a219ea31283ba0e673026ae772a6d8400f8d1c3117647d87c0f7",
+    "migrated_sha256": "62056c0440fe89775b13a53ee574a6300ecbcce113a47b2197f220b28d427bf5"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/replay_archived_p9_reference.py",
+    "new": "edge_joint/native7200/validation/replay_archived_p9_reference.py",
+    "original_sha256": "ec9a2d862ce64eb5eb78cbc55b2d60d2a93caff189cb52a77f9f7d23d604e860",
+    "migrated_sha256": "3e905388e859707fa43de6d9089a6c28391966abd60aff8ab9a75c62bdfc801a"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/run_official_acceptance_sequential.py",
+    "new": "edge_joint/native7200/validation/run_official_acceptance_sequential.py",
+    "original_sha256": "74b2018d1315eac4041a5a7b3c43d2a300077d3a80e6dc896cee651013af18df",
+    "migrated_sha256": "e65214bbc776306c02fb650e30f76901ee9a11e302fa4143a0a6aff1be887529"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/validate_official_metrics.py",
+    "new": "edge_joint/native7200/validation/validate_official_metrics.py",
+    "original_sha256": "e06d86ebabd2c918d43796d79b44106d43c2beaf0b1903ee01e6c4a3ffeea6d7",
+    "migrated_sha256": "062fced4eea5f487d902645284b9db4cd5e1c449d1e659db5360e01d56689fec"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/scripts/verify_official.py",
+    "new": "edge_joint/native7200/validation/verify_official.py",
+    "original_sha256": "46b806361d30018c2207ba5c694d5856945944985072b4faa1081012ccb470be",
+    "migrated_sha256": "2fdcfac37cb9d7bdd7831ae8d2cb5b4f5f608a860e4efc286f4f274c08af37fc"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_336_semantics.py",
+    "new": "tests/native7200/test_336_semantics.py",
+    "original_sha256": "244320306be2329b0188766eb7d13e1c4786f0fe167d2071ae17dd4c45fd8568",
+    "migrated_sha256": "4f028b0772a3a64e048b44ea986a6856c1f01d90e68a2153bae61abbd987e2b6"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_batched_arrivals.py",
+    "new": "tests/native7200/test_batched_arrivals.py",
+    "original_sha256": "d00252383af1a51c8c5909cbc9e7688cb391c25b914bd6f89de9d134f586ea86",
+    "migrated_sha256": "ae3072d78e1f39d2452b29d32769d98f3cfa0940e87ec92f4535dd2243e9afba"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_config_audit.py",
+    "new": "tests/native7200/test_config_audit.py",
+    "original_sha256": "6bdf033ded05bef2baebbdd3ba9e721de6ef7ed47125d8b3b7a739bdc72602ee",
+    "migrated_sha256": "e34139db16befe55d199787a3d2501f46931be2360b6e1d7e6f125169a6787dc"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_demand_source_direct.py",
+    "new": "tests/native7200/test_demand_source_direct.py",
+    "original_sha256": "d373713d186bb19c992d369d72967bf3e61a32b602a06f97bfc1be2291887f0b",
+    "migrated_sha256": "9ebbbc371773c5b2c01abb08dccac1966ebb67cf817030acd730d88f09873dc5"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_formal_training_semantics.py",
+    "new": "tests/native7200/test_formal_training_semantics.py",
+    "original_sha256": "ea12890356f3c831fb198c2814aad05723eef2c21d941f9c41345839aa58dd38",
+    "migrated_sha256": "1d48b7959e56ff7e9be39f065275dd0265efe6594064c599a885bb2e7c2c915e"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p7_source_direct.py",
+    "new": "tests/native7200/test_p7_source_direct.py",
+    "original_sha256": "117e93e181fb8181320aaf985890a1aacf63d0bcdabd912057be96171bee75bc",
+    "migrated_sha256": "66026a40ccebc37e6f95f1741d1c0f1d88e5285fbba1f3cd104a4d38ebb26648"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p8_source_direct.py",
+    "new": "tests/native7200/test_p8_source_direct.py",
+    "original_sha256": "824ef7bcaccc4df02dd9d7c7f1924062f7550baad2e1efca8bc309b03c5f5e97",
+    "migrated_sha256": "7f1a1cf7fdeb1bb4893d43d24889c5f2eb5e8930b8e856a0c091bf21040aec73"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_archived_source_direct.py",
+    "new": "tests/native7200/test_p9_archived_source_direct.py",
+    "original_sha256": "07fc038ee360c56ab5a33f9976a74575629f72526ef9397c39c97421c7ac31d6",
+    "migrated_sha256": "06a651eae6df0a82e8b0573de01a9b094cd91e4eaad163748ae7b44dd1645de7"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_cli_reference_and_preflight.py",
+    "new": "tests/native7200/test_p9_cli_reference_and_preflight.py",
+    "original_sha256": "1826a2cfe04c0d008317e92f0d169d3cd19f44415387abc6863983ac6eb053a7",
+    "migrated_sha256": "d8cc89f94fd5b70b7243e377478a82a32235b604a438a9e49fd58929572fa8bf"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_learned_s_event_trace.py",
+    "new": "tests/native7200/test_p9_learned_s_event_trace.py",
+    "original_sha256": "6e98ced776d8d6b413e3a703a0e3a47aee6befc05f7938a573e3c5a43de9acf2",
+    "migrated_sha256": "305fbd5160074f5c10e4f66fc7aaee0cf2fb1365ca1480bce974fd9f6f875631"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_native_event_export.py",
+    "new": "tests/native7200/test_p9_native_event_export.py",
+    "original_sha256": "096fb22be46a2be58df38968b9639aca687be694dc934ba899509cce34005884",
+    "migrated_sha256": "32226bec017078feea819c6f19089a23fb4c88d78728a5d2f290104976f0ac5d"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_tape_comparator.py",
+    "new": "tests/native7200/test_p9_tape_comparator.py",
+    "original_sha256": "72f66da6704285c38ce94431cf9aa72f5767701550709fb641c6075a3d9e01bf",
+    "migrated_sha256": "f7d180fc71f57edcaa71499d12b533dada2ebba46f3cf71029bac6458c184cd3"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_p9_trace_switch.py",
+    "new": "tests/native7200/test_p9_trace_switch.py",
+    "original_sha256": "2a92a8b338bc98fc412f0f122329e3a8580b468765b99761c7d78f3c00363685",
+    "migrated_sha256": "f19f98b7ea518a9e2e1bc3185d663c64af6c44917987116db8b11f826080a22e"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_physical_state_metamorphic.py",
+    "new": "tests/native7200/test_physical_state_metamorphic.py",
+    "original_sha256": "dc216100fc43b17c5fbf93185081060059f87038272ab141d6a815aadd983912",
+    "migrated_sha256": "ce8bda1c900a3d2e2cf8d5512ff5397c9730bb0b4e44f7e73d714fa5d14fc3de"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_refactor_comparison.py",
+    "new": "tests/native7200/test_refactor_comparison.py",
+    "original_sha256": "1eb6dc431e2224f9984fbdbe091bdd31cd2985c2d32257a0277607d7489a068a",
+    "migrated_sha256": "15f6a69fb655d34efd8e817dd4f1a6d05d6bfea136b94e0b1dd8a1a233116a12"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_release_gate_fail_closed.py",
+    "new": "tests/native7200/test_release_gate_fail_closed.py",
+    "original_sha256": "5052983ef9df16979a1635eacbd74be6335a789765b774b8106e8b4d6a2175fb",
+    "migrated_sha256": "eb737d9d6b2f7c77f3b706464715ee3632c269912eedc4306302c27a1c112660"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_release_receipt_reverification.py",
+    "new": "tests/native7200/test_release_receipt_reverification.py",
+    "original_sha256": "5c2979b7d214cbd63227d8be914147afd6816275032813c28fefe6cf24ec3861",
+    "migrated_sha256": "4075099a88cbbe6069a24a6e93d1d7b4704ada4648a1be5b154b9ae4a0c07f5f"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_training_checkpoint.py",
+    "new": "tests/native7200/test_training_checkpoint.py",
+    "original_sha256": "a35e833b4f02ae0676e640646918fd16026bb10ad4e27501d253eda789409b97",
+    "migrated_sha256": "926cf4bed5bd3f59ed30e2fed46e01eea62924a0d6d2039fd2cace8cbed9bbbc"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_training_records.py",
+    "new": "tests/native7200/test_training_records.py",
+    "original_sha256": "528f6ec4f47d0216b66689af277d5507f2453e6bc633c0f2212e03304cc00c03",
+    "migrated_sha256": "86ba096bf285270fa3dec0a8a139d29dad2f40406048b8ca76214c70f986fdfd"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/test_userplan_source_direct.py",
+    "new": "tests/native7200/test_userplan_source_direct.py",
+    "original_sha256": "4826f8ec44aefb0c8827d1935074aa7b419c84cbd1691782f261153f12160a6d",
+    "migrated_sha256": "4d38c98355bea85fd5960beb8493634d9ff87445c4a1b886f5b4b013d6d069fc"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+    "new": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+    "original_sha256": "c56e356cc8c144b8e75081d0f27d0105bf803fa018e1fe887eca024ec2dbbf1d",
+    "migrated_sha256": "c56e356cc8c144b8e75081d0f27d0105bf803fa018e1fe887eca024ec2dbbf1d"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+    "new": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+    "original_sha256": "2f03bf7888201b06ee5278926626c829e85f0a02f0102fd49839a5913c2e1e5f",
+    "migrated_sha256": "2f03bf7888201b06ee5278926626c829e85f0a02f0102fd49839a5913c2e1e5f"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/source_identity.json",
+    "new": "tests/fixtures/native7200/p9_original_v1_normal20/source_identity.json",
+    "original_sha256": "ffb6bfcbec0833061c4edb2f12167c878c2cef068cb7c514eabfcd49c16b3c52",
+    "migrated_sha256": "ffb6bfcbec0833061c4edb2f12167c878c2cef068cb7c514eabfcd49c16b3c52"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/__init__.py",
+    "new": "tests/fixtures/native7200/source_reference/__init__.py",
+    "original_sha256": "0036e85bd8253d079e74cd5fa049946e3d81838d60086789fbf9a488bfd584f8",
+    "migrated_sha256": "0036e85bd8253d079e74cd5fa049946e3d81838d60086789fbf9a488bfd584f8"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/_engine/dynamic.py",
+    "new": "tests/fixtures/native7200/source_reference/_engine/dynamic.py",
+    "original_sha256": "046f3460b9e09ce35c8c19c30adba0ffbc061b69ad7e96e576599ea58ff94d43",
+    "migrated_sha256": "046f3460b9e09ce35c8c19c30adba0ffbc061b69ad7e96e576599ea58ff94d43"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/agents.py",
+    "new": "tests/fixtures/native7200/source_reference/agents.py",
+    "original_sha256": "163d4701022145f71e827b0c0832bcb80df214ba8ceb08f736f7e559eedeb2be",
+    "migrated_sha256": "163d4701022145f71e827b0c0832bcb80df214ba8ceb08f736f7e559eedeb2be"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/edge_s_agent.py",
+    "new": "tests/fixtures/native7200/source_reference/edge_s_agent.py",
+    "original_sha256": "f19f13a0554d455cb38f325831f4ca05b416dcc6a9ac36b1f61b827219ef09b3",
+    "migrated_sha256": "f19f13a0554d455cb38f325831f4ca05b416dcc6a9ac36b1f61b827219ef09b3"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/long_demand.py",
+    "new": "tests/fixtures/native7200/source_reference/long_demand.py",
+    "original_sha256": "28e8ecb1b58e1065ab7ff15f469ef7f21208c29862cfa10207ea33a5e6a313e9",
+    "migrated_sha256": "28e8ecb1b58e1065ab7ff15f469ef7f21208c29862cfa10207ea33a5e6a313e9"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/p8_learning.py",
+    "new": "tests/fixtures/native7200/source_reference/p8_learning.py",
+    "original_sha256": "290c696af6d4a1450c8e015831a7a8441810371250ed1b40b1c53f71cadf65d5",
+    "migrated_sha256": "290c696af6d4a1450c8e015831a7a8441810371250ed1b40b1c53f71cadf65d5"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/replay.py",
+    "new": "tests/fixtures/native7200/source_reference/replay.py",
+    "original_sha256": "6acf423fad39902d6542f7e5f31f065931b8a89b5bf8bbf96a0963b7db510046",
+    "migrated_sha256": "6acf423fad39902d6542f7e5f31f065931b8a89b5bf8bbf96a0963b7db510046"
+  },
+  {
+    "old": "research/NATIVE_7200S_BACKUP_20261211/source/tests/source_reference/user_lifecycle.py",
+    "new": "tests/fixtures/native7200/source_reference/user_lifecycle.py",
+    "original_sha256": "29da5a6a6115953958a5bd50f602a57494048f82a6f39e2782a1f82ebf162ba9",
+    "migrated_sha256": "29da5a6a6115953958a5bd50f602a57494048f82a6f39e2782a1f82ebf162ba9"
+  }
+]

@@ -1,0 +1,129 @@
+{
+  "baseline_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "exact_core_definitions": 29,
+  "core_modules": {
+    "deployment_resources.py": {
+      "exact_definition_AST": [
+        "legal",
+        "footprint",
+        "switch_cost",
+        "holding_cost",
+        "project_legal"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+      "current_source_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe"
+    },
+    "formal_demand.py": {
+      "exact_definition_AST": [
+        "stable_seed",
+        "Arrival",
+        "FormalDemand"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "5143a0a15698003450e9917e1ffc343c08e5bc80127d2efaedc1b2933b2aef35",
+      "current_source_sha256": "2a6f2f19c5279fce450eb9e4315715812264293182e61d88cceb4393e06b8875"
+    },
+    "formal_userplan.py": {
+      "exact_definition_AST": [
+        "UserPlan",
+        "make_plan"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+      "current_source_sha256": "ab3adf2209c5f82246601528ea87ea9993fca87ef214426bdd1e2b5f12a01de8"
+    },
+    "formal_observation.py": {
+      "exact_definition_AST": [
+        "placement_features",
+        "slog",
+        "compact",
+        "timing_observation"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+      "current_source_sha256": "a62083b20707c00909e1db6a05d88ca79d3bc37dde069301d71d8eb11b00ebce"
+    },
+    "native_bridge.py": {
+      "exact_definition_AST": [
+        "Arrival",
+        "MacroStats",
+        "Runner",
+        "frozen_heuristic"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "822070041ae6bfb6d983184d2d55f60107a0c7d55f91903096fffeafadd71cb1",
+      "current_source_sha256": "45070d8e1e76eb76c2f729e0c161c0047a9f75c8a462dabfce91f536a0edc813"
+    },
+    "run_formal.py": {
+      "exact_definition_AST": [
+        "original_p6_s_epsilon",
+        "create_rows"
+      ],
+      "permitted_engineering_changes": {
+        "training": "One observability-only write_run_identity call before physical loop",
+        "main": "Default output relocated beneath shared runs/results/NATIVE7200"
+      },
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "e6ae4e6bc326f50d9652c0bafbdd5180368a3285b79c1573639c9b3e03b031d6",
+      "current_source_sha256": "c6279aef9275be89514baa8c856060bf8463b8e3e20db5228539ac9083259177"
+    },
+    "training_checkpoint.py": {
+      "exact_definition_AST": [
+        "digest",
+        "save_cp",
+        "load_cp"
+      ],
+      "permitted_engineering_changes": {
+        "code_identity": "Canonical project-relative source paths and expanded executed-code/config identity coverage; not a numerical function"
+      },
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "34a6750c4a55bb741c58901bb6bcb07a2ef0ca457fca951a04b311ac4376fbf9",
+      "current_source_sha256": "9318d8f98a305fe2acdb2eafbfee678f3f8cee8a1d751296ae92ed28f576bd70"
+    },
+    "training_records.py": {
+      "exact_definition_AST": [
+        "settled_record",
+        "settle_period",
+        "write_engineering",
+        "write_reward_history"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "c4dab06abff551928ee23b518b1a6825d34f97a97c0562fe451260ebc3ad3bb0",
+      "current_source_sha256": "0e9b47902945775c9a96288d46736da3eebaac114119d899bd9f7df01420eca3"
+    },
+    "evaluate_formal.py": {
+      "exact_definition_AST": [
+        "evaluate",
+        "main"
+      ],
+      "permitted_engineering_changes": {},
+      "unexpected": [],
+      "added_definitions": [],
+      "old_source_sha256": "757ac23a362e4cd28c732439d7d8153f48c73b53820afdc63ce9e46a707bef2b",
+      "current_source_sha256": "401deaa169f57a63c3c40f45094b3bb167750b0d45528cd7481941370fb44a16"
+    }
+  },
+  "cpp_relocation_exact_bytes": {
+    "native_exact.cpp": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab",
+    "native_api.cpp": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc",
+    "scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c"
+  },
+  "physical_GS": 0,
+  "scope": "Static algorithm/body review only; import/path/config and actual replay behavior require separate tests",
+  "status": "PASS"
+}

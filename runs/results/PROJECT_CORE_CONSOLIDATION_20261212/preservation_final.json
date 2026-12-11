@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "base_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "protected_file_count": 1474,
+  "changed_files": [],
+  "model_metadata_count": 417,
+  "changed_model_metadata": [],
+  "model_check_scope": "size and mtime only; includes test states, not full content hashes",
+  "archive_original_bytes_preserved_and_hashes_verified": true,
+  "new_archive_mapping_count": 72,
+  "missing_mapping_targets": [],
+  "physical_GS": 0
+}

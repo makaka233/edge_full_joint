@@ -1,0 +1,101 @@
+{
+  "files": {
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_evaluation.pt": {
+      "size": 176347,
+      "sha256": "b8619a04d05284cb99e19a7163062a4d0b9a2b12f3540bb1f7b9a1a091d8071e",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_final_layout.npy": {
+      "size": 1024,
+      "sha256": "aad9c4ff20264651d45d6807543626a295fc14176edd7fe938531207d6c3ae0f",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_initial_layout.npy": {
+      "size": 1024,
+      "sha256": "e217b45007eb33713bb861a11df52b2a8d35ed9b81a735ff555076492f44b545",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_checkpoints/gs00001/learner.pt": {
+      "size": 12285939,
+      "sha256": "71ed34011441397004780b5bc6f07e69be5c81fb7e2f006717c8ccf5e5433920",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_checkpoints/gs00001/physical.bin": {
+      "size": 610071,
+      "sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_checkpoints/gs00002/learner.pt": {
+      "size": 15301039,
+      "sha256": "f55e31639bc0bf69f84f84d9c3631d45ff2d6a07ab48fb743f41a1510cb75c14",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/continuous/seed13_checkpoints/gs00002/physical.bin": {
+      "size": 610124,
+      "sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_evaluation.pt": {
+      "size": 176411,
+      "sha256": "3a3d2763a57a2befbfea531a2ebf1a5c262ee89188336391d543950c84e61cbd",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_final_layout.npy": {
+      "size": 1024,
+      "sha256": "aad9c4ff20264651d45d6807543626a295fc14176edd7fe938531207d6c3ae0f",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_initial_layout.npy": {
+      "size": 1024,
+      "sha256": "e217b45007eb33713bb861a11df52b2a8d35ed9b81a735ff555076492f44b545",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_checkpoints/gs00001/learner.pt": {
+      "size": 12285939,
+      "sha256": "71ed34011441397004780b5bc6f07e69be5c81fb7e2f006717c8ccf5e5433920",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_checkpoints/gs00001/physical.bin": {
+      "size": 610071,
+      "sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_checkpoints/gs00002/learner.pt": {
+      "size": 15301679,
+      "sha256": "e42cc7d32d4eb2654a7e9b7405ba1daee49101927a937e8bb37cf64493278da5",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/resumed/seed13_checkpoints/gs00002/physical.bin": {
+      "size": 610124,
+      "sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001/fast_exact.dll": {
+      "size": 849408,
+      "sha256": "33fee40f8648bfc76f9787f108202da881bc366dfbb493952684eebccb6f1c5b",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    },
+    "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001/native_exact.exe": {
+      "size": 624640,
+      "sha256": "b66ac32f40b091faa6c453477bdca5d11fd9d5c90b316dc607c80eaba256cf94",
+      "availability": "local, excluded from Git",
+      "scope": "engineering verification, not formally trained model"
+    }
+  },
+  "historical_data_untouched": true
+}

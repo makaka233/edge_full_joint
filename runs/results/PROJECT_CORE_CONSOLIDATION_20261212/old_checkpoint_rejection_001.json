@@ -1,0 +1,8 @@
+{
+  "command": "from edge_joint.native7200.training_checkpoint import load_cp;load_cp('C:\\\\Users\\\\1\\\\Desktop\\\\edge_full_joint\\\\runs\\\\results\\\\CORE_STRUCTURE_SIMPLIFY_20261212\\\\continuous\\\\seed13_checkpoints\\\\gs00001',13,2,'full','source-thinning',300.0)",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\training_checkpoint.py\", line 82, in load_cp\n    raise RuntimeError('Checkpoint identity mismatch')\nRuntimeError: Checkpoint identity mismatch\n",
+  "files_unchanged": true,
+  "physical_GS": 0
+}

@@ -1,0 +1,37 @@
+{
+  "action": "train-safe",
+  "dry_run": false,
+  "commit": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "edge_joint.native7200.restartable_train",
+    "--seeds",
+    "13",
+    "--steps",
+    "2",
+    "--traffic-scale",
+    "0.001",
+    "--arrival-mode",
+    "source-thinning",
+    "--advance-chunk-seconds",
+    "300",
+    "--restart-every",
+    "1",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\resumed"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\resumed",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_CORE_CONSOLIDATION_20261212\\build_001",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+SEGMENT {"seed": 13, "start_gs": 0, "end_gs": 1, "elapsed_seconds": 2.9412970000003043}
+SEGMENT {"seed": 13, "start_gs": 1, "end_gs": 2, "elapsed_seconds": 2.42435579999983}
+FULL_GS_DONE [{"seed": 13, "status": "DONE", "gs": 2, "arrival_mode": "source-thinning", "total_requests": 319, "total_timeouts": 0, "physical_time": 14401.50001, "S_updates": 2, "D_updates": 0, "T_updates": 0, "raw_csv_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591"}]

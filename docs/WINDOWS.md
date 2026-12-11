@@ -1,83 +1,95 @@
-# Windows 使用与当前验收状态
+# Windows 使用与验收边界
 
-本页说明当前 7200 秒原生候选。所有命令从仓库根目录执行。
-当前状态仍为 **UNVERIFIED_BACKUP_BLOCKED**。Windows 已完成原生构建、有限接口测试及单种子降载4GS的连续/恢复配对；完整物理与正式负载验收仍未完成。
-详情见[本轮交接](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)。目录或DLL存在本身不能代替验收。
+当前活动实现位于 `edge_d/native7200.py`、`edge_s/native7200.py` 和 `edge_joint/native7200/`。所有命令均从项目根目录执行，日常入口统一为 `python -B -m scripts.native_7200s`。
 
-## 本机已验证的构建
+本轮结构重构已完成 Windows 构建、相关回归、迁移前后配对和同版本断点恢复验证；**完整物理验收仍为 UNVERIFIED_BACKUP_BLOCKED**。工程通过不代表正式负载、长期训练或三模块学习效果通过。详见[本轮交接](../research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md)。
 
-成功且用于物理验证的目录为 `runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002/`。
-此前中断产物和本轮 build_001 负例均保留，不应误用。通过 `--build-dir` 明确选择构建，只影响子进程，不改变系统设置：
-
-```powershell
-python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 status
-```
-
-## 现在可用的零 GS 入口
+## 先确认版本与配置
 
 ```powershell
 python -B -m scripts.native_7200s --help
 python -B -m scripts.native_7200s status
 python -B -m scripts.native_7200s audit-config
-python -B -m scripts.native_7200s train --help
 python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output runs/results/MY_EXPERIMENT/trial01
 ```
 
-这几条命令只使用 Python 标准库，不加载 Torch、NumPy 或 C++ 内核，不安装软件、不编译、不创建实验输出目录。
-`status` 显示实际 Git SHA、工作区差异、候选目录、解释器和库文件位置；`--dry-run` 显示准确命令但不执行。
-为保证帮助页本身不依赖内核，`train --help` 等子命令帮助也停留在统一入口。具体训练参数见下表与原入口源码。
+以上使用标准库，不加载物理内核或推进时间；不安装软件、不修改系统设置。带 `--output` 的配置导出会写新报告。统一入口的子命令 `--help` 停留在入口层；具体委托模块和参数见下表、[当前架构](CURRENT_ARCHITECTURE.md)及模块源码。
 
-## 真实动作及用途
+`status` 列出 Git 身份、工作区差异和实际构建路径；“文件存在”不等于验证通过。`audit-config` 核验权威配置登记、实际 Python/C++ 参数与已知表示差异；显式提供 `--build-dir` 时，还核验构建回执和 DLL/EXE 哈希。
 
-| 动作 | 实际委托 | 注意事项 |
-|---|---|---|
-| `prepare` | 已有构建脚本 | 编译及零到达检查；不自动下载安装依赖，使用新构建目录 |
-| `preflight` | `source/scripts/preflight_official.py` | Windows 读取真实总内存和可用内存；未知值不通过；READY仅代表资源阈值 |
-| `audit-config` | `source/scripts/audit_config.py` | 标准库静态来源核对；无 DLL、无物理推进，默认仅输出报告 |
-| `check` | 候选 `source/tests/` | 含物理回归，**不是零 GS 检查**；不能与本轮入口测试混淆 |
-| `smoke` | `source/accelerated/run_formal.py` | 默认 seed13、2 GS、2.5%流量，沿用归档 `run.sh`；仅工程诊断 |
-| `train` | 同上 | 新输出路径；需显式 `--output` |
-| `resume` | 同上 | 同时显式指定 `--resume` 检查点和 `--output` |
-| `train-safe` | `source/scripts/restartable_train.py` | 原 GS 边界分段恢复；不改变训练机制 |
-| `evaluate` | `source/accelerated/evaluate_formal.py` | 原单 GS D/S 冻结评价，不能替代 168 GS 的完整 T 评价 |
+## 本机已验证的构建
 
-表中的 `source/` 指 `research/NATIVE_7200S_BACKUP_20261211/source/`。
-训练、烟测、续训和评价的输出由入口限制在 `runs/results/<实验编号>/`，并将核验后的绝对路径传给子程序。新训练、烟测和评价拒绝复用已有输出路径；续训由原检查点校验负责。
-Windows 编译和测试的默认中间产物位置为 `runs/results/NATIVE_7200S_WINDOWS/`；Linux 原构建脚本仍在候选源码目录生成原生库。编译器/pytest 自定义参数是原工具参数，不能据此声称所有第三方输出都被入口约束。所有环境变量只传给子进程，不更改系统 PATH。
-本轮另执行了编译、零GS接口测试和已登记的降载4GS运行/恢复，没有执行候选完整物理测试集。
+本轮成功构建为 `runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001/`，使用已有便携 Zig 0.13.0、C++17 和标量推理，生成 `fast_exact.dll` 与 `native_exact.exe`。未安装编译器或修改系统 PATH。目录名必须连同实验编号理解；其他轮次的 `build_001` 不代表本次成功产物。
 
-## 本机环境与已发布适配
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001 audit-config
+```
 
-2026-12-12 本机实际使用 Python 3.11.7、NumPy 2.4.6、Torch 2.11.0+cpu、SciPy 1.17.1、Zig 0.13.0/C++17完成上述有限验证。全套兼容性未验证。
-不需要为阅读状态或命令预览升级 Python、安装 Visual Studio 或启用 WSL。
-
-此前已在 `runs/results/NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe` 放置便携编译器；它没有安装到系统 PATH。
-Windows 适配曾中途停止，后经用户明确授权完成本轮最小验证并独立发布。主要涉及DLL导出、库路径、构建回执、二进制身份、资源预检和测试路径。
-另发现原标量S24推理遗漏已有资源先验，已按BLAS/Python参考的相同公式补回，没有引入新先验或奖励。
-
-本轮推送不包含便携编译器、生成二进制或模型。新克隆须自行准备编译器，再执行构建；不会静默安装。
+新克隆不包含编译器、DLL/EXE 或模型。已有本机便携编译器路径为 `runs/results/NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe`。需要重新构建时，使用新目录：
 
 ```powershell
 python -B -m scripts.native_7200s --build-dir runs/results/MY_EXPERIMENT/build_001 prepare --cxx runs/results/NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe
 python -B -m scripts.native_7200s preflight --directory runs/results/MY_EXPERIMENT --output runs/results/MY_EXPERIMENT/preflight.json
 ```
 
-构建拒绝覆盖既有日志/产物，全部编译与零到达检查成功后才写成功manifest。本机只验证Zig编译器；MSVC/GCC/Clang分支没有实测。
-正式负载资源预检实测为NOT_READY：可用内存7.76GiB，小于原8GiB阈值。读数随系统负载变化，资源READY也不等于完整物理/训练验收。
+未指定构建目录时，默认使用 `runs/results/NATIVE7200_BUILD/`；也可通过进程环境变量 `FAST_NATIVE_BUILD_DIR` 选择。优先使用显式 `--build-dir`，避免误用历史二进制。构建拒绝覆盖已有产物，完成编译和零到达守恒检查后才写成功回执。当前本机实测编译器为 Zig；MSVC/GCC/Clang 及 Linux 可选 BLAS 构建分支未在本轮实测。
 
-## 最小运行复验与剩余边界
+资源预检读取实际内存和磁盘，不接受未知值；READY 仅表示资源阈值满足。旧报告中的可用内存读数是当时快照，正式运行前应重新执行预检。
 
-下列命令会实际运行同一组319请求各两遍，共4GS。0.001为明确降载工程设置，使用新的实验目录复验：
+## 命令与职责
+
+| 命令 | 委托模块或目录 | 边界 |
+|---|---|---|
+| `prepare` | `edge_joint.native7200.build_native` | 构建及零到达检查；不下载依赖 |
+| `preflight` | `edge_joint.native7200.preflight_official` | 资源检查，不是物理验收 |
+| `audit-config` | `edge_joint.native7200.configuration` | 参数、来源、单位及可选二进制核验 |
+| `check` | `tests/native7200/` | 包含真实物理回归，不是零 GS 检查 |
+| `train`、`resume` | `edge_joint.native7200.run_formal` | 原训练流；新训练使用新输出目录 |
+| `train-safe` | `edge_joint.native7200.restartable_train` | 原 GS 边界保存、退出和恢复 |
+| `smoke` | `edge_joint.native7200.run_formal` | 默认 2 GS、2.5% 流量；不是本轮的 0.1% 配对设置 |
+| `evaluate` | `edge_joint.native7200.evaluate_formal` | 原固定 D/S 单 GS 评价；不替代完整 T 长轨迹评价 |
+
+运行、恢复和评价均需显式 `--output runs/results/<实验编号>/...`。入口拒绝将这些输出写到项目结果目录之外；新训练、烟测、评价和配置导出拒绝复用已有目标。构建参数和 pytest 自定义参数仍遵循对应工具语义，不能将入口保护解释为对任意第三方参数的全局沙箱。
+
+## 复验已完成的最小运行
+
+以下命令会实际执行物理仿真，必须使用尚不存在的输出目录：
 
 ```powershell
-python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 train --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --checkpoint-every 1 --output runs/results/MY_EXPERIMENT/continuous
-python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 train-safe --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --restart-every 1 --output runs/results/MY_EXPERIMENT/resumed
+python -B -m scripts.native_7200s --build-dir runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001 train --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --checkpoint-every 1 --output runs/results/MY_EXPERIMENT/continuous
+python -B -m scripts.native_7200s --build-dir runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001 train-safe --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --restart-every 1 --output runs/results/MY_EXPERIMENT/resumed
 ```
 
-每GS完整推进7200秒，300秒是同一内核的分段调用，不重置队列；末尾按原程序保留1.50001秒尾窗。
-每条轨迹S实际更新2次，D/T均0次；不证明D/T物理学习。检查点边界无在途请求，不证明积压状态恢复。
-中文原生文件路径、跨编译器状态恢复、正式20req/s长时域表现、七类P9事件配对仍未验证。
+每条轨迹 2 GS、319 个请求；两条合计 4 个训练物理 GS、638 次请求执行。每 GS 推进 7200 秒，300 秒仅为内核调用分块，保留原队列；终末保留 1.50001 秒尾窗。两条轨迹各有 2 次 S 更新，D/T 均无更新。这是保存、恢复和行为一致性验证，不能据此证明 D/T 学习或正式负载承载能力。
 
-检查点依赖源码 SHA、二进制 SHA、Python 类路径与原生序列化。Windows/Linux 之间没有已验证的直接续训承诺；不得关闭身份保护来加载历史检查点。
+仅对本机可信检查点执行只读配对：
 
-核心结构精简将检查点和账本提取为同目录模块，详情见[结构精简交接](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)。旧检查点在新代码下会被正确拒载；若需恢复上一轮已有训练，请使用其创建提交 `2917796c8a6f96a55c322791b6fc317a296611d1` 对应源码，不编辑旧 manifest。新代码继续使用上述已验证 DLL，但新 Python 运行状态具有新的源码身份。
+```powershell
+python -B -m edge_joint.native7200.validation.compare_resume runs/results/MY_EXPERIMENT/continuous runs/results/MY_EXPERIMENT/resumed --seed 13 --checkpoints --output runs/results/MY_EXPERIMENT/resume_comparison.json
+```
+
+本轮原始 CSV、布局、物理检查点逐字节一致；网络、优化器、Replay 和随机状态逐值一致。独立保存的 PyTorch ZIP 字节可不同，比较器核对其实际内容。前后迁移比较另由 `validation.compare_migration` 对明确旧类名进行只读映射；该映射不参与训练恢复。
+
+单 GS 评价入口也已用独立 seed911 实测：
+
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001 evaluate --checkpoint runs/results/MY_EXPERIMENT/continuous/seed13_evaluation.pt --eval-seeds 911 --d late --s late --rate 0.001 --output runs/results/MY_EXPERIMENT/evaluation.json
+```
+
+本轮实际评价 163 个请求、零截尾，完成及惩罚 E2E 约 283.318 ms；仅证明原评价入口能执行，不是性能对比结论。
+
+## 回归与恢复边界
+
+本轮相关测试合计 **200 项通过**：原一次完整执行 196 项，新增迁移边界测试 4 项；未删除或跳过失败项。完整执行包含原候选物理回归，不是只做导入测试。原始日志和失败尝试保留在本轮结果目录。复验当前全部相关测试：
+
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001 check tests/test_native_entry.py tests/test_native_platform.py
+```
+
+测试中的短物理回归包括在途状态恢复；本轮学习检查点的 GS 边界队列为空，二者不能合并表述为“积压学习状态完整恢复已经通过”。
+
+手工恢复中断运行时，使用 `resume --resume <原检查点目录> --output <原运行目录>`，并保持原 seed、总 steps、需求模式、流量、调用分块和其他运行身份。仅换成 `resume` 不会允许改变检查点的原计划总周期数。优先使用 `train-safe` 自动执行原定计划内的分段恢复。
+
+检查点绑定源码、配置、二进制和 Python 类路径。**迁移前的完整训练检查点必须在其创建提交恢复，不能修改旧 manifest 或关闭身份检查强行加载。** Windows/Linux、跨编译器和跨源码版本直接续训均没有本轮等价保证。只读比较成功不等于旧状态可在新代码继续训练。
+
+本轮环境沿用 Python 3.11.7、NumPy 2.4.6、Torch 2.11.0+cpu、SciPy 1.17.1。未执行正式 168/336 GS 验收、正式负载长训或完整七类 P9 事件验收；中文原生文件路径也未单独验收。后续维护规则见[维护约束](MAINTENANCE.md)。

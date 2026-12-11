@@ -1,25 +1,22 @@
-"""Platform-specific artifact locations; no engine is imported or started."""
-from __future__ import annotations
+"""Compatibility path only; current implementation lives in the core package.
 
-import os
-from pathlib import Path
+Historical source and checkpoints must use their original Git identity.
+Pre-consolidation source is recoverable at dfc62bfc9aa5112c3a460d3a1faef49582043aed.
+"""
+from pathlib import Path as _Path
+import sys as _sys
 
+_PROJECT = _Path(__file__).resolve().parents[4]
+_sys.path.insert(0, str(_PROJECT))
 
-def build_directory() -> Path:
-    configured = os.environ.get("FAST_NATIVE_BUILD_DIR")
-    if configured:
-        return Path(configured).expanduser().resolve()
-    accelerated = Path(__file__).resolve().parent
-    if os.name == "nt":
-        repository = accelerated.parents[3]
-        return repository / "runs" / "results" / "NATIVE_7200S_WINDOWS" / "build"
-    # Preserve the original Linux build and checkpoint lookup convention.
-    return accelerated
-
-
-def library_path() -> Path:
-    return build_directory() / ("fast_exact.dll" if os.name == "nt" else "libfast_exact.so")
-
-
-def executable_path() -> Path:
-    return build_directory() / ("native_exact.exe" if os.name == "nt" else "native_exact")
+if __name__ == '__main__':
+    import os as _os
+    import runpy as _runpy
+    _os.chdir(_PROJECT)
+    _runpy.run_module('edge_joint.native7200.native_paths', run_name='__main__')
+else:
+    from importlib import import_module as _import_module
+    _implementation = _import_module('edge_joint.native7200.native_paths')
+    globals().update({name: value for name, value in vars(_implementation).items()
+                      if name not in {'__name__', '__loader__', '__package__', '__spec__', '__file__'}})
+    _sys.modules[__name__] = _implementation

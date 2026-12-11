@@ -1,0 +1,25 @@
+[
+  {
+    "eval_plan_seed": 911,
+    "original_plan_identity": "fee6adef217b57d6071de5f33778e9313ed2bbdd8107bc5a2128ae87db132458",
+    "d": "late",
+    "s": "late",
+    "traffic_scale": 0.001,
+    "arrived": 163,
+    "completed": 163,
+    "timed_out": 0,
+    "e2e_penalized_ms": 283.31784216504985,
+    "raw_reward": -2.9231978173661153,
+    "holding_cost": 0.09001939571561639,
+    "replicas": 404,
+    "physical_seconds": 7200.0,
+    "wall_seconds": 0.05548050000015792,
+    "physical_verify": {
+      "conservation_error": 3.552713678800501e-15,
+      "capacity_error": 5.684341886080802e-14,
+      "code": 0
+    },
+    "model": "frozen_native_P7_resource_Q",
+    "warning": "Single GS; not proof of D/T convergence, 1.0 is official demand rate"
+  }
+]

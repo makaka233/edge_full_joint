@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "moved_function": "complete_run",
+  "source": "validation/history_compare_refactor.py",
+  "target": "validation/compare_resume.py",
+  "ast_equal": true,
+  "function_source_sha256": "88ac44ecf7a1d9cbfb479501dc3c1aa606bed4cf7c91a0cf52847b62026910ec",
+  "note": "Unchanged full-ledger validation; no physical execution"
+}

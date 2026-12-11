@@ -1,0 +1,129 @@
+{
+  "fixture_files": 11,
+  "fixtures_byte_identical": true,
+  "original_test_modules": 20,
+  "original_test_functions": 83,
+  "original_assertion_count": 283,
+  "checks": [
+    {
+      "file": "tests/native7200/test_336_semantics.py",
+      "test_functions": 7,
+      "assertions": 57,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_batched_arrivals.py",
+      "test_functions": 4,
+      "assertions": 13,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_config_audit.py",
+      "test_functions": 9,
+      "assertions": 14,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_demand_source_direct.py",
+      "test_functions": 3,
+      "assertions": 13,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_formal_training_semantics.py",
+      "test_functions": 13,
+      "assertions": 56,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p7_source_direct.py",
+      "test_functions": 2,
+      "assertions": 14,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p8_source_direct.py",
+      "test_functions": 4,
+      "assertions": 14,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_archived_source_direct.py",
+      "test_functions": 3,
+      "assertions": 7,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_cli_reference_and_preflight.py",
+      "test_functions": 2,
+      "assertions": 16,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_learned_s_event_trace.py",
+      "test_functions": 1,
+      "assertions": 7,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_native_event_export.py",
+      "test_functions": 2,
+      "assertions": 7,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_tape_comparator.py",
+      "test_functions": 3,
+      "assertions": 1,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_p9_trace_switch.py",
+      "test_functions": 1,
+      "assertions": 6,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_physical_state_metamorphic.py",
+      "test_functions": 1,
+      "assertions": 8,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_refactor_comparison.py",
+      "test_functions": 2,
+      "assertions": 1,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_release_gate_fail_closed.py",
+      "test_functions": 3,
+      "assertions": 6,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_release_receipt_reverification.py",
+      "test_functions": 6,
+      "assertions": 1,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_training_checkpoint.py",
+      "test_functions": 9,
+      "assertions": 20,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_training_records.py",
+      "test_functions": 6,
+      "assertions": 12,
+      "names_and_assertion_counts_preserved": true
+    },
+    {
+      "file": "tests/native7200/test_userplan_source_direct.py",
+      "test_functions": 2,
+      "assertions": 10,
+      "names_and_assertion_counts_preserved": true
+    }
+  ]
+}

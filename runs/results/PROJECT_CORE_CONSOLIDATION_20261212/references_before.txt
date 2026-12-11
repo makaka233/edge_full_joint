@@ -1,0 +1,69 @@
+.\README.md:50:| `research/NATIVE_7200S_BACKUP_20261211/source/` | 当前候选源码；尚未迁移或合并 |
+.\docs\WINDOWS.md:44:表中的 `source/` 指 `research/NATIVE_7200S_BACKUP_20261211/source/`。
+.\docs\CURRENT_ARCHITECTURE.md:22:| `research/NATIVE_7200S_BACKUP_20261211/source/accelerated/` | C++ 原生候选、Python 接口、需求、D/S/T 适配与训练编排 | 当前仍在原位置，不与旧训练入口交叉组合 |
+.\docs\CURRENT_ARCHITECTURE.md:25:| 候选 `source/tests/source_reference/` | 已封存的学习、需求等源代码参考 | 保持来源及哈希，用于独立一致性检查，不随候选一起改写期望值 |
+.\docs\CURRENT_ARCHITECTURE.md:71:原始验收范围与限制见 [候选已验证范围及阻塞项](../research/NATIVE_7200S_BACKUP_20261211/source/docs/CURRENT_VERIFIED_SCOPE_AND_BLOCKERS.md)。其中的测试数字属于原交付记录，不是本轮 Windows 重跑结果。
+.\docs\RESEARCH_INDEX.md:15:| [工程交接](../research/NATIVE_7200S_BACKUP_20261211/source/REBUILD_VALIDATION_REPORT.md) | 原交付的实现与验证说明 |
+.\docs\RESEARCH_INDEX.md:16:| [已验证范围与阻塞项](../research/NATIVE_7200S_BACKUP_20261211/source/docs/CURRENT_VERIFIED_SCOPE_AND_BLOCKERS.md) | 原报告支持的结论，以及尚缺的内部事件配对和正式长时序验收 |
+.\docs\RESEARCH_INDEX.md:17:| [源 Python P9 档案配对](../research/NATIVE_7200S_BACKUP_20261211/source/docs/P9_ARCHIVED_PYTHON_REFERENCE_PARITY.md) | 归档请求终态配对的来源和有效范围 |
+.\docs\RESEARCH_INDEX.md:18:| [配对之后剩余验收](../research/NATIVE_7200S_BACKUP_20261211/source/docs/REMAINING_ACCEPTANCE_AFTER_SOURCE_PARITY.md) | 防止将部分配对当作完整发布验收 |
+.\research\CORE_STRUCTURE_SIMPLIFY_20261212\AI_RESEARCH_REVIEW.md:15:以下 `source/` 均指 `research/NATIVE_7200S_BACKUP_20261211/source/`。
+.\research\CORE_STRUCTURE_SIMPLIFY_20261212\AI_RESEARCH_REVIEW.md:90:python -B -X utf8 research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/continuous runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/resumed --seed 13 --checkpoints
+.\research\CORE_STRUCTURE_SIMPLIFY_20261212\AI_RESEARCH_REVIEW.md:91:python -B -X utf8 research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_refactor.py runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/continuous runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/continuous --seed 13 --output runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/refactor_recheck.json
+.\tests\test_native_platform.py:12:    'research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py')
+.\research\NATIVE_7200S_WINDOWS_VERIFY_20261212\AI_RESEARCH_REVIEW.md:26:以上候选内部路径均相对于 `research/NATIVE_7200S_BACKUP_20261211/source/`。本轮仍未搬迁核心模块或合并配置。
+.\research\NATIVE_7200S_WINDOWS_VERIFY_20261212\AI_RESEARCH_REVIEW.md:85:python -B -X utf8 research/NATIVE_7200S_BACKUP_20261211/source/scripts/compare_resume.py runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/continuous runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/resumed --seed 13 --checkpoints --output runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/checkpoint_semantic_recheck.json
+.\research\NATIVE_7200S_BACKUP_20261211\source\docs\REMAINING_ACCEPTANCE_REPORT.md:25:新增`tests/test_p7_source_direct.py`、`test_p8_source_direct.py`、`test_userplan_source_direct.py`、`test_demand_source_direct.py`、`test_physical_state_metamorphic.py`、`test_p9_tape_comparator.py`及`source_reference/`（全部原文件有Git Blob身份）。当前自动测试**49项**，最新正式构建结果以`acceptance/strict_unit_tests_official.log`或外层单独测试日志为准，不能将未执行的检查标通过。
+.\research\NATIVE_7200S_BACKUP_20261211\source\scripts\audit_full_period_arrivals.py:15:from formal_demand import H
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_userplan_source_direct.py:12:FILE=HERE/'source_reference'/'user_lifecycle.py'
+.\scripts\native_7200s.py:54:        'source_reference_commit': metadata['source_reference_commit'],
+.\research\NATIVE_7200S_BACKUP_20261211\source\scripts\release_gate.py:31:    p=ROOT/'tests/source_reference'/rel
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p8_source_direct.py:3:Reference file `source_reference/p8_learning.py` matches Git blob SHA at the
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p8_source_direct.py:20:from strict_agents import StrictP8,DSample
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p8_source_direct.py:21:from source_reference.p8_learning import OnlineDTCredit,DeploymentExperience,TimingExperience
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p8_source_direct.py:68:    actual=subprocess.check_output(['git','hash-object',str(HERE/'source_reference'/'p8_learning.py')],text=True).strip()
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_batched_arrivals.py:9:from formal_demand import FormalDemand, H
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_batched_arrivals.py:10:from run_formal import create_rows
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_batched_arrivals.py:74:    from run_formal import load_cp
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p7_source_direct.py:23:from strict_agents import StrictS
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p7_source_direct.py:24:from source_reference.agents import SchedulingAgent as OriginalSchedulingAgent
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p7_source_direct.py:29:source_ast=ast.parse((HERE/'source_reference'/'edge_s_agent.py').read_text())
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p7_source_direct.py:43:        path=HERE/'source_reference'/fn
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:14:from formal_demand import FormalDemand
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:16:from strict_agents import StrictP8,StrictS,decode_scores_original
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:17:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:202:    from run_formal import original_p6_s_epsilon
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:212:    from formal_demand import REGIONS,H
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:229:    from formal_demand import REGIONS
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_physical_state_metamorphic.py:13:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_physical_state_metamorphic.py:14:from strict_agents import decode_scores_original
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\training_checkpoint.py:3:Extracted from run_formal without changing serialization or recovery order.
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\training_checkpoint.py:19:from formal_demand import H
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\training_checkpoint.py:20:from native_bridge import Runner, NATIVE_LIBRARY_PATH
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:19:from formal_demand import FormalDemand,H,DAY,PREF,LONG
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:22:    HERE/'source_reference'/'_engine'/'dynamic.py':'4557c863bc167afdcd7ce442780ce324c6728ff1',
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:23:    HERE/'source_reference'/'long_demand.py':'df1a1b7784e0ed110766b8dfbf847532a807596f',
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:24:    HERE/'source_reference'/'user_lifecycle.py':'5dd7fa5dfe1337335148990fac16e791384683b8',
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:39:    DynamicWorld=ref_class(HERE/'source_reference'/'_engine'/'dynamic.py','DynamicWorld',namespace)
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:40:    LongDemandWorld=ref_class(HERE/'source_reference'/'long_demand.py','LongDemandWorld',namespace)
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:41:    SourceUserPlan=ref_class(HERE/'source_reference'/'user_lifecycle.py','UserPlan',namespace)
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_demand_source_direct.py:42:    LifecycleDemandWorld=ref_class(HERE/'source_reference'/'user_lifecycle.py','LifecycleDemandWorld',namespace)
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_336_semantics.py:20:from formal_demand import FormalDemand, H
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_336_semantics.py:21:from strict_agents import StrictS,StrictP8,DSample
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_336_semantics.py:231:    from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_336_semantics.py:232:    from strict_agents import decode_scores_original
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p9_learned_s_event_trace.py:11:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p9_learned_s_event_trace.py:12:from strict_agents import StrictS
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\strict_agents.py:20:from formal_agents import RealStageS24,DirectMatrix39,Timing74
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\strict_agents.py:55:        from native_bridge import SAMPLE_DTYPE
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p9_native_event_export.py:34:        policy_sha256=sha(ROOT/'tests/source_reference/agents.py'),
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\run_formal.py:26:from native_bridge import Runner, NATIVE_LIBRARY_PATH
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\run_formal.py:28:from formal_demand import FormalDemand, H
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\run_formal.py:32:from strict_agents import StrictS, StrictP8, decode_scores_original
+.\research\NATIVE_7200S_BACKUP_20261211\source\tests\test_p9_cli_reference_and_preflight.py:9:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\formal_observation.py:14:from formal_demand import H,REGIONS,PHASE
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\formal_observation.py:15:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\evaluate_formal.py:12:from native_bridge import Runner
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\evaluate_formal.py:14:from formal_demand import FormalDemand,H
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\evaluate_formal.py:16:from formal_agents import DuelingS24
+.\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\build_native.py:93:                     "from native_bridge import Runner; r=Runner('A'); "

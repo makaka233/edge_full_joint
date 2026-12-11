@@ -1,0 +1,202 @@
+Compiler version: 0.13.0
+
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe c++ -O3 -std=c++17 -shared C:\Users\1\Desktop\edge_full_joint\edge_joint\native7200\native\native_api.cpp -o C:\Users\1\Desktop\edge_full_joint\runs\results\PROJECT_CORE_CONSOLIDATION_20261212\build_001\fast_exact.dll
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:41:1: warning: redeclaration of '_Unwind_Resume_or_Rethrow' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   41 | _Unwind_Resume_or_Rethrow(_Unwind_Exception *exception_object) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:107:5: note: previous declaration is here
+  107 |     _Unwind_Resume_or_Rethrow(_Unwind_Exception *exception_object);
+      |     ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:537:1: warning: redeclaration of '_Unwind_DeleteException' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  537 | _Unwind_DeleteException(_Unwind_Exception *exception_object) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:63:13: note: previous declaration is here
+   63 | extern void _Unwind_DeleteException(_Unwind_Exception *exception_object);
+      |             ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.cC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:547::65:1: warning: redeclaration of '_Unwind_GetDataRelBase' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   65 | _U1: warning: redeclaration of '_Unwind_GetGR' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+n  547 | _Unwinwindd__GGeetDattGR(struaRct _UelBasnwe(strind_Cuct _ontext Un*context, inwind_Ct indontext *coexntext) ) {
+      | ^
+{
+      | ^C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:164:18: 
+note: previous declaration is hereC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:66:18
+:  164 | ex note: previous declaration is hereter
+   66 | n uinextptr_tern t _Unuintptr_wind_GetDatat _UnwRelBind_Gaseet(struct GR_Unwi(snd_Contrtext uct _*contUnext)
+wi      |                  ^
+nd_Context *context, int index);
+      |                  ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:78:1: warning: redeclaration of '_Unwind_GetTextRelBase' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   78 | _Unwind_GetTextRelBase(struct _Unwind_Context *context) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:166:18: note: previous declaration is here
+  166 | extern uintptr_t _Unwind_C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.cGetT:557:24: extwarning: redeclaration of '_Unwind_SetGR' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]RelBa
+s  557 | _LIBUNWIND_EXPe(struct OR_UnwiT nd_Covontextid *contex _t)
+      | Un                 ^
+wind_SetGR(struct _Unwind_Context *context, int index,
+      |                        ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:67:13: note: previous declaration is here
+   67 | extern void _Unwind_SetGR(struct _Unwind_ConC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:text 87:25: warning: *contredeclaration of '_Unwind_FindEnclosingFunction' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+e   87 | _LIxtBUNWIND_EXPORT, int i voindexd *_Unwin,
+      d_FindEncl|             ^
+osingFunction(void *pc) {
+      |                         ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:160:14: note: previous declaration is here
+  160 | extern void *_Unwind_FindEnclosingFunctioC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:567n(void :*pc);29: 
+      |              ^
+warning: redeclaration of '_Unwind_GetIP' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  567 | _LIBUNWIND_EXPORT uintptr_t _Unwind_GetIP(struct _Unwind_Context *context) {
+      |                             ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:69:18: note: previous declaration is here
+   69 | extern uintptr_t _Unwind_GetIP(struct _Unwind_Context *context);
+      |                  ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:579:24: warning: redeclaration of '_Unwind_SetIP' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:133:  5791:  | _LIBUNWIND_EXPORT vwarning: redeclaration of '_Unwind_Backtrace' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+oi  133 | d _Unwind_Unw_SetIP(sindtruct_Back _Utnwinraced_Contex(_Untwi *connd_Ttext,race_Fn 
+      |                        ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:70:13: note: previous declaration is here
+c   70 | extern voidal _Ulbacnwk, voinid *dref)_SetIP(str {
+      uct _| ^Unwind_Contex
+t C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:*, uintptr_115:28t n: ewnote: previous declaration is here
+_va  115 | exluterne);
+      |             ^ _U
+nwind_Reason_Code _Unwind_Backtrace(_Unwind_Trace_Fn, void *);
+      |                            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:212:31: warning: redeclaration of '_Unwind_Find_FDE' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  212 | _LIBUNWIND_EXPORT const void *_Unwind_Find_FDE(const void *pc,
+      |                               ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:152:20: note: previous declaration is here
+  152 | extern const void *_Unwind_Find_FDE(const void *pc, struct dwarf_eh_bases *);
+      |                    ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:233:29: warning: redeclaration of '_Unwind_GetCFA' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  233 | _LIBUNWIND_EXPORT uintptr_t _Unwind_GetCFA(struct _Unwind_Context *context) {
+      |                             ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:120:18: note: previous declaration is here
+  120 | extern uintptr_t _Unwind_GetCFA(struct _Unwind_Context *);
+      |                  ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:246:29: warning: redeclaration of '_Unwind_GetIPInfo' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  246 | _LIBUNWIND_EXPORT uintptr_t _Unwind_GetIPInfo(struct _Unwind_Context *context,
+      |                             ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:129:18: note: previous declaration is here
+  129 | extern uintptr_t _Unwind_GetIPInfo(struct _Unwind_Context *context,
+      |                  ^
+5 warnings generated.
+8 warnings generated.
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:38:36: warning: redeclaration of 'unw_local_addr_space' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   38 | _LIBUNWIND_EXPORT unw_addr_space_t unw_local_addr_space =
+      |                                    ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:134:25: note: previous declaration is here
+  134 | extern unw_addr_space_t unw_local_addr_space;
+      |                         ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:95:41: warning: redeclaration of 'unw_init_local' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   95 | _LIBUNWIND_WEAK_ALIAS(__unw_init_local, unw_init_local)
+      |                                         ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:110:12: note: previous declaration is here
+  110 | extern int unw_init_local(unw_cursor_t *, unw_context_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:110:38: warning: redeclaration of 'unw_get_reg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  110 | _LIBUNWIND_WEAK_ALIAS(__unw_get_reg, unw_get_reg)
+      |                                      ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:112:12: note: previous declaration is here
+  112 | extern int unw_get_reg(unw_cursor_t *, unw_regnum_t, unw_word_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:142:38: warning: redeclaration of 'unw_set_reg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  142 | _LIBUNWIND_WEAK_ALIAS(__unw_set_reg, unw_set_reg)
+      |                                      ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:114:12: note: previous declaration is here
+  114 | extern int unw_set_reg(unw_cursor_t *, unw_regnum_t, unw_word_t) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:157:40: warning: redeclaration of 'unw_get_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  157 | _LIBUNWIND_WEAK_ALIAS(__unw_get_fpreg, unw_get_fpreg)
+      |                                        ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:113:12: note: previous declaration is here
+  113 | extern int unw_get_fpreg(unw_cursor_t *, unw_regnum_t, unw_fpreg_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:59:1: warning: redeclaration of '_GCC_specific_handler' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   59 | _GCC_specific_handler(PEXCEPTION_RECORD ms_exc, PVOID frame, PCONTEXT ms_C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:176ct:40: warning: redeclaration of 'unw_set_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+x  176 | _LIBUNW,
+      | ^
+IND_WEAC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:197:K_ALIAS(30:__unw_set_fpreg, u note: nw_set_fpreg)previous declaration is here
+
+  197 | ex      |                                        ^
+tC:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:115:12: note: previous declaration is here
+  115 | extern erinn t EXCEPunw_set_fpreg(TIunw_curON_DISPsor_t *OSITION _GCC_, unw_rspecific_hegnumandler_t, unw_fpr(Eeg_t)  XCEPTIONLIBUNWI_RECORD *ND_AVAIexL;
+      |            ^
+c,
+      |                              ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:184:35: warning: redeclaration of 'unw_step' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  184 | _LIBUNWIND_WEAK_ALIAS(__unw_step, unw_step)
+      |                                   ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:111:12: note: previous declaration is here
+  111 | extern int unw_step(unw_cursor_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:206:44: warning: redeclaration of 'unw_get_proc_info' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  206 | _LIBUNWIND_WEAK_ALIAS(__unw_get_proc_info, unw_get_proc_info)
+      |                                            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:128:12: note: previous declaration is here
+  128 | extern int unw_get_proc_info(unw_cursor_t *, unw_proc_info_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:219:37: warning: redeclaration of 'unw_resume' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  219 | _LIBUNWIND_WEAK_ALIAS(__unw_resume, unw_resume)
+      |                                     ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:116:12: note: previous declaration is here
+  116 | extern int unw_resume(unw_cursor_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:232:44: warning: redeclaration of 'unw_get_proc_name' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  232 | _LIBUNWIND_WEAK_ALIAS(__unw_get_proc_name, unw_get_proc_name)
+      |                                            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:131:12: note: previous declaration is here
+  131 | extern int unw_get_proc_name(unw_cursor_t *, char *, size_t, unw_word_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:242:39: warning: redeclaration of 'unw_is_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  242 | _LIBUNWIND_WEAK_ALIAS(__unw_is_fpreg, unw_is_fpreg)
+      |                                       ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:129:12: note: previous declaration is here
+  129 | extern int unw_is_fpreg(unw_cursor_t *, unw_regnum_t) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:252:38: warning: redeclaration of 'unw_regname' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  252 | _LIBUNWIND_WEAK_ALIAS(__unw_regname, unw_regname)
+      |                                      ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:127:20: note: previous declaration is here
+  127 | extern const char *unw_regname(unw_cursor_t *, unw_regnum_t) LIBUNWIND_AVAIL;
+      |                    ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:261:46: warning: redeclaration of 'unw_is_signal_frame' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  261 | _LIBUNWIND_WEAK_ALIAS(__unw_is_signal_frame, unw_is_signal_frame)
+      |                                              ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:130:12: note: previous declaration is here
+  130 | extern int unw_is_signal_frame(unw_cursor_t *) LIBUNWIND_AVAIL;
+      |            ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:352:1: warning: redeclaration of '_Unwind_RaiseException' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  352 | _Unwind_RaiseException(_Unwind_Exception *exception_object) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:60:5: note: previous declaration is here
+   60 |     _Unwind_RaiseException(_Unwind_Exception *exception_object);
+      |     ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:381:1: warning: redeclaration of '_Unwind_Resume' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  381 | _Unwind_Resume(_Unwind_Exception *exception_object) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:61:13: note: previous declaration is here
+   61 | extern void _Unwind_Resume(_Unwind_Exception *exception_object);
+      |             ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:420:1: warning: redeclaration of '_Unwind_ForcedUnwind' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  420 | _Unwind_ForcedUnwind(_Unwind_Exception *exception_object,
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:85:5: note: previous declaration is here
+   85 |     _Unwind_ForcedUnwind(_Unwind_Exception *exception_object,
+      |     ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:438:1: warning: redeclaration of '_Unwind_GetLanguageSpecificData' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  438 | _Unwind_GetLanguageSpecificData(struct _Unwind_Context *context) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:78:5: note: previous declaration is here
+   78 |     _Unwind_GetLanguageSpecificData(struct _Unwind_Context *context);
+      |     ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:450:1: warning: redeclaration of '_Unwind_GetRegionStart' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  450 | _Unwind_GetRegionStart(struct _Unwind_Context *context) {
+      | ^
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:76:18: note: previous declaration is here
+   76 | extern uintptr_t _Unwind_GetRegionStart(struct _Unwind_Context *context);
+      |                  ^
+13 warnings generated.
+6 warnings generated.
+C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe c++ -O3 -std=c++17 C:\Users\1\Desktop\edge_full_joint\edge_joint\native7200\native\native_exact.cpp -o C:\Users\1\Desktop\edge_full_joint\runs\results\PROJECT_CORE_CONSOLIDATION_20261212\build_001\native_exact.exe
+C:\tool\python\python.exe -B -X utf8 -c "import ctypes as C,sys; lib=C.CDLL(sys.argv[1]); lib.fast_create.argtypes=[C.c_int]; lib.fast_create.restype=C.c_void_p; lib.fast_destroy.argtypes=[C.c_void_p]; lib.fast_verify.argtypes=[C.c_void_p,C.POINTER(C.c_double),C.POINTER(C.c_double)]; lib.fast_verify.restype=C.c_int; r=lib.fast_create(0); assert r; a,b=C.c_double(),C.c_double(); code=lib.fast_verify(r,C.byref(a),C.byref(b)); lib.fast_destroy(r); print(dict(code=code,conservation_error=a.value,capacity_error=b.value)); assert code==0" C:\Users\1\Desktop\edge_full_joint\runs\results\PROJECT_CORE_CONSOLIDATION_20261212\build_001\fast_exact.dll
+{'code': 0, 'conservation_error': 0.0, 'capacity_error': 0.0}

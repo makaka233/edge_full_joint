@@ -1,0 +1,24 @@
+{
+  "round": "PROJECT_CORE_CONSOLIDATION_20261212",
+  "branch": "research/project-core-consolidation-20261212",
+  "repository": "https://github.com/makaka233/edge_full_joint",
+  "base_commit": "dfc62bfc9aa5112c3a460d3a1faef49582043aed",
+  "pre_move_recovery_commit": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "implementation_commit": "856f3013e9d2edf3e7736c6263c464a0f4bc23c5",
+  "remote_verification": {
+    "method": "git ls-remote origin refs/heads/research/project-core-consolidation-20261212",
+    "observed_sha": "856f3013e9d2edf3e7736c6263c464a0f4bc23c5",
+    "matches_implementation_commit": true
+  },
+  "execution_identity": "runs/results/PROJECT_CORE_CONSOLIDATION_20261212/RUN_IDENTITY.json",
+  "engineering_acceptance": "PASS_WITH_DECLARED_SCOPE",
+  "formal_physics_acceptance": "UNVERIFIED_BACKUP_BLOCKED",
+  "unique_related_tests_passed": 200,
+  "new_training_physical_GS": 4,
+  "new_frozen_DS_evaluation_physical_GS": 1,
+  "original_physical_regression_cases": 12,
+  "original_physical_regression_input_rows_including_pairs": 13445,
+  "historical_dirty_tracked_files_preserved_and_not_committed": 48,
+  "large_models_and_native_binaries": "Kept locally, not uploaded",
+  "note": "This receipt records the already verified implementation publication. Subsequent documentation/receipt-only commits do not imply rerunning experiments."
+}

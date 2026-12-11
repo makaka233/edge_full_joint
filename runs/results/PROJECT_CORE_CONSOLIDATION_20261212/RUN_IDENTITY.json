@@ -1,0 +1,41 @@
+{
+  "implementation_commit": "856f3013e9d2edf3e7736c6263c464a0f4bc23c5",
+  "execution_head_preserved": "7d9c5169239caa21d15615150a871e59ece5e637",
+  "executed_file_hashes_match_commit": {
+    "configs/native7200/physical_inputs.json": true,
+    "edge_joint/native7200/native/scenario.hpp": true,
+    "edge_joint/native7200/formal_observation.py": true,
+    "edge_joint/native7200/formal_demand.py": true,
+    "edge_joint/native7200/formal_userplan.py": true,
+    "edge_joint/native7200/run_formal.py": true,
+    "edge_joint/native7200/native/native_exact.cpp": true,
+    "edge_joint/native7200/deployment_resources.py": true,
+    "configs/native7200/exp086_long_demand.json": true,
+    "configs/native7200/exp112_lifecycle.json": true,
+    "edge_joint/native7200/native/native_api.cpp": true,
+    "edge_joint/native7200/training_records.py": true,
+    "edge_joint/native7200/training_checkpoint.py": true,
+    "edge_joint/native7200/evaluate_formal.py": true,
+    "edge_joint/native7200/native_bridge.py": true,
+    "edge_joint/native7200/native_paths.py": true,
+    "edge_joint/native7200/paths.py": true,
+    "edge_joint/native7200/configuration.py": true,
+    "edge_joint/native7200/build_native.py": true,
+    "edge_joint/native7200/restartable_train.py": true,
+    "edge_joint/native7200/timing.py": true,
+    "edge_joint/native7200/runtime_identity.py": true,
+    "edge_d/native7200.py": true,
+    "edge_s/native7200.py": true,
+    "edge_d/__init__.py": true,
+    "edge_s/__init__.py": true,
+    "edge_joint/__init__.py": true,
+    "edge_joint/native7200/__init__.py": true,
+    "configs/native7200/contract.json": true
+  },
+  "contract_sha256": "fd7168de22da77eb66d99cf8baa5d6fe89bbba48056393be785c82a0c2b26bb0",
+  "native_artifacts": {
+    "artifacts/fast_exact.dll": "33fee40f8648bfc76f9787f108202da881bc366dfbb493952684eebccb6f1c5b"
+  },
+  "note": "Execution occurred before the implementation commit. File hashes link the actual run to the subsequently published code; no execution history rewritten.",
+  "formal_physics_acceptance": "UNVERIFIED_BACKUP_BLOCKED"
+}

@@ -10,7 +10,7 @@
 | 分支 | `research/project-core-consolidation-20261212` |
 | 迁移前完整恢复点 | `dfc62bfc9aa5112c3a460d3a1faef49582043aed`，已核对远端同SHA |
 | 移动前协议与旧归档索引备份 | `7d9c5169239caa21d15615150a871e59ece5e637`，已推送并核对远端 |
-| 实现提交及远端回执 | 完成发布后记录于本目录 `PUBLICATION.json` |
+| 实现提交 | `856f3013e9d2edf3e7736c6263c464a0f4bc23c5`，已核对远端同SHA；见[发布回执](PUBLICATION.json) |
 | 原生候选初始档案 | `2a3575739256f94d1557ee74a075f6ef830e84bd` |
 | 原Python参考 | `733dbbc77d8e392e33808456efd1ed0297ab64df` |
 | EXP116历史正式基准 | `5dabc081f7ed7a7a67bce2bf984e6b87430451fc`，身份未被替代 |
@@ -66,7 +66,7 @@
 
 原Reward仍为 `-(10 * mean_penalized_seconds + holding_cost + switch_cost)`。CSV的惩罚E2E为毫秒，运行身份另记录费用与计数单位。`timed_out`表示原截止截尾，不是静默丢包。Windows的RSS字段仍为-1表示不可用，不伪造内存数据。
 
-每次训练运行记录28个源文件、注册表和DLL的SHA，以及构建manifest的SHA；初始HEAD为 `7d9c5169` 加当时工作区文件哈希。评价JSON自身没有独立的运行身份文件，本轮通过评价命令日志、模型哈希及整体证据关联。发布后通过 `RUN_IDENTITY.json` 关联实现提交，保留原运行时HEAD，不改写成“已在后来的提交运行”。
+每次训练运行记录28个源文件、注册表和DLL的SHA，以及构建manifest的SHA；初始HEAD为 `7d9c5169` 加当时工作区文件哈希。评价JSON自身没有独立的运行身份文件，本轮通过评价命令日志、模型哈希及整体证据关联。发布后[运行身份关联](../../runs/results/PROJECT_CORE_CONSOLIDATION_20261212/RUN_IDENTITY.json)核对了29项源码/注册表的Git对象内容，全部与实际执行哈希吻合。原运行时HEAD保留，没有改写成“已在后来的提交运行”。
 
 ## 实际验证结果
 

@@ -1,0 +1,6 @@
+{
+  "path": "runs/archive/PATH_INDEX.csv",
+  "before_sha256": "9e30c9aa42988f06268956607a587433f661fdde777f27c24059f052be57f7d5",
+  "lines": 634,
+  "note": "Explicit pre-append snapshot; the ignored archive index was not in git-status inventory. Original bytes preserved."
+}

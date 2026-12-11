@@ -1,0 +1,18 @@
+{
+  "experiment": "PROJECT_SIMPLIFY_20261212",
+  "branch": "research/project-simplify-20261212",
+  "base_commit": "2a3575739256f94d1557ee74a075f6ef830e84bd",
+  "implementation_commit": "4b238515dc3669b1298e8eac7476302ef9d26e7a",
+  "implementation_remote_verified": true,
+  "remote_verification_command": "git ls-remote origin refs/heads/research/project-simplify-20261212",
+  "delivery_receipt_note": "This file is committed after the implementation; read branch HEAD for the final receipt commit.",
+  "entry_tests_passed": 19,
+  "physical_GS": 0,
+  "physical_requests": 0,
+  "compilations": 0,
+  "dependency_installs": 0,
+  "full_windows_acceptance": "NOT_COMPLETED",
+  "original_candidate_acceptance": "UNVERIFIED_BACKUP_BLOCKED",
+  "previous_windows_changes_published": false,
+  "previous_log_changes_published": false
+}

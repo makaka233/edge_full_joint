@@ -1,0 +1,14 @@
+{
+  "implementation_commit": "4b238515dc3669b1298e8eac7476302ef9d26e7a",
+  "tested_base_commit": "2a3575739256f94d1557ee74a075f6ef830e84bd",
+  "tested_as_working_tree_changes": true,
+  "source_sha256": {
+    "README.md": "31ac08823368213dda82fb6e175f6e571bb6c4f197aaa50e88955ec4d3b11d75",
+    "scripts/native_7200s.py": "183bd43e4afe7a108995d70fb51b0e1b8179f205d1457c79d259aa6776281802",
+    "tests/test_native_entry.py": "30a5780682a0a0e609fffac6fa202056c705a66794cfabe05b00a59085ab4023",
+    "docs/WINDOWS.md": "1f1b7d40de21be68a44269f4daa630de264f4d9a16086fcbc3529add30f65416",
+    "docs/CURRENT_ARCHITECTURE.md": "5ba3ba8222b89ccca95d84b9fbe700c6b5120cc2e37f30a08050a02e02a8d65c",
+    "docs/RESEARCH_INDEX.md": "d43bb359c6db2f7a65c8ca14933acc675e76d183dff678a63494bf8a4f4bff03"
+  },
+  "validation": "19 entry-only tests; no native engine execution"
+}

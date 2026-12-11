@@ -165,6 +165,39 @@ def test_p8_true_168gs_terminal_in_replay_without_physical_queue_reset():
     assert next_obs==obs
 
 
+def test_native_s24_resource_prior_toggle_matches_source_without_physical_events():
+    """Both scalar and BLAS builds must honor the same existing prior flag."""
+    s=StrictS(13)
+    rng=np.random.default_rng(20261211)
+    runner=Runner('A')
+    changed=0
+    try:
+        for _ in range(32):
+            obs=rng.uniform(0,.15,(32,24)).astype('float32')
+            obs[:,0]=rng.uniform(.3,1.1,32)
+            obs[:,8]=rng.uniform(.2,1.2,32)
+            obs[:,5]=rng.uniform(0,.12,32)
+            obs[:,16:19]=rng.uniform(0,.6,(32,3))
+            mask=rng.random(32)<.55
+            if not mask.any():mask[0]=True
+            obs[:,7]=mask.astype('float32')
+            tensor=torch.from_numpy(obs).unsqueeze(0)
+            actions=[]
+            for enabled in (False,True):
+                runner.set_native_s24(s.online,epsilon=0,seed=1301,resource_q_prior=enabled)
+                with torch.no_grad():
+                    q=s.team_q(tensor) if enabled else s.online(tensor)
+                    expected=int(q[0].masked_fill(~torch.as_tensor(mask),-1e9).argmax())
+                actual=runner.native_choose24(obs,mask)
+                assert actual==expected,(enabled,actual,expected)
+                actions.append(actual)
+            changed+=int(actions[0]!=actions[1])
+        assert changed>0
+        assert runner.time==0 and runner.active()==0
+    finally:
+        runner.close()
+
+
 def test_source_p6_s_epsilon_contract():
     from run_formal import original_p6_s_epsilon
     assert original_p6_s_epsilon(0)==.25

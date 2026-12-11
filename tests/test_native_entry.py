@@ -33,7 +33,7 @@ def test_status_never_dispatches_and_retains_blocked_identity():
             assert entry.main(['status']) == 0
     result = json.loads(stream.getvalue())
     assert result['acceptance_status'] == 'UNVERIFIED_BACKUP_BLOCKED'
-    assert result['windows_validation'] == 'NOT_COMPLETED'
+    assert 'not rerun by status' in result['windows_validation']
 
 
 def test_dry_run_has_no_output_or_environment_side_effects(tmp_path, monkeypatch):
@@ -88,12 +88,11 @@ def test_checked_output_is_the_absolute_path_passed_to_child(monkeypatch):
     assert output == (Path.home() / 'entry_tests_not_created/new_run').resolve()
 
 
-def test_windows_preflight_cannot_report_linux_memory_as_ready(monkeypatch):
+def test_windows_preflight_delegates_to_resource_entry_without_native_load(monkeypatch):
     monkeypatch.setattr(entry, 'WINDOWS', True)
-    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
-        with pytest.raises(SystemExit) as stopped:
-            entry.main(['preflight'])
-    assert stopped.value.code == 2
+    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', return_value=0) as child:
+        assert entry.main(['preflight']) == 0
+    assert str(entry.SOURCE / 'scripts/preflight_official.py') in child.call_args.args[0]
 
 
 def test_evaluation_d_flag_is_not_abbreviated_dry_run():
@@ -104,3 +103,15 @@ def test_evaluation_d_flag_is_not_abbreviated_dry_run():
                                '--output', 'runs/results/PROJECT_SIMPLIFY_20261212/eval.json']) == 0
     command = json.loads(stream.getvalue())['command']
     assert command[command.index('--d') + 1] == 'late'
+
+
+def test_explicit_build_directory_only_changes_child_environment(tmp_path):
+    before = dict(os.environ)
+    stream = io.StringIO()
+    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
+        with contextlib.redirect_stdout(stream):
+            assert entry.main(['--build-dir', str(tmp_path), '--dry-run', 'train',
+                               '--output', 'runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/preview']) == 0
+    result = json.loads(stream.getvalue())
+    assert result['native_build_directory'] == str(tmp_path)
+    assert dict(os.environ) == before

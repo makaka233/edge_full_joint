@@ -7,11 +7,12 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'accelerated'))
 sys.path.insert(0,str(ROOT/'scripts'))
 from native_bridge import Runner
+from native_paths import executable_path
 import preflight_official
 
 
 def test_official_preflight_uses_actual_cgroup_quota(monkeypatch,tmp_path):
-    monkeypatch.setattr(preflight_official,'linux_mem_total',lambda: 12*(1<<30))
+    monkeypatch.setattr(preflight_official,'host_memory_total',lambda: 12*(1<<30))
     monkeypatch.setattr(preflight_official,'cgroup_mem_limit',lambda: 4*(1<<30))
     result=preflight_official.check(tmp_path,min_memory_gib=8,min_disk_gib=0)
     assert result['status']=='NOT_READY'
@@ -22,7 +23,7 @@ def test_official_preflight_uses_actual_cgroup_quota(monkeypatch,tmp_path):
 
 
 def test_cli_switch_does_not_rewind_first_post_boundary_event(tmp_path):
-    native=ROOT/'accelerated'/'native_exact'
+    native=executable_path()
     if not native.exists():raise RuntimeError('Build native CLI before physical parity tests')
     assert struct.calcsize('<di4xqii')==32
     text=(ROOT/'accelerated'/'scenario.hpp').read_text()

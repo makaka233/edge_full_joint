@@ -1,0 +1,35 @@
+{
+  "status": "PASSED",
+  "compiler": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+  "output_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_002",
+  "commands": [
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "-shared",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\accelerated\\native_api.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_002\\fast_exact.dll"
+    ],
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\accelerated\\native_exact.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_002\\native_exact.exe"
+    ]
+  ],
+  "zero_arrival_check": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-c",
+    "from native_bridge import Runner; r=Runner('A'); v=r.verify(); r.close(); print(v); assert v['code']==0"
+  ],
+  "elapsed_seconds": 8.092999999999847
+}

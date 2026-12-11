@@ -1,0 +1,9 @@
+{
+  "source": "GlobalMemoryStatusEx",
+  "memory_bytes": {
+    "total": 16790917120,
+    "available": 9116065792
+  },
+  "physical_GS": 0,
+  "native_imported": false
+}

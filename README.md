@@ -1,9 +1,9 @@
 # 协同边缘计算 D/S/T 研究工程
 
 当前开发对象是 **7200 秒真实连续物理仿真的原生候选**，来源提交 `2a3575739256f94d1557ee74a075f6ef830e84bd`。
-它仍为 **UNVERIFIED_BACKUP_BLOCKED**：Windows 本机运行验收、七类原 Python P9 事件级配对、正式双种子 168/336 GS 完整验收均未完成。不能称为已验证基线或已收敛算法。
+它仍为 **UNVERIFIED_BACKUP_BLOCKED**：七类原 Python P9 事件级配对、正式双种子 168/336 GS 完整验收均未完成。Windows 已完成有限构建、接口和4GS恢复配对，不能据此称为已验证正式基线或已收敛算法。
 
-当前分支只整理工程身份、文档和入口。根目录中的历史 D/S/T 实现没有自动成为这个候选的等价替代。
+当前分支在首轮身份/入口整理之上完成 Windows 最小运行验证。根目录中的历史 D/S/T 实现没有自动成为这个候选的等价替代。
 
 ## 从这里开始
 
@@ -22,6 +22,7 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 - [当前架构与模块边界](docs/CURRENT_ARCHITECTURE.md)：候选、Python 参考、历史算法之间的关系。
 - [历史研究索引](docs/RESEARCH_INDEX.md)：固定版本和原始正负证据。
 - [本轮整理交接](research/PROJECT_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)：改动、核验和未完成内容。
+- [Windows 最小运行交接](research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)：构建、标量推理缺陷修复和4GS恢复证据。
 
 ## 唯一活动入口
 
@@ -30,13 +31,13 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 | 命令 | 用途 | 当前边界 |
 |---|---|---|
 | `status`、`--help`、`--dry-run` | 身份、帮助和执行预览 | 零物理 GS；不要求 C++ 编译器 |
-| `prepare`、`preflight` | 构建与资源检查 | 不自动安装；Windows 适配仍待完成 |
+| `prepare`、`preflight` | 构建与资源检查 | 不自动安装；已验证Windows有限范围，资源检查不等于物理验收 |
 | `check` | 候选完整回归 | 包含物理推进，不能视作零 GS |
 | `smoke` | 原入口的两期工程烟测 | 默认 2.5% 流量；不证明正式性能 |
-| `train`、`resume`、`train-safe` | 训练及恢复 | 本轮没有执行，正式验收仍受阻 |
+| `train`、`resume`、`train-safe` | 训练及恢复 | 已完成单种子降载4GS配对，正式验收仍受阻 |
 | `evaluate` | 原单 GS 的 D/S 冻结评价 | 不能替代完整 T 长轨迹评价 |
 
-新运行显式指定 `--output runs/results/<实验编号>/...`。已有模型与原始日志原位保留。没有授权的长期训练不会由任何检查命令自动启动。
+新运行显式指定 `--output runs/results/<实验编号>/...`。Windows 使用 `--build-dir` 选择已验证的 `runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002`，详见 Windows 说明。已有模型与原始日志原位保留。没有授权的长期训练不会由任何检查命令自动启动。
 
 ## 目录职责
 
@@ -58,5 +59,5 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 - 原生候选的实现参考：`733dbbc77d8e392e33808456efd1ed0297ab64df`。
 - EXP116 历史正式基准：`5dabc081f7ed7a7a67bce2bf984e6b87430451fc`，保持独立身份。
 - 旧版 COLD_START/5040 命令见[历史索引](docs/RESEARCH_INDEX.md)，不作为本候选默认启动方式。
-- 未完成的 Windows 适配仍在本机工作区；本轮整理提交不把它冒充已验证代码。
+- Windows 适配与有限验证以本轮独立提交发布；生成二进制、便携编译器及模型仅在本机，不随源码提交。
 - 使用同一主工作区和 Git 分支管理版本。归档前核对引用、远端恢复点和本地独有数据；模型、失败记录与原始 Reward 不删除。

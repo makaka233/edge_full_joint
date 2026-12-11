@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
+sys.path.insert(0,str(ROOT/'accelerated'))
+from native_paths import executable_path
 from replay_archived_p9_reference import replay
 FIXTURE=ROOT/'tests'/'fixtures'/'p9_original_v1_normal20'
 
@@ -18,7 +20,7 @@ def test_archived_original_python_p9_request_outcomes_match_cpp(arm,tmp_path):
     assert identity['archive_sha256']=='adc1a73cd11d35dec7e6e2b5078d1f7e9aee6b6b085d6f72de7dcc384835d7e9'
     source=FIXTURE/'normal20'/arm/'raw_requests'/'period-0000.jsonl.gz'
     assert hashlib.sha256(source.read_bytes()).hexdigest()==identity['arms'][arm]['file_sha256']
-    result=replay(FIXTURE,ROOT/'accelerated'/'native_exact',scenario='normal20',arm=arm,
+    result=replay(FIXTURE,executable_path(),scenario='normal20',arm=arm,
         end=100.,abs_tol=1e-7,rel_tol=1e-8,output_path=tmp_path/f'{arm}.json')
     assert result['matched_request_records']>=2000
     assert result['status']=='PASS'
@@ -45,5 +47,5 @@ def test_archived_reference_replay_rejects_modified_finish_time(tmp_path):
     with gzip.open(fixture/'period-0000.jsonl.gz','wt') as f:
         for row in lines:f.write(json.dumps(row)+'\n')
     with pytest.raises(RuntimeError,match='P9 source/native disagreement'):
-        replay(tmp_path,ROOT/'accelerated'/'native_exact',scenario='normal20',arm='A',
+        replay(tmp_path,executable_path(),scenario='normal20',arm='A',
             end=100.,abs_tol=1e-7,rel_tol=1e-8,output_path=tmp_path/'should_fail.json')

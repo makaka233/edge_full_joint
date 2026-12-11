@@ -1,0 +1,22 @@
+{
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "-q",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\tests\\test_p7_source_direct.py",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\tests\\test_p8_source_direct.py",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\tests\\test_userplan_source_direct.py",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\tests\\test_demand_source_direct.py",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\tests\\test_formal_training_semantics.py",
+    "--basetemp",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\source_tests_temp_001",
+    "-o",
+    "cache_dir=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\pytest_cache"
+  ],
+  "returncode": 1,
+  "scope": "source gradient, demand, replay and inference; zero physical GS"
+}

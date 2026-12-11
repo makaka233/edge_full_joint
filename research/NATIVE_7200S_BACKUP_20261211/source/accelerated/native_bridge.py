@@ -1,15 +1,20 @@
 """Local ctypes interface: same continuous C++ event engine across all 7200s GS.
 
-All limits explicit. Only a short 16-feature S adapter is implemented; P9's
-24-feature/full-Dueling model must be ported separately before calling this an
-original-production P7/P8 replacement.
+Provides the historical 16-feature adapter and the S24 Dueling adapter used by
+run_formal. Platform-specific library loading does not imply full physical or
+training acceptance. The original checkpoint identity checks remain in force.
 """
 from __future__ import annotations
 import ctypes as C
 from pathlib import Path
 import numpy as np
+from native_paths import library_path
 
-LIB=C.CDLL(str(Path(__file__).with_name('libfast_exact.so')))
+NATIVE_LIBRARY_PATH=library_path()
+if not NATIVE_LIBRARY_PATH.is_file():
+    raise FileNotFoundError(f'Native engine missing: {NATIVE_LIBRARY_PATH}. '
+                            'Build with python -m scripts.native_7200s prepare from the project root.')
+LIB=C.CDLL(str(NATIVE_LIBRARY_PATH))
 class Arrival(C.Structure):
     _fields_=[('t',C.c_double),('id',C.c_int32),('user',C.c_int64),('access',C.c_int32),('service',C.c_int32)]
 class MacroStats(C.Structure):

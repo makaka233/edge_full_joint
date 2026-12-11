@@ -422,6 +422,17 @@ public:
        for(int d=0;d<64;d++)z+=WA[j*128+64+d]*global[d];
        advantage+=WO[j]*max(z,0.f);
      }
+     // Same original P7 resource prior as the BLAS branch above. The scalar
+     // fallback must not silently disable an enabled policy input on Windows.
+     if(s_resource_q_prior){
+       const float* f=obs+n*24;
+       float cpur=f[0]*20.f;
+       float own=f[8]*2.f;
+       float service=own/std::max(cpur,std::numeric_limits<float>::epsilon());
+       float extra=std::expm1(f[16])+std::expm1(f[17])+std::expm1(f[18]);
+       float physical=service+extra+f[5];
+       advantage-=std::log1p(physical);  // centering is action invariant
+     }
      if(advantage>bestval){bestval=advantage;best=n;}
    }
    return best;

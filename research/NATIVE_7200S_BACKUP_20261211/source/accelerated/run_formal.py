@@ -17,7 +17,7 @@ from pathlib import Path
 from copy import deepcopy
 import numpy as np
 import torch
-from native_bridge import Runner
+from native_bridge import Runner,NATIVE_LIBRARY_PATH
 from formal_userplan import make_plan
 from formal_demand import FormalDemand,H
 from formal_observation import placement_features,timing_observation,STAGE_SERVICE,WORK
@@ -28,7 +28,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SCHEMA='EXP112-P7-P8-native-formal-flow-v4-registered-arrival-law'
 SOURCES=['native_exact.cpp','native_api.cpp','scenario.hpp','native_bridge.py',
          'formal_agents.py','formal_demand.py','formal_userplan.py',
-         'strict_agents.py','formal_observation.py','run_formal.py','libfast_exact.so']
+         'strict_agents.py','formal_observation.py','run_formal.py','native_paths.py']
 
 def digest(path):
     h=hashlib.sha256()
@@ -38,6 +38,7 @@ def digest(path):
 
 def code_identity():
     out={name:digest(Path(__file__).with_name(name)) for name in SOURCES}
+    out[NATIVE_LIBRARY_PATH.name]=digest(NATIVE_LIBRARY_PATH)
     out.update({name:digest(ROOT/name) for name in
         ['configs/exp112_lifecycle.json','configs/exp086_long_demand.json',
          'physical_inputs.json','deployment_resources.py']})

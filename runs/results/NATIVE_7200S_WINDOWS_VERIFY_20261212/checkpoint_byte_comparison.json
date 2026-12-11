@@ -1,0 +1,44 @@
+[
+  {
+    "checkpoint": "gs00001",
+    "file": "physical.bin",
+    "left_sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+    "right_sha256": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+    "bytes_equal": true
+  },
+  {
+    "checkpoint": "gs00001",
+    "file": "learner.pt",
+    "left_sha256": "dabdab5965bb2dbae2429ff9385ba18c7e36a061a03404e6f95d765841c11d67",
+    "right_sha256": "dabdab5965bb2dbae2429ff9385ba18c7e36a061a03404e6f95d765841c11d67",
+    "bytes_equal": true
+  },
+  {
+    "checkpoint": "gs00001",
+    "file": "manifest.json",
+    "left_sha256": "2992cfa4137a89010fe71ffef9023b6d0a2276358495a4bc489b434367c88b8c",
+    "right_sha256": "2992cfa4137a89010fe71ffef9023b6d0a2276358495a4bc489b434367c88b8c",
+    "bytes_equal": true
+  },
+  {
+    "checkpoint": "gs00002",
+    "file": "physical.bin",
+    "left_sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+    "right_sha256": "f01ad85198f6eaced0ab0856368d128d39ff2d12b00fa384c2addca659130d50",
+    "bytes_equal": true
+  },
+  {
+    "checkpoint": "gs00002",
+    "file": "learner.pt",
+    "left_sha256": "dcd24fb403083b0a104788a9fc28d9b54ae25dabce1ad5de3227cc1022b134af",
+    "right_sha256": "c4a3e71a8a723793e23d0757c4c046913d990b8f47ac26731f4e53cf6fb77a0a",
+    "bytes_equal": false
+  },
+  {
+    "checkpoint": "gs00002",
+    "file": "manifest.json",
+    "left_sha256": "37451bf5be6171bd7f76f07ceb602c436d8c47713db7c5cd38083ec69c3a486d",
+    "right_sha256": "da08347aacb1bb4660592c23b7c5f5cca896e5d05f02c7cefb237f7f56f50f41",
+    "bytes_equal": false
+  }
+]

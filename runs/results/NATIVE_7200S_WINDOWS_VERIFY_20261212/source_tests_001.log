@@ -1,0 +1,34 @@
+...........................F....                                         [100%]
+================================== FAILURES ===================================
+____ test_native_s24_actions_match_original_dueling_plus_resource_q_prior _____
+
+    def test_native_s24_actions_match_original_dueling_plus_resource_q_prior():
+        """No artificial Q prior optimization: parity with original P7 team_q."""
+        rng=np.random.default_rng(20261211)
+        s=StrictS(13)
+        r=Runner('A')
+        try:
+            r.set_native_s24(s.online,epsilon=0,seed=1301,resource_q_prior=True)
+            differing_prior_vs_network=0
+            for _ in range(150):
+                obs=rng.uniform(0,.15,(32,24)).astype('float32')
+                obs[:,0]=rng.uniform(.3,1.1,32)
+                obs[:,8]=rng.uniform(.2,1.2,32)
+                obs[:,5]=rng.uniform(0,.12,32)
+                obs[:,16:19]=rng.uniform(0,.6,(32,3))
+                mask=rng.random(32)<.55
+                if not mask.any():mask[0]=True
+                obs[:,7]=mask.astype('float32')
+                tx=torch.from_numpy(obs).unsqueeze(0)
+                with torch.no_grad():
+                    expected=int(s.team_q(tx)[0].masked_fill(~torch.as_tensor(mask),-1e9).argmax())
+                    without=int(s.online(tx)[0].masked_fill(~torch.as_tensor(mask),-1e9).argmax())
+                got=r.native_choose24(obs,mask)
+>               assert got==expected,(got,expected)
+E               AssertionError: (30, 22)
+E               assert 30 == 22
+
+research\NATIVE_7200S_BACKUP_20261211\source\tests\test_formal_training_semantics.py:149: AssertionError
+=========================== short test summary info ===========================
+FAILED research/NATIVE_7200S_BACKUP_20261211/source/tests/test_formal_training_semantics.py::test_native_s24_actions_match_original_dueling_plus_resource_q_prior
+1 failed, 31 passed in 24.85s

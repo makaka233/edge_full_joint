@@ -1,8 +1,17 @@
 # Windows 使用与当前验收状态
 
 本页说明当前 7200 秒原生候选。所有命令从仓库根目录执行。
-当前状态为 **UNVERIFIED_BACKUP_BLOCKED**，Windows 编译、加载、物理回归和恢复验收尚未完成。
-目录存在、DLL 存在或 Python 语法通过，都不能代替这些验收。
+当前状态仍为 **UNVERIFIED_BACKUP_BLOCKED**。Windows 已完成原生构建、有限接口测试及单种子降载4GS的连续/恢复配对；完整物理与正式负载验收仍未完成。
+详情见[本轮交接](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)。目录或DLL存在本身不能代替验收。
+
+## 本机已验证的构建
+
+成功且用于物理验证的目录为 `runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002/`。
+此前中断产物和本轮 build_001 负例均保留，不应误用。通过 `--build-dir` 明确选择构建，只影响子进程，不改变系统设置：
+
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 status
+```
 
 ## 现在可用的零 GS 入口
 
@@ -21,8 +30,8 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 
 | 动作 | 实际委托 | 注意事项 |
 |---|---|---|
-| `prepare` | 已有构建脚本 | 编译，不自动下载安装依赖；Windows 适配仍待独立验证 |
-| `preflight` | `source/scripts/preflight_official.py` | Windows 实际调用明确报未支持，防止旧 Linux 检查误报 READY；可用 `--dry-run` 查看委托 |
+| `prepare` | 已有构建脚本 | 编译及零到达检查；不自动下载安装依赖，使用新构建目录 |
+| `preflight` | `source/scripts/preflight_official.py` | Windows 读取真实总内存和可用内存；未知值不通过；READY仅代表资源阈值 |
 | `check` | 候选 `source/tests/` | 含物理回归，**不是零 GS 检查**；不能与本轮入口测试混淆 |
 | `smoke` | `source/accelerated/run_formal.py` | 默认 seed13、2 GS、2.5%流量，沿用归档 `run.sh`；仅工程诊断 |
 | `train` | 同上 | 新输出路径；需显式 `--output` |
@@ -33,25 +42,38 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 表中的 `source/` 指 `research/NATIVE_7200S_BACKUP_20261211/source/`。
 训练、烟测、续训和评价的输出由入口限制在 `runs/results/<实验编号>/`，并将核验后的绝对路径传给子程序。新训练、烟测和评价拒绝复用已有输出路径；续训由原检查点校验负责。
 Windows 编译和测试的默认中间产物位置为 `runs/results/NATIVE_7200S_WINDOWS/`；Linux 原构建脚本仍在候选源码目录生成原生库。编译器/pytest 自定义参数是原工具参数，不能据此声称所有第三方输出都被入口约束。所有环境变量只传给子进程，不更改系统 PATH。
-本轮只验证前三类零执行调用，没有执行表中的真实动作。
+本轮另执行了编译、零GS接口测试和已登记的降载4GS运行/恢复，没有执行候选完整物理测试集。
 
-## 本机已有环境与未提交适配
+## 本机环境与已发布适配
 
-2026-12-12 先前核查发现本机 Python 3.11.7 及主要研究依赖已存在。当前入口自身已在该解释器运行；不能据此宣称整个候选已支持此版本。
+2026-12-12 本机实际使用 Python 3.11.7、NumPy 2.4.6、Torch 2.11.0+cpu、SciPy 1.17.1、Zig 0.13.0/C++17完成上述有限验证。全套兼容性未验证。
 不需要为阅读状态或命令预览升级 Python、安装 Visual Studio 或启用 WSL。
 
 此前已在 `runs/results/NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe` 放置便携编译器；它没有安装到系统 PATH。
-Windows 适配中途停止，修改仍保留于本机工作区，**本轮整理提交不包含这些未完成改动**。
-主要涉及 DLL 导出、库路径、构建脚本、二进制身份、资源预检和测试程序路径。
-因此，同一提交的新克隆与带有这些未提交改动的本机并不等价。`status` 会显示这种差异。
+Windows 适配曾中途停止，后经用户明确授权完成本轮最小验证并独立发布。主要涉及DLL导出、库路径、构建回执、二进制身份、资源预检和测试路径。
+另发现原标量S24推理遗漏已有资源先验，已按BLAS/Python参考的相同公式补回，没有引入新先验或奖励。
 
-本轮推送不包含便携编译器、生成二进制或模型。新克隆在 Windows 执行 `prepare` 时，如无构建适配，会明确提示缺失；不会静默安装或假称成功。
+本轮推送不包含便携编译器、生成二进制或模型。新克隆须自行准备编译器，再执行构建；不会静默安装。
 
-## 后续运行验证顺序（尚未执行）
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/MY_EXPERIMENT/build_001 prepare --cxx runs/results/NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe
+python -B -m scripts.native_7200s preflight --directory runs/results/MY_EXPERIMENT --output runs/results/MY_EXPERIMENT/preflight.json
+```
 
-1. 单独审阅 Windows 适配，完成 C++ 构建和 DLL 加载；保留 Linux 入口。
-2. 从原 ZIP 恢复并校验必要的回归输入，运行物理与学习接口测试；保留失败记录。
-3. 预登记一次连续运行与同条件断点恢复的极小工程预算，再比较请求身份、动作、费用、Reward 和状态。
-4. 完成这些检查后再讨论正式负载，不能把短烟测当作七类物理配对或双种子 168/336 GS 完整验收。
+构建拒绝覆盖既有日志/产物，全部编译与零到达检查成功后才写成功manifest。本机只验证Zig编译器；MSVC/GCC/Clang分支没有实测。
+正式负载资源预检实测为NOT_READY：可用内存7.76GiB，小于原8GiB阈值。读数随系统负载变化，资源READY也不等于完整物理/训练验收。
+
+## 最小运行复验与剩余边界
+
+下列命令会实际运行同一组319请求各两遍，共4GS。0.001为明确降载工程设置，使用新的实验目录复验：
+
+```powershell
+python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 train --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --checkpoint-every 1 --output runs/results/MY_EXPERIMENT/continuous
+python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_VERIFY_20261212/build_002 train-safe --seeds 13 --steps 2 --traffic-scale 0.001 --arrival-mode source-thinning --advance-chunk-seconds 300 --restart-every 1 --output runs/results/MY_EXPERIMENT/resumed
+```
+
+每GS完整推进7200秒，300秒是同一内核的分段调用，不重置队列；末尾按原程序保留1.50001秒尾窗。
+每条轨迹S实际更新2次，D/T均0次；不证明D/T物理学习。检查点边界无在途请求，不证明积压状态恢复。
+中文原生文件路径、跨编译器状态恢复、正式20req/s长时域表现、七类P9事件配对仍未验证。
 
 检查点依赖源码 SHA、二进制 SHA、Python 类路径与原生序列化。Windows/Linux 之间没有已验证的直接续训承诺；不得关闭身份保护来加载历史检查点。

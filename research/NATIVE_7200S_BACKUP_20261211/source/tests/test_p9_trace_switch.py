@@ -1,7 +1,9 @@
 """Deployment-change trace at 7200s, without altering in-flight jobs."""
-import hashlib,json,struct,subprocess
+import hashlib,json,struct,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'accelerated'))
+from native_paths import executable_path
 INPUT=struct.Struct('<di4xqii')
 
 def test_cli_trace_reports_actual_macro_deployment_boundary(tmp_path):
@@ -13,7 +15,7 @@ def test_cli_trace_reports_actual_macro_deployment_boundary(tmp_path):
       physics_sha256=sha(ROOT/'physical_inputs.json'),traffic_sha256=sha(inp),
       policy_sha256='heuristic_frozen',layout_sha256='A_to_B_at_7200',seed=13),separators=(',',':'))+'\n')
     baseline=tmp_path/'base.bin';native=tmp_path/'with_trace.bin';trace=tmp_path/'events.jsonl'
-    common=[str(ROOT/'accelerated/native_exact'),'--in',str(inp),'--layout','A',
+    common=[str(executable_path()),'--in',str(inp),'--layout','A',
             '--switch','B','--end','7200.3']
     for output,extra in ((baseline,[]),(native,['--trace',str(trace),
                                                  '--trace-manifest',str(manifest)])):

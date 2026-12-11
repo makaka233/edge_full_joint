@@ -1,0 +1,25 @@
+{
+  "protected_existing_files": 1328,
+  "authorized_changed_existing": [
+    "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/native_bridge.py",
+    "research/NATIVE_7200S_BACKUP_20261211/source/scripts/preflight_official.py",
+    "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/build_native.py"
+  ],
+  "unexpected_changes": [],
+  "missing": [],
+  "historical_models_metadata_checked": 344,
+  "historical_model_changes": [],
+  "fixture_identity": [
+    {
+      "path": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+      "bytes": 93711,
+      "sha256": "c56e356cc8c144b8e75081d0f27d0105bf803fa018e1fe887eca024ec2dbbf1d"
+    },
+    {
+      "path": "research/NATIVE_7200S_BACKUP_20261211/source/tests/fixtures/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+      "bytes": 93788,
+      "sha256": "2f03bf7888201b06ee5278926626c829e85f0a02f0102fd49839a5913c2e1e5f"
+    }
+  ],
+  "archive_sha256": "824753587c6e996832cc4a338a361c9e3dc13b482efa650c3641dc37a338c10d"
+}

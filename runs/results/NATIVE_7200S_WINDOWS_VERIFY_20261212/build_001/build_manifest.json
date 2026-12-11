@@ -1,0 +1,54 @@
+{
+  "status": "BUILT_AND_ZERO_ARRIVAL_CHECKED",
+  "compiler": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+  "compiler_sha256": "2e44af5bbf7a72ef8cbdae370284687c95d65a19affa469d2ad0364d905b8e84",
+  "compiler_version": "0.13.0",
+  "compiler_version_returncode": 0,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "commands": [
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "-shared",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\accelerated\\native_api.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_001\\fast_exact.dll"
+    ],
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\accelerated\\native_exact.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_001\\native_exact.exe"
+    ]
+  ],
+  "scalar_inference": true,
+  "zero_arrival_check": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-c",
+    "from native_bridge import Runner; r=Runner('A'); v=r.verify(); r.close(); print(v); assert v['code']==0"
+  ],
+  "physical_GS": 0,
+  "full_physical_acceptance": false,
+  "elapsed_seconds": 9.016000000000076,
+  "sources": {
+    "native_api.cpp": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc",
+    "native_exact.cpp": "84750e7d90934aaf63b7112f54facebe65f041cf610275ea056f58dc7cc68d40",
+    "scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+    "native_bridge.py": "822070041ae6bfb6d983184d2d55f60107a0c7d55f91903096fffeafadd71cb1",
+    "native_paths.py": "fd5d67622db7a79c3d3d4f12d1dfa0cc7df22fab7c821bf926679c053f38ede7",
+    "build_native.py": "d3d7e38fdcdba6073e8e086b7319fc158e8cc7ce6805df9cc0f9ab78c15b94ee"
+  },
+  "artifacts": {
+    "fast_exact.dll": "48126d17178e247fa4ccb69d1bbb7426820f2fa33ff8047bfb8bc0aa4903c714",
+    "native_exact.exe": "c7095acdc0f1e85bc6c39500ae471c46fa9b9e9249e2e8cb1ac40683d9c6087e"
+  }
+}

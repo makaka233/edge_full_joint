@@ -1,0 +1,39 @@
+[
+  {
+    "status": "DONE",
+    "seed": 13,
+    "gs": 2,
+    "traffic_scale": 0.001,
+    "arrival_mode": "source-thinning",
+    "advance_chunk_seconds": 300,
+    "model": "P7/P8_source_timing_native",
+    "userplan_identity": "b5596bed5b04a160f74fc1c1d20ce0cfb4acfe207e6ddd19bf7ddd4112c5ad18",
+    "plan_periods": 182,
+    "requests": 319,
+    "timeouts": 0,
+    "final_physical_seconds": 14401.50001,
+    "final_physics_verify": {
+      "conservation_error": 3.552713678800501e-15,
+      "capacity_error": 5.684341886080802e-14,
+      "code": 0
+    },
+    "peak_event_heap": 0,
+    "peak_active_requests": 0,
+    "peak_rss_kib": -1,
+    "S_steps": 2,
+    "D_steps": 0,
+    "T_steps": 0,
+    "D_executions": 1,
+    "T_keep": 0,
+    "raw_rewards": [
+      -3.2028164245657575,
+      -3.286775099645429
+    ],
+    "e2e_ms": [
+      311.54202453266583,
+      318.2350890464925
+    ],
+    "runtime_s": 1.0046683999999004,
+    "note": "Engineering integration only; not convergence or optimized physics"
+  }
+]

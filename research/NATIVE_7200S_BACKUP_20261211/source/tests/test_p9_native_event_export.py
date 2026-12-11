@@ -10,6 +10,8 @@ import pytest
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
+sys.path.insert(0,str(ROOT/'accelerated'))
+from native_paths import executable_path
 from replay_archived_p9_reference import STRUCT
 from compare_p9_tapes import compare,SOURCE_P9_COMMIT
 from acceptance_source_integrity import verify
@@ -35,14 +37,14 @@ def test_native_p9_trace_self_consistency_and_no_perturbation(tmp_path):
     traces=[];outputs=[]
     for i in range(2):
         trace=tmp_path/f'events_{i}.jsonl'; output=tmp_path/f'result_{i}.bin'
-        cmd=[str(ROOT/'accelerated/native_exact'),'--in',str(source),'--out',str(output),
+        cmd=[str(executable_path()),'--in',str(source),'--out',str(output),
              '--layout','A','--end','4.5','--trace',str(trace),
              '--trace-manifest',str(mp),'--trace-limit','10000']
         run=subprocess.run(cmd,capture_output=True,text=True)
         assert run.returncode==0,run.stderr[-1000:]
         traces.append(trace);outputs.append(output)
     baseline=tmp_path/'result_untraced.bin'
-    cmd=[str(ROOT/'accelerated/native_exact'),'--in',str(source),'--out',str(baseline),
+    cmd=[str(executable_path()),'--in',str(source),'--out',str(baseline),
          '--layout','A','--end','4.5']
     run=subprocess.run(cmd,capture_output=True,text=True)
     assert run.returncode==0,run.stderr[-1000:]

@@ -1,0 +1,19 @@
+{
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_native_entry.py",
+    "tests/test_native_platform.py",
+    "--basetemp",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\entry_platform_temp_002",
+    "-o",
+    "cache_dir=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\pytest_cache"
+  ],
+  "returncode": 0,
+  "physical_GS": 0
+}

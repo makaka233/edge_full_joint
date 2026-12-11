@@ -34,16 +34,16 @@ def git(*args):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def build_directory():
-    configured = os.environ.get('FAST_NATIVE_BUILD_DIR')
+def build_directory(override=None):
+    configured = override or os.environ.get('FAST_NATIVE_BUILD_DIR')
     if configured:
         return Path(configured).expanduser().resolve()
     return WINDOWS_RESULTS / 'build' if WINDOWS else SOURCE / 'accelerated'
 
 
-def status():
+def status(build_dir=None):
     metadata = json.loads((BACKUP / 'BACKUP_METADATA.json').read_text(encoding='utf-8'))
-    library = build_directory() / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
+    library = build_directory(build_dir) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
     return {
         'project_root': str(PROJECT), 'branch': git('branch', '--show-current'),
         'commit': git('rev-parse', 'HEAD'),
@@ -53,7 +53,10 @@ def status():
         'candidate_source': str(SOURCE),
         'source_reference_commit': metadata['source_reference_commit'],
         'acceptance_status': metadata['status'],
-        'windows_validation': 'NOT_COMPLETED',
+        'windows_validation': 'BASIC_SCOPE_RECORDED_IN_RESEARCH_REPORT; not rerun by status',
+        'windows_validation_report': 'research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md',
+        'native_build_manifest': str(library.parent / 'build_manifest.json'),
+        'native_build_manifest_exists': (library.parent / 'build_manifest.json').is_file(),
         'python': sys.version.split()[0], 'executable': sys.executable,
         'native_library': str(library), 'native_library_exists': library.is_file(),
         'portable_build_adapter_exists': (SOURCE / 'accelerated/build_native.py').is_file(),
@@ -62,14 +65,15 @@ def status():
     }
 
 
-def environment():
+def environment(build_dir=None):
     env = os.environ.copy()
     env['PYTHONPATH'] = os.pathsep.join([
         str(SOURCE / 'accelerated'), str(SOURCE), env.get('PYTHONPATH', '')])
     for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         env.setdefault(key, '1')
     env['PYTHONUTF8'] = '1'
-    env.setdefault('FAST_NATIVE_BUILD_DIR', str(build_directory()))
+    env['PYTHONDONTWRITEBYTECODE'] = '1'
+    env['FAST_NATIVE_BUILD_DIR'] = str(build_directory(build_dir))
     env.setdefault('ZIG_GLOBAL_CACHE_DIR', str(WINDOWS_RESULTS / 'compiler_cache/global'))
     env.setdefault('ZIG_LOCAL_CACHE_DIR', str(WINDOWS_RESULTS / 'compiler_cache/local'))
     return env
@@ -117,7 +121,7 @@ def canonical_option(options, flag, value):
     return result
 
 
-def command_for(action, options):
+def command_for(action, options, build_dir=None):
     """Construct only; caller decides whether to execute. No filesystem writes."""
     for token in options:
         key = token.split('=', 1)[0]
@@ -125,7 +129,7 @@ def command_for(action, options):
             if any(flag.startswith(key) and flag != key for flag in ('--output', '--resume')):
                 raise ValueError('Use full --output and --resume names, not abbreviated flags')
     python = [sys.executable, '-X', 'utf8', '-u']
-    env = environment()
+    env = environment(build_dir)
     output = None
     if action == 'prepare':
         adapter = SOURCE / 'accelerated/build_native.py'
@@ -133,7 +137,9 @@ def command_for(action, options):
             if not adapter.is_file():
                 raise ValueError('Windows build adapter is not published/validated in this checkout. '
                                  'See docs/WINDOWS.md; no automatic installation is performed.')
-            command = python + [str(adapter), '--output-dir', str(build_directory())]
+            if option_value(options, '--output-dir'):
+                raise ValueError('Use the launcher --build-dir option to select one consistent build directory')
+            command = python + [str(adapter), '--output-dir', env['FAST_NATIVE_BUILD_DIR']]
             compiler = WINDOWS_RESULTS / 'toolchain/ziglang/zig.exe'
             if compiler.is_file() and option_value(options, '--cxx') is None:
                 command += ['--cxx', str(compiler)]
@@ -168,25 +174,27 @@ def command_for(action, options):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, epilog=(
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
-        'Full physical acceptance and Windows runtime validation remain incomplete. '
+        'Full physical acceptance remains incomplete; Windows basic validation has limited scope. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'check', 'smoke', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
+    parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
     args, options = parser.parse_known_args(argv)
     if args.action == 'status':
         if options:
             parser.error('status does not accept forwarded arguments')
-        print(json.dumps(status(), ensure_ascii=False, indent=2))
+        print(json.dumps(status(args.build_dir), ensure_ascii=False, indent=2))
         return 0
     try:
-        command, env, output = command_for(args.action, options)
+        command, env, output = command_for(args.action, options, args.build_dir)
         preview = {
             'action': args.action, 'dry_run': args.dry_run,
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
             'cwd': str(PROJECT), 'command': command,
             'output': str(output) if output else None,
+            'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': args.action in {'check', 'smoke', *COMMANDS},
@@ -194,14 +202,10 @@ def main(argv=None):
         print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
         if args.dry_run:
             return 0
-        if args.action == 'preflight' and WINDOWS:
-            raise ValueError('Windows resource preflight is not validated in this published entry. '
-                             'The original Linux check can misreport unknown memory as READY; '
-                             'see docs/WINDOWS.md. No preflight was executed.')
         if output and args.action in {'train', 'smoke', 'evaluate'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action not in {'prepare', 'preflight'}:
-            library = build_directory() / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
+            library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
                 raise ValueError(f'Native library missing: {library}. See docs/WINDOWS.md.')
         return subprocess.call(command, cwd=PROJECT, env=env)

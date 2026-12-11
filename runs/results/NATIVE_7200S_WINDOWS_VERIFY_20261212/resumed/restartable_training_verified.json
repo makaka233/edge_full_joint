@@ -1,0 +1,15 @@
+[
+  {
+    "seed": 13,
+    "status": "DONE",
+    "gs": 2,
+    "arrival_mode": "source-thinning",
+    "total_requests": 319,
+    "total_timeouts": 0,
+    "physical_time": 14401.50001,
+    "S_updates": 2,
+    "D_updates": 0,
+    "T_updates": 0,
+    "raw_csv_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591"
+  }
+]

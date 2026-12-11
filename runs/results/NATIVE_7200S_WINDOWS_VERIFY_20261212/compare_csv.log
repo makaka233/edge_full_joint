@@ -1,0 +1,20 @@
+{
+  "seed13_raw.csv": {
+    "rows": 2,
+    "deterministic_fields_equal": true,
+    "exact_bytes": true,
+    "left_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+    "right_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591",
+    "excluded_fields": []
+  },
+  "seed13_engineering.csv": {
+    "rows": 2,
+    "deterministic_fields_equal": true,
+    "exact_bytes": true,
+    "left_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+    "right_sha256": "66fb325261495320c597b9796a5bff82ca9cf8fee3417e01c9bcc33dd6b94dbf",
+    "excluded_fields": [
+      "rss_max_kib"
+    ]
+  }
+}

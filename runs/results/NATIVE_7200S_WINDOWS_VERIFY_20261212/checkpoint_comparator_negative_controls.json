@@ -1,0 +1,7 @@
+{
+  "changed_network_detected": "state.state_dict.weight: tensor values differ",
+  "wrong_optimizer_binding_detected": "S: optimizer parameters are not bound to the working network",
+  "changed_replay_detected": "state.data[0].action: scalar value differs",
+  "changed_rng_detected": "state.bit_generator.state.state.state: scalar value differs",
+  "physical_GS": 0
+}

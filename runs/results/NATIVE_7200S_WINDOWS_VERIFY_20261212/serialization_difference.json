@@ -1,0 +1,15 @@
+{
+  "gs2_zip_member_differences": [
+    {
+      "member": "learner/data.pkl",
+      "left_size": 14722117,
+      "right_size": 14722747
+    },
+    {
+      "member": "learner/.data/serialization_id",
+      "left_size": 40,
+      "right_size": 40
+    }
+  ],
+  "meaning": "Serialization representation differs; complete restored values compared separately in checkpoint_semantic.json."
+}

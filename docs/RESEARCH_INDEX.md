@@ -2,6 +2,8 @@
 
 当前开发边界见 [当前架构](CURRENT_ARCHITECTURE.md)，日常入口见 [根 README](../README.md)。本索引不重写历史报告，也不把报告中的“当前”“正在运行”解释为本机此刻状态。
 
+2026-12-12 工程整理按顺序查阅：[入口与身份](../research/PROJECT_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[Windows 最小运行](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心职责拆分](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)。三轮均保留独立提交与验证范围，不构成新的学习效果结论。
+
 ## 当前开发候选
 
 以下材料已包含在原备份提交 [`2a3575739256f94d1557ee74a075f6ef830e84bd`](https://github.com/makaka233/edge_full_joint/tree/2a3575739256f94d1557ee74a075f6ef830e84bd/research/NATIVE_7200S_BACKUP_20261211) 中。

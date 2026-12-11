@@ -1,0 +1,26 @@
+{
+  "original_top_level_functions": [
+    "digest",
+    "code_identity",
+    "original_p6_s_epsilon",
+    "create_rows",
+    "save_cp",
+    "load_cp",
+    "training",
+    "main"
+  ],
+  "current_top_level_functions": [
+    "original_p6_s_epsilon",
+    "create_rows",
+    "training",
+    "main"
+  ],
+  "unchanged_function_AST": {
+    "original_p6_s_epsilon": true,
+    "create_rows": true,
+    "main": true
+  },
+  "original_AST_nodes": 3997,
+  "current_AST_nodes": 2912,
+  "note": "Fewer orchestration-file responsibilities; helper and test code adds explicit boundaries, not a claim of fewer repository bytes."
+}

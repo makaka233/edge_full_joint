@@ -1,0 +1,39 @@
+{
+  "schema": "EXP112-P7-P8-native-formal-flow-v4-registered-arrival-law",
+  "seed": 13,
+  "next_period": 1,
+  "total_periods": 2,
+  "lifecycle_mode": "variable",
+  "arrival_mode": "source-thinning",
+  "advance_chunk_seconds": 300,
+  "code_sha256": {
+    "native_exact.cpp": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab",
+    "native_api.cpp": "f64ee0977906054ffd8f541feb7ec2a3ef310250e39333bf94dba29f12f3e2dc",
+    "scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+    "native_bridge.py": "822070041ae6bfb6d983184d2d55f60107a0c7d55f91903096fffeafadd71cb1",
+    "formal_agents.py": "285054ef1154014a71d7f6d2c1993f971c3245973177c70a7fb5c9927edeb245",
+    "formal_demand.py": "5143a0a15698003450e9917e1ffc343c08e5bc80127d2efaedc1b2933b2aef35",
+    "formal_userplan.py": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+    "strict_agents.py": "4e5bdb84153ea55cc42a0a5f320eefc35a9964affc649076d22e54f351a16789",
+    "formal_observation.py": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+    "run_formal.py": "e6ae4e6bc326f50d9652c0bafbdd5180368a3285b79c1573639c9b3e03b031d6",
+    "native_paths.py": "fd5d67622db7a79c3d3d4f12d1dfa0cc7df22fab7c821bf926679c053f38ede7",
+    "training_checkpoint.py": "34a6750c4a55bb741c58901bb6bcb07a2ef0ca457fca951a04b311ac4376fbf9",
+    "training_records.py": "c4dab06abff551928ee23b518b1a6825d34f97a97c0562fe451260ebc3ad3bb0",
+    "fast_exact.dll": "4b77d4b8634a0055171eb33253fbb06e585bc23f59823bfba3b2b0617743217f",
+    "configs/exp112_lifecycle.json": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+    "configs/exp086_long_demand.json": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+    "physical_inputs.json": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+    "deployment_resources.py": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe"
+  },
+  "physical_time": 7200.0,
+  "physical_verify": {
+    "conservation_error": 1.7763568394002505e-15,
+    "capacity_error": 5.684341886080802e-14,
+    "code": 0
+  },
+  "files": {
+    "physical.bin": "5ccd68c3ad3daa07713c5fb84654983ff7e35afdf98bebe188e16081336de680",
+    "learner.pt": "dabdab5965bb2dbae2429ff9385ba18c7e36a061a03404e6f95d765841c11d67"
+  }
+}

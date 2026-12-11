@@ -1,0 +1,36 @@
+{
+  "action": "train",
+  "dry_run": false,
+  "commit": "2917796c8a6f96a55c322791b6fc317a296611d1",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\accelerated\\run_formal.py",
+    "--seeds",
+    "13",
+    "--steps",
+    "2",
+    "--traffic-scale",
+    "0.001",
+    "--arrival-mode",
+    "source-thinning",
+    "--advance-chunk-seconds",
+    "300",
+    "--checkpoint-every",
+    "1",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\CORE_STRUCTURE_SIMPLIFY_20261212\\continuous"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\CORE_STRUCTURE_SIMPLIFY_20261212\\continuous",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_002",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+GS 13 0 users 3500 requests 181 settled [] S 1 D 0 T 0 KEEP 0 REDEPLOY 0 pending 1 elapsed_s 1.49
+GS 13 1 users 3500 requests 138 settled [0] S 2 D 0 T 0 KEEP 0 REDEPLOY 1 pending 1 elapsed_s 1.73
+SUMMARY [{"seed": 13, "gs": 2, "status": "DONE", "S_steps": 2, "D_steps": 0, "T_steps": 0, "timeouts": 0}]

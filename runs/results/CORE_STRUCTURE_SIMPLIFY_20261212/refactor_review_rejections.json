@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "physical_GS": 0,
+  "scope": "Read-only original plus isolated corruption copies/mocks; no original files changed",
+  "original_completed_run_passed": "DONE",
+  "negative_controls": [
+    {
+      "case": "empty",
+      "rejected": true,
+      "reason": "raw: empty, missing, duplicate or unordered GS ledger"
+    },
+    {
+      "case": "duplicate",
+      "rejected": true,
+      "reason": "raw: empty, missing, duplicate or unordered GS ledger"
+    },
+    {
+      "case": "incomplete_cohort",
+      "rejected": true,
+      "reason": "Unsettled or wrong-source reward ledger"
+    },
+    {
+      "case": "wrong_summary_requests",
+      "rejected": true,
+      "reason": "Summary disagrees with ledger or terminal physical clock"
+    },
+    {
+      "case": "wrong_tail",
+      "rejected": true,
+      "reason": "Summary disagrees with ledger or terminal physical clock"
+    },
+    {
+      "case": "manifest_period_mock",
+      "rejected": true,
+      "reason": "Checkpoint directory, manifest and physical clock disagree"
+    },
+    {
+      "case": "learner_period_mock",
+      "rejected": true,
+      "reason": "Saved learner period differs from physical checkpoint"
+    }
+  ]
+}

@@ -153,6 +153,10 @@ def command_for(action, options, build_dir=None):
     elif action == 'preflight':
         command = python + [str(SOURCE / 'scripts/preflight_official.py'),
                             '--directory', str(WINDOWS_RESULTS)]
+    elif action == 'audit-config':
+        command = python + [str(SOURCE / 'scripts/audit_config.py')]
+        if option_value(options, '--output') is not None:
+            output = output_path(options)
     elif action == 'smoke':
         # Match archived run.sh. User overrides remain explicit in command argv.
         command = python + [str(SOURCE / COMMANDS['train']), '--seeds', '13',
@@ -177,7 +181,7 @@ def main(argv=None):
         'Full physical acceptance remains incomplete; Windows basic validation has limited scope. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'check', 'smoke', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
@@ -202,9 +206,9 @@ def main(argv=None):
         print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
         if args.dry_run:
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'audit-config'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
-        if args.action not in {'prepare', 'preflight'}:
+        if args.action not in {'prepare', 'preflight', 'audit-config'}:
             library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
                 raise ValueError(f'Native library missing: {library}. See docs/WINDOWS.md.')

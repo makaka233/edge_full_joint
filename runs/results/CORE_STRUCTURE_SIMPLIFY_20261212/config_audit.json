@@ -1,0 +1,157 @@
+{
+  "schema": "native-7200s-config-audit-v1",
+  "status": "PASS",
+  "scope": "Static source/configuration consistency only; no native load, no simulation, no physical acceptance.",
+  "source_root": "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source",
+  "source_sha256": {
+    "physical_inputs.json": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+    "accelerated/scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+    "accelerated/formal_observation.py": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+    "accelerated/formal_demand.py": "5143a0a15698003450e9917e1ffc343c08e5bc80127d2efaedc1b2933b2aef35",
+    "accelerated/formal_userplan.py": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+    "accelerated/run_formal.py": "7a3a625dfa42522062ac029dc9c28687a3f9d9475f741e550163811856667150",
+    "accelerated/native_exact.cpp": "4764861990f39b77cd84ccf734d1b5039ea4e2f9421245acc980a28932bed4ab",
+    "deployment_resources.py": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+    "configs/exp086_long_demand.json": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+    "configs/exp112_lifecycle.json": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e"
+  },
+  "checks": [
+    {
+      "name": "physical_cpu",
+      "status": "PASS",
+      "details": {
+        "count": 32,
+        "comparison": "exact parsed double equality",
+        "unit": "CU/s"
+      }
+    },
+    {
+      "name": "physical_work",
+      "status": "PASS",
+      "details": {
+        "count": 28,
+        "comparison": "exact parsed double equality",
+        "unit": "CU"
+      }
+    },
+    {
+      "name": "physical_input",
+      "status": "PASS",
+      "details": {
+        "count": 28,
+        "comparison": "exact parsed double equality",
+        "unit": "Mbit"
+      }
+    },
+    {
+      "name": "service_mapping",
+      "status": "PASS",
+      "details": {
+        "services": 10,
+        "stages": 28
+      }
+    },
+    {
+      "name": "route_topology",
+      "status": "PASS",
+      "details": {
+        "undirected_edges": 52,
+        "directed_resources": 104,
+        "checked": "every route follows the JSON edge order and reaches its endpoint",
+        "not_checked": "independent shortest-path optimality or PATH_TIME rounding"
+      }
+    },
+    {
+      "name": "output_known_rounding",
+      "status": "PASS",
+      "details": {
+        "unit": "Mbit",
+        "comparison": "exact differences; no tolerance",
+        "cpp_minus_python_hex": {
+          "8": "0x1.0000000000000p-62",
+          "23": "0x1.0000000000000p-63",
+          "25": "0x1.0000000000000p-62"
+        },
+        "note": "Preserve both original representations; do not regenerate either table."
+      }
+    },
+    {
+      "name": "physical_time_sources",
+      "status": "PASS",
+      "details": {
+        "macro_seconds": 7200.0,
+        "deadline_seconds": 1.5,
+        "tail_seconds": 1.50001,
+        "legacy_micro_seconds": 24,
+        "micro_seconds_used_for_native_duration": false
+      }
+    },
+    {
+      "name": "wireless_source",
+      "status": "PASS",
+      "details": {
+        "access_points": 32,
+        "capacity_per_ap_Mbps": 300,
+        "note": "Current candidate value; not the historical EXP115 AP table."
+      }
+    },
+    {
+      "name": "demand_metadata_usage",
+      "status": "PASS",
+      "details": {
+        "consumer": "accelerated/formal_demand.py",
+        "read_keys": [
+          "change_components",
+          "change_probabilities",
+          "daily_amplitude",
+          "macro_seconds",
+          "prehistory_slots",
+          "residence_log_sd",
+          "residence_median_hours",
+          "residual_ar",
+          "residual_stationary_sd"
+        ],
+        "keys_not_read_by_consumer": [
+          "decoder",
+          "micro_seconds",
+          "rate_matching",
+          "version"
+        ],
+        "scope": "Direct LONG[...] reads in this module, not an executable configuration replacement."
+      }
+    }
+  ],
+  "sources": [
+    {
+      "field": "CPU / work / input",
+      "runtime": "accelerated/scenario.hpp",
+      "observation": "physical_inputs.json via accelerated/formal_observation.py",
+      "units": [
+        "CU/s",
+        "CU",
+        "Mbit"
+      ]
+    },
+    {
+      "field": "RAM / SSD / deployment costs",
+      "runtime": "deployment_resources.py",
+      "units": "table resource units; normalized footprint cost",
+      "precision": "Existing six-decimal storage transcription; not replaced with historical higher-precision data."
+    },
+    {
+      "field": "UserPlan / reference rate / forecasts",
+      "runtime": "configs/exp112_lifecycle.json via accelerated/formal_userplan.py and formal_demand.py",
+      "units": "users, requests/s, macro periods"
+    },
+    {
+      "field": "long demand",
+      "runtime": "configs/exp086_long_demand.json via accelerated/formal_demand.py",
+      "units": "macro seconds; residence hours; dimensionless AR/probabilities"
+    }
+  ],
+  "limitations": [
+    "RAM/SSD and fee formulas are inventoried, not independently re-proven here.",
+    "Cross-source agreement does not prove historical physical equivalence or correctness.",
+    "Source hashes identify this inspection; they do not certify an existing compiled binary."
+  ]
+}

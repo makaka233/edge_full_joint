@@ -37,13 +37,20 @@
   │    ├─ formal_userplan.py + formal_demand.py：外生需求
   │    ├─ strict_agents.py 等：D/S/T 决策与学习
   │    ├─ native_bridge.py → native_api.cpp → native_exact.cpp：物理执行
-  │    └─ deployment_resources.py：部署资源与费用
+  │    ├─ deployment_resources.py：部署资源与费用
+  │    ├─ training_checkpoint.py：原子保存、源码身份与完整状态恢复
+  │    └─ training_records.py：到达期结算与稳定 CSV 格式
+  ├─ audit-config → source/scripts/audit_config.py：只读来源核对
   └─ 独立评价与原始记录分析
 ```
 
-`native_exact.cpp` 同时承担事件推进、资源竞争、原生 S 推理、阶段经验及物理状态序列化。`run_formal.py` 另保存 Python 学习状态、随机状态、到达期账本及代码身份。这些功能目前相邻，但并不意味着可以在没有回归保障时直接拆分或互换。
+`run_formal.py` 保留主循环：决策、物理推进、S 更新、已结算到达期入账、D/T 原更新、需求推进、检查点。最终尾窗仍由该循环安排。`training_records.py` 仅接收已经结算的实际到达期及其当时布局，不能使用结算时的新布局替换费用归属，也不推进物理。固定布局单 GS 评价保留自己的费用口径。
 
-物理参数还出现在 `physical_inputs.json`、`scenario.hpp`、`deployment_resources.py` 和配置文件中。下一步首先建立逐字段/单位的一致性清单，再决定唯一配置来源；本轮没有改变参数、生成顺序或数值精度。
+`training_checkpoint.py` 集中保存 Python 学习状态、随机状态、物理状态和源码身份。新增 helper 也加入身份校验；旧导入 `run_formal.save_cp/load_cp/code_identity` 继续有效。智能体与需求类未移动，完整状态的序列化模块名不变，但旧检查点仍会因源码哈希改变而拒载，需在原提交恢复。
+
+`native_exact.cpp` 仍同时承担事件推进、资源竞争、原生 S 推理、阶段经验及物理状态序列化。其拆分仍待专门内部事件回归，不以本轮 Python 编排整理代替。
+
+物理参数还出现在 `physical_inputs.json`、`scenario.hpp`、`deployment_resources.py` 和配置文件中。`audit-config` 核对主要来源：CPU/WORK/INPUT 解析后精确一致，OUTPUT 保留三处既有浮点舍入差；当前周期为7200秒、截止1.5秒、尾窗1.50001秒、AP为300Mbps。长期需求 JSON 的 `micro_seconds=24` 不控制此候选时域。报告区分已检查字段与仅记录来源的字段，不证明完整物理正确性，不生成第二份可编辑配置。
 
 ## 后续收拢原则
 

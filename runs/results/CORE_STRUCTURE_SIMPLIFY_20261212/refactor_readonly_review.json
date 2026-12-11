@@ -1,0 +1,48 @@
+{
+  "physical_GS": 0,
+  "request_executions": 0,
+  "synthetic_reward_formula_cases": 30,
+  "formula_exact": true,
+  "scope": "Unit fixtures only, no physical or policy performance claim",
+  "negative_csv_helper_empty_accepted": {
+    "seed13_raw.csv": {
+      "rows": 0,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "1cf50020ed4cd575023a9ba96a5535c3fdf2ed1e03d06e65e0dde951d8990e3c",
+      "right_sha256": "1cf50020ed4cd575023a9ba96a5535c3fdf2ed1e03d06e65e0dde951d8990e3c",
+      "excluded_fields": []
+    },
+    "seed13_engineering.csv": {
+      "rows": 0,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "1cf50020ed4cd575023a9ba96a5535c3fdf2ed1e03d06e65e0dde951d8990e3c",
+      "right_sha256": "1cf50020ed4cd575023a9ba96a5535c3fdf2ed1e03d06e65e0dde951d8990e3c",
+      "excluded_fields": [
+        "rss_max_kib"
+      ]
+    }
+  },
+  "negative_csv_helper_duplicate_GS_accepted": {
+    "seed13_raw.csv": {
+      "rows": 2,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "738a0cf242badeeaaf76671e8f59e5f886333147ea09dbd174b9d61e58b989fc",
+      "right_sha256": "738a0cf242badeeaaf76671e8f59e5f886333147ea09dbd174b9d61e58b989fc",
+      "excluded_fields": []
+    },
+    "seed13_engineering.csv": {
+      "rows": 2,
+      "deterministic_fields_equal": true,
+      "exact_bytes": true,
+      "left_sha256": "738a0cf242badeeaaf76671e8f59e5f886333147ea09dbd174b9d61e58b989fc",
+      "right_sha256": "738a0cf242badeeaaf76671e8f59e5f886333147ea09dbd174b9d61e58b989fc",
+      "excluded_fields": [
+        "rss_max_kib"
+      ]
+    }
+  },
+  "recommendation": "compare_refactor must independently enforce expected schema and GS completeness; helper equality alone is insufficient"
+}

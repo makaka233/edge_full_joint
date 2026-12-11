@@ -1,0 +1,36 @@
+{
+  "action": "train-safe",
+  "dry_run": false,
+  "commit": "2917796c8a6f96a55c322791b6fc317a296611d1",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\research\\NATIVE_7200S_BACKUP_20261211\\source\\scripts\\restartable_train.py",
+    "--seeds",
+    "13",
+    "--steps",
+    "2",
+    "--traffic-scale",
+    "0.001",
+    "--arrival-mode",
+    "source-thinning",
+    "--advance-chunk-seconds",
+    "300",
+    "--restart-every",
+    "1",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\CORE_STRUCTURE_SIMPLIFY_20261212\\resumed"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\CORE_STRUCTURE_SIMPLIFY_20261212\\resumed",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS_VERIFY_20261212\\build_002",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+SEGMENT {"seed": 13, "start_gs": 0, "end_gs": 1, "elapsed_seconds": 2.734446299999945}
+SEGMENT {"seed": 13, "start_gs": 1, "end_gs": 2, "elapsed_seconds": 2.2998078000000532}
+FULL_GS_DONE [{"seed": 13, "status": "DONE", "gs": 2, "arrival_mode": "source-thinning", "total_requests": 319, "total_timeouts": 0, "physical_time": 14401.50001, "S_updates": 2, "D_updates": 0, "T_updates": 0, "raw_csv_sha256": "d0b57357d88c65095d1b168facf1a9ab088c5eb43d471eda64c415e4defa3591"}]

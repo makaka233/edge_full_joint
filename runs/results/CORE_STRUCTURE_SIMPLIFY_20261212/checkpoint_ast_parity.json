@@ -1,0 +1,10 @@
+{
+  "baseline": "2917796c8a6f96a55c322791b6fc317a296611d1",
+  "function_ast_equal": {
+    "digest": true,
+    "code_identity": true,
+    "save_cp": true,
+    "load_cp": true
+  },
+  "source_identity_note": "SOURCES deliberately includes both new runtime helper files; old checkpoints remain code-identity rejected."
+}

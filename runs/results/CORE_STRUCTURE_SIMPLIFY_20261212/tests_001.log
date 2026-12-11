@@ -1,0 +1,27 @@
+........................................................................ [ 58%]
+....................................F...............                     [100%]
+================================== FAILURES ===================================
+_ test_source_drift_fails[accelerated/run_formal.py-steps*H+1.50001-steps*H+1.50002-physical_time_sources] _
+
+source_copy = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/pytest_final/test_source_drift_fails_accele3')
+relative = 'accelerated/run_formal.py', before = 'steps*H+1.50001'
+after = 'steps*H+1.50002', expected = 'physical_time_sources'
+
+    @pytest.mark.parametrize("relative,before,after,expected", [
+        ("accelerated/scenario.hpp", "0.0012800000000000001", "0.0012799999999999999", "output_known_rounding"),
+        ("accelerated/formal_observation.py", "[ss]*8e-6", "[ss]*9e-6", "output_known_rounding"),
+        ("configs/exp086_long_demand.json", '"macro_seconds": 7200', '"macro_seconds": 24', "physical_time_sources"),
+        ("accelerated/native_exact.cpp", "DEADLINE=1.5", "DEADLINE=8.0", "physical_time_sources"),
+        ("accelerated/run_formal.py", "steps*H+1.50001", "steps*H+1.50002", "physical_time_sources"),
+        ("accelerated/native_exact.cpp", "resources[136+i].cap=300.", "resources[136+i].cap=100.", "wireless_source"),
+    ])
+    def test_source_drift_fails(source_copy, relative, before, after, expected):
+        path = source_copy / relative
+        original = path.read_text(encoding="utf-8")
+>       assert before in original
+E       assert 'steps*H+1.50001' in '"""EXP112 UserPlan + P7/P8 schedule, exact 7200s native P9 physics.\n\nThis is a TRAINING FLOW SEMANTICS port, not ne..._steps\', \'timeouts\')}\n        for r in result\n    ]), flush=True)\n\n\nif __name__ == \'__main__\':\n    main()\n'
+
+research\NATIVE_7200S_BACKUP_20261211\source\tests\test_config_audit.py:80: AssertionError
+=========================== short test summary info ===========================
+FAILED research/NATIVE_7200S_BACKUP_20261211/source/tests/test_config_audit.py::test_source_drift_fails[accelerated/run_formal.py-steps*H+1.50001-steps*H+1.50002-physical_time_sources]
+1 failed, 123 passed in 26.78s

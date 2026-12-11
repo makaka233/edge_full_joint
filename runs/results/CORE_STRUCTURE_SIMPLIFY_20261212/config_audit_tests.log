@@ -1,0 +1,41 @@
+......F........                                                          [100%]
+================================== FAILURES ===================================
+_ test_source_drift_fails[accelerated/scenario.hpp-0.0012800000000000001-0.00128-output_known_rounding] _
+
+source_copy = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/config_pytest_tmp/test_source_drift_fails_accele0')
+relative = 'accelerated/scenario.hpp', before = '0.0012800000000000001'
+after = '0.00128', expected = 'output_known_rounding'
+
+    @pytest.mark.parametrize("relative,before,after,expected", [
+        ("accelerated/scenario.hpp", "0.0012800000000000001", "0.00128", "output_known_rounding"),
+        ("accelerated/formal_observation.py", "[ss]*8e-6", "[ss]*9e-6", "output_known_rounding"),
+        ("configs/exp086_long_demand.json", '"macro_seconds": 7200', '"macro_seconds": 24', "physical_time_sources"),
+        ("accelerated/native_exact.cpp", "DEADLINE=1.5", "DEADLINE=8.0", "physical_time_sources"),
+        ("accelerated/run_formal.py", "steps*H+1.50001", "steps*H+1.50002", "physical_time_sources"),
+        ("accelerated/native_exact.cpp", "resources[136+i].cap=300.", "resources[136+i].cap=100.", "wireless_source"),
+    ])
+    def test_source_drift_fails(source_copy, relative, before, after, expected):
+        path = source_copy / relative
+        original = path.read_text(encoding="utf-8")
+        assert before in original
+        path.write_text(original.replace(before, after, 1), encoding="utf-8")
+>       assert expected in failed_names(source_copy)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+research\NATIVE_7200S_BACKUP_20261211\source\tests\test_config_audit.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+root = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/CORE_STRUCTURE_SIMPLIFY_20261212/config_pytest_tmp/test_source_drift_fails_accele0')
+
+    def failed_names(root):
+        report = audit_module.audit(root)
+>       assert report["status"] == "FAIL"
+E       AssertionError: assert 'PASS' == 'FAIL'
+E         
+E         - FAIL
+E         + PASS
+
+research\NATIVE_7200S_BACKUP_20261211\source\tests\test_config_audit.py:32: AssertionError
+=========================== short test summary info ===========================
+FAILED research/NATIVE_7200S_BACKUP_20261211/source/tests/test_config_audit.py::test_source_drift_fails[accelerated/scenario.hpp-0.0012800000000000001-0.00128-output_known_rounding]
+1 failed, 14 passed in 1.94s

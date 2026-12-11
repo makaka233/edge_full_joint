@@ -16,7 +16,7 @@ entry = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(entry)
 
 
-@pytest.mark.parametrize('action', ['train', 'prepare', 'check', 'resume', 'evaluate'])
+@pytest.mark.parametrize('action', ['train', 'prepare', 'check', 'resume', 'evaluate', 'audit-config'])
 def test_help_never_imports_or_executes_simulator(action):
     before = set(sys.modules)
     with patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
@@ -115,3 +115,30 @@ def test_explicit_build_directory_only_changes_child_environment(tmp_path):
     result = json.loads(stream.getvalue())
     assert result['native_build_directory'] == str(tmp_path)
     assert dict(os.environ) == before
+
+
+def test_config_audit_needs_no_native_binary_and_defaults_to_stdout(tmp_path):
+    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', return_value=0) as child:
+        assert entry.main(['--build-dir', str(tmp_path / 'no_binary'), 'audit-config']) == 0
+    assert str(entry.SOURCE / 'scripts/audit_config.py') in child.call_args.args[0]
+    assert '--output' not in child.call_args.args[0]
+    assert not (tmp_path / 'no_binary').exists()
+
+
+def test_config_audit_report_has_normal_output_protection(tmp_path, monkeypatch):
+    monkeypatch.setattr(entry, 'RESULTS', tmp_path)
+    output = tmp_path / 'audit.json'
+    output.write_text('old report', encoding='utf-8')
+    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
+        with pytest.raises(SystemExit) as stopped:
+            entry.main(['audit-config', '--output', str(output)])
+    assert stopped.value.code == 2
+    assert output.read_text(encoding='utf-8') == 'old report'
+
+
+def test_config_audit_preview_has_no_physical_execution():
+    stream = io.StringIO()
+    with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
+        with contextlib.redirect_stdout(stream):
+            assert entry.main(['--dry-run', 'audit-config']) == 0
+    assert json.loads(stream.getvalue())['physical_execution_possible'] is False

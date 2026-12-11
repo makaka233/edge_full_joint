@@ -1,0 +1,12 @@
+{
+  "path": "research/NATIVE_7200S_BACKUP_20261211/source/accelerated/run_formal.py",
+  "before_source_sha256": "7a3a625dfa42522062ac029dc9c28687a3f9d9475f741e550163811856667150",
+  "before_ast_sha256": "9cbe933d0f28732930f561bdc9a535c41a2cd929a7466d51fe6e30c58e1f766f",
+  "before_lines": 235,
+  "after_source_sha256": "e6ae4e6bc326f50d9652c0bafbdd5180368a3285b79c1573639c9b3e03b031d6",
+  "after_ast_sha256": "9cbe933d0f28732930f561bdc9a535c41a2cd929a7466d51fe6e30c58e1f766f",
+  "after_lines": 377,
+  "complete_module_ast_equal": true,
+  "physical_GS": 0,
+  "scope": "Whitespace, multiline layout and explanatory comments only; docstrings and all AST nodes preserved."
+}

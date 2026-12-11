@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "old_checkpoint_rejected_before_loading": true,
+  "error": "Code/physical input changed since checkpoint",
+  "original_files_unchanged": true,
+  "physical_GS": 0
+}

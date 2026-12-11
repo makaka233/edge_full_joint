@@ -18,6 +18,7 @@ python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_
 ```powershell
 python -B -m scripts.native_7200s --help
 python -B -m scripts.native_7200s status
+python -B -m scripts.native_7200s audit-config
 python -B -m scripts.native_7200s train --help
 python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output runs/results/MY_EXPERIMENT/trial01
 ```
@@ -32,6 +33,7 @@ python -B -m scripts.native_7200s --dry-run train --seeds 13 --steps 2 --output 
 |---|---|---|
 | `prepare` | 已有构建脚本 | 编译及零到达检查；不自动下载安装依赖，使用新构建目录 |
 | `preflight` | `source/scripts/preflight_official.py` | Windows 读取真实总内存和可用内存；未知值不通过；READY仅代表资源阈值 |
+| `audit-config` | `source/scripts/audit_config.py` | 标准库静态来源核对；无 DLL、无物理推进，默认仅输出报告 |
 | `check` | 候选 `source/tests/` | 含物理回归，**不是零 GS 检查**；不能与本轮入口测试混淆 |
 | `smoke` | `source/accelerated/run_formal.py` | 默认 seed13、2 GS、2.5%流量，沿用归档 `run.sh`；仅工程诊断 |
 | `train` | 同上 | 新输出路径；需显式 `--output` |
@@ -77,3 +79,5 @@ python -B -m scripts.native_7200s --build-dir runs/results/NATIVE_7200S_WINDOWS_
 中文原生文件路径、跨编译器状态恢复、正式20req/s长时域表现、七类P9事件配对仍未验证。
 
 检查点依赖源码 SHA、二进制 SHA、Python 类路径与原生序列化。Windows/Linux 之间没有已验证的直接续训承诺；不得关闭身份保护来加载历史检查点。
+
+核心结构精简将检查点和账本提取为同目录模块，详情见[结构精简交接](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)。旧检查点在新代码下会被正确拒载；若需恢复上一轮已有训练，请使用其创建提交 `2917796c8a6f96a55c322791b6fc317a296611d1` 对应源码，不编辑旧 manifest。新代码继续使用上述已验证 DLL，但新 Python 运行状态具有新的源码身份。

@@ -1,0 +1,27 @@
+......F......                                                            [100%]
+================================== FAILURES ===================================
+___________ test_dry_run_has_no_output_or_environment_side_effects ____________
+
+tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/PROJECT_SIMPLIFY_20261212/pytest_temp/test_dry_run_has_no_output_or_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000015A4C343D50>
+
+    def test_dry_run_has_no_output_or_environment_side_effects(tmp_path, monkeypatch):
+        monkeypatch.setattr(entry, 'RESULTS', tmp_path)
+        output = tmp_path / 'experiment' / 'dry_run_must_not_exist'
+        assert not output.exists()
+        before = dict(os.environ)
+        stream = io.StringIO()
+        with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', side_effect=AssertionError('executed')):
+            with contextlib.redirect_stdout(stream):
+                assert entry.main(['--dry-run', 'train', '--seeds', '13', '--steps', '2', '--output', str(output)]) == 0
+        preview = json.loads(stream.getvalue())
+>       assert preview['command'][3] == str(entry.SOURCE / 'accelerated/run_formal.py')
+E       AssertionError: assert '-u' == 'C:\\Users\\1...run_formal.py'
+E         
+E         - C:\Users\1\Desktop\edge_full_joint\research\NATIVE_7200S_BACKUP_20261211\source\accelerated\run_formal.py
+E         + -u
+
+tests\test_native_entry.py:49: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_native_entry.py::test_dry_run_has_no_output_or_environment_side_effects
+1 failed, 12 passed in 0.16s

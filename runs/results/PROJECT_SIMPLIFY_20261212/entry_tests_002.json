@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_native_entry.py",
+    "--basetemp",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_SIMPLIFY_20261212\\pytest_temp_002",
+    "-o",
+    "cache_dir=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\PROJECT_SIMPLIFY_20261212\\pytest_cache"
+  ],
+  "returncode": 0,
+  "scope": "entry-only; zero physical GS; no compiler or dependency installation"
+}

@@ -1,0 +1,18 @@
+{
+  "protected_files": 1329,
+  "intentionally_changed_existing": [
+    "scripts/native_7200s.py"
+  ],
+  "actual_changed_existing": [
+    "scripts/native_7200s.py"
+  ],
+  "missing_existing": [],
+  "models_metadata_checked": 344,
+  "model_metadata_changes": [],
+  "windows_pending_patch_unchanged": true,
+  "archive_sha256": "824753587c6e996832cc4a338a361c9e3dc13b482efa650c3641dc37a338c10d",
+  "physical_GS": 0,
+  "physical_requests": 0,
+  "environment_installations": 0,
+  "compilation_invocations": 0
+}

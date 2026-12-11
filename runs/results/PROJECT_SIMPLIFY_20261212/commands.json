@@ -1,0 +1,34 @@
+[
+  {
+    "args": [
+      "--help"
+    ],
+    "exit_code": 0
+  },
+  {
+    "args": [
+      "status"
+    ],
+    "exit_code": 0
+  },
+  {
+    "args": [
+      "train",
+      "--help"
+    ],
+    "exit_code": 0
+  },
+  {
+    "args": [
+      "--dry-run",
+      "train",
+      "--seeds",
+      "13",
+      "--steps",
+      "2",
+      "--output",
+      "runs/results/PROJECT_SIMPLIFY_20261212/preview_only"
+    ],
+    "exit_code": 0
+  }
+]

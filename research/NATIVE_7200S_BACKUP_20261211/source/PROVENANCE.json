@@ -1,0 +1,9 @@
+{
+  "delivered_utc": "2026-12-11T14:02:14.190455+00:00",
+  "reference_start_commit": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "migrated_p9_p7_p8_commit": "733dbbc77d8e392e33808456efd1ed0297ab64df",
+  "original_source_zip": "edge_full_7200_final",
+  "original_archive_sha256": "25e2a523538f64774762b027d7c5eb5aa87bdebb6c6aa6b358a603e4f8ec161d",
+  "release_gate": "BLOCKED",
+  "model_weights_included": false
+}

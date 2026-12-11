@@ -1,0 +1,20 @@
+{
+  "archive_sha256": "adc1a73cd11d35dec7e6e2b5078d1f7e9aee6b6b085d6f72de7dcc384835d7e9",
+  "source_run": 48554894538,
+  "source_commit": "16b6e944fc6ce8b528b56a1249d41adc95ff5d0c",
+  "fixture_cutoff_seconds": 102.0,
+  "arms": {
+    "A": {
+      "count": 2111,
+      "file_sha256": "c56e356cc8c144b8e75081d0f27d0105bf803fa018e1fe887eca024ec2dbbf1d",
+      "first_id": 0,
+      "last_id": 2110
+    },
+    "B": {
+      "count": 2111,
+      "file_sha256": "2f03bf7888201b06ee5278926626c829e85f0a02f0102fd49839a5913c2e1e5f",
+      "first_id": 0,
+      "last_id": 2110
+    }
+  }
+}

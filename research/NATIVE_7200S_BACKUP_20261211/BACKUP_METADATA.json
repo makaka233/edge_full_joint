@@ -1,0 +1,11 @@
+{
+  "archive": "EDGE_JOINT_7200S_NATIVE_REBUILD_20261211.zip",
+  "sha256": "824753587c6e996832cc4a338a361c9e3dc13b482efa650c3641dc37a338c10d",
+  "git_blob_sha": "0511cb3842f6446ac5905bc4f9a7fb285a5ea817",
+  "archive_files": 138,
+  "browsable_files": 76,
+  "status": "UNVERIFIED_BACKUP_BLOCKED",
+  "source_reference_commit": "733dbbc77d8e392e33808456efd1ed0297ab64df",
+  "historical_earlier_commit": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "models_included": false
+}

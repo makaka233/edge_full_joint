@@ -1,0 +1,115 @@
+{
+  "previous_candidate": "EDGE_JOINT_20261211_336GS连续训练与一致性工程候选_无模型",
+  "files_compared": 18,
+  "all_identical": true,
+  "details": [
+    {
+      "path": "accelerated/build_native.sh",
+      "previous_sha256": "56d14c3d4c67424d6f917e9b4b7547962a9d9bca7b62dca6876ae39884dda80a",
+      "current_sha256": "56d14c3d4c67424d6f917e9b4b7547962a9d9bca7b62dca6876ae39884dda80a",
+      "identical": true
+    },
+    {
+      "path": "accelerated/evaluate_formal.py",
+      "previous_sha256": "757ac23a362e4cd28c732439d7d8153f48c73b53820afdc63ce9e46a707bef2b",
+      "current_sha256": "757ac23a362e4cd28c732439d7d8153f48c73b53820afdc63ce9e46a707bef2b",
+      "identical": true
+    },
+    {
+      "path": "accelerated/formal_agents.py",
+      "previous_sha256": "285054ef1154014a71d7f6d2c1993f971c3245973177c70a7fb5c9927edeb245",
+      "current_sha256": "285054ef1154014a71d7f6d2c1993f971c3245973177c70a7fb5c9927edeb245",
+      "identical": true
+    },
+    {
+      "path": "accelerated/formal_demand.py",
+      "previous_sha256": "cc6cc282dcf423eeab759a10f51ee714e879091c142fd300cd5e6013a0aee92c",
+      "current_sha256": "cc6cc282dcf423eeab759a10f51ee714e879091c142fd300cd5e6013a0aee92c",
+      "identical": true
+    },
+    {
+      "path": "accelerated/formal_observation.py",
+      "previous_sha256": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+      "current_sha256": "c73e39d41dd7c10c10568a5e5433c2657cc591739a95a1d3a2f28c294d774e14",
+      "identical": true
+    },
+    {
+      "path": "accelerated/formal_userplan.py",
+      "previous_sha256": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+      "current_sha256": "978d03917f4968be66d3a85eb9619a5dcaab53c88e987f9b204bc229cd80a15e",
+      "identical": true
+    },
+    {
+      "path": "accelerated/native_api.cpp",
+      "previous_sha256": "5a60db173a51801b84c2c7f9e13d53f8ea80198e19563652922cfd3334265b8b",
+      "current_sha256": "5a60db173a51801b84c2c7f9e13d53f8ea80198e19563652922cfd3334265b8b",
+      "identical": true
+    },
+    {
+      "path": "accelerated/native_bridge.py",
+      "previous_sha256": "e7a010ff76a4a1e6fc2a5c8f78b433950b8926198090486283d568165dbfa767",
+      "current_sha256": "e7a010ff76a4a1e6fc2a5c8f78b433950b8926198090486283d568165dbfa767",
+      "identical": true
+    },
+    {
+      "path": "accelerated/native_exact.cpp",
+      "previous_sha256": "585019fec79e28b27122ad40c76c437345f257cf53e141d0420b06d8c609422c",
+      "current_sha256": "585019fec79e28b27122ad40c76c437345f257cf53e141d0420b06d8c609422c",
+      "identical": true
+    },
+    {
+      "path": "accelerated/run_formal.py",
+      "previous_sha256": "c46536ede3feb27d55c4f49bdecc34af55339b0cb43f771d72f134ef6ebe5f80",
+      "current_sha256": "c46536ede3feb27d55c4f49bdecc34af55339b0cb43f771d72f134ef6ebe5f80",
+      "identical": true
+    },
+    {
+      "path": "accelerated/scenario.hpp",
+      "previous_sha256": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+      "current_sha256": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+      "identical": true
+    },
+    {
+      "path": "accelerated/strict_agents.py",
+      "previous_sha256": "4e5bdb84153ea55cc42a0a5f320eefc35a9964affc649076d22e54f351a16789",
+      "current_sha256": "4e5bdb84153ea55cc42a0a5f320eefc35a9964affc649076d22e54f351a16789",
+      "identical": true
+    },
+    {
+      "path": "configs/exp086_long_demand.json",
+      "previous_sha256": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+      "current_sha256": "b5d64df3acd0fd2a04d6d552a55722e97995502e82f5cd57912bc48b6f017fbe",
+      "identical": true
+    },
+    {
+      "path": "configs/exp112_lifecycle.json",
+      "previous_sha256": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+      "current_sha256": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+      "identical": true
+    },
+    {
+      "path": "deployment_resources.py",
+      "previous_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+      "current_sha256": "469a3fd0751ea9566581a667b73af2a494aac5bda25215fe27b7d440c23a4bbe",
+      "identical": true
+    },
+    {
+      "path": "physical_inputs.json",
+      "previous_sha256": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+      "current_sha256": "d2c47de258064b8ea39c9360d9a371bc35739b692a17e209cd1efa3baeb34802",
+      "identical": true
+    },
+    {
+      "path": "requirements.txt",
+      "previous_sha256": "44986128bbc66f5724e64b83e047676d48c9a194f76ab6ec26d46f13ef190501",
+      "current_sha256": "44986128bbc66f5724e64b83e047676d48c9a194f76ab6ec26d46f13ef190501",
+      "identical": true
+    },
+    {
+      "path": "run.sh",
+      "previous_sha256": "6fc42f67606ad46e886bd66adb9b62ba8723ce6c243592cc90101a1f9f39862b",
+      "current_sha256": "6fc42f67606ad46e886bd66adb9b62ba8723ce6c243592cc90101a1f9f39862b",
+      "identical": true
+    }
+  ]
+}

@@ -8,6 +8,15 @@
 
 ## 从这里开始
 
+**环境 B 的固定资源连续验证**使用独立的 `env-b` 子命令和 [固定配置](configs/native7200/environment_b.json)。两条需求共用一套硬件与网络，保留真实队列和动态资源分配。本入口用无模型参考调度与指定的合法布局，只做工程验证。原训练入口与原验收范围保持不变。详见[交接与配对诊断](research/NATIVE7200_ENV_B_CONTINUITY_20261212/AI_RESEARCH_REVIEW.md)。
+
+```powershell
+python -B -m scripts.native_7200s env-b --demand-key 20261113 --layout tests/fixtures/native7200/environment_b_layout.json --steps 1 --output runs/results/NATIVE7200_ENV_B_CONTINUITY_20261212/demo
+python -B -m scripts.native_7200s env-b --resume runs/results/NATIVE7200_ENV_B_CONTINUITY_20261212/demo --steps 2 --output runs/results/NATIVE7200_ENV_B_CONTINUITY_20261212/demo_resume
+```
+
+输出目录必须不存在。可选需求为 20261113 和 20261117。恢复从尾部计分前的断点继续，`--steps` 为追加期数。每期 7200 秒，`periods.csv` 为已结算账本。
+
 所有命令从项目根目录运行，无需将本项目安装为 Python 包：
 
 ```powershell

@@ -186,7 +186,7 @@ def command_for(action, options, build_dir=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, epilog=(
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
-        'Full physical acceptance remains incomplete; Windows basic validation has limited scope. '
+        'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'audit-config', 'audit-env-b', 'pair-env-b', 'env-b', 'check', 'smoke', *COMMANDS])
@@ -206,9 +206,9 @@ def main(argv=None):
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
             'cwd': str(PROJECT), 'command': command,
             'output': str(output) if output else None,
-            'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
+            'native_build_directory': str(output / 'build') if args.action == 'env-b' and output else env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
-            'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
+            'acceptance_status': 'P1_FIXED_ENV_ENGINEERING_ONLY' if args.action == 'env-b' else 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': args.action in {'check', 'smoke', 'pair-env-b', 'env-b', *COMMANDS},
         }
         print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)

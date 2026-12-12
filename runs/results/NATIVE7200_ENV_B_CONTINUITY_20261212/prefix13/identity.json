@@ -1,0 +1,30 @@
+{
+  "commit": "55cb19c49989ca69f0dc6b3bd3ec27effa4ce49a",
+  "resume_sha256": null,
+  "identity": {
+    "version": 1,
+    "hardware_id": 2026121201,
+    "demand_key": 20261113,
+    "period_s": 7200,
+    "capacity_scope": "fixed_all_runs",
+    "scheduler": "native_frozen_heuristic",
+    "hardware_sha256": "e0f9d6b833dd003e32160098c9912461a0b9c3bbffa00c0fae04736eb4e689ad",
+    "numpy": "2.4.6",
+    "compiler": "2e44af5bbf7a72ef8cbdae370284687c95d65a19affa469d2ad0364d905b8e84",
+    "inputs": {
+      "edge_joint/native7200/environment_b.py": "0e5b911ee39531a44cbe4bfb2ee07421997072672e6b796328a2a9dd47c496e8",
+      "edge_joint/native7200/native/native_api.cpp": "4c362f8ab040f936cc0192b4d13ddd778b5fdced3059ce36d8c5633b0c31a037",
+      "edge_joint/native7200/native/native_exact.cpp": "fa61dd04fb21deddd28fd23003f6c73b255102b681a28e9628f0379239588631",
+      "edge_joint/native7200/validation/environment_b_probe.cpp": "df1171e5c0fb523471d9c6aa1bfc752eb5cb39362ab710bd10c4361b45c8d4f7",
+      "configs/native7200/contract.json": "0d08c11a46087904ac2aa391045da5ec72a18814d214a298afdec21d9a10bc1d",
+      "configs/native7200/environment_b.json": "d18ece3035adecd57ec324ca92bbd830d5e533a02c82c4ce3668418496ed2ae1",
+      "configs/native7200/exp112_lifecycle.json": "cb4b3845b79e3c68393e256a771425faad899c171b86000cb6043946fad0602e",
+      "edge_joint/native7200/formal_userplan.py": "ab3adf2209c5f82246601528ea87ea9993fca87ef214426bdd1e2b5f12a01de8",
+      "edge_joint/native7200/validation/environment_b.py": "24ca00871e089ac8a81e740c63476090e5723c039dc6984211df6677bbc7908b",
+      "edge_joint/native7200/validation/environment_b_build.py": "3bd522dae5bfa78835e408dcf7fc449429656136717881771717b3ca91b7a186",
+      "edge_joint/native7200/validation/environment_b_design.py": "77d8c8aad6683eb12c21cd11f5e6a6e6974fc1e05204dc0aea8d1ec3c309d1ef",
+      "edge_joint/native7200/validation/environment_b_demand.py": "8c52b58d4bd3ab672009e3e8ebb0332bb3b11d775ca4c5736b02faad7f13471e",
+      "edge_joint/native7200/validation/environment_b_pair.py": "6b7d0c4289d202fa662d1d3a6fc7c98880febe65c0d7dc73112bc2d8533d4560"
+    }
+  }
+}

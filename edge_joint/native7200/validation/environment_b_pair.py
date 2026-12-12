@@ -44,18 +44,18 @@ def scheduler():
     return w
 
 
-def tape(spec, hw, key, dest, *, day=0):
+def tape(spec, hw, key, dest, *, day=0, periods=N):
     dem = Demand(spec,key)
     stage_service = np.repeat(np.arange(10),[len(s) for s in hw["services"]])
-    rates = np.empty((N,28),float)
+    rates = np.empty((periods,28),float)
     h = sha256()
     blocks, ids = [], []
     cursor = 0
     expected = json.loads((PREVIEW/f"demand_{key}.json").read_text())["prefix_sha256"]
-    for p in range(N+1):
+    for p in range(periods+1):
         step = day*N+p
         rows = dem.requests(step)
-        if p==N:
+        if p==periods:
             rows = rows[rows["seconds"] < step*H+1.50001]
         else:
             now = dem.snapshot(dem.interval(step),step*H)[0].sum(0)
@@ -71,7 +71,7 @@ def tape(spec, hw, key, dest, *, day=0):
         require((np.diff(block["t"])>=0).all() and (block["t"]>=p*H).all()
                 and (block["t"]<(p+1)*H).all(),"Arrival clock mismatch")
         blocks.append(block)
-        ids.append(dict(gs=p+1,tail=p==N,first=cursor,count=len(rows),
+        ids.append(dict(gs=p+1,tail=p==periods,first=cursor,count=len(rows),
                         sha256=sha256(rows.tobytes()).hexdigest()))
         cursor+=len(rows)
     batch = np.zeros(cursor,dtype=ROW)
@@ -95,20 +95,25 @@ def stats(delay):
                 penalized_ms=float(np.where(delay<0,11.5,delay).mean()*1000))
 
 
-def arm(lib, hw, dest, data, weights, name, layouts):
+def arm(lib, hw, dest, data, weights, name, layouts, *, prefix=None):
     started = time.perf_counter()
     batch,offsets,rates,stamp = data
-    require(all(legal(x,hw) for x in layouts) and layouts.shape==(N,28,32),"Layout infeasible")
+    n=len(rates)
+    require(all(legal(x,hw) for x in layouts) and layouts.shape==(n,28,32),"Layout infeasible")
     require(sha256(batch).hexdigest()==stamp and layouts.flags.c_contiguous,"Input identity")
     ends = np.zeros(len(batch),float)
-    raw = np.zeros((N,144+4+168),float)
-    scores = np.zeros((N,6),float)
+    raw = np.zeros((n,144+4+168),float)
+    if prefix is not None:
+        old_ends,old_raw=prefix
+        ends[:len(old_ends)]=old_ends
+        raw[:len(old_raw)]=old_raw
+    scores = np.zeros((n,6),float)
     tail = np.zeros(3,float)
-    rc = lib.eb_run(batch.ctypes.data,offsets.ctypes.data,N,layouts.ctypes.data,weights.ctypes.data,
+    rc = lib.eb_run(batch.ctypes.data,offsets.ctypes.data,n,layouts.ctypes.data,weights.ctypes.data,
                     rates.ctypes.data,ends.ctypes.data,raw.ctypes.data,scores.ctypes.data,tail.ctypes.data)
     np.save(dest/f"{name}_terminal.npy",ends,allow_pickle=False)
     require(rc==0 and sha256(batch).hexdigest()==stamp,"Engine or request identity failure")
-    count = int(offsets[N])
+    count = int(offsets[n])
     signed = ends[:count]
     dt = abs(signed)-batch["t"][:count]
     require((signed!=0).all() and (dt>=0).all() and (dt<=1.50000001).all(),"Missing or late terminal")
@@ -141,7 +146,7 @@ def arm(lib, hw, dest, data, weights, name, layouts):
             log.write(json.dumps(dict(**row,queues_300s=q.tolist(),utilization=utilization[p].tolist()),
                                  allow_nan=False)+"\n")
     summary = stats(delay)
-    summary.update(demand=int(dest.name),arm=name,gs=N,request_sha256=stamp,
+    summary.update(demand=int(dest.name),arm=name,gs=n,request_sha256=stamp,
                    holding=sum(r["holding"] for r in series),switch=sum(r["switch"] for r in series),
                    changes=sum(r["changed_bits"]>0 for r in series),
                    reward=sum(r["reward_raw"] for r in series),end_active=series[-1]["active"],
@@ -259,8 +264,12 @@ if __name__=="__main__":
     mode.add_argument("--reuse-first",action="store_true",help="Recover archived first demand locally")
     mode.add_argument("--transfer",action="store_true",help="Run the registered multi-day transfer audit")
     mode.add_argument("--transfer-audit",type=Path,help="Read recorded resources and terminal times offline")
+    mode.add_argument("--fork",action="store_true",help="48-hour same-checkpoint placement diagnostic")
     args=parser.parse_args()
-    if args.transfer_audit:
+    if args.fork:
+        from .environment_b_fork import run_forks
+        run_forks(args.output.resolve())
+    elif args.transfer_audit:
         from .environment_b_transfer_audit import analyze
         analyze(args.transfer_audit.resolve(),args.output.resolve())
     elif args.transfer:

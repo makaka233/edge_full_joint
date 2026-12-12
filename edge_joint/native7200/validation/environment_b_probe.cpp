@@ -9,6 +9,8 @@ struct Ledger {
     bool bad;
 };
 thread_local Ledger ledger{};
+struct Split {int save=0,at=0; string path;};
+thread_local Split split;
 void terminal(int id, double t, int expired) {
     if (id < 0 || id >= ledger.size || ledger.ends[id] != 0.) {
         ledger.bad = true;
@@ -19,6 +21,9 @@ void terminal(int id, double t, int expired) {
 }
 
 extern "C" {
+FAST_API void eb_split(int save,int at,const char* path) {
+    split={save,at,path};
+}
 FAST_API double eb_probe(const uint8_t* x) {
     Engine e("A");
     if (fast_set_layout(&e,x)) return -1;
@@ -59,8 +64,30 @@ FAST_API int eb_run(const InputRow* rows, const int* offsets, int periods,
             throw runtime_error("setup");
         fast_set_s_resource_prior(x,1);
         fast_s_collection(x,0);
+        const Split fork=split;
+        split={};
+        if(fork.at<0 || fork.at>=periods) throw runtime_error("split time");
+        int start=0;
+        if(fork.at && !fork.save){
+            start=fork.at;
+            e.restore_checkpoint(fork.path);
+            if(e.now!=start*7200. || fast_active(x)!=int(out[316*(start-1)+146]))
+                throw runtime_error("split state");
+            for(int k=0;k<28;k++) for(int n=0;n<32;n++)
+                if(e.eligible[k][n]!=layouts[(start-1)*896+k*32+n])
+                    throw runtime_error("split layout");
+            out+=316*start;
+        }
         fast_set_callbacks(x,nullptr,terminal);
-        for (int p=0;p<=periods;p++) {
+        for (int p=start;p<=periods;p++) {
+            if(fork.save && p==fork.at){
+                fast_set_callbacks(x,nullptr,nullptr);
+                if(ledger.bad) throw runtime_error("prefix terminal");
+                e.save_checkpoint(fork.path);
+                fast_destroy(x);
+                ledger={};
+                return 0;
+            }
             if (p<periods) {
                 const auto* mask = layouts+p*896;
                 if (!p || memcmp(mask,mask-896,896)!=0)

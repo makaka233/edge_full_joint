@@ -76,6 +76,8 @@ public:
  // Opt-in wall timers, independent of simulated time and checkpoint state.
  bool profiling=false;
  uint64_t pick_ns=0,inference_ns=0,network_calls=0,dispatch_hash=0;
+ // Snapshot, heuristic, link work, nonfinal/final observations and counts.
+ array<uint64_t,7> feature_profile{};
  using Timer=chrono::steady_clock;
  static uint64_t elapsed_ns(Timer::time_point start){
    return chrono::duration_cast<chrono::nanoseconds>(Timer::now()-start).count();
@@ -496,6 +498,12 @@ public:
    return best;
  }
  int pick(int rid,int stage){
+  auto mark=profiling?Timer::now():Timer::time_point{};
+  auto record=[&](int slot){
+    const auto end=Timer::now();
+    feature_profile[slot]+=chrono::duration_cast<chrono::nanoseconds>(end-mark).count();
+    mark=end;
+  };
   Req&q=R(rid);const int src=q.src;
   array<double,32> remaining{};array<int,32> counts{};
   for(int i=0;i<32;i++){
@@ -504,6 +512,7 @@ public:
   }
   array<int,104> linkcounts{};
   for(int i=0;i<104;i++)linkcounts[i]=int(resources[32+i].jobs.size());
+  if(profiling)record(0);
   int best=-1;double best_score=numeric_limits<double>::infinity();
   int following=-1;
   if(q.stage+1<LEN[q.service])following=STAGES[START[q.service]+q.stage+1];
@@ -526,6 +535,7 @@ public:
     if(score<best_score){best=node;best_score=score;}
   }
   if(scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled){
+    if(profiling)record(1);
     int dims=(native_s24_enabled||callback_24_mode)?24:16;
     float obs[32*24]={};unsigned char mask[32]={};
     double link_work[104]{};
@@ -534,6 +544,7 @@ public:
       for(const auto&j:r.jobs)remain+=max(0.,j.remaining-j.rate*dt);
       link_work[i]=remain/r.cap;
     }}
+    if(profiling)record(2);
     for(int node=0;node<32;node++){
        mask[node]=eligible[stage][node];
        int len=ROUTE_L[src][node];int pathload=0;
@@ -578,6 +589,10 @@ public:
           f[22]=float(log1p(max(nxt,0.)));
           f[23]=float(log1p(max(now-q.at,0.)));
        }
+    }
+    if(profiling){
+      record(following>=0?3:4);
+      ++feature_profile[following>=0?5:6];
     }
     auto it=stage_pending.find(rid);
     if(stage_record_enabled&&it!=stage_pending.end()){

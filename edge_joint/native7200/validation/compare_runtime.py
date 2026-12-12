@@ -12,12 +12,22 @@ def timings(path):
     return [json.loads(line) for line in (path/'timing.jsonl').read_text().splitlines()]
 
 
-def compare(root):
+def compare(root,steps=1):
     import torch
     left, right = root/'baseline', root/'optimized'
     a, b = timings(left), timings(right)
-    expected = [(300,13),(300,14)]*3 + [(7200,13)]
+    expected = [(300,13),(300,14)]*3 + [(7200*steps,13)]
     keys = ['traffic','physical_sha256','requests','stats','network_calls','dispatch_hash64']
+    if steps==3:
+        keys.extend(['nonfinal_count','final_count'])
+        for rows in (a,b):
+            assert len(rows[-1]['boundaries'])==steps
+            assert len(rows[-1]['traffic'])==steps+1
+            for row in rows:
+                assert row['nonfinal_count']+row['final_count']==row['stats']['decisions']
+        for x,y in zip(a[-1]['boundaries'],b[-1]['boundaries'],strict=True):
+            for key in ('until','stats','dispatch_hash64','network_calls','nonfinal_count','final_count'):
+                assert x[key]==y[key], (x['until'],key)
     for rows in (a,b):
         assert [(r['seconds'],r['seed']) for r in rows] == expected
     for i,(x,y) in enumerate(zip(a,b,strict=True)):
@@ -38,7 +48,7 @@ def compare(root):
         summary = complete_run(arm/'full',13)
         del summary['runtime_s']
         summaries.append(summary)
-        cp = arm/'full/seed13_checkpoints/gs00001'
+        cp = arm/f'full/seed13_checkpoints/gs{steps:05d}'
         manifest = checked_manifest(cp)
         assert manifest['code_sha256']==identity['code']
         assert manifest['physical_verify']['code']==0
@@ -63,10 +73,13 @@ def compare(root):
                   learner_fields=list(states[0]),compared_nodes=dict(cmp.counts),
                   excluded=cmp.excluded,bindings=optimizer_bindings(states[0]),
                   short_medians={},full={})
-    for key in ('generate_s','inject_s','inference_s','other_dispatch_s','physical_events_s',
-                'pipeline_s','learn_s','save_s','total_s'):
+    metrics = ['generate_s','inject_s','inference_s','other_dispatch_s','physical_events_s',
+               'pipeline_s','learn_s','save_s','total_s']
+    if steps==3:
+        metrics.extend(['snapshot_s','heuristic_s','links_s','nonfinal_s','final_s','dispatch_rest_s'])
+    for key in metrics:
         x,y = a[-1][key],b[-1][key]
-        result['full'][key]=dict(before=x,after=y,speedup=x/y,
+        result['full'][key]=dict(before=x,after=y,speedup=x/y if y else None,
             before_pct=100*x/a[-1]['total_s'],after_pct=100*y/b[-1]['total_s'])
         if key in a[0]:
             for seed in (13,14):
@@ -77,8 +90,9 @@ def compare(root):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--steps',type=int,choices=(1,3),default=1)
     parser.add_argument('root', type=Path, help='Trusted local run directory containing learner.pt files')
     args = parser.parse_args()
     if not __debug__:
         parser.error('Enable Python assertions')
-    print(json.dumps(compare(args.root),indent=2))
+    print(json.dumps(compare(args.root,args.steps),indent=2))

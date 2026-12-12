@@ -32,7 +32,7 @@
       "role": "active source consumer and dependency"
     },
     "edge_joint/native7200/native/native_exact.cpp": {
-      "sha256": "9a0b0172369e69c4f4b8f276c6695bbde75d89d0941fd8c45fba916fcb6d74aa",
+      "sha256": "913ef2459329037dcef5e7843b5182f1160b21c04ec08311d4b76e9f950c9306",
       "role": "authoritative native implementation/compiled table; strict cross-source checks apply"
     },
     "edge_joint/native7200/deployment_resources.py": {
@@ -48,7 +48,7 @@
       "role": "authoritative input; unique active JSON copy"
     },
     "edge_joint/native7200/native/native_api.cpp": {
-      "sha256": "edc84f1b0455ef4d2d91ee0243cf8c853c1c3c01d0bfc173a28dd7686953e98c",
+      "sha256": "4c362f8ab040f936cc0192b4d13ddd778b5fdced3059ce36d8c5633b0c31a037",
       "role": "authoritative native implementation/compiled table; strict cross-source checks apply"
     },
     "edge_joint/native7200/training_records.py": {

@@ -41,8 +41,18 @@ def profile(r):
     LIB.fast_profile_read.argtypes = [C.c_void_p, C.POINTER(C.c_uint64)]
     LIB.fast_profile_read.restype = None
     LIB.fast_profile_read(r.handle, values)
-    return dict(pick_s=values[0]*1e-9, inference_s=values[1]*1e-9,
-                network_calls=values[2], dispatch_hash64=hex(values[3]))
+    result = dict(pick_s=values[0]*1e-9, inference_s=values[1]*1e-9,
+                  network_calls=values[2], dispatch_hash64=hex(values[3]))
+    if hasattr(LIB, 'fast_profile_features'):
+        parts = (C.c_uint64*7)()
+        LIB.fast_profile_features.argtypes = [C.c_void_p, C.POINTER(C.c_uint64)]
+        LIB.fast_profile_features.restype = None
+        LIB.fast_profile_features(r.handle, parts)
+        fields = ('snapshot_s','heuristic_s','links_s','nonfinal_s','final_s')
+        result.update({k:parts[i]*1e-9 for i,k in enumerate(fields)})
+        result.update(nonfinal_count=parts[5],final_count=parts[6])
+        result['dispatch_rest_s'] = (values[0]-values[1]-sum(parts[:5]))*1e-9
+    return result
 
 
 def breakdown(row):
@@ -91,20 +101,24 @@ def short(seed, folder):
         engine.close()
 
 
-def full(folder):
+def full(folder, steps=1):
     # Instrument the established training routine, including terminal accounting.
     timing = {}
     traffic = []
+    boundaries = []
     def wrap(fn, name):
         def measured(*args, **kwargs):
             t = clock()
             result = fn(*args, **kwargs)
             elapsed = clock()-t
             timing[name] = timing.get(name,0.) + elapsed
-            if name=='thinning_s' and args[1]>=7200:
+            if name=='thinning_s' and args[1]>=steps*7200:
                 timing['tail_generate_s']=elapsed
             if name=='inject_s':
                 traffic.append(fingerprint(args[1]))
+            if name=='advance_s' and args[1]%7200==0:
+                boundaries.append(dict(until=args[1],advance_s=timing[name],
+                                       stats=args[0].statistics(),**profile(args[0])))
             return result
         return measured
     original_init, original_close = Runner.__init__, Runner.close
@@ -123,11 +137,13 @@ def full(folder):
          patch.object(run.StrictS,'advance_macro',wrap(run.StrictS.advance_macro,'learn_s')), \
          patch.object(run,'save_cp',wrap(run.save_cp,'save_s')):
         tic=clock()
-        summary=run.training(13,1,folder)
+        summary=run.training(13,steps,folder)
         timing['total_s']=clock()-tic
     timing['generate_s'] += timing['tail_generate_s']
-    cp=folder/'seed13_checkpoints/gs00001/physical.bin'
-    return breakdown(dict(seed=13,seconds=7200,traffic=traffic,physical_sha256=digest(cp),
+    cp=folder/f'seed13_checkpoints/gs{steps:05d}/physical.bin'
+    assert len(boundaries)==steps
+    return breakdown(dict(seed=13,seconds=7200*steps,traffic=traffic,boundaries=boundaries,
+        physical_sha256=digest(cp),
         raw_sha256=digest(folder/'seed13_raw.csv'),requests=summary['requests'],
         rewards=summary['raw_rewards'],e2e_ms=summary['e2e_ms'],**timing))
 
@@ -137,6 +153,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--mode',choices=['full','short','both'],default='both')
     parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--steps',type=int,choices=(1,3),default=1)
     args=parser.parse_args()
     out=args.output.resolve()
     if not out.is_relative_to(RESULTS.resolve()) or args.repeats<1:
@@ -158,7 +175,7 @@ def main():
                     folder.mkdir()
                     report(short(seed,folder))
         if args.mode!='short':
-            report(full(out/'full'))
+            report(full(out/'full',args.steps))
 
 
 if __name__=='__main__':

@@ -1,0 +1,29 @@
+{
+  "status": "OFFLINE_INPUTS_ONLY",
+  "physical_gs": 0,
+  "keys": 5,
+  "pairs": 10,
+  "diameter": 6,
+  "within_hops": 1.6428571428571428,
+  "across_hops": 3.6145833333333335,
+  "resource_rank_counts": {
+    "cpu_CU_s": 5,
+    "ram_GiB": 5,
+    "ssd_GiB": 5,
+    "link_Mbps_each_direction": 5
+  },
+  "artifacts": {
+    "capacity.csv": "183bc6b8bf29c1b0d37c581edf4af782b65defdd2676feea38d4f5ccb7fd0012",
+    "cross.csv": "6f9ad2f0d5415b1d55f83c5f28fd5d2a499acae215f8bcb3ac46ce2d30f19b39",
+    "demand_20261113.json": "a8be413054b81b7a10ce488ba062f6a04e8592a49e47e4bb02c12e0443debbef",
+    "demand_20261117.json": "ad578bb2aa74ac0d09e7881ee12c18c0de891aafeb688e4c4ca07d058f7e19b6",
+    "hardware_2026121201.json": "b33870b07c0a641a55751e6f15ca4dac24a9f7f1dc99f4dfc810e2bd2e4e0023",
+    "hardware_2026121202.json": "494d67ca8284e2504fdb6a71888b7f710b569d8b2d1231e0ad84c1b622a86bcb",
+    "hardware_2026121203.json": "81b539f3cae7fe77f8d3c17f8d28605c337ccf6baa72acf76a4fc303d877b850",
+    "hardware_2026121204.json": "b4e7a5662e4fbdd2715da537e14c7be947487701fc1dc8da1c931e3a2034bece",
+    "hardware_2026121205.json": "89b0d61131e92b67bd5f36e09af13d8767606e6c7ddde829747c871872df33ac",
+    "identity.json": "b71587e6061d12983190812142d5449e6bf4e519934c7a6bcb59ada57a72bdb3",
+    "trace_20261113.csv": "fe554ea3730d6853800345a35a302439358e49cd8c9065ab06581e183801b28b",
+    "trace_20261117.csv": "064aa8bbfd5781ea0b812c21b39ee13c990c77f7492a58076c774a47f054b43e"
+  }
+}

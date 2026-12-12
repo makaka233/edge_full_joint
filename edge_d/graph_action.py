@@ -56,6 +56,8 @@ class Proposal:
 class FeasibleHead:
     """Maximize a single joint score over coverage and both memory limits."""
 
+    time_limit_s = 30.
+
     def __init__(self, sizes, capacities):
         self.sizes = np.array(sizes, dtype=float, copy=True)
         self.capacities = np.array(capacities, dtype=float, copy=True)
@@ -85,7 +87,7 @@ class FeasibleHead:
         # SciPy minimizes. The dual lower bound changes sign on conversion.
         result = optimize.milp(
             -k.ravel().astype(float), integrality=1, bounds=optimize.Bounds(0, 1),
-            constraints=self.constraints, options={"mip_rel_gap": 0., "time_limit": 30.},
+            constraints=self.constraints, options={"mip_rel_gap": 0., "time_limit": self.time_limit_s},
         )
         elapsed = time.perf_counter() - start
         if not result.success or result.status != 0 or result.x is None:

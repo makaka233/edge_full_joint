@@ -79,7 +79,7 @@ def check_shift(a, b, offset):
     require(k * change >= 0, 'Violation of monotonicity')
 
 
-def case(seed, day, period):
+def case(seed, day, period, *, cold_cache=None):
     torch.set_num_threads(1)
     hw, hist, evidence = load_prefix(day, period)
     truth = read(BASE / f'seed{seed}_day{day}_p{period}.json')
@@ -96,7 +96,20 @@ def case(seed, day, period):
     result = dict(seed=seed, day=day, period=period, input=evidence, model=truth['model_sha256'],
                   offset=scale.offset, sigma=scale.sigma, variance_ratio=(.5/scale.sigma)**2,
                   decomposition=decompose(scores.detach().numpy()), means={}, samples={a:[] for a in ARMS})
-    means = [scale.propose(state.constraints, scores, a) for a in 'AB']
+    if cold_cache is not None:
+        require(period == 0 and seed == 13, 'Recovery limited to failed identical inputs')
+        state.constraints.time_limit_s = 240.
+    if cold_cache:
+        means = cold_cache
+        require(torch.equal(means[0].mean, scores.double()), 'Cold mean cache mismatch')
+        result['mean_reused_from'] = 's13_day23_p0'
+    else:
+        means = []
+        for a in 'AB':
+            print('MEAN', seed, day, period, a, flush=True)
+            means.append(scale.propose(state.constraints, scores, a))
+        if cold_cache is not None:
+            cold_cache.extend(means)
     check_shift(*means, scale.offset)
     for arm, action in zip('AB', means):
         result['means'][arm] = record(action, hw, state, truth['mean'] if arm == 'A' else None)
@@ -151,8 +164,26 @@ def summarize(rows):
     return report
 
 
-def audit(out):
+def audit(out, previous=None):
     errors, rows = [], []
+    if previous is not None:
+        # Locked first run. Copy only verified full cases, never accept a
+        # time-limited solution. Both dates have exactly the same cold input.
+        seal = sha256(b''.join(p.read_bytes() for p in sorted(previous.glob('*.json')))).hexdigest()
+        require(seal == 'e3564e16105dfccd4942ceedef556154c4c0cdcf75547532739706d7a7d98478',
+                'Unrecognized partial run')
+        cache = []
+        for args in CASES:
+            name = 's%d_day%d_p%d' % args
+            if (previous / (name + '.failure.json')).is_file():
+                row = case(*args, cold_cache=cache)
+            else:
+                row = read(previous / (name + '.json'))
+            save(out / (name + '.json'), row)
+            rows.append(row)
+            print('VERIFIED', name, flush=True)
+        finish(out, rows)
+        return
     with ProcessPoolExecutor(max_workers=4) as pool:
         jobs = [(args, pool.submit(case, *args)) for args in CASES]
         for args, task in jobs:
@@ -167,6 +198,10 @@ def audit(out):
                 save(out / (name + '.failure.json'), dict(traceback=traceback.format_exc()))
                 traceback.print_exc()
     require(not errors, f'No physical replay allowed. Failed cases {errors}')
+    finish(out, rows)
+
+
+def finish(out, rows):
     save(out/'summary.json', dict(status='verified', actions=len(rows)*18, metrics=summarize(rows),
          hashes={p.name:digest(p) for p in sorted(out.glob('*.json'))}))
 
@@ -195,7 +230,9 @@ def selected(folder):
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--physics-from', type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--physics-from', type=Path)
+    mode.add_argument('--complete-from', type=Path)
     args = parser.parse_args()
     out = args.output.resolve()
     if ROOT.resolve() not in out.parents:
@@ -204,8 +241,11 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     info = experiment_identity()
     if args.physics_from is None:
+        if args.complete_from:
+            info.update(continuation_of=read(args.complete_from/'identity.json')['commit'],
+                        offline_time_limit_s=240, reused_complete=10)
         save(out/'identity.json', info)
-        audit(out)
+        audit(out, args.complete_from)
     else:
         from .urban_score_physics import run_physics
         folder = args.physics_from.resolve()

@@ -19,7 +19,6 @@ from .environment_b_build import compile_probe
 from .environment_b_design import legal
 from .environment_b_pair import require, scheduler, S_SHA, ROW
 from .prototype_build import certify
-from .prototype_city import run_group
 from .prototype_profile import make_profile, ROUND as BASE
 
 ROUND = "NATIVE7200_CITY_E_20261212"
@@ -143,7 +142,92 @@ def probe(lib,delay,hw,dest):
     table(dest/"inter_probe.csv",results)
 
 
-def run(out,mode):
+def reuse_static(source,folder,plans,data,weights):
+    """Recover only the six finished paths from the interrupted, sealed-spec run."""
+    require(source.parent==RESULTS/ROUND and read(source/"identity.json")["commit"]==
+            "61f1ac350efc6ee9b6ade139f89970d26167c45c", "Unexpected source for recovery")
+    root=source/folder.parent.name
+    previous=root/folder.name
+    require(read(root/"scenario.json")==read(folder.parent/"scenario.json") and
+            read(previous/"plans.json")==read(folder/"plans.json") and
+            read(previous/"input.json")==read(folder/"input.json") and
+            read(source/"scheduler.json")["s24"]==sha256(weights).hexdigest() and
+            digest(previous/"requests.npy")==digest(folder/"requests.npy"),"Failed run mismatch")
+    prior=read(root/"build/receipt.json")
+    current=read(folder.parent/"build/receipt.json")
+    for key in ("instrumented_kernel","compiled_api","compiled_probe","source_header","compiler","arguments"):
+        require(prior[key]==current[key],"Different build inputs")
+    lines=source.with_suffix(".log").read_text(encoding="utf16").splitlines()
+    recovered={}
+    for name in ("early","uneven","split5"):
+        prefix=folder.name+" "+name+" "
+        summary,=[json.loads(line[len(prefix):]) for line in lines if line.startswith(prefix)]
+        require(summary["gs"]==12 and summary["request_sha256"]==data[3],"Wrong previous summary")
+        for ext in (".jsonl","_terminal.npy","_ticks.npy","_hosts.npy"):
+            key=name+ext
+            shutil.copyfile(previous/key,folder/key)
+            require(digest(previous/key)==digest(folder/key),"Failed evidence copy")
+        rows=[json.loads(line) for line in (folder/(name+".jsonl")).read_text().splitlines()]
+        for row in rows:
+            del row["queues_300s"],row["utilization"]
+        recovered[name]=summary,rows
+    return recovered
+
+
+def full_day(pool,folder,lib,city,plans,day,k,weights,reuse):
+    from .city_value import tape, encode
+    from .environment_b_fork import continuation
+    from .environment_b_pair import compare_prefix, H
+    from .prototype_city import seal
+    from .prototype_demand import PrototypeDemand
+
+    folder.mkdir()
+    hw=city["hardware"]
+    data=tape(city,day,k,12,folder,demand=PrototypeDemand)
+    batch,offsets,_,stamp=data
+    dump(folder/"plans.json",{name:[encode(x) for x in seq] for name,seq in plans.items()})
+    recovered=reuse_static(reuse,folder,plans,data,weights) if reuse else {}
+    print("START",folder.parent.name,k,"recovered",list(recovered),flush=True)
+    jobs={name:pool.submit(continuation,lib,hw,folder,data,weights,name,plans[name],None,None)
+          for name in ARMS if name not in recovered}
+    results={name:recovered[name] if name in recovered else jobs[name].result() for name in ARMS}
+    table(folder/"summary.csv",[s for s,_ in results.values()])
+    table(folder/"periods.csv",[r for _,gs in results.values() for r in gs])
+
+    def arr(arm,suffix):
+        return np.load(folder/(arm+"_"+suffix+".npy"),mmap_mode="r")
+    boundaries={}
+    for a,b,cut in (("keep","exchange",5),("keep","back",5),("exchange","back",9)):
+        report=compare_prefix(batch["t"],arr(a,"terminal"),arr(b,"terminal"),cut*H)
+        require(report["in_flight"]==results[a][1][cut-1]["active"],"In-flight count")
+        for field in ("hosts","ticks"):
+            n=offsets[cut]
+            x=arr(a,field)[:n]
+            y=arr(b,field)[:n]
+            if field=="ticks":
+                x,y=np.where(x<=cut*H,x,0),np.where(y<=cut*H,y,0)
+            else:
+                x,y=(np.where(arr(z,"ticks")[:n,:,0]<=cut*H,v,0) for z,v in ((a,x),(b,y)))
+            require(np.array_equal(x,y),"Prefix stage history")
+        require([dict(r,arm=b) for r in results[a][1][:cut-1]]==results[b][1][:cut-1],
+                "Settled history changed")
+        boundaries[a+"_"+b]=report
+    dump(folder/"boundaries.json",boundaries)
+    if reuse:
+        old=reuse/folder.parent.name/folder.name
+        prefix=np.load(old/"keep_terminal.npy",mmap_mode="r")
+        now=arr("keep","terminal")
+        require(np.array_equal(prefix,np.where(abs(now)<=5*H,now,0)), "Cold replay vs interrupted run")
+    count=int(offsets[12])
+    actual=dict(gs=72,requests=count*6,unique=count,tail=len(batch)-count,fingerprint=stamp,
+                arms=list(ARMS),recovered=list(recovered),fresh_gs=12*len(jobs))
+    dump(folder/"execution.json",actual)
+    print("SIMULATED",folder.parent.name,k,flush=True)
+    seal(folder,hw,plans)
+    return actual
+
+
+def run(out,mode,reuse=None):
     spec,refs=reference()
     sha=subprocess.check_output(["git","rev-parse","HEAD"],cwd=PROJECT,text=True).strip()
     code=Path(__file__).parent
@@ -188,7 +272,7 @@ def run(out,mode):
     require(identity==dict(archive=S_SHA,s24=sha256(weights).hexdigest(),
             resource_prior=True,epsilon=0,updates=0),"Different scheduler")
     dump(out/"scheduler.json",identity)
-    total=clients=0
+    total=clients=fresh=duplicate=0
     unique={}
     with ThreadPoolExecutor(max_workers=6) as pool, ThreadPoolExecutor(max_workers=2) as groups:
         for h in HARDWARE:
@@ -196,8 +280,8 @@ def run(out,mode):
             for day,k in CASES:
                 city,plans,seals=prepared[h,k]
                 folder=out/str(h)/str(k)
-                jobs[k]=groups.submit(run_group,pool,folder,libs[h],city,{"whole5":plans["keep"][0]},
-                           dict(day=day,key=k),weights,fixed=(plans,seals["plans.json"]))
+                jobs[k]=groups.submit(full_day,pool,folder,libs[h],city,plans,day,k,weights,
+                                      reuse if h==HARDWARE[0] else None)
             for k,j in jobs.items():
                 count=j.result()
                 folder=out/str(h)/str(k)
@@ -213,12 +297,18 @@ def run(out,mode):
                 require(unique.setdefault(k,count["unique"])==count["unique"],"Demand budget")
                 total+=count["gs"]
                 clients+=count["requests"]
-    require(total==248 and sha256(weights).hexdigest()==identity["s24"],"Budget or model")
+                fresh+=count["fresh_gs"]
+                if count["recovered"]:
+                    duplicate+=sum(r["count"] for r in read(folder/"input.json")["records"][:5])
+    require(total==288 and fresh==(216 if reuse else 288) and sha256(weights).hexdigest()==identity["s24"],
+            "Budget or model")
     paths=[p for p in sorted(out.rglob("*")) if p.is_file() and
            (len(p.relative_to(out).parts)<3 or p.name in
             ("checks.json","receipt.json","inter_probe.csv","hashes.json"))]
     dump(out/"receipt.json",dict(commit=sha,physical_gs=total,physical_requests=clients,
-         distinct_target_requests=sum(unique.values()),updates=0,
+         distinct_target_requests=sum(unique.values()),updates=0, fresh_gs=fresh,
+         prior_attempt_gs=82 if reuse else 0, repeated_prefix_gs=10 if reuse else 0,
+         additional_prefix_arrivals=duplicate,
          hashes={p.relative_to(out).as_posix():digest(p) for p in paths}))
     print("COMPLETE",sha,total,clients,flush=True)
 
@@ -226,11 +316,13 @@ def run(out,mode):
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--reuse",type=Path,help="Existing interrupted E run from 61f1ac35")
     group=parser.add_mutually_exclusive_group(required=True)
     for label in ("preflight","probe","run"):
         group.add_argument("--"+label,dest="mode",action="store_const",const=label)
     group.add_argument("--review",type=Path)
     args=parser.parse_args()
+    require(not args.reuse or args.mode=="run","--reuse requires --run")
     out=args.output.resolve()
     require(out.parent==(RESULTS/ROUND).resolve(),"Fresh output directory under "+ROUND+" required")
     out.mkdir(exist_ok=False,parents=True)
@@ -238,7 +330,7 @@ def main():
         from .city_e_review import review
         review(args.review.resolve(),out)
     else:
-        run(out,args.mode)
+        run(out,args.mode,args.reuse.resolve() if args.reuse else None)
 
 
 if __name__=="__main__":

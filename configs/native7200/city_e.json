@@ -1,0 +1,18 @@
+{
+  "schema": "city-e-dense-v1",
+  "reference": "651e97434bc5c40de484fc38ba3ead8d598a7008",
+  "receipt_sha256": "fc232c175fd2a9e646dd142cf2cd76681a5db5722d43c62b98b61f28a03437e4",
+  "share_pct": [10, 30],
+  "envelope_bytes": 32,
+  "interfaces": [
+    {"service": "traffic", "after": 2, "name": "dense_anchor_logits", "shape": [4, 2100, 3, 85], "dtype": "float16"},
+    {"service": "visual_search", "after": 1, "name": "patch_features", "shape": [6, 12, 12, 1024], "dtype": "float32"},
+    {"service": "visual_search", "after": 2, "name": "candidate_embeddings", "shape": [6, 192, 512], "dtype": "float32"},
+    {"service": "activity", "after": 2, "name": "joint_heatmaps", "shape": [8, 2, 17, 80, 48], "dtype": "float32"},
+    {"service": "acoustic", "after": 2, "name": "frame_embeddings", "shape": [400, 256], "dtype": "float32"},
+    {"service": "speech", "after": 2, "name": "ctc_logits", "shape": [150, 4096], "dtype": "float32"},
+    {"service": "point_cloud", "after": 2, "name": "point_features", "shape": [24576, 32], "dtype": "float32"},
+    {"service": "gesture", "after": 1, "name": "normalized_crops", "shape": [12, 112, 112, 3], "dtype": "float32"},
+    {"service": "ocr", "after": 1, "name": "character_logits", "shape": [6, 64, 2048], "dtype": "float32"}
+  ]
+}

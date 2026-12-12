@@ -83,7 +83,8 @@ def plan_for(hw, maps, data, prefix, replay):
     return plans,info
 
 
-def run_group(pool,folder,lib,city,maps,cohort,weights,*,scalar=False,replay=False):
+def run_group(pool,folder,lib,city,maps,cohort,weights,*,scalar=False,replay=False,
+              fixed=None):
     folder.mkdir(parents=True,exist_ok=False)
     hw=city["hardware"]
     data=tape(city,cohort["day"],cohort["key"],N,folder,demand=PrototypeDemand)
@@ -97,7 +98,15 @@ def run_group(pool,folder,lib,city,maps,cohort,weights,*,scalar=False,replay=Fal
     else:
         prefix=warm(lib,hw,data,weights,start,checkpoint)
         shared=("keep","exchange","back")
-        plans,decision=plan_for(hw,maps,data,prefix,replay)
+        if fixed is None:
+            plans,decision=plan_for(hw,maps,data,prefix,replay)
+        else:
+            # Fixed exogenous calendars allow matched interface experiments.
+            plans, reference = fixed
+            require(not replay and all(np.array_equal(plans[a][:CUT],start[:CUT])
+                                       for a in shared), "Unmatched fork prefix")
+            decision = dict(reference=reference, active=int(prefix[1][-1,146]),
+                            applied_after=CUT, restore_after=BACK)
         signature=digest(checkpoint)
         dump(folder/"decision.json",dict(checkpoint=signature,**decision))
     dump(folder/"plans.json",{a:[encode(x) for x in xs] for a,xs in plans.items()})
@@ -131,8 +140,9 @@ def run_group(pool,folder,lib,city,maps,cohort,weights,*,scalar=False,replay=Fal
                         "Checkpoint didn't reproduce uninterrupted "+suffix)
             require(results["keep"][1]==[dict(g,arm="keep") for g in results["replay"][1]],
                     "Checkpoint accounting mismatch")
-        nodes=logged("pinned","hosts")
-        require(not ((nodes>0)&(nodes!=nodes[:,:1])).any(),"Pinned action changed host")
+        if "pinned" in plans:
+            nodes=logged("pinned","hosts")
+            require(not ((nodes>0)&(nodes!=nodes[:,:1])).any(),"Pinned action changed host")
         dump(folder/"boundaries.json",boundaries)
     count=int(offsets[N])
     actual=dict(gs=N*len(plans)-(0 if scalar else 2*CUT),

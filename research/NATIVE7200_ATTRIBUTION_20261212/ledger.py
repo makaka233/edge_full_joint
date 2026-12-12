@@ -1,4 +1,5 @@
 """Reconstruct exogenous intensity and compare with factual 336 GS ledgers."""
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ def correlation(a,b):
     return float(np.corrcoef(a,b)[0,1])
 
 
-def inspect(seed):
+def inspect(seed, output):
     root=run_dir(seed)
     def read(kind):
         with (BASE/'formal336_seed13_14'/f'seed{seed}_{kind}.csv').open() as f:
@@ -45,7 +46,7 @@ def inspect(seed):
                          init_to_trained=int((layouts[1]!=layouts[0]).sum()),
                          early_replicas=int(layouts[0].sum()),late_replicas=int(layouts[1].sum())))
         demand.advance()
-    with (OUT/f'seed{seed}.csv').open('x',newline='') as f:
+    with (output/f'seed{seed}.csv').open('x',newline='') as f:
         w=csv.DictWriter(f,fieldnames=data[0].keys())
         w.writeheader()
         w.writerows(data)
@@ -89,8 +90,11 @@ def inspect(seed):
 
 
 if __name__=='__main__':
-    OUT.mkdir(exist_ok=True,parents=True)
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output',type=Path,default=OUT)
+    output=parser.parse_args().output
+    output.mkdir(exist_ok=True,parents=True)
     torch.set_num_threads(1)
     with torch.no_grad():
         for seed in [13,14]:
-            inspect(seed)
+            inspect(seed,output)

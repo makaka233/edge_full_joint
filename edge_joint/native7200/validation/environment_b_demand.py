@@ -1,4 +1,4 @@
-"""Exogenous continuous-clock preview. Never imported by the production runner."""
+"""Environment B exogenous clock, shared by the runtime and offline checks."""
 import csv
 from hashlib import sha256
 import json

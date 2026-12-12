@@ -21,6 +21,28 @@ void terminal(int id, double t, int expired) {
 }
 
 extern "C" {
+// A read-only view at the current event clock. Never settle or reallocate jobs.
+FAST_API int eb_observe(void* ptr,double* out,uint8_t* layout) {
+    auto& e=*static_cast<Engine*>(ptr);
+    for(int k=0;k<28;k++) for(int n=0;n<32;n++) *layout++=e.eligible[k][n];
+    for(const auto& r:e.resources){
+        double assigned=0.,remaining=0.,served=r.served;
+        const double dt=e.now-r.last;
+        if(dt < -1.e-8) return -1;
+        for(const auto& j:r.jobs){
+            const double work=min(j.remaining,max(0.,dt)*j.rate);
+            remaining+=j.remaining-work;
+            served+=work;
+            assigned+=j.rate;
+        }
+        *out++=r.cap;
+        *out++=double(r.jobs.size());
+        *out++=assigned;
+        *out++=remaining;
+        *out++=served;
+    }
+    return 0;
+}
 FAST_API void eb_split(int save,int at,const char* path) {
     split={save,at,path};
 }

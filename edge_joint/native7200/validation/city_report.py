@@ -105,6 +105,17 @@ def check_case(folder,hw,static,selection):
     return arms,logs
 
 
+def verify_lock(design, independently_scored, expected):
+    # The runner sums original window rewards. The separate terminal-level
+    # audit uses a different reduction order. Require both to choose identically.
+    selection = lock(design)
+    require(selection == expected, "Control selection differs from window ledger")
+    checked = lock(independently_scored)
+    require(all(checked[k] == selection[k] for k in ("selected", "replica")),
+            "Terminal-level ranking disagrees with control selection")
+    return selection
+
+
 def process(src,out):
     require(src.is_relative_to((RESULTS/ROUND).resolve()) and src!=out and
             out.parent==(RESULTS/ROUND).resolve(),"Expected study and review under the registered round")
@@ -116,6 +127,7 @@ def process(src,out):
     design,contrasts,paths,curves,thresholds=[],[],[],[],{}
     sources,raw,nights=[],[],[]
     selection=None
+    independently_scored=[]
     audit_totals=dict(physical_gs=0, physical_requests=0, unique_requests=0)
     holdout_requests=0
     for day in (DESIGN,*TEST):
@@ -135,7 +147,8 @@ def process(src,out):
             sources.extend(dict(**tag,**r) for r in rows(folder/"sources.csv"))
             raw.extend(dict(**tag,**g) for g in rows(folder/"periods.csv"))
             if day==DESIGN:
-                design.append({name:r["reward"] for name,r in arms.items()})
+                design.append({n:sum(g["reward_raw"] for g in logs[n]) for n in CONTROLS})
+                independently_scored.append({name:r["reward"] for name,r in arms.items()})
                 continue
             holdout_requests+=count["unique_requests"]
             nights.extend(dict(**tag,**r) for r in midnight(hw,static,logs))
@@ -166,8 +179,7 @@ def process(src,out):
                         vs_best_static=acc(n,"reward_raw")-max(acc(k,"reward_raw") for k in static),
                         delay_gain=-.01*d("penalized_ms"),extra_holding=d("holding"),extra_switch=d("switch")))
         if day==DESIGN:
-            selection=lock(design)
-            require(selection==read(src/"selection.json"),"Control selection leak")
+            selection=verify_lock(design,independently_scored,read(src/"selection.json"))
     require(all(audit_totals[k]==root[k] for k in audit_totals),"Budget mismatch")
     for question in ("stage","move","back","offline"):
         subset=[r for r in contrasts if r["test"].split("_")[0]==question]

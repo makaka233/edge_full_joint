@@ -174,13 +174,16 @@ def reuse_static(source,folder,plans,data,weights):
     return recovered
 
 
-def full_day(pool,folder,lib,city,plans,day,k,weights,reuse):
+def full_day(pool,folder,lib,city,plans,day,k,weights,reuse,*,arms=ARMS,
+             prefixes=(("keep","exchange",5),("keep","back",5),("exchange","back",9))):
     from .city_value import tape, encode
     from .environment_b_fork import continuation
     from .environment_b_pair import compare_prefix, H
     from .prototype_city import seal
     from .prototype_demand import PrototypeDemand
 
+    require(set(plans)==set(arms) and len(arms)==len(plans) and (not reuse or arms==ARMS),
+            "Day arm identity")
     folder.mkdir()
     hw=city["hardware"]
     data=tape(city,day,k,12,folder,demand=PrototypeDemand)
@@ -189,15 +192,15 @@ def full_day(pool,folder,lib,city,plans,day,k,weights,reuse):
     recovered=reuse_static(reuse,folder,plans,data,weights) if reuse else {}
     print("START",folder.parent.name,k,"recovered",list(recovered),flush=True)
     jobs={name:pool.submit(continuation,lib,hw,folder,data,weights,name,plans[name],None,None)
-          for name in ARMS if name not in recovered}
-    results={name:recovered[name] if name in recovered else jobs[name].result() for name in ARMS}
+          for name in arms if name not in recovered}
+    results={name:recovered[name] if name in recovered else jobs[name].result() for name in arms}
     table(folder/"summary.csv",[s for s,_ in results.values()])
     table(folder/"periods.csv",[r for _,gs in results.values() for r in gs])
 
     def arr(arm,suffix):
         return np.load(folder/(arm+"_"+suffix+".npy"),mmap_mode="r")
     boundaries={}
-    for a,b,cut in (("keep","exchange",5),("keep","back",5),("exchange","back",9)):
+    for a,b,cut in prefixes:
         report=compare_prefix(batch["t"],arr(a,"terminal"),arr(b,"terminal"),cut*H)
         require(report["in_flight"]==results[a][1][cut-1]["active"],"In-flight count")
         for field in ("hosts","ticks"):
@@ -219,8 +222,8 @@ def full_day(pool,folder,lib,city,plans,day,k,weights,reuse):
         now=arr("keep","terminal")
         require(np.array_equal(prefix,np.where(abs(now)<=5*H,now,0)), "Cold replay vs interrupted run")
     count=int(offsets[12])
-    actual=dict(gs=72,requests=count*6,unique=count,tail=len(batch)-count,fingerprint=stamp,
-                arms=list(ARMS),recovered=list(recovered),fresh_gs=12*len(jobs))
+    actual=dict(gs=12*len(arms),requests=count*len(arms),unique=count,tail=len(batch)-count,fingerprint=stamp,
+                arms=list(arms),recovered=list(recovered),fresh_gs=12*len(jobs))
     dump(folder/"execution.json",actual)
     print("SIMULATED",folder.parent.name,k,flush=True)
     seal(folder,hw,plans)

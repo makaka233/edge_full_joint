@@ -204,7 +204,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, epilog=(
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
         'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
-        'env-f --output <new folder> --design derives static and timing conditions without simulation. '
+        'env-f --output <new folder> (--design | --holdout | --review <run>) checks frozen City F layouts. '
         'env-e --output <new folder> (--preflight | --probe | --run | --review <run>) measures inter-stage data. '
         'env-d --output <new folder> (--preflight | --probe | --run | --review <run>) checks the city prototype. '
         'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
@@ -238,7 +238,8 @@ def main(argv=None):
             preview.update(acceptance_status='PARAMETER_DIAGNOSTIC_ONLY', native_build_directory=None)
         if args.action in ('env-d', 'env-e', 'env-f'):
             preview.update(acceptance_status='SYNTHETIC_PROTOTYPE_ONLY',
-                           physical_execution_possible='--run' in options or '--probe' in options)
+                           physical_execution_possible='--run' in options or '--probe' in options
+                           or (args.action == 'env-f' and '--holdout' in options))
         if args.action == 'env-c':
             preview.update(acceptance_status='DIAGNOSTIC_ONLY',
                            physical_execution_possible='--preflight-only' not in options

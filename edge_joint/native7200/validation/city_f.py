@@ -165,9 +165,15 @@ def run(out):
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--design", required=True, action="store_true")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--design", action="store_true")
+    mode.add_argument("--holdout", action="store_true")
+    mode.add_argument("--review", type=Path)
     args = parser.parse_args()
     out = args.output.resolve()
+    if not args.design:
+        from .city_f_check import dispatch
+        return dispatch(out, args.review)
     require(out.parent == (RESULTS/ROUND).resolve(), "New folder under "+ROUND+" required")
     out.mkdir(parents=True, exist_ok=False)
     run(out)

@@ -47,6 +47,7 @@ def test_frozen_original_macros_and_marked_arrivals_direct_source(seed):
         begin=p*H;end=begin+10.
         actual=source.arrivals(begin,end,r1)
         expected=adapted.arrivals(begin,end,r2)
+        assert r1.bit_generator.state==r2.bit_generator.state
         assert len(actual)==len(expected)
         for a,b in zip(actual,expected):
             assert (a.time,a.user,a.access,a.service)==(b.time,b.user,b.access,b.service)
@@ -74,6 +75,7 @@ def test_full_336_macro_original_source_demand_and_arrival_prefix(seed):
         begin=p*H;end=begin+0.1
         arrivals_source=source.arrivals(begin,end,rng1)
         arrivals_adapter=adapted.arrivals(begin,end,rng2)
+        assert rng1.bit_generator.state==rng2.bit_generator.state
         assert [(a.time,a.user,a.access,a.service) for a in arrivals_source]==[
             (a.time,a.user,a.access,a.service) for a in arrivals_adapter]
         arrival_count+=len(arrivals_source)

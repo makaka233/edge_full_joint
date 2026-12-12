@@ -6,6 +6,7 @@ Output includes actual UserPlan stable user identities. No lookahead is provided
 to S/D/T beyond the original 20-component UserPlan.summary.
 """
 from __future__ import annotations
+from bisect import bisect_right
 from pathlib import Path
 from dataclasses import dataclass
 import hashlib,json,math
@@ -32,6 +33,17 @@ class Arrival:
     user:int
     access:int
     service:int
+
+def _choice_cdf(probabilities):
+    """Cache Generator.choice(p=...) cumulative weights for repeated scalar draws."""
+    p=np.asarray(probabilities,dtype=np.float64)
+    if (not np.isfinite(p).all() or np.any(p<0) or
+            np.any(np.abs(p.sum(axis=-1)-1)>np.sqrt(np.finfo(np.float64).eps))):
+        raise ValueError('Invalid mark probabilities')
+    cdf=p.cumsum(axis=-1)
+    cdf/=cdf[..., -1:]
+    return cdf.tolist()
+
 
 class FormalDemand:
     def __init__(self,plan:UserPlan,seed:int,*,period=1,rate_scale=1.):
@@ -170,8 +182,8 @@ class FormalDemand:
         """Original source-thinning RNG path, with invariant GS quantities cached.
 
         In registered regime mode, rates(t) is constant during an entire GS;
-        every original random draw and np.random.Generator.choice call is kept
-        in its exact previous order. Thus this optimization preserves the
+        keep the order of all draws, including acceptance. Weighted choice
+        uses right search, uniform user selection uses integers. This preserves the
         source's *realized marked request stream*, unlike poisson-batched.
         """
         rates=self.rates(start)
@@ -179,20 +191,21 @@ class FormalDemand:
         if not np.array_equal(rates,self.rates(end)):
             raise ValueError('Source-rate caching requires constant GS rates')
         if upper<=0:return []
-        probabilities=rates/rates.sum()
+        access_cdf=_choice_cdf(rates/upper)
         users_by_access=self.users_by_access
         group=self.plan.group
         uid=self.plan.uid
-        mark=self.group_mark
+        service_cdf=_choice_cdf(self.group_mark)
         t=start;result=[]
         while True:
             t+=rng.exponential(1/upper)
             if t>=end:break
             # Preserve the source sampler's acceptance RNG call exactly.
             if rng.random()*upper>=upper:continue
-            n=int(rng.choice(32,p=probabilities))
-            u=int(rng.choice(users_by_access[n]))
-            j=int(rng.choice(10,p=mark[n,group[u]]))
+            n=bisect_right(access_cdf,rng.random())
+            pool=users_by_access[n]
+            u=int(pool[rng.integers(len(pool))])
+            j=bisect_right(service_cdf[n][group[u]],rng.random())
             result.append(Arrival(float(t),uid[u],n,j))
         return result
 

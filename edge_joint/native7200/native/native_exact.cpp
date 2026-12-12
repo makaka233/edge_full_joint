@@ -357,9 +357,40 @@ public:
    offer_stage(it->second,nullptr,nullptr,when,true,timed_out,rid);
    stage_pending.erase(it);
  }
+#ifndef FAST_USE_SCIPY_BLAS
+ // Derived cache only. Rebuild after every weight install or physical restore.
+ // Adjacent lanes are independent output neurons; each accumulator still visits
+ // input features in the original order, starting from that neuron's bias.
+ float enc1[24][64],enc2[64][64],adv[128][64];
+ template<int D>
+ static void transpose64(float (&dst)[D][64],const float*src){
+   for(int j=0;j<64;j++)for(int d=0;d<D;d++)dst[d][j]=src[j*D+d];
+ }
+ void pack_s24(){
+   const float*w=native_s24_weights.data();
+   transpose64(enc1,w);
+   w+=64*24+64;
+   transpose64(enc2,w);
+   w+=64*64+64;
+   transpose64(adv,w);
+ }
+ template<int D>
+ static inline void dense64(const float (&wt)[D][64],const float*x,const float*b,float*out){
+   float z[64];
+   copy_n(b,64,z);
+   for(int d=0;d<D;d++){
+     const float value=x[d];
+     for(int j=0;j<64;j++)z[j]+=wt[d][j]*value;
+   }
+   for(int j=0;j<64;j++)out[j]=max(z[j],0.f);
+ }
+#endif
  void set_native_s24_weights(const float*data,int count,float epsilon,unsigned seed){
    if(count!=14081)throw runtime_error("Expected exact P7 24->64->64 Dueling advantage parameter shape");
    native_s24_weights.assign(data,data+count);
+#ifndef FAST_USE_SCIPY_BLAS
+   pack_s24();
+#endif
    native_s24_enabled=true;native_s_enabled=false;stage_record_enabled=true;
    explore_epsilon=epsilon;
    if(seed!=0){
@@ -411,24 +442,19 @@ public:
 #else
    for(int n=0;n<32;n++){
      float h1[64];
-     for(int j=0;j<64;j++){
-       float z=b1[j];for(int d=0;d<24;d++)z+=W1[j*24+d]*obs[n*24+d];
-       h1[j]=max(z,0.f);
-     }
-     for(int j=0;j<64;j++){
-       float z=b2[j];for(int d=0;d<64;d++)z+=W2[j*64+d]*h1[d];
-       h[n][j]=max(z,0.f);global[j]+=h[n][j]/32.f;
-     }
+     dense64(enc1,obs+n*24,b1,h1);
+     dense64(enc2,h1,b2,h[n]);
+     for(int j=0;j<64;j++)global[j]+=h[n][j]/32.f;
    }
+   float joined[128];
+   copy_n(global,64,joined+64);
    float bestval=-numeric_limits<float>::infinity();int best=-1;
    for(int n=0;n<32;n++)if(mask[n]){
      float advantage=bias;
-     for(int j=0;j<64;j++){
-       float z=bA[j];
-       for(int d=0;d<64;d++)z+=WA[j*128+d]*h[n][d];
-       for(int d=0;d<64;d++)z+=WA[j*128+64+d]*global[d];
-       advantage+=WO[j]*max(z,0.f);
-     }
+     float a[64];
+     copy_n(h[n],64,joined);
+     dense64(adv,joined,bA,a);
+     for(int j=0;j<64;j++)advantage+=WO[j]*a[j];
      // Same original P7 resource prior as the BLAS branch above. The scalar
      // fallback must not silently disable an enabled policy input on Windows.
      if(s_resource_q_prior){
@@ -839,6 +865,9 @@ public:
    if(compact_requests&&ring_requests.empty())throw runtime_error("checkpoint bounded ring missing");
    if(native_s24_enabled&&native_s24_weights.size()!=14081)
       throw runtime_error("checkpoint S24 weights missing");
+#ifndef FAST_USE_SCIPY_BLAS
+   if(native_s24_enabled)pack_s24();
+#endif
    rebuild_next();
  }
  void read_input(const string&path,double end){

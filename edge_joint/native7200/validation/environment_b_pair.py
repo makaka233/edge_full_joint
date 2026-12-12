@@ -44,7 +44,7 @@ def scheduler():
     return w
 
 
-def tape(spec, hw, key, dest):
+def tape(spec, hw, key, dest, *, day=0):
     dem = Demand(spec,key)
     stage_service = np.repeat(np.arange(10),[len(s) for s in hw["services"]])
     rates = np.empty((N,28),float)
@@ -53,19 +53,21 @@ def tape(spec, hw, key, dest):
     cursor = 0
     expected = json.loads((PREVIEW/f"demand_{key}.json").read_text())["prefix_sha256"]
     for p in range(N+1):
-        rows = dem.requests(p)
+        step = day*N+p
+        rows = dem.requests(step)
         if p==N:
-            rows = rows[rows["seconds"] < N*H+1.50001]
+            rows = rows[rows["seconds"] < step*H+1.50001]
         else:
-            now = dem.snapshot(dem.interval(p),p*H)[0].sum(0)
+            now = dem.snapshot(dem.interval(step),step*H)[0].sum(0)
             rates[p] = now[stage_service]*hw["work_CU"]
         h.update(rows.tobytes())
-        if p==1:
+        if p==1 and day==0:
             require(h.hexdigest()==expected,"Four-hour source prefix changed")
         block = np.zeros(len(rows),dtype=ROW)
         block["id"] = np.arange(cursor,cursor+len(rows))
         block["t"],block["uid"],block["ap"],block["service"] = (
             rows[field] for field in ("seconds","uid","ap","service"))
+        block["t"] -= day*N*H
         require((np.diff(block["t"])>=0).all() and (block["t"]>=p*H).all()
                 and (block["t"]<(p+1)*H).all(),"Arrival clock mismatch")
         blocks.append(block)
@@ -79,7 +81,8 @@ def tape(spec, hw, key, dest):
     require(batch.itemsize==32 and batch.dtype.fields["uid"][1]==16,"Bad ABI")
     stamp = sha256(batch).hexdigest()
     dump(dest/"input.json",dict(key=key,records=ids,abi_sha256=stamp,stage_pressure_CU_s=rates.tolist(),
-                                external_sha256=h.hexdigest(),first_four_hours=expected))
+                                external_sha256=h.hexdigest(),first_four_hours=expected if not day else None,
+                                **({"day_offset":day} if day else {})))
     np.save(dest/"requests.npy",batch,allow_pickle=False)
     return batch,offsets,rates,stamp
 
@@ -253,5 +256,12 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--reuse-first",action="store_true",help="Recover archived first demand locally")
+    parser.add_argument("--transfer",action="store_true",help="Run the registered multi-day transfer audit")
     args=parser.parse_args()
-    run(args.output.resolve(),args.reuse_first)
+    if args.transfer:
+        if args.reuse_first:
+            parser.error("Transfer measurement requires live event times")
+        from .environment_b_transfer import run_transfer
+        run_transfer(args.output.resolve())
+    else:
+        run(args.output.resolve(),args.reuse_first)

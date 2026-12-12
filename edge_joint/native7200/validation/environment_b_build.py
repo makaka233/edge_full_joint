@@ -19,7 +19,7 @@ COMPILER = RESULTS/"NATIVE_7200S_WINDOWS"/"toolchain"/"ziglang"/"zig.exe"
 SUMMARY = "ea5cfaf04ba0f374eb7b68bee4a2b73b3102890eb84d2ea23795f8f1bc007fee"
 
 
-def inputs():
+def inputs(hardware=2026121201):
     check = audit()
     if check["status"] != "PASS" or digest(PREVIEW/"summary.json") != SUMMARY:
         raise ValueError("Reference sources or Env B receipt changed")
@@ -31,8 +31,10 @@ def inputs():
     if digest(SPEC) != json.loads((PREVIEW/"identity.json").read_text())["inputs"]["configs/native7200/environment_b_preview.json"]:
         raise ValueError("Preview configuration differs")
     effective = check["effective_configuration"]
-    hw = json.loads((PREVIEW/"hardware_2026121201.json").read_text())
-    if hw != json.loads(json.dumps(scenario(spec,effective,2026121201))):
+    if hardware not in spec["resource_keys"]:
+        raise ValueError("Unregistered hardware")
+    hw = json.loads((PREVIEW/f"hardware_{hardware}.json").read_text())
+    if hw != json.loads(json.dumps(scenario(spec,effective,hardware))):
         raise ValueError("Hardware regeneration mismatch")
     return spec,hw,effective
 
@@ -125,13 +127,23 @@ def verify_tables(lib, hw):
     return actual[:,:,0].copy()
 
 
-def compile_probe(out,hw,effective):
+def compile_probe(out,hw,effective,*,transfer=False):
     out.mkdir(exist_ok=False)
     for name in ("native_api.cpp","native_exact.cpp"):
         shutil.copyfile(NATIVE/name,out/name)
         if digest(out/name)!=digest(NATIVE/name):
             raise ValueError("Kernel source copy mismatch")
     shutil.copyfile(PROBE,out/PROBE.name)
+    if transfer:
+        # Only the private build copy receives a read-only observation hook.
+        path = out/"native_exact.cpp"
+        kernel = path.read_bytes()
+        anchor = b"void add(int idx,double work,int owner,int hop){"
+        if kernel.count(anchor)!=1:
+            raise ValueError("Unknown native resource admission point")
+        hook = PROBE.with_name("environment_b_transfer.hpp").read_bytes()
+        path.write_bytes(hook+b"\n"+kernel.replace(anchor,anchor+
+            b"\n  if(eb_trace) eb_admit(R(owner),now,idx,hop,work);"))
     (out/"scenario.hpp").write_text(header(tables(hw,effective)),encoding="ascii")
     dll = out/"env_b_probe.dll"
     command = [str(COMPILER),"c++","-O3","-std=c++17","-shared",PROBE.name,"-o",dll.name]
@@ -154,5 +166,8 @@ def compile_probe(out,hw,effective):
                   source_header=digest(out/"scenario.hpp"),probe=digest(PROBE),
                   dll=digest(dll),kernel=digest(NATIVE/"native_exact.cpp"),api=digest(NATIVE/"native_api.cpp"),
                   compiled_routes_verified=1024,probe_seconds=observed,analytic_seconds=expected)
+    if transfer:
+        record["instrumented_kernel"] = digest(out/"native_exact.cpp")
+        record["observation_header"] = digest(PROBE.with_name("environment_b_transfer.hpp"))
     dump(out/"receipt.json",record)
     return lib,delay

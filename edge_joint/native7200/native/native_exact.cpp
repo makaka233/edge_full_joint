@@ -405,6 +405,28 @@ public:
    }
    for(int j=0;j<64;j++)out[j]=max(z[j],0.f);
  }
+ // Two nodes from the SAME observation. Tiling by 32 outputs lets the
+ // independent accumulators share each loaded weight vector.
+ template<int D>
+ static inline void encode_pair(const float (&wt)[D][64],const float*x,const float*y,
+                                const float*b,float*out_x,float*out_y){
+   for(int offset=0;offset<64;offset+=32){
+     float zx[32],zy[32];
+     copy_n(b+offset,32,zx);
+     copy_n(b+offset,32,zy);
+     for(int d=0;d<D;d++){
+       for(int j=0;j<32;j++){
+         const float w=wt[d][offset+j];
+         zx[j]+=w*x[d];
+         zy[j]+=w*y[d];
+       }
+     }
+     for(int j=0;j<32;j++){
+       out_x[offset+j]=max(zx[j],0.f);
+       out_y[offset+j]=max(zy[j],0.f);
+     }
+   }
+ }
 #endif
  void set_native_s24_weights(const float*data,int count,float epsilon,unsigned seed){
    if(count!=14081)throw runtime_error("Expected exact P7 24->64->64 Dueling advantage parameter shape");
@@ -461,11 +483,14 @@ public:
    }
    return best;
 #else
-   for(int n=0;n<32;n++){
-     float h1[64];
-     dense64(enc1,obs+n*24,b1,h1);
-     dense64(enc2,h1,b2,h[n]);
-     for(int j=0;j<64;j++)global[j]+=h[n][j]/32.f;
+   for(int n=0;n<32;n+=2){
+     float x[64],y[64];
+     encode_pair(enc1,obs+n*24,obs+(n+1)*24,b1,x,y);
+     encode_pair(enc2,x,y,b2,h[n],h[n+1]);
+     for(int j=0;j<64;j++){
+       global[j]+=h[n][j]/32.f;
+       global[j]+=h[n+1][j]/32.f;
+     }
    }
    float joined[128];
    copy_n(global,64,joined+64);

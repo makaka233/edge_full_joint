@@ -58,17 +58,23 @@ class Meter:
 
 
 def worker(directory, label):
+    from .profile_runtime import run
+    ref = json.loads((REFERENCE/'identity.json').read_text())
+    if run.code_identity()!=ref['code']:
+        raise RuntimeError('Expected exact second-round source and DLL')
+    measure_training(directory,label)
+
+
+def measure_training(directory, label, *, stop_after=None, resume=None):
+    """Instrument one real run, including a normal pause or restart boundary."""
     import torch
     from .profile_runtime import run, Runner, profile, start_profile, fingerprint, digest
     torch.set_num_threads(1)
     seed = int(label[:2])
-    ref = json.loads((REFERENCE/'identity.json').read_text())
-    if run.code_identity()!=ref['code']:
-        raise RuntimeError('Expected exact second-round source and DLL')
     meter = Meter()
     meta = dict(label=label,seed=seed,steps=STEPS,pid=os.getpid(),logical=os.cpu_count(),
                 head=subprocess.check_output(['git','rev-parse','HEAD'],text=True,cwd=PROJECT).strip(),
-                probe=digest(__file__),dll=ref['dll'],initial=meter.memory())
+                probe=digest(__file__),dll=digest(run.NATIVE_LIBRARY_PATH),initial=meter.memory())
     (directory/'probe.json').write_text(json.dumps(meta,indent=2))
     start = Runner.__init__
     push = Runner.arrivals
@@ -77,7 +83,7 @@ def worker(directory, label):
     original_save = run.save_cp
     create = run.create_rows
     phase = {}
-    gs = 1
+    gs = 1 if resume is None else json.loads((resume/'manifest.json').read_text())['next_period']+1
     with (directory/'metrics.jsonl').open('x',encoding='utf8') as log:
         def emit(kind, **fields):
             log.write(json.dumps(dict(kind=kind,gs=gs,**fields),allow_nan=False)+'\n')
@@ -145,8 +151,9 @@ def worker(directory, label):
              patch.object(run.StrictS,'advance_macro',update), patch.object(run,'save_cp',save), \
              patch.object(run,'print',progress,create=True):
             period = entire = meter.stamp()
-            summary = run.training(seed,STEPS,directory)
-            assert gs==STEPS+1 and summary['status']=='DONE'
+            summary = run.training(seed,STEPS,directory,stop_after=stop_after,resume=resume)
+            assert gs==(stop_after or STEPS)+1
+            assert summary['status']==('PAUSED' if stop_after else 'DONE')
             emit('end',finalize=meter.elapsed(period)['wall'],**meter.elapsed(entire),**meter.memory())
 
 

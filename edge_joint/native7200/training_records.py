@@ -13,6 +13,21 @@ from pathlib import Path
 from .deployment_resources import holding_cost, switch_cost
 
 
+def replay_from_storage(storage, dtype, count):
+    """Reconstruct the original structured array before StrictS.__setstate__.
+
+    This file deliberately has no native library dependency, so CPU-only
+    checkpoint inspection still works without a simulator installation.
+    """
+    import numpy as np
+    raw = storage.numpy()
+    if (raw.ndim != 1 or raw.dtype != np.uint8 or not raw.flags.c_contiguous
+            or dtype.hasobject or dtype.itemsize <= 0 or count < 0
+            or raw.nbytes != count * dtype.itemsize):
+        raise ValueError('Invalid packed replay storage')
+    return raw.view(dtype)
+
+
 ENGINEERING_COLUMNS = (
     'gs', 'arrival_mode', 'advance_chunk_seconds', 'physical_s', 'arrivals',
     'active_users', 'pending_credits', 'active_requests', 'S_updates',

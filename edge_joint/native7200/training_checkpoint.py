@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import pickle
 from pathlib import Path
 import random
 import shutil
@@ -17,7 +18,8 @@ import numpy as np
 import torch
 
 from .formal_demand import H
-from .native_bridge import Runner, NATIVE_LIBRARY_PATH
+from .native_bridge import Runner, NATIVE_LIBRARY_PATH, SAMPLE_DTYPE
+from .training_records import replay_from_storage
 from .paths import PROJECT
 from .configuration import SOURCE_FILES, CONTRACT
 
@@ -41,6 +43,27 @@ def code_identity():
     return out
 
 
+class _ReplayPickler(pickle.Pickler):
+    """Keep the packed stage records out of the in-memory pickle stream."""
+    def reducer_override(self, obj):
+        if (type(obj) is np.ndarray and obj.dtype == SAMPLE_DTYPE and obj.ndim == 1
+                and obj.flags.c_contiguous and obj.flags.writeable and obj.size):
+            # StrictS already packed the records. Torch writes this same memory
+            # as a binary storage member, with no second full replay copy here.
+            storage = torch.from_numpy(obj.view(np.uint8))
+            return replay_from_storage, (storage, obj.dtype, len(obj))
+        return NotImplemented
+
+
+class _CheckpointPickle:
+    # Per-save adapter. Never change the process-wide pickle registry.
+    Pickler = _ReplayPickler
+
+
+def save_learner(state, destination):
+    torch.save(state, destination, pickle_module=_CheckpointPickle)
+
+
 def save_cp(folder, seed, next_period, steps, mode, runstate, runner, *, keep=2):
     root = folder / f'seed{seed}_checkpoints'
     root.mkdir(exist_ok=True, parents=True)
@@ -54,7 +77,7 @@ def save_cp(folder, seed, next_period, steps, mode, runstate, runner, *, keep=2)
         runstate['python_rng'] = random.getstate()
         runstate['torch_rng'] = torch.get_rng_state()
         runstate['numpy_rng'] = np.random.get_state()
-        torch.save(runstate, tmp / 'learner.pt')
+        save_learner(runstate, tmp / 'learner.pt')
         manifest = dict(
             schema=SCHEMA, seed=seed, next_period=next_period, total_periods=steps,
             lifecycle_mode=mode, arrival_mode=runstate['arrival_mode'],

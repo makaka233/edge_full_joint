@@ -77,7 +77,7 @@ def _prepare(folder, day, key, city, runs, receipt):
     ref = np.unpackbits(np.frombuffer(bytes.fromhex(first), dtype="u1")).reshape(28, 32).astype(bool)
     require(legal(ref, city["hardware"]) and ref.sum() == old["replicas"]
             and old["arm"] == "D" and old["gs"] == 1, "Invalid reference")
-    plans = {"ref": ref[None], **{a: np.ascontiguousarray(runs[a][None]) for a in ARMS}}
+    plans = {"ref": ref[None], **{a: np.ascontiguousarray(x[None]) for a, x in runs.items()}}
     dump(folder/"plans.json", {name: [encode(seq[0])] for name, seq in plans.items()})
 
     class CheckedDay(UrbanDemand):

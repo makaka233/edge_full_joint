@@ -240,7 +240,15 @@ def main():
     mode.add_argument('--physics-from', type=Path)
     mode.add_argument('--complete-from', type=Path)
     parser.add_argument('--reuse-references', type=Path)
+    parser.add_argument('--density', action='store_true',
+                        help='Run the separate Q/M density audit (18 GS with --physics-from)')
     args = parser.parse_args()
+    if args.density:
+        if args.complete_from or args.reuse_references:
+            parser.error('Density uses its own locked controls')
+        from .urban_density_audit import run
+        run(args.output.resolve(), args.physics_from)
+        return
     if args.reuse_references and not args.physics_from:
         parser.error('Reference reuse requires --physics-from')
     out = args.output.resolve()

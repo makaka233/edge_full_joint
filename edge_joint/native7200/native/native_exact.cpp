@@ -143,6 +143,11 @@ public:
  array<Resource,168> resources;
  priority_queue<Event,vector<Event>,Later> heap;
  array<array<float,32>,28> next_full;
+ // Derived only: rebuilt on layout changes and physical checkpoint restore.
+ array<array<float,32>,28> next_comm;
+ struct Host {int node; double idle_seconds;};
+ array<vector<Host>,28> hosts_by_speed;
+ float node_pressure_log[32]{},stage_pressure_log[28]{};
  array<array<unsigned char,32>,28> eligible{};
  bool has_switch=false;double switch_at=7200.;string switch_layout="";bool switched=false;
  Stat stats;
@@ -207,14 +212,28 @@ public:
      double total=0.;
      for(int n=0;n<32;n++)if(eligible[k][n])total+=CPU[n];
      stage_pressure[k]=external_stage_work_per_second[k]/max(total,1.e-12);
+     stage_pressure_log[k]=float(log1p(max(stage_pressure[k],0.)));
      for(int n=0;n<32;n++)if(eligible[k][n])node_pressure[n]+=stage_pressure[k];
    }
+   for(int n=0;n<32;n++)node_pressure_log[n]=float(log1p(max(node_pressure[n],0.)));
  }
  void rebuild_next(){
+   for(int stage=0;stage<28;stage++){
+     auto&hosts=hosts_by_speed[stage];
+     hosts.clear();
+     for(int node=0;node<32;node++)if(eligible[stage][node])
+       hosts.push_back({node,WORK[stage]/CPU[node]});
+     sort(hosts.begin(),hosts.end(),[](Host a,Host b){return a.idle_seconds<b.idle_seconds;});
+   }
    for(int stage=0;stage<28;stage++)for(int src=0;src<32;src++){
      double best=numeric_limits<double>::infinity();
-     for(int node=0;node<32;node++)if(eligible[stage][node])
+     float comm=numeric_limits<float>::infinity();
+     for(const auto&host:hosts_by_speed[stage]){
+       const int node=host.node;
+       comm=min(comm,float(PATH_TIME[src][node]*INPUT[stage]));
        best=min(best,PATH_TIME[src][node]*INPUT[stage]+WORK[stage]/CPU[node]);
+     }
+     next_comm[stage][src]=comm;
      next_full[stage][src]=float(best);
    }
    rebuild_pressure();
@@ -516,7 +535,9 @@ public:
   int best=-1;double best_score=numeric_limits<double>::infinity();
   int following=-1;
   if(q.stage+1<LEN[q.service])following=STAGES[START[q.service]+q.stage+1];
-  for(int node=0;node<32;node++)if(eligible[stage][node]){
+  // Callbacks and learned actions (including exploration) overwrite this score.
+  if(!scheduler_callback&&!native_s_enabled&&!native_s24_enabled){
+   for(int node=0;node<32;node++)if(eligible[stage][node]){
     int path_load=0;
     for(int h=0;h<ROUTE_L[src][node];h++)path_load+=linkcounts[ROUTE[src][node][h]];
     // Exact frozen P3 feature construction: first casts the 32 feature rows to float32.
@@ -533,6 +554,7 @@ public:
     double queued_hops=max(double(feat4*20.f),0.);
     double score=(queued+stage_work)/capacity+path_sec*(1.+.06*queued_hops)+.45*max(double(feat14),0.);
     if(score<best_score){best=node;best_score=score;}
+   }
   }
   if(scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled){
     if(profiling)record(1);
@@ -545,6 +567,19 @@ public:
       link_work[i]=remain/r.cap;
     }}
     if(profiling)record(2);
+    // Current CPU costs depend on the destination, not on the source.
+    // Never retain these values after this dispatch.
+    double compute[32];
+    bool nonnegative=true;
+    if(dims==24&&following>=0){
+      for(const auto&host:hosts_by_speed[following]){
+        const int m=host.node;
+        const double queued=remaining[m]+inflight_cpu_work[m];
+        nonnegative &= queued>=0.;
+        compute[m]=(queued+WORK[following])/CPU[m];
+      }
+    }
+    const float age=dims==24?float(log1p(max(now-q.at,0.))):0.f;
     for(int node=0;node<32;node++){
        mask[node]=eligible[stage][node];
        int len=ROUTE_L[src][node];int pathload=0;
@@ -558,10 +593,7 @@ public:
        f[8]=float(WORK[stage]/2.);f[9]=float(INPUT[stage]/4.);
        f[10]=dims==24?float(OUTPUT[stage]/4.):0.f;f[11]=float(stage/27.);
        if(following>=0){f[12]=float(eligible[following][node]);
-         float mincomm=numeric_limits<float>::infinity();
-         for(int m=0;m<32;m++)if(eligible[following][m])
-           mincomm=min(mincomm,float(PATH_TIME[node][m]*INPUT[following]));
-         f[13]=mincomm;f[14]=next_full[following][node];f[15]=1.f;
+         f[13]=next_comm[following][node];f[14]=next_full[following][node];f[15]=1.f;
        }
        if(dims==24){
           double route_work=0.,bottleneck=0.;
@@ -573,21 +605,25 @@ public:
           f[17]=float(log1p(max(inflight_cpu_work[node]/CPU[node],0.)));
           f[18]=float(log1p(max(route_work,0.)));
           f[19]=float(log1p(max(bottleneck,0.)));
-          f[20]=float(log1p(max(node_pressure[node],0.)));
-          f[21]=float(log1p(max(stage_pressure[stage],0.)));
+          f[20]=node_pressure_log[node];
+          f[21]=stage_pressure_log[stage];
           double nxt=0.;
           if(following>=0){
              nxt=numeric_limits<double>::infinity();
-             for(int m=0;m<32;m++)if(eligible[following][m]){
+             for(const auto&host:hosts_by_speed[following]){
+                // Ordered idle CPU time lower-bounds every remaining cost.
+                // Even a tiny negative queued residual disables early exit.
+                if(nonnegative&&host.idle_seconds>=nxt)break;
+                const int m=host.node;
+                if(compute[m]>=nxt)continue;
                 double route=0.;
                 for(int h=0;h<ROUTE_L[node][m];h++)route+=link_work[ROUTE[node][m][h]];
-                double cost=PATH_TIME[node][m]*INPUT[following]+route+
-                         (remaining[m]+inflight_cpu_work[m]+WORK[following])/CPU[m];
+                double cost=PATH_TIME[node][m]*INPUT[following]+route+compute[m];
                 nxt=min(nxt,cost);
              }
           }
           f[22]=float(log1p(max(nxt,0.)));
-          f[23]=float(log1p(max(now-q.at,0.)));
+          f[23]=age;
        }
     }
     if(profiling){

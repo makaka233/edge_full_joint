@@ -66,3 +66,19 @@ def test_immutable_output_and_no_simulator_command(tmp_path):
     assert path.name=="scratch" and "edge_joint.native7200.validation.parameter_study" in args
     with pytest.raises(ValueError):
         command_for("audit-parameters",["--output","outside"])
+
+
+def test_no_readout_of_modified_or_partial_evidence(tmp_path):
+    from edge_joint.native7200.validation.parameter_readout import summarize
+    src = tmp_path/"audit"
+    src.mkdir()
+    dest = tmp_path/"review"
+    record=src/"receipt.json"
+    record.write_text('{"portable":true}')
+    with pytest.raises(ValueError, match="full Windows"):
+        summarize(src,dest,"test")
+    record.write_text('{"portable":false,"sha256":{"x.csv":"wrong"}}')
+    (src/"x.csv").write_text("altered")
+    with pytest.raises(ValueError, match="Changed audit"):
+        summarize(src,dest,"test")
+    assert not dest.exists()

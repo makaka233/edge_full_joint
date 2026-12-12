@@ -201,7 +201,7 @@ def main(argv=None):
         'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
         'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
         'Add --review <study> for offline review, optionally with --with-local-traces. '
-        'audit-parameters --output <new folder> [--portable] checks city parameters with zero GS. '
+        'audit-parameters --output <new folder> [--portable | --review <full audit>] checks city parameters with zero GS. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b', 'env-b', 'env-c', 'check', 'smoke', *COMMANDS])

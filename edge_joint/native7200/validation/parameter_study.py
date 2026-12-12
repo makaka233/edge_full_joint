@@ -186,15 +186,18 @@ def hardware(reference, hw, out):
     return reports
 
 
-def run(out: Path, portable=False):
+def run(out: Path, portable=False, review=None):
     out=out.resolve()
     require(out.parent==(RESULTS/ROUND).resolve(), "Use a new directory inside "+ROUND)
+    commit = subprocess.check_output(["git","rev-parse","HEAD"],cwd=PROJECT,text=True).strip()
+    if review is not None:
+        from .parameter_readout import summarize
+        return summarize(review, out, commit)
     out.mkdir(parents=True,exist_ok=False)
     reference = PROJECT/"research"/ROUND/"arm_relative.csv"
     files = [*Path(__file__).parent.glob("parameter_*.py"), PROJECT/"scripts/native_7200s.py",
              reference, CONFIG/"environment_c.json", CONFIG/"city_workloads.json",
              CONFIG/"city_infrastructure.json", PROJECT/"research"/ROUND/"PROTOCOL.md"]
-    commit = subprocess.check_output(["git","rev-parse","HEAD"],cwd=PROJECT,text=True).strip()
     dump(out/"identity.json",dict(commit=commit, portable=portable, physical_gs=0, updates=0,
          python=sys.version, numpy=np.__version__, hashes={
              f.relative_to(PROJECT).as_posix():digest(f) for f in sorted(files)}))
@@ -233,6 +236,8 @@ def run(out: Path, portable=False):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
-    parser.add_argument("--portable",action="store_true")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--portable",action="store_true")
+    mode.add_argument("--review",type=Path)
     args=parser.parse_args()
-    run(args.output,args.portable)
+    run(args.output,args.portable,args.review)

@@ -124,7 +124,23 @@ def _compare_reference(folder, archived, hashes, current):
                 "Full-day replay refreshes rates at 7200 s.")
 
 
-def _day(root, day, key, runs, city, receipt, lib, weights):
+def _reuse_reference(prior, folder, key):
+    """Recover completed reference calls only, before starting other arms."""
+    raw = _sealed(prior.with_suffix('.log'), '18862793a358692149844f584a2c7e1f1b52abe21705aa436ea7bcd1518638f7')
+    tag = f'{key} ref '
+    (summary,) = [json.loads(line[len(tag):]) for line in raw.decode('utf-16').splitlines()
+                  if line.startswith(tag)]
+    original = prior/'physics'/str(key)
+    for name in ('plans.json', 'requests.npy', 'input.json'):
+        require(digest(original/name) == digest(folder/name), 'Reference input changed')
+    for name in ('ref.jsonl', 'ref_terminal.npy', 'ref_hosts.npy', 'ref_ticks.npy'):
+        with (folder/name).open('xb') as target:
+            target.write((original/name).read_bytes())
+    require(summary['arm'] == 'ref' and summary['demand'] == key, 'Reference source')
+    return summary, json.loads((folder/'ref.jsonl').read_bytes())
+
+
+def _day(root, day, key, runs, city, receipt, lib, weights, prior):
     folder = root / str(key)
     folder.mkdir()
     hw = city["hardware"]
@@ -133,8 +149,12 @@ def _day(root, day, key, runs, city, receipt, lib, weights):
     summaries, rows = [], []
     for name, seq in plans.items():
         matrix_sha = sha256(seq).hexdigest()
-        print("URBAN_PHYSICAL", day, key, name, matrix_sha, flush=True)
-        summary, (gs,) = continuation(lib, hw, folder, data, weights, name, seq, None, None)
+        if name == "ref" and prior is not None:
+            print("REUSED_REF", day, key, matrix_sha, flush=True)
+            summary, gs = _reuse_reference(prior, folder, key)
+        else:
+            print("URBAN_PHYSICAL", day, key, name, matrix_sha, flush=True)
+            summary, (gs,) = continuation(lib, hw, folder, data, weights, name, seq, None, None)
         require(sha256(seq).hexdigest() == matrix_sha and summary["gs"] == 1
                 and sha256(weights).hexdigest() == scheduler_sha
                 and summary["max_work_error"] <= 1e-6 and summary["max_capacity_error"] <= 1e-8
@@ -142,7 +162,9 @@ def _day(root, day, key, runs, city, receipt, lib, weights):
                 and summary["pending_target"] == 0 and summary["switch"] == 0,
                 f"Action or conservation mismatch {day} {name}")
         if name == "ref":
-            require(np.array_equal(gs["utilization"], archived["utilization"])
+            # The simulator writes utilization to disk only, not to its return dict.
+            ledger = json.loads((folder/"ref.jsonl").read_bytes())
+            require(np.array_equal(ledger["utilization"], archived["utilization"])
                     and gs["stage_dispatches"] == archived["stage_dispatches"],
                     "Reference service before boundary differs")
         summaries.append(summary)
@@ -160,7 +182,7 @@ def _day(root, day, key, runs, city, receipt, lib, weights):
     return rows, _compare_reference(folder, archived, hashes, rows[0])
 
 
-def run_physics(out: Path, cases: dict[int, dict[str, np.ndarray]]) -> dict:
+def run_physics(out: Path, cases: dict[int, dict[str, np.ndarray]], prior=None) -> dict:
     """No online selection. Each day shares one tape across 13 independent engines."""
     started = time.perf_counter()
     require(out.resolve().is_relative_to((RESULTS/"URBAN_D_SCORE_20261213").resolve())
@@ -174,7 +196,7 @@ def run_physics(out: Path, cases: dict[int, dict[str, np.ndarray]]) -> dict:
     root.mkdir(parents=True)
     # eb_run creates one engine per call. Callback ledgers and split state are thread_local.
     with ThreadPoolExecutor(max_workers=2) as executor:
-        jobs = [executor.submit(_day, root, d, k, cases[d], city, receipt, lib, weights.copy())
+        jobs = [executor.submit(_day, root, d, k, cases[d], city, receipt, lib, weights.copy(), prior)
                 for d, k in CASES]
         results = [job.result() for job in jobs]
     rows = [r for records, _ in results for r in records]
@@ -183,6 +205,7 @@ def run_physics(out: Path, cases: dict[int, dict[str, np.ndarray]]) -> dict:
                   tail_seconds=1.50001, latency_unit="ms", training_updates=0, rows=rows,
                   distinct_requests=sum(group[0]["arrived"] for group, _ in results),
                   scored_requests=sum(r["arrived"] for r in rows),
+                  references_reused=2 if prior else 0, new_calls=24 if prior else 26,
                   reference_checks=[check for _, check in results], seconds=time.perf_counter()-started)
     dump(out/"physical.json", result)
     return result

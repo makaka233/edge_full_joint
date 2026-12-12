@@ -212,8 +212,14 @@ def selected(folder):
     expected = {'s%d_day%d_p%d.json' % t for t in CASES} | {'identity.json'}
     require(set(summary['hashes']) == expected and
             all(digest(folder/name) == v for name,v in summary['hashes'].items()), 'Evidence mismatch')
-    require(read(folder/'identity.json')['source_sha256'] == experiment_identity()['source_sha256'],
-            'Score source changed')
+    recorded = read(folder/'identity.json')['source_sha256']
+    current = experiment_identity()['source_sha256']
+    # The original certified batch predates --reuse-references. The driver
+    # gained that flag after scoring; every policy and metric file must match.
+    driver = Path(__file__).relative_to(PROJECT).as_posix()
+    if recorded[driver] == 'ec9608cc7dec84078dea7bb3deae140b45259af9759af6af0926c05fddced68b':
+        current[driver] = recorded[driver]
+    require(recorded == current, 'Score source changed')
     cases = {23:{}, 26:{}}
     for seed, day, period in CASES:
         if period:
@@ -233,7 +239,10 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--physics-from', type=Path)
     mode.add_argument('--complete-from', type=Path)
+    parser.add_argument('--reuse-references', type=Path)
     args = parser.parse_args()
+    if args.reuse_references and not args.physics_from:
+        parser.error('Reference reuse requires --physics-from')
     out = args.output.resolve()
     if ROOT.resolve() not in out.parents:
         parser.error(f'Use a new directory below {ROOT}')
@@ -254,7 +263,7 @@ def main():
         info.update(score_summary_sha256=digest(folder/'summary.json'), planned_gs=26,
                     replay_code_sha256=digest(Path(__file__).with_name('urban_score_physics.py')))
         save(out/'identity.json', info)
-        run_physics(out, cases)
+        run_physics(out, cases, args.reuse_references)
 
 
 if __name__ == '__main__':

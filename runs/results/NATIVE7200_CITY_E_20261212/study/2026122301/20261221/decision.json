@@ -1,0 +1,7 @@
+{
+  "checkpoint": "a6ba81155e9dd46039c6e0ab02bee3742a625604ba50c9297816094837c57970",
+  "reference": "8197799d08a0e384014d80f33126b48c5ad25f04004104103aaea726597e4885",
+  "active": 6,
+  "applied_after": 5,
+  "restore_after": 9
+}

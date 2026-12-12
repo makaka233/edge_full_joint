@@ -1,0 +1,45 @@
+{
+  "commit": "48d8e40be7740438fe0cd4ef832646c0bdb16ffd",
+  "receipt_sha256": "9125200c436566834a579e58f356bf213eaf446aa5c784b94a9e8bd0e9ce34d7",
+  "diagnostic_pct": [
+    10,
+    30
+  ],
+  "keep_groups_in_range": 0,
+  "keep_total": 4,
+  "keep_periods_in_range": 0,
+  "trace_arm_days": 48,
+  "all_trace_arm_days": 48,
+  "code": {
+    "city_e.py": "e09c2cdecb2e7dd3a1aa450cee2b279f4e6729ac4011457c02c0fbc5448d7c2f",
+    "city_e_figures.py": "0282c78b65db737c8191061d5faba95f37e8d66025f22913f21d1580ba24e9c0",
+    "city_e_metrics.py": "3b4864097219e956cc7e80fa25088e11b315e14465e6eb3c34627e8f508039db",
+    "city_e_review.py": "3d12b11823b0df07ef0fcbb4e7dd0efb4ccbd207deebd56fc51f183876df0854"
+  },
+  "hashes": {
+    "contrasts.csv": "451da7fbd8ed19193725a5ab120e9b6ef9ea2c434f65a723b6d28634f4e261c9",
+    "daily.csv": "ee5e7d5b8f78a233f76d9eccb258655a926afe20334650538066dbf4fc101e29",
+    "daily_share.png": "9866becf1c887d431fa9b30298bf87bcce8cb9efa97ae6df98c3d00e73c9fc81",
+    "idle_routes.csv": "68c7edbafd3db8ef818bc425002b2cfe3041aa394030e952e54fdf0c532ab072",
+    "layout_overlap.csv": "e77ab380dd639d78696814bbc8916330dbd534d7f533fbb0943db10230466555",
+    "period_share.png": "176d1862d8536c834da673b4055e87ac6878365a3085577f9c9d7c03d1004d2a",
+    "periods.csv": "0352c00efcd5904d6e39558716948d6c18b025040fd07fc60f55a08c7bed6088",
+    "traces/D/2026122301/20261221/boundaries_inter.csv": "07e5c8fef4d9cf560945ed00bab7cedd45e22289ffb8bdb63b150df0f44b5c52",
+    "traces/D/2026122301/20261221/inter.csv": "4380d9b908a809e4ce5c45352e4d9822df9ac683c0f9b3a24d44d93ae09d4ab3",
+    "traces/D/2026122301/20261222/boundaries_inter.csv": "ecd451121323a72da80716bca801a03f93ffe1640d6460a9a934612cb1b9ac77",
+    "traces/D/2026122301/20261222/inter.csv": "ccd2a1e9d036c07ea426e3c7d24cdecf8838c5883bd337d12bf792ffbb42f01e",
+    "traces/D/2026122302/20261221/boundaries_inter.csv": "3af5ecc84eed3574a28381a4324986be29919c293f094d164a46e5a3f63bd3cb",
+    "traces/D/2026122302/20261221/inter.csv": "5fb5c827318dce840ce358e791692a6d24b7af12e2e429c0a1266739a5d1b58a",
+    "traces/D/2026122302/20261222/boundaries_inter.csv": "145e05981204215adea1ea19fa2b9b140f02cfcee5a06a0c58e9c3b17b01726a",
+    "traces/D/2026122302/20261222/inter.csv": "c144d8edd99998224c142b7a76776e2125a05c18221f03512c4cb69b85b50e33",
+    "traces/E/2026122301/20261221/boundaries_inter.csv": "81acc4ec9d3c45ffceaaff6c480f4b6e317f9e7718ee432394381baeaf0fba87",
+    "traces/E/2026122301/20261221/inter.csv": "f5ec3f235cc85e7205e35599f36ca073dcd03ce03f46a1c6aa3b4491f74d775c",
+    "traces/E/2026122301/20261222/boundaries_inter.csv": "e46c664219e9a847c925b1ccecf408ac026c183fd9217b43320a05c1c8c01fa6",
+    "traces/E/2026122301/20261222/inter.csv": "2767e399395f0b3afcc7fcc8453544e0a1a08870e9f73fda6ac55a7cf48991cd",
+    "traces/E/2026122302/20261221/boundaries_inter.csv": "35fa74e708d5a0bc8644547b223cfd9f9e40ba9b4dc89bbc684777a6f36b86e5",
+    "traces/E/2026122302/20261221/inter.csv": "a734df975d687675bcbc4b45b57e7fb497ea51912e198c07b5a87874045e67d0",
+    "traces/E/2026122302/20261222/boundaries_inter.csv": "567dfee92dd3dcaf230d084e07881477206ef20b237093f904696d60d06fab7b",
+    "traces/E/2026122302/20261222/inter.csv": "4bf5e607f6cb34f1442795d94214c137467ff9bf8871bbe72845e3cdf4844f83",
+    "transport.csv": "d39e63a2ba29a858071f0d32c02cce3ab0008ea5da9e586ab7aab132a554dbda"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "threaded_checks": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "single_checks": {
+    "20261221": true,
+    "20261222": true
+  },
+  "state_sha256": {
+    "20261221": "a6ba81155e9dd46039c6e0ab02bee3742a625604ba50c9297816094837c57970",
+    "20261222": "e118639e56b8aa5bd0314fb9059ed98afb7d397e7e78fc2642a3480ad57bdf92"
+  },
+  "test": "fast_restore_state -> fast_save_state byte match in new process",
+  "dll_sha256": "829d33b377af173f6a26e7b68cc4d9693b0db568fe591d5363e371dcbe45bade"
+}

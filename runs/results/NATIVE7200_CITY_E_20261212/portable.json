@@ -1,0 +1,30 @@
+{
+  "source_files": 189,
+  "mode": "Staged D and E ledgers only",
+  "identical": true,
+  "commit": "48d8e40be7740438fe0cd4ef832646c0bdb16ffd",
+  "receipt_sha256": "9125200c436566834a579e58f356bf213eaf446aa5c784b94a9e8bd0e9ce34d7",
+  "diagnostic_pct": [
+    10,
+    30
+  ],
+  "keep_groups_in_range": 0,
+  "keep_total": 4,
+  "keep_periods_in_range": 0,
+  "trace_arm_days": 0,
+  "all_trace_arm_days": 48,
+  "code": {
+    "city_e.py": "e09c2cdecb2e7dd3a1aa450cee2b279f4e6729ac4011457c02c0fbc5448d7c2f",
+    "city_e_figures.py": "0282c78b65db737c8191061d5faba95f37e8d66025f22913f21d1580ba24e9c0",
+    "city_e_metrics.py": "3b4864097219e956cc7e80fa25088e11b315e14465e6eb3c34627e8f508039db",
+    "city_e_review.py": "3d12b11823b0df07ef0fcbb4e7dd0efb4ccbd207deebd56fc51f183876df0854"
+  },
+  "hashes": {
+    "contrasts.csv": "451da7fbd8ed19193725a5ab120e9b6ef9ea2c434f65a723b6d28634f4e261c9",
+    "daily.csv": "ee5e7d5b8f78a233f76d9eccb258655a926afe20334650538066dbf4fc101e29",
+    "daily_share.png": "9866becf1c887d431fa9b30298bf87bcce8cb9efa97ae6df98c3d00e73c9fc81",
+    "layout_overlap.csv": "e77ab380dd639d78696814bbc8916330dbd534d7f533fbb0943db10230466555",
+    "period_share.png": "176d1862d8536c834da673b4055e87ac6878365a3085577f9c9d7c03d1004d2a",
+    "periods.csv": "0352c00efcd5904d6e39558716948d6c18b025040fd07fc60f55a08c7bed6088"
+  }
+}

@@ -22,7 +22,7 @@ $$
 分别沿物理有向边（52 条双向链路）和服务前后向边（18 条依赖及其反向消息）做两层带边特征的消息传播。对两张图分别取
 
 $$
-h_v^{l+1}=\operatorname{LN}\left(h_v^l+U_l\left[h_v^l,\ 
+h_v^{l+1}=\operatorname{LN}\left(h_v^l+U_l\left[h_v^l,
 \operatorname{mean}_{u\to v} M_l(h_u^l,h_v^l,e_{uv})\right]\right).
 $$
 

@@ -1,0 +1,20 @@
+{
+  "commit": "c1f7bf4e052984fc54e5d8558434e9785c876fc2",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.7",
+  "numpy": "2.4.6",
+  "torch": "2.11.0+cpu",
+  "scipy": "1.17.1",
+  "torch_threads": 1,
+  "source_sha256": {
+    "edge_d/graph_action.py": "93287029599303149b6f5cfa76d6ed3edf9abbb49a2779b78a6added7f7ec2c9",
+    "edge_d/urban_graph.py": "56465bd2629d69a22067d37994349682b82a5c3bdb35db07e7c37b20212c8152",
+    "edge_joint/native7200/validation/urban_graph_audit.py": "5737a9d85bb2f3ef5413a65fd37dd9575d072f199054bbe4fa6db7ca126f0021",
+    "edge_joint/native7200/validation/urban_graph_history.py": "aebd0d363bdcebec8c940edaa64b16a9eedcc6806b99261b9cc464c231c4e35c",
+    "edge_joint/native7200/validation/urban_graph_math.py": "8f20dd909d23f03924b597916783a3d706721b0ec06363be072ae2d715ca2ce5",
+    "research/URBAN_D_GRAPH_20261213/PROTOCOL.md": "9689481988bd8eca5f2e338237f907f916c88c4b2f21c5fa78b12f697da131cf",
+    "scripts/native_7200s.py": "5426696fc06db0f0f878757f17bbeb9ea364e42505f0934740b3cac7a93fd278"
+  },
+  "new_physical_gs": 0,
+  "optimizer_steps": 0
+}

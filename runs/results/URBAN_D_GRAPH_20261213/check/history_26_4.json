@@ -1,0 +1,21 @@
+{
+  "source": "runs/results/URBAN_INFERENCE_20261213/study/2026122501/20270212",
+  "commit": "355d450c33a87ac16a9e46d062df72e8ae9edc89",
+  "day": 26,
+  "key": 20270212,
+  "period": 4,
+  "arm": "D",
+  "requests": 261143,
+  "receipt_sha256": "a6dd98f0d13dfa535363da6ba8ba15d1b73563911e68a9d8227f44d7c442b1bd",
+  "scenario_sha256": "73fd87cf5bc0f34c4657c58601b05e9c0f523db17c843a7563f3fd603dfdfa03",
+  "manifest_sha256": "6a69cd8b1cc645fb3bc0d93ce702b082ca93b3eed110d48a0493c6f1f2f508f8",
+  "request_sha256": [
+    "d7bd8c99cc524d004e467fc2a350f4d188f4f23f9a12272d468695f6c2c9ed2f",
+    "dd49669fa4a3a7f20c2d7c653e3b02b894e4f2d4afa111d73799053f47712856",
+    "dfd7245ee5511968d2016658133674aba9f6c6064738afe1c0fc520a6432b037",
+    "48c1a491c0bbd39d3084f30e94e41796de89dbbc5bba2dc36bb8377d87e275bb"
+  ],
+  "counts_sha256": "b37786cae5c095f43a054a401753bcd3ce79be2a34d3f9bd29a5bbf83cd91697",
+  "utilization_sha256": "9ec849ddd59a346dbeaeff34fa94442e56ac291e4203dae5050e215e8717eb7a",
+  "old_sha256": "078380b0129ec29d8875df1a7515a7044949849aa486be6c612709e3acea0ec5"
+}

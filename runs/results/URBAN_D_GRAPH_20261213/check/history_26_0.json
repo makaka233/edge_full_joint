@@ -1,0 +1,16 @@
+{
+  "source": "runs/results/URBAN_INFERENCE_20261213/study/2026122501/20270212",
+  "commit": "355d450c33a87ac16a9e46d062df72e8ae9edc89",
+  "day": 26,
+  "key": 20270212,
+  "period": 0,
+  "arm": "D",
+  "requests": 0,
+  "receipt_sha256": "a6dd98f0d13dfa535363da6ba8ba15d1b73563911e68a9d8227f44d7c442b1bd",
+  "scenario_sha256": "73fd87cf5bc0f34c4657c58601b05e9c0f523db17c843a7563f3fd603dfdfa03",
+  "manifest_sha256": "6a69cd8b1cc645fb3bc0d93ce702b082ca93b3eed110d48a0493c6f1f2f508f8",
+  "request_sha256": [],
+  "counts_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "utilization_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "old_sha256": null
+}

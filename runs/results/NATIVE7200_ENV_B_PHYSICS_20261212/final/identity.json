@@ -1,0 +1,23 @@
+{
+  "commit": "a19044485a2118640cc9fc2320c9737825b70712",
+  "source": {
+    "environment_b.py": "24ca00871e089ac8a81e740c63476090e5723c039dc6984211df6677bbc7908b",
+    "environment_b_build.py": "b68ba9ce427fc17a34383987c7e6381e631cddfa120879a71534b05e9b2b04b6",
+    "environment_b_demand.py": "8fb654bea825be94e7fec4f739d9ed560bb2c787d02f56b129b2afa1b06f4e1f",
+    "environment_b_design.py": "77d8c8aad6683eb12c21cd11f5e6a6e6974fc1e05204dc0aea8d1ec3c309d1ef",
+    "environment_b_pair.py": "026c9df8898e897abe57fcb1f009d81b3a95616fcfee231a5b831debc68f3c8f",
+    "environment_b_probe.cpp": "d81fabbd56d3d62396c4f6a2fc1e7699a7cd169dbafa0e370adc738b6593da57"
+  },
+  "scheduler_path": "runs/results/NATIVE7200_FORMAL_20261212/13/formal336_seed13_14/seed13_evaluation.pt",
+  "scheduler_archive": "fe58ebb67f03839eea172fee0eabbb2df31d8a6624efb1f3436a59744973169d",
+  "weight_sha256": "ef9679dc4bed8bee31b4ea0ff1ec2f616db1a26f1dd22c3bfd2f3e6328103067",
+  "scheduler": "late_S, prior on, epsilon zero",
+  "layout_activation": "immediate",
+  "costs": "original coefficients, Env B denominator",
+  "demand_keys": [
+    20261113,
+    20261117
+  ],
+  "hardware": 2026121201,
+  "gs_per_path": 12
+}

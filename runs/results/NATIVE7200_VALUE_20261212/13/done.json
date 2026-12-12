@@ -1,0 +1,368 @@
+{
+  "tail": {
+    "initial": {
+      "active": 9,
+      "physics": {
+        "conservation_error": 4.106095463640713e-10,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 340994931,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "final": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 8.446645605175718e-10,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 305993213,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "cpu12": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 1.2816747663180195e-09,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 304454442,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "g8": {
+      "active": 12,
+      "physics": {
+        "conservation_error": 2.6094273408716617e-09,
+        "capacity_error": 1.7053025658242404e-13,
+        "code": 0
+      },
+      "events": 334815095,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "g12": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 1.5475110082263654e-09,
+        "capacity_error": 1.7053025658242404e-13,
+        "code": 0
+      },
+      "events": 307429738,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "g16": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 1.2323582154749602e-09,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 301170957,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "current": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 1.6399133162536828e-09,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 299754122,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "learned": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 1.7370387350723604e-09,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 301296447,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    },
+    "offline": {
+      "active": 8,
+      "physics": {
+        "conservation_error": 2.492932082986954e-09,
+        "capacity_error": 1.1368683772161603e-13,
+        "code": 0
+      },
+      "events": 301138781,
+      "clock": 1209601.50001,
+      "arrivals": 40,
+      "sha": "d5b889c02b242867b1b37daef2d78619fedb8523d8d4fc81eeba451ded7f9639"
+    }
+  },
+  "plans": [
+    {
+      "start": 0,
+      "path": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -32.68626156756403
+    },
+    {
+      "start": 12,
+      "path": [
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4
+      ],
+      "estimate": -32.83482876765805
+    },
+    {
+      "start": 24,
+      "path": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -34.456237159364434
+    },
+    {
+      "start": 36,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "estimate": -35.560719492380585
+    },
+    {
+      "start": 48,
+      "path": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        5,
+        5,
+        5
+      ],
+      "estimate": -35.47078161335528
+    },
+    {
+      "start": 60,
+      "path": [
+        2,
+        2,
+        2,
+        2,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -38.087728196607024
+    },
+    {
+      "start": 72,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        1,
+        1,
+        1,
+        5,
+        5
+      ],
+      "estimate": -39.17280527771016
+    },
+    {
+      "start": 84,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1,
+        5,
+        5
+      ],
+      "estimate": -40.50116825432552
+    },
+    {
+      "start": 96,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -41.46756516925861
+    },
+    {
+      "start": 108,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "estimate": -41.80371010991396
+    },
+    {
+      "start": 120,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -38.025149666622006
+    },
+    {
+      "start": 132,
+      "path": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4
+      ],
+      "estimate": -36.51399388696183
+    },
+    {
+      "start": 144,
+      "path": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "estimate": -35.21039567894469
+    },
+    {
+      "start": 156,
+      "path": [
+        2,
+        2,
+        2,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "estimate": -36.04462818445727
+    }
+  ],
+  "requests": 26361503,
+  "wall": 1905.7692076000021
+}

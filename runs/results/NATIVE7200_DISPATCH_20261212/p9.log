@@ -1,0 +1,7 @@
+normal_low {'kkt': 4376, 'arrival': 278, 'dispatch': 797, 'stage_finish': 797, 'boundary': 2, 'arrival_account': 2} active at 7200 2
+normal_high {'kkt': 16270, 'arrival': 826, 'dispatch': 2328, 'stage_finish': 2328, 'boundary': 2, 'arrival_account': 2} active at 7200 8
+legal_bad_overload {'kkt': 8870, 'arrival': 1016, 'dispatch': 1023, 'timeout': 1016, 'boundary': 2, 'stage_finish': 7, 'arrival_account': 2} active at 7200 34
+keep_redeploy {'kkt': 17970, 'arrival': 914, 'dispatch': 2573, 'stage_finish': 2573, 'boundary': 2, 'layout': 1, 'arrival_account': 2} active at 7200 5
+deadline_boundary {'kkt': 7562, 'arrival': 827, 'dispatch': 840, 'stage_finish': 13, 'timeout': 827, 'boundary': 2, 'arrival_account': 2} active at 7200 30
+learned_S {'kkt': 16118, 'arrival': 839, 'dispatch': 2365, 'stage_finish': 2365, 'boundary': 2, 'arrival_account': 2} active at 7200 9
+full_state_resume {'kkt': 20654, 'arrival': 1039, 'dispatch': 2967, 'stage_finish': 2967, 'boundary': 2, 'layout': 1, 'arrival_account': 2} active at 7200 11

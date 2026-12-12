@@ -1,0 +1,4 @@
+{"dims": 16, "segments": [222, 235, 252], "sha256": "caa273d6dbea4b3e5ae8ce2e1b5d15a09b18625e9e67ae30557c7bcd21099b5e", "account": {"arrived": 288, "completed": 161, "timed_out": 127, "pending": 0, "mean_penalized_s": 5.457916677725414}}
+.{"dims": 24, "segments": [222, 235, 252], "sha256": "d1316d46db96e6b862f757aa27e89e1a93da113be4d528f833be3dfd3ad51295", "account": {"arrived": 288, "completed": 161, "timed_out": 127, "pending": 0, "mean_penalized_s": 5.457916677725414}}
+.
+2 passed in 1.38s

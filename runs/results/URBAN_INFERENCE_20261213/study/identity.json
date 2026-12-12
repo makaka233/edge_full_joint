@@ -1,0 +1,33 @@
+{
+  "commit": "355d450c33a87ac16a9e46d062df72e8ae9edc89",
+  "locks": {
+    "9": "062bf97b28091cfba390c444942a97ca223f275375d9612cb5be3142adc9aeff",
+    "12": "7f9ac60834fe93190e39ae08138045103731b3a62715f01fd71241d619adcb80"
+  },
+  "holdout": true,
+  "files": {
+    "configs/native7200/urban_inference.json": "5a1557b55464041b00c2e98f143fc7bfc21da9e932baf505889a3cb6ec9a49c8",
+    "scripts/native_7200s.py": "5b6a2e9bac019fe78e9eb8155950eb70549921bc6810cd749fd9c249dc00f7be",
+    "research/URBAN_INFERENCE_20261213/PROTOCOL.md": "299bde289d34ca716c23046c15990517bac76a9f322e1a4d79c2abaf1f53572a",
+    "configs/native7200/city_infrastructure.json": "2e13ed65ba79dcbd1d63e388fc8b79174dd015e8d4f3ac4807746a4061d6dc19",
+    "configs/native7200/city_workloads.json": "e89388c1521da77a712a6b4f6c0382ae1c636d7f4649dbcf257519bbae8ca14f",
+    "configs/native7200/environment_c.json": "772efa3a7d3d39b7db5bb93dd4c99481368a0febae949bfc1a733c0b0ac36ca0",
+    "configs/native7200/city_d_demand.json": "eca73f9b0d1ffe0da09124ffc5f4c008ac5c5a8183d4a1c4d4dd387af432a53c",
+    "edge_joint/native7200/validation/urban_study.py": "68c39da7807f373435266a1cf29bb823e8a989ba8e68f708ffad0e71bb6f6bb1",
+    "edge_joint/native7200/validation/urban_demand.py": "b067c9da66d686ad4c2404e1fc0442416c07cf781cc19cb6de8421547801ac11",
+    "edge_joint/native7200/validation/urban_profile.py": "1d0b3c0636c62b2cb9cc1a4fa6ce8e21a6aaab9ad67417798d17a25cf42de420",
+    "edge_joint/native7200/validation/urban_review.py": "95dc4a1084e033de47bc57d222f6e2260c09c3bb2735a15147c3c9b1722afd2c",
+    "edge_joint/native7200/validation/city_demand.py": "0160a0f5a2aaadcba212682bc3526d936bf57055a1739a704f54c396761c322e",
+    "edge_joint/native7200/validation/prototype_demand.py": "2bd6340e94baf3847fcf40df847bb046e77061fcf5b8b15c0b5bf6dd63fe49e8",
+    "edge_joint/native7200/validation/city_e.py": "ad1187a415f83a4a36fe49f992c94c0caf4088fb4d4404cca301a690d33d6e6f",
+    "edge_joint/native7200/validation/city_f_plan.py": "13fad42b4d5491dd285b1f5f8d541fedad3f74f0eddc855687dbf81d738e1e4f",
+    "edge_joint/native7200/validation/city_value.py": "9c5d8691d20144294f7fe6d4fe9b60387c528157314b996026d92d4a6d7bd873",
+    "edge_joint/native7200/validation/environment_b_pair.py": "6b7d0c4289d202fa662d1d3a6fc7c98880febe65c0d7dc73112bc2d8533d4560",
+    "edge_joint/native7200/validation/environment_b_build.py": "0440a67cb516302a0a21ab2b17eda793364585f71c1bf0af48f8a5c62e6969ef",
+    "edge_joint/native7200/validation/prototype_build.py": "f99d1c5dc254d8359e0ccb2e57cc315d619cbd09452d2d215a9d215e9c2762b4",
+    "edge_joint/native7200/validation/prototype_verify.py": "e63895255a7edbbef8f7752852809f143976c97533617e0b19c398cc45350fd1",
+    "edge_joint/native7200/validation/city_verify.py": "14645d34b8e9e7f6fb1bdef87d12fa7f0f279c1e5b61aae40d5532a9331d097e",
+    "edge_joint/native7200/validation/environment_b_fork.py": "cf0e1a953a3159c182e5731c595e68f37c92ce2651bfe776fe2ea08368d9cd35",
+    "edge_joint/native7200/validation/city_e_review.py": "3d12b11823b0df07ef0fcbb4e7dd0efb4ccbd207deebd56fc51f183876df0854"
+  }
+}

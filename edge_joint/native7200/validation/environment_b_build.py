@@ -127,7 +127,7 @@ def verify_tables(lib, hw):
     return actual[:,:,0].copy()
 
 
-def compile_probe(out,hw,effective,*,transfer=False):
+def compile_probe(out,hw,effective,*,transfer=False,prototype=False):
     out.mkdir(exist_ok=False)
     for name in ("native_api.cpp","native_exact.cpp"):
         shutil.copyfile(NATIVE/name,out/name)
@@ -144,7 +144,13 @@ def compile_probe(out,hw,effective,*,transfer=False):
         hook = PROBE.with_name("environment_b_transfer.hpp").read_bytes()
         path.write_bytes(hook+b"\n"+kernel.replace(anchor,anchor+
             b"\n  if(eb_trace) eb_admit(R(owner),now,idx,hop,work);"))
-    (out/"scenario.hpp").write_text(header(tables(hw,effective)),encoding="ascii")
+    values = tables(hw,effective)
+    if prototype:
+        if not transfer:
+            raise ValueError("Prototype requires dispatch observations")
+        from .prototype_build import specialize
+        specialize(out,values,hw)
+    (out/"scenario.hpp").write_text(header(values),encoding="ascii")
     dll = out/"env_b_probe.dll"
     command = [str(COMPILER),"c++","-O3","-std=c++17","-shared",PROBE.name,"-o",dll.name]
     with (out/"build.log").open("xb") as f:
@@ -158,7 +164,8 @@ def compile_probe(out,hw,effective,*,transfer=False):
     expected = hw["input_Mbit"][0]/hw["ap_Mbps"]
     prev = 31
     for stage in hw["services"][0]:
-        expected += hw["input_Mbit"][stage]*delay[prev,stage]+hw["work_CU"][stage]/hw["cpu_CU_s"][stage]
+        work = hw["work_by_host_CU"][stage][stage] if prototype else hw["work_CU"][stage]
+        expected += hw["input_Mbit"][stage]*delay[prev,stage]+work/hw["cpu_CU_s"][stage]
         prev = stage
     if abs(observed-expected)>1e-9:
         raise ValueError(f"Single request: {observed} vs {expected}")
@@ -169,5 +176,7 @@ def compile_probe(out,hw,effective,*,transfer=False):
     if transfer:
         record["instrumented_kernel"] = digest(out/"native_exact.cpp")
         record["observation_header"] = digest(PROBE.with_name("environment_b_transfer.hpp"))
+    if prototype:
+        record.update(compiled_api=digest(out/"native_api.cpp"), compiled_probe=digest(out/PROBE.name))
     dump(out/"receipt.json",record)
     return lib,delay

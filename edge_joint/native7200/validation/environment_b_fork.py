@@ -62,6 +62,8 @@ def bind(lib,ticks,hosts):
 
 def warm(lib,hw,data,weights,layouts,checkpoint):
     batch,offsets,rates,stamp = data
+    require(len(rates)>CUT and len(offsets)==len(rates)+2 and len(layouts)==len(rates),
+            "Inconsistent checkpoint horizon")
     limit = int(offsets[CUT])
     ticks = np.zeros((limit,3,2))
     hosts = np.zeros((limit,3),"u1")
@@ -70,7 +72,7 @@ def warm(lib,hw,data,weights,layouts,checkpoint):
     bind(lib,ticks,hosts)
     try:
         lib.eb_split(1,CUT,bytes(checkpoint))
-        rc = lib.eb_run(batch.ctypes.data,offsets.ctypes.data,TOTAL,layouts.ctypes.data,weights.ctypes.data,
+        rc = lib.eb_run(batch.ctypes.data,offsets.ctypes.data,len(rates),layouts.ctypes.data,weights.ctypes.data,
                         rates.ctypes.data,ends.ctypes.data,raw.ctypes.data,None,None)
     finally:
         lib.eb_bind(None,None,0)

@@ -1,0 +1,19 @@
+{
+  "schema": "city-d-prototype-v1",
+  "reference_city": "0f1de730d93294b08f769adc84fc406ef93a52c04d1b65cb9b203f9cd6f06077",
+  "cpu_probe_sha256": "98e9ea56ff196d54997c5c7c39681bc077ff0e082d662b64cfbbb97b0919cd8b",
+  "payload_sha256": "f8060611b8bba7517a1a6e3304027f59bd81a60ede9aa30737e952fe6463adeb",
+  "residual_operator_by_stage": {
+    "4": "search",
+    "9": "acoustic",
+    "12": "vibration",
+    "15": "speech",
+    "24": "crop"
+  },
+  "hardware_keys": [2026122301, 2026122302],
+  "sites_per_profile_per_region": 4,
+  "cohorts": [{"day":9,"key":20261221},{"day":12,"key":20261222}],
+  "periods": 12,
+  "exchange_after": 5,
+  "restore_after": 9
+}

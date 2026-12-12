@@ -43,8 +43,8 @@ def idle_max(hw, delay, x):
     return np.stack(costs, axis=1)
 
 
-def tape(spec, day, key, n, dest):
-    city = CityDemand(spec, key)
+def tape(spec, day, key, n, dest, *, demand=CityDemand):
+    city = demand(spec, key)
     hw = spec["hardware"]
     labels = np.repeat(np.arange(10), list(map(len, hw["services"])))
     pressure = np.empty((n, 28))

@@ -54,7 +54,9 @@ def decompose(batch, ticks, nodes, end, hw, routing):
     first = np.cumsum([0]+[len(c) for c in hw["services"][:-1]])
     k = np.where(possible,first[service,None]+np.arange(3),0)
     idle_wire = np.array(hw["input_Mbit"])[k]*delay[prev,dst]*1000*started
-    idle_cpu = np.array(hw["work_CU"])[k]/np.array(hw["cpu_CU_s"])[dst]*1000*started
+    work = (np.asarray(hw["work_by_host_CU"])[k,dst] if "work_by_host_CU" in hw
+            else np.array(hw["work_CU"])[k])
+    idle_cpu = work/np.array(hw["cpu_CU_s"])[dst]*1000*started
     # C++ can co-finish jobs within its round-off tolerance.
     full = end>0
     require((wire[full]>=idle_wire[full]-.001).all() and

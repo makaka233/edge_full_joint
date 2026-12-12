@@ -1,0 +1,6 @@
+{
+  "schema": "city-device-phase-v1",
+  "clock_stream": 720004,
+  "rate_sample_seconds": 10,
+  "jitter_cycles": 0.04
+}

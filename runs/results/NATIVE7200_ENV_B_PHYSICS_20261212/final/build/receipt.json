@@ -1,0 +1,21 @@
+{
+  "compiler": "2e44af5bbf7a72ef8cbdae370284687c95d65a19affa469d2ad0364d905b8e84",
+  "arguments": [
+    "c++",
+    "-O3",
+    "-std=c++17",
+    "-shared",
+    "environment_b_probe.cpp",
+    "-o",
+    "env_b_probe.dll"
+  ],
+  "hardware_key": 2026121201,
+  "source_header": "202e0aa9e8db614a12664b4b37f1c22c8d30583332db5ec8141b758bfe56b537",
+  "probe": "d81fabbd56d3d62396c4f6a2fc1e7699a7cd169dbafa0e370adc738b6593da57",
+  "dll": "80039c5c99915c0d2c3657bada37b2f66e855264c3628129c29aa700d8148074",
+  "kernel": "fa61dd04fb21deddd28fd23003f6c73b255102b681a28e9628f0379239588631",
+  "api": "4c362f8ab040f936cc0192b4d13ddd778b5fdced3059ce36d8c5633b0c31a037",
+  "compiled_routes_verified": 1024,
+  "probe_seconds": 0.3105826043013456,
+  "analytic_seconds": 0.3105826043013456
+}

@@ -1,0 +1,26 @@
+{
+  "terminal_before": 628682,
+  "in_flight": 3,
+  "differing_after": 2,
+  "crossing": [
+    {
+      "id": 628681,
+      "arrival": 35999.66344807663,
+      "base_end": 36000.0821187451,
+      "switch_end": 36000.0821187451
+    },
+    {
+      "id": 628683,
+      "arrival": 35999.94696474239,
+      "base_end": 36000.23184383401,
+      "switch_end": 36000.26994406072
+    },
+    {
+      "id": 628684,
+      "arrival": 35999.95027011491,
+      "base_end": 36000.13370517301,
+      "switch_end": 36000.13233097541
+    }
+  ],
+  "first_day_terminals_exact": true
+}

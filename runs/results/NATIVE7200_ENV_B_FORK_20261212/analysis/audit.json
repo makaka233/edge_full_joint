@@ -1,0 +1,16 @@
+{
+  "commit": "99ef03c23234a6195c8352e3d781c7c91a63fffc",
+  "source": "e8dac9299064c5769911fecb8663a596eb3e0d146bccd12b285add41bca28a06",
+  "run": "acaee1dc68f61ab93dbf99e8316cae4a47259f0f",
+  "physical_gs": 656,
+  "requests_executed": 93342870,
+  "timeouts": 0,
+  "unique_requests": 16309389,
+  "hashes": {
+    "cases.csv": "3781871aa746cf14a59ed8271594d7c8ca9b7bca31021d2766c3883f5744157c",
+    "curves.csv": "192f2683b1c5bf6564da4c2de10bcfde03d891cc5488fc152b5c00dd6d8d7d60",
+    "horizons.csv": "98d71ca6c4b928b8da6f9168aaaac6863e36df19d9e85f973a03f9e53f5f37fc",
+    "services.csv": "794412eb1295286e0b0c4873c3fa7406dff3e357458991d8f840c56b00054c0c",
+    "windows.csv": "7a7e1f5f3612a6e73dfce0c231c3278ad4b65654cf5f10bd1943cca2c4543a3c"
+  }
+}

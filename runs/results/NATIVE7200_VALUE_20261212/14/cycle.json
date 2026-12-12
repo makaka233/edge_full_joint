@@ -1,0 +1,2555 @@
+{
+  "seed": 14,
+  "stats": {
+    "1": {
+      "equal": 0,
+      "mean_changes": 38.41916167664671
+    },
+    "2": {
+      "equal": 83,
+      "mean_changes": 0.7710843373493976
+    },
+    "3": {
+      "equal": 0,
+      "mean_changes": 38.36363636363637
+    },
+    "4": {
+      "equal": 47,
+      "mean_changes": 1.3780487804878048
+    },
+    "initial": {
+      "fixed": 168,
+      "period2": 0,
+      "first_returns": 0,
+      "mean_changes": 0.0
+    },
+    "late": {
+      "fixed": 0,
+      "period2": 168,
+      "first_returns": 111,
+      "mean_changes": 38.333333333333336
+    }
+  },
+  "records": [
+    {
+      "gs": 0,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374500830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "BOOTSTRAP",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 1,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4b85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 2,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 3,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4b85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 4,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 5,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 6,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 7,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4b85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 8,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 9,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 10,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 11,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 12,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 13,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 14,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 15,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018876093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 16,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 17,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018876093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 18,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 19,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 20,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 21,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 22,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 23,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 24,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098ce6093b0e414a5b97448e8a3827808e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 25,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 26,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 27,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64129e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 28,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 29,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 30,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 31,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 32,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 33,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 34,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 35,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 36,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 44
+      }
+    },
+    {
+      "gs": 37,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 38,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 44
+      }
+    },
+    {
+      "gs": 39,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 44
+      }
+    },
+    {
+      "gs": 40,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 44
+      }
+    },
+    {
+      "gs": 41,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 42,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098cf6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 43,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374100810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 44,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f800b374400830edd4f85a220b9191829a5cc517322f46024b18c8335895b4e50611848249190098ce6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 45,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 46,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098ce6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 47,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 48,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 49,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516202d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 50,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50601848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 51,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c516202d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 52,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322d46024b18c8335895b4e50601848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 53,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c517202d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 54,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322d46024b18c8335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 55,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c517202d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 56,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc516322f46024b18c8335895b4e50601848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 57,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c517202d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 58,
+      "installed": "100550e570022572b5f5944bf802333742983e885112994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc516322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 59,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c517222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 60,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc516322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 61,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a54c517222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 62,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 63,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495800b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 64,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 65,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495800b374000810edd4f85aa00f1111829a54c516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 66,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 43
+      }
+    },
+    {
+      "gs": 67,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495800b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 68,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 69,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495800b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 70,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 42
+      }
+    },
+    {
+      "gs": 71,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 72,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 73,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 74,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 75,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 76,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 77,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 78,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 79,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e506018482490900188e6093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 80,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 81,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 82,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 83,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 84,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 85,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 86,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 87,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 88,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 89,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 90,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 91,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 92,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 93,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 94,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 95,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97408e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 96,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 97,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 98,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098ce6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 99,
+      "installed": "100550a570022172b1f59403f802333742983e8851128c4bc45ad6e005b74a5919056d056f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 100,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e085374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098ce6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 41
+      }
+    },
+    {
+      "gs": 101,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74a5919056d256f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 102,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098ce6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 40
+      }
+    },
+    {
+      "gs": 103,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d256f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 104,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 105,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d256f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 106,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 107,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e506018482491b0018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 108,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b1acc335895b4e50611848249190098c66093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 109,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e506018482491b0018866093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 110,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b1acc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 111,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e506018482491b0018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 112,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b1acc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 113,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e506018482491b0018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 114,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 115,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 116,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d076f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b1acc335895b4e506118482491b0098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 117,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 118,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374ad919856d056f0352295626219c0549f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 119,
+      "installed": "100550e570022172b1f5945bf802333742983e8851128c4bc45ad6f005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 120,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 121,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d276f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 122,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0749f000b374500830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 123,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352695624219c05495000b374000810edd4f85aa00f5111829a5cc516222d46024b18c8335895b4e50601848249190018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 124,
+      "installed": "100550e570022572b5f5944bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b9191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 125,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352695624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 126,
+      "installed": "100550e570022572b5f5940bf802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b9191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 127,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 128,
+      "installed": "100550e570022572b5f5940bf802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b9191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 129,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 130,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 131,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 132,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 133,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 134,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 135,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 136,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 137,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 39
+      }
+    },
+    {
+      "gs": 138,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 139,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f9511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 140,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f800b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 141,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 142,
+      "installed": "100550e570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b9191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 143,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e983827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 144,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b9191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 38
+      }
+    },
+    {
+      "gs": 145,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f1511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 146,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e506118482491900988e6093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 147,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f9511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 148,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 149,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f9511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 36
+      }
+    },
+    {
+      "gs": 150,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 151,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d036f0352295624219c05495000b374000810edd4f85aa00f9511829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 37
+      }
+    },
+    {
+      "gs": 152,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 153,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f1111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 154,
+      "installed": "100550a570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 155,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 156,
+      "installed": "100550e570022572b5f59403f802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 157,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 158,
+      "installed": "100550e570022572b5f5940bf802333742983e885112994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 33
+      }
+    },
+    {
+      "gs": 159,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 160,
+      "installed": "100550e570022572b5f5940bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0749f000b374400830edd4f85a220b1191829a5cc517322f46024b18c8335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 161,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 162,
+      "installed": "100550e570022572b5f5940bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b1191829a5cc517322f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 163,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c07495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 164,
+      "installed": "100550e570022572b5f5940bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b1191829a5cc517302f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 165,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 34
+      }
+    },
+    {
+      "gs": 166,
+      "installed": "100550e570022572b5f5940bf802333742983e885512994bc45ad6e005374a5919856d056f0352295626219c0549f000b374400830edd4f85a220b1191829a5cc517302f46024b18cc335895b4e50611848249190098866093b0e414a5b97448e8a3827a08e27540c74929e87e2998e9",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": true,
+        "adjacent": 35
+      }
+    },
+    {
+      "gs": 167,
+      "installed": "100550e570022172b1f5944bf802333742983e8851128c4bc45ad6e005b74ad919056d076f0352295624219c05495000b374000810edd4f85aa00f9111829a5cc516222d46024b18c8335895b4e50601848249090018c66093b0e414a5b97448e9a3827808e27540c64929e87c2998e8",
+      "command": "REDEPLOY",
+      "initial": {
+        "period": 1,
+        "first_returns": false,
+        "adjacent": 0
+      },
+      "late": {
+        "period": 2,
+        "first_returns": false,
+        "adjacent": 34
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "periods": 1,
+  "boundary_s": 7200,
+  "terminal_clock_s": 7201.50001,
+  "target_requests": 111538,
+  "settled": 111538,
+  "tail_background_active": 3,
+  "hardware_sha256": "e0f9d6b833dd003e32160098c9912461a0b9c3bbffa00c0fae04736eb4e689ad",
+  "periods_sha256": "7affe8663d556ab1fe63944dbc7ba4fad8aa0f773b0a59445ca8d9197e8c6c52"
+}

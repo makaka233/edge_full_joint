@@ -1,0 +1,472 @@
+[
+  {
+    "best_static": "g16",
+    "seed": 13,
+    "descriptive_load_tertiles": {
+      "light": {
+        "initial": {
+          "reward": -2.9842485208944742,
+          "mean_gs_ms": 289.6669427339327,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -2.9190462617133606,
+          "mean_gs_ms": 280.3835233418342,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -2.820582410884359,
+          "mean_gs_ms": 278.75433463648875,
+          "timeout": 0
+        },
+        "g8": {
+          "reward": -2.8922373161289237,
+          "mean_gs_ms": 287.4462580375026,
+          "timeout": 0
+        },
+        "g12": {
+          "reward": -2.819935412679841,
+          "mean_gs_ms": 279.1222456486377,
+          "timeout": 0
+        },
+        "g16": {
+          "reward": -2.8216314454206355,
+          "mean_gs_ms": 277.8239859070378,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -2.8267915193729585,
+          "mean_gs_ms": 278.56931044187553,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -2.9183886438125586,
+          "mean_gs_ms": 279.9580784050654,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -2.8189400419051447,
+          "mean_gs_ms": 278.3486003665269,
+          "timeout": 0
+        }
+      },
+      "middle": {
+        "initial": {
+          "reward": -3.206358171917135,
+          "mean_gs_ms": 311.87790783619886,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -3.127299813742771,
+          "mean_gs_ms": 301.20887854477525,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -3.0513892347527993,
+          "mean_gs_ms": 301.8350170233328,
+          "timeout": 0
+        },
+        "g8": {
+          "reward": -3.394701668835278,
+          "mean_gs_ms": 337.6926933081381,
+          "timeout": 115
+        },
+        "g12": {
+          "reward": -3.060097414968658,
+          "mean_gs_ms": 303.13844587751936,
+          "timeout": 0
+        },
+        "g16": {
+          "reward": -3.0481073418647244,
+          "mean_gs_ms": 300.4715755514467,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -3.0539100586669585,
+          "mean_gs_ms": 300.75298249618015,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -3.1299608835271826,
+          "mean_gs_ms": 301.1183897480766,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -3.0487929116257972,
+          "mean_gs_ms": 300.6985090015067,
+          "timeout": 0
+        }
+      },
+      "heavy": {
+        "initial": {
+          "reward": -3.4903932461859952,
+          "mean_gs_ms": 340.2814152630848,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -3.4040470899519195,
+          "mean_gs_ms": 328.8836061656901,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -3.4730989486991044,
+          "mean_gs_ms": 344.0059884179633,
+          "timeout": 21
+        },
+        "g8": {
+          "reward": -13.54281434020578,
+          "mean_gs_ms": 1352.503960445188,
+          "timeout": 938910
+        },
+        "g12": {
+          "reward": -3.5090876741080512,
+          "mean_gs_ms": 348.0374717914587,
+          "timeout": 0
+        },
+        "g16": {
+          "reward": -3.384477246729623,
+          "mean_gs_ms": 334.1085660379366,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -3.373602160078272,
+          "mean_gs_ms": 332.3481619427493,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -3.4184483009987097,
+          "mean_gs_ms": 329.8859464029924,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -3.379336617566065,
+          "mean_gs_ms": 331.38836386917166,
+          "timeout": 0
+        }
+      }
+    },
+    "comparisons": {
+      "g8 to g12": {
+        "net": 584.6754381111521,
+        "equivalent_ms_per_GS": 348.021094113781,
+        "mean_gs_ms_saved": 349.1149161577377,
+        "extra_fees": 1.837621033847173,
+        "strict_wins": 168,
+        "strict_losses": 0,
+        "worst_day": 0.5402565707005378,
+        "best_day": 301.2831908526179
+      },
+      "g12 to g16": {
+        "net": 7.554650193527742,
+        "equivalent_ms_per_GS": 4.496815591385561,
+        "mean_gs_ms_saved": 5.964678607064904,
+        "extra_fees": 2.4660098663413024,
+        "strict_wins": 132,
+        "strict_losses": 36,
+        "worst_day": -0.014920472546769759,
+        "best_day": 2.5492726936748356
+      },
+      "cpu12 to g12": {
+        "net": -2.4667948155360784,
+        "equivalent_ms_per_GS": -1.4683302473429038,
+        "mean_gs_ms_saved": -1.90094107994362,
+        "extra_fees": -0.7267861987691979,
+        "strict_wins": 42,
+        "strict_losses": 126,
+        "worst_day": -0.5224460379599867,
+        "best_day": 0.034306786781498566
+      },
+      "initial to g16": {
+        "net": 23.89989867902682,
+        "equivalent_ms_per_GS": 14.226130166087392,
+        "mean_gs_ms_saved": 9.807379445598386,
+        "extra_fees": -7.423501210421569,
+        "strict_wins": 168,
+        "strict_losses": 0,
+        "worst_day": 1.0673972211756668,
+        "best_day": 2.124061686045297
+      },
+      "learned to g16": {
+        "net": 11.904580482114213,
+        "equivalent_ms_per_GS": 7.086059810782269,
+        "mean_gs_ms_saved": -0.48057098009554605,
+        "extra_fees": -12.711939728674745,
+        "strict_wins": 157,
+        "strict_losses": 11,
+        "worst_day": 0.2526874451408778,
+        "best_day": 1.1640949066309743
+      },
+      "final to learned": {
+        "net": -0.918661124102385,
+        "equivalent_ms_per_GS": -0.546822097679991,
+        "mean_gs_ms_saved": -0.16213550127830328,
+        "extra_fees": 0.6462734819548726,
+        "strict_wins": 48,
+        "strict_losses": 120,
+        "worst_day": -0.2063926004869976,
+        "best_day": 0.05702651228221223
+      },
+      "g16 to current": {
+        "net": -0.004911429779579812,
+        "equivalent_ms_per_GS": -0.0029234701068927456,
+        "mean_gs_ms_saved": 0.24455753853870868,
+        "extra_fees": 0.415768094524623,
+        "strict_wins": 43,
+        "strict_losses": 125,
+        "worst_day": -0.1455465253288355,
+        "best_day": 0.30931694383547503
+      },
+      "g16 to offline": {
+        "net": 0.40020192340666894,
+        "equivalent_ms_per_GS": 0.23821543059920772,
+        "mean_gs_ms_saved": 0.656218086405283,
+        "extra_fees": 0.7022444617542037,
+        "strict_wins": 57,
+        "strict_losses": 21,
+        "worst_day": -0.015450365661511256,
+        "best_day": 0.17941140936581546
+      }
+    },
+    "fluctuations": {
+      "corr_fixed_diff": -0.9386604875155738,
+      "fixed_abs_diff": 0.05150845902906445,
+      "fixed_largest_jump": 0.4443132897619808,
+      "learned_abs_diff": 0.044256675514515016
+    }
+  },
+  {
+    "best_static": "g16",
+    "seed": 14,
+    "descriptive_load_tertiles": {
+      "light": {
+        "initial": {
+          "reward": -2.9953074330848284,
+          "mean_gs_ms": 290.5559653231117,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -3.015317777780615,
+          "mean_gs_ms": 292.9556964690292,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -2.8138502597063098,
+          "mean_gs_ms": 278.0811195186839,
+          "timeout": 0
+        },
+        "g8": {
+          "reward": -2.8146491053503064,
+          "mean_gs_ms": 279.68858970897946,
+          "timeout": 0
+        },
+        "g12": {
+          "reward": -2.80931421162218,
+          "mean_gs_ms": 278.0601067315109,
+          "timeout": 0
+        },
+        "g16": {
+          "reward": -2.8213594247754608,
+          "mean_gs_ms": 277.792507001479,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -2.8190919738499995,
+          "mean_gs_ms": 278.13916715360284,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -3.0373465360620924,
+          "mean_gs_ms": 295.1476527181499,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -2.8094370089079774,
+          "mean_gs_ms": 278.1652653819142,
+          "timeout": 0
+        }
+      },
+      "middle": {
+        "initial": {
+          "reward": -3.1296934993440564,
+          "mean_gs_ms": 303.99457194903454,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -3.1572141743452176,
+          "mean_gs_ms": 307.1453361254894,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -2.9658416670994034,
+          "mean_gs_ms": 293.28026025799323,
+          "timeout": 0
+        },
+        "g8": {
+          "reward": -3.036946209247079,
+          "mean_gs_ms": 301.9183000986567,
+          "timeout": 4
+        },
+        "g12": {
+          "reward": -2.964455464856088,
+          "mean_gs_ms": 293.5742320549017,
+          "timeout": 0
+        },
+        "g16": {
+          "reward": -2.964413473347964,
+          "mean_gs_ms": 292.09791185872933,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -2.9702889035905113,
+          "mean_gs_ms": 292.9832329984912,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -3.1731018629296015,
+          "mean_gs_ms": 308.7443754913493,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -2.9608588136604133,
+          "mean_gs_ms": 292.68932909174515,
+          "timeout": 0
+        }
+      },
+      "heavy": {
+        "initial": {
+          "reward": -3.5354640283648906,
+          "mean_gs_ms": 344.5716248511179,
+          "timeout": 0
+        },
+        "final": {
+          "reward": -3.5657269524621773,
+          "mean_gs_ms": 347.99661393718543,
+          "timeout": 0
+        },
+        "cpu12": {
+          "reward": -3.5980584531789233,
+          "mean_gs_ms": 356.5019388659452,
+          "timeout": 16
+        },
+        "g8": {
+          "reward": -10.019470910748955,
+          "mean_gs_ms": 1000.1707702488444,
+          "timeout": 497476
+        },
+        "g12": {
+          "reward": -3.6356283624754466,
+          "mean_gs_ms": 360.69152181683756,
+          "timeout": 3
+        },
+        "g16": {
+          "reward": -3.554762278101927,
+          "mean_gs_ms": 351.13279233412567,
+          "timeout": 0
+        },
+        "current": {
+          "reward": -3.5366343433439416,
+          "mean_gs_ms": 348.20634936247427,
+          "timeout": 0
+        },
+        "learned": {
+          "reward": -3.5566475363242005,
+          "mean_gs_ms": 347.0444242282487,
+          "timeout": 0
+        },
+        "offline": {
+          "reward": -3.5200613816115607,
+          "mean_gs_ms": 344.7156645000545,
+          "timeout": 0
+        }
+      }
+    },
+    "comparisons": {
+      "g8 to g12": {
+        "net": 361.8534184379871,
+        "equivalent_ms_per_GS": 215.3889395464209,
+        "mean_gs_ms_saved": 216.48393315107674,
+        "extra_fees": 1.8395892558217928,
+        "strict_wins": 159,
+        "strict_losses": 9,
+        "worst_day": 0.018238983326048785,
+        "best_day": 158.77639234446292
+      },
+      "g12 to g16": {
+        "net": 3.8563203127882675,
+        "equivalent_ms_per_GS": 2.295428757612064,
+        "mean_gs_ms_saved": 3.7675498029720726,
+        "extra_fees": 2.473163356204754,
+        "strict_wins": 81,
+        "strict_losses": 87,
+        "worst_day": -0.15444783062954404,
+        "best_day": 1.77252323136844
+      },
+      "cpu12 to g12": {
+        "net": -1.7722689022683298,
+        "equivalent_ms_per_GS": -1.0549219656359106,
+        "mean_gs_ms_saved": -1.4875139868759741,
+        "extra_fees": -0.7267545956832637,
+        "strict_wins": 101,
+        "strict_losses": 67,
+        "worst_day": -0.754602356602025,
+        "best_day": 0.07138590592902672
+      },
+      "initial to g16": {
+        "net": 17.916067935831727,
+        "equivalent_ms_per_GS": 10.66432615228079,
+        "mean_gs_ms_saved": 6.032983642976663,
+        "extra_fees": -7.780655415630991,
+        "strict_wins": 132,
+        "strict_losses": 36,
+        "worst_day": -0.9334045592231646,
+        "best_day": 2.1807477559457435
+      },
+      "learned to g16": {
+        "net": 23.88740250907036,
+        "equivalent_ms_per_GS": 14.218691969684738,
+        "mean_gs_ms_saved": 9.97108041447129,
+        "extra_fees": -7.135987412758618,
+        "strict_wins": 138,
+        "strict_losses": 30,
+        "worst_day": -0.8171254250923918,
+        "best_day": 2.7698328837148845
+      },
+      "final to learned": {
+        "net": -1.6148737207615538,
+        "equivalent_ms_per_GS": -0.9612343575961629,
+        "mean_gs_ms_saved": -0.946268635347967,
+        "extra_fees": 0.025142413376942244,
+        "strict_wins": 48,
+        "strict_losses": 120,
+        "worst_day": -0.30122994034053496,
+        "best_day": 0.214169169453867
+      },
+      "g16 to current": {
+        "net": 0.8131175046903985,
+        "equivalent_ms_per_GS": 0.4839985146966657,
+        "mean_gs_ms_saved": 0.5648205599219087,
+        "extra_fees": 0.13578103597843932,
+        "strict_wins": 90,
+        "strict_losses": 78,
+        "worst_day": -0.14896797416350038,
+        "best_day": 0.4241404005939464
+      },
+      "g16 to offline": {
+        "net": 2.8099664345423907,
+        "equivalent_ms_per_GS": 1.6725990681799945,
+        "mean_gs_ms_saved": 1.8176507402066977,
+        "extra_fees": 0.24368680900490813,
+        "strict_wins": 134,
+        "strict_losses": 10,
+        "worst_day": -0.0059338827856376675,
+        "best_day": 0.9492682830911696
+      }
+    },
+    "fluctuations": {
+      "corr_fixed_diff": -0.9451917138159253,
+      "fixed_abs_diff": 0.04083564385873643,
+      "fixed_largest_jump": 0.8721719928189402,
+      "learned_abs_diff": 0.03531513532566561
+    }
+  }
+]

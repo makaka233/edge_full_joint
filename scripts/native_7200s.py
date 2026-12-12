@@ -211,6 +211,9 @@ def main(argv=None):
             library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
                 raise ValueError(f'Native library missing: {library}. See docs/WINDOWS.md.')
+        if args.action == 'check':
+            # pytest creates the leaf basetemp, but requires its parent to exist.
+            (WINDOWS_RESULTS / 'pytest_temp').mkdir(parents=True, exist_ok=True)
         return subprocess.call(command, cwd=PROJECT, env=env)
     except (ValueError, OSError) as exc:
         parser.exit(2, f'Entry error: {exc}\n')

@@ -203,7 +203,7 @@ def run_native(folder, rows, demands, layouts, net, resume):
     finally:
         engine.close()
 
- 
+
 def assemble(folder, side, manifest, parts, states, accounts, split=None):
     # Join adjacent recorders on the SAME live run. Never reorder, drop, or
     # copy events between engines. Raw segment hashes and local ordinals retained.

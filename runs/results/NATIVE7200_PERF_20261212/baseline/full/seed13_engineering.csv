@@ -1,0 +1,2 @@
+gs,arrival_mode,advance_chunk_seconds,physical_s,arrivals,active_users,pending_credits,active_requests,S_updates,D_updates,T_updates,heap_size,ring_capacity,queued_arrival_records,events,stale_events,rss_max_kib,conservation_error,capacity_error
+0,source-thinning,300,7200.0,159338,3500,1,10,1,0,0,43,8192,0,2139952,75502,-1,1.337219224240016e-11,1.1368683772161603e-13

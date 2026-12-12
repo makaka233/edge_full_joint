@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "scope": "demand source, not physics source",
+  "actual_GS_per_seed": 1,
+  "comparison": [
+    {
+      "seed": 13,
+      "gs": 0,
+      "source_arrivals": 159338,
+      "adapted_arrivals": 159338,
+      "source_sha256": "54c13f212393798f015ad9ada84b5cdc47b3db50de9feba895a83ef1787a1490",
+      "adapted_sha256": "54c13f212393798f015ad9ada84b5cdc47b3db50de9feba895a83ef1787a1490",
+      "elapsed_s": 4.67
+    },
+    {
+      "seed": 14,
+      "gs": 0,
+      "source_arrivals": 184413,
+      "adapted_arrivals": 184413,
+      "source_sha256": "d4b902c5dea7c0dd4b40b5a16b8e1aabd76d70544385265d6686fb10587aed14",
+      "adapted_sha256": "d4b902c5dea7c0dd4b40b5a16b8e1aabd76d70544385265d6686fb10587aed14",
+      "elapsed_s": 5.34
+    }
+  ],
+  "total_arrivals": 343751
+}

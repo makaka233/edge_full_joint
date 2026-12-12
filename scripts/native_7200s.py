@@ -151,7 +151,9 @@ def command_for(action, options, build_dir=None):
     elif action == 'env-c':
         if build_dir is not None:
             raise ValueError('env-c isolates builds under --output')
-        command = python + ['-m', 'edge_joint.native7200.validation.city_value']
+        report = option_value(options, '--review') is not None
+        module = 'city_report' if report else 'city_value'
+        command = python + ['-m', 'edge_joint.native7200.validation.' + module]
         output = output_path(options)
     elif action == 'env-b':
         if build_dir is not None:
@@ -193,6 +195,7 @@ def main(argv=None):
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
         'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
         'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
+        'Add --review <study> for offline review, optionally with --with-local-traces. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'audit-config', 'audit-env-b', 'pair-env-b', 'env-b', 'env-c', 'check', 'smoke', *COMMANDS])
@@ -219,7 +222,8 @@ def main(argv=None):
         }
         if args.action == 'env-c':
             preview.update(acceptance_status='DIAGNOSTIC_ONLY',
-                           physical_execution_possible='--preflight-only' not in options)
+                           physical_execution_possible='--preflight-only' not in options
+                           and option_value(options, '--review') is None)
         print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
         if args.dry_run:
             return 0

@@ -73,6 +73,13 @@ struct Stat {uint64_t events=0,stale=0,decisions=0,completed=0,timeouts=0;
 };
 class Engine{
 public:
+ // Opt-in wall timers, independent of simulated time and checkpoint state.
+ bool profiling=false;
+ uint64_t pick_ns=0,inference_ns=0,network_calls=0,dispatch_hash=0;
+ using Timer=chrono::steady_clock;
+ static uint64_t elapsed_ns(Timer::time_point start){
+   return chrono::duration_cast<chrono::nanoseconds>(Timer::now()-start).count();
+ }
  // Diagnostic-only ordered event output; disabled in all formal training runs.
  ofstream trace_fd;
  uint64_t trace_rows=0,trace_limit=0;
@@ -558,7 +565,11 @@ public:
         int legal[32],count=0;
         for(int n=0;n<32;n++)if(mask[n])legal[count++]=n;
         best=legal[std::uniform_int_distribution<int>(0,count-1)(srng)];
-      }else best=native_s24_enabled?native_action24(obs,mask):native_action(obs,mask);
+      }else{
+        const auto start=profiling?Timer::now():Timer::time_point{};
+        best=native_s24_enabled?native_action24(obs,mask):native_action(obs,mask);
+        if(profiling){inference_ns+=elapsed_ns(start);++network_calls;}
+      }
     }
     if(best<0||best>=32||!mask[best])throw runtime_error("invalid learned S action");
     if(stage_record_enabled){
@@ -575,7 +586,12 @@ public:
  void ready(int rid){
   Req&r=R(rid);if(r.state!=1)return;
   int stage=STAGES[START[r.service]+r.stage];
+  const auto start=profiling?Timer::now():Timer::time_point{};
   r.dest=pick(rid,stage);
+  if(profiling){
+    pick_ns+=elapsed_ns(start);
+    for(int v:{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint32_t(v))*1099511628211ULL;
+  }
   inflight_cpu_work[r.dest]+=WORK[stage];
   transmit(rid,0);
   trace_request("dispatch",rid,stage);

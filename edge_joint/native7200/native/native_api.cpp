@@ -9,6 +9,16 @@ extern "C" {
 struct InputRow {double t;int32_t id;int64_t user;int32_t access,service;};
 struct MacroStats {int arrived,completed,timed_out,pending;double mean_penalized_s;};
 FAST_API void* fast_create(int which){try{return new Engine(which==0?"A":"B");}catch(...){return nullptr;}}
+FAST_API void fast_profile_start(void*x){
+ auto&e=*reinterpret_cast<Engine*>(x);
+ e.pick_ns=e.inference_ns=e.network_calls=0;
+ e.dispatch_hash=14695981039346656037ULL;
+ e.profiling=true;
+}
+FAST_API void fast_profile_read(void*x,uint64_t*out){
+ auto&e=*reinterpret_cast<Engine*>(x);
+ out[0]=e.pick_ns;out[1]=e.inference_ns;out[2]=e.network_calls;out[3]=e.dispatch_hash;
+}
 FAST_API int fast_use_bounded(void*x){
  try{reinterpret_cast<Engine*>(x)->use_compact_requests();return 0;}catch(...){return -1;}
 }

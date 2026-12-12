@@ -1,0 +1,14 @@
+{
+  "work_and_rate_entries": 896,
+  "isolated": 320,
+  "max_abs_seconds": 2.220446049250313e-16,
+  "stress": {
+    "arrived": 1200,
+    "done": 0,
+    "timed_out": 1200,
+    "active": 0,
+    "max_inflight": 0.0,
+    "work_error": 5.684341886080802e-14,
+    "capacity_error": 1.5916157281026244e-12
+  }
+}

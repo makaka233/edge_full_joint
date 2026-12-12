@@ -92,6 +92,7 @@ def run_transfer(out):
     for hardware in HARDWARE:
         spec,hw,effective = inputs(hardware)
         root = out/str(hardware)
+        root.mkdir()
         lib,delay = compile_probe(root/"build",hw,effective,transfer=True)
         lib.eb_run.argtypes = [ct.c_void_p,ct.c_void_p,ct.c_int]+[ct.c_void_p]*7
         lib.eb_bind.argtypes = [ct.c_void_p,ct.c_void_p,ct.c_int]

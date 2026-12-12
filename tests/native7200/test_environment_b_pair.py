@@ -7,7 +7,7 @@ from edge_joint.native7200.validation.environment_b_build import (
     inputs, routes, tables, header, ROUND,
 )
 from edge_joint.native7200.validation.environment_b_design import designs, legal, fees
-from edge_joint.native7200.validation.environment_b_pair import stats, ROW
+from edge_joint.native7200.validation.environment_b_pair import stats, ROW, compare_prefix
 from scripts.native_7200s import command_for
 
 
@@ -54,3 +54,16 @@ def test_penalty():
     assert z["penalized_ms"]==pytest.approx(12100/3)
     assert z["completed_ms"]==pytest.approx(300)
     assert stats(np.array([-1.]))["completed_ms"] is None
+
+
+def test_pre_switch_equality_is_by_terminal_not_arrival():
+    t=np.array([1.,2.,3.9,4.5])
+    a=np.array([1.3,-3.5,4.1,4.8])
+    b=np.array([1.3,-3.5,4.3,5.0])
+    report=compare_prefix(t,a,b,4.)
+    assert report["terminal_before"]==2 and report["in_flight"]==report["differing_after"]==1
+    for index in (0,1,2):
+        other=b.copy()
+        other[index]=3.99
+        with pytest.raises(ValueError,match="terminals"):
+            compare_prefix(t,a,other,4.)

@@ -152,7 +152,54 @@ def arm(lib, hw, dest, data, weights, name, layouts):
     return summary,series
 
 
-def run(out):
+def compare_prefix(t, base, switched, boundary):
+    """End-time equality up to the decision; do not truncate crossing arrivals."""
+    prior = t<boundary
+    completed = prior & (np.abs(base)<=boundary)
+    require(np.array_equal(completed,prior & (np.abs(switched)<=boundary)) and
+            np.array_equal(base[completed],switched[completed]),"Pre-switch terminals diverged")
+    active = np.flatnonzero(prior & ~completed)
+    return dict(terminal_before=int(completed.sum()),in_flight=len(active),
+                differing_after=int((base[active]!=switched[active]).sum()),
+                crossing=[dict(id=int(i),arrival=t[i],base_end=base[i],switch_end=switched[i]) for i in active])
+
+
+def recover_first(out, maps, data):
+    """Read the first CPU run stopped by the arrival-vs-terminal assertion."""
+    root = RESULTS/ROUND/"paired"
+    src = root/"20261113"
+    old = json.loads((root/"identity.json").read_text())
+    new = json.loads((out/"identity.json").read_text())
+    require(old["commit"]=="a38f808b6873854f135552d3dd9a5adfd8ccf413" and
+            old["weight_sha256"]==new["weight_sha256"] and
+            digest(root/"layouts.json")==digest(out/"layouts.json"),"First-run identity")
+    receipts = [json.loads((path/"build/receipt.json").read_text()) for path in (root,out)]
+    require(all(receipts[0][k]==receipts[1][k] for k in receipts[0] if k!="dll"),"Build inputs differ")
+    batch,offsets,_,stamp = data
+    require(digest(src/"input.json")==digest(out/src.name/"input.json"),"Different demand")
+    lines = (root.parent/"paired.stdout.log").read_text(encoding="utf-16").splitlines()
+    original = {s.split()[1]:json.loads(s.split(" ",2)[2]) for s in lines if s.startswith("20261113 ")}
+    result = {}
+    for name in maps:
+        summary = original[name]
+        require(summary["request_sha256"]==stamp,"Different first-run tape")
+        rows = list(map(json.loads,(src/f"{name}.jsonl").read_text().splitlines()))
+        require(len(rows)==N,"Incomplete first-run trajectory")
+        ends = np.load(src/f"{name}_terminal.npy",allow_pickle=False)
+        delay = np.where(ends<0,-1.,ends-batch["t"])
+        for p,row in enumerate(rows):
+            sl=slice(*offsets[p:p+2])
+            require(sha256(ends[sl]).hexdigest()==row["terminal_sha256"],"Different terminals")
+            require(all(row[k]==v for k,v in stats(delay[sl]).items()),"First-run metric mismatch")
+        require(all(summary[k]==v for k,v in stats(delay[:offsets[N]]).items()),"First-run aggregate")
+        keys = ("queues_300s","utilization")
+        result[name]=(summary,[{k:v for k,v in row.items() if k not in keys} for row in rows])
+    dump(out/"first_source.json",dict(first_commit=old["commit"],path=str(src.relative_to(PROJECT)),
+         hashes={p.name:digest(p) for p in src.iterdir() if p.is_file()}))
+    return result,src
+
+
+def run(out,reuse_first=False):
     require(out.is_relative_to((RESULTS/ROUND).resolve()) and out!=(RESULTS/ROUND).resolve(),
             "Expected a fresh directory under runs/results/"+ROUND)
     spec,hw,effective = inputs()
@@ -174,12 +221,21 @@ def run(out):
         dest = out/str(key)
         dest.mkdir()
         data = tape(spec,hw,key,dest)
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            jobs = [pool.submit(arm,lib,hw,dest,data,weights,n,x) for n,x in maps.items()]
-            result = dict(zip(maps,[job.result() for job in jobs]))
+        if reuse_first and key==20261113:
+            result,src = recover_first(out,maps,data)
+        else:
+            src=dest
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                jobs = [pool.submit(arm,lib,hw,dest,data,weights,n,x) for n,x in maps.items()]
+                result = dict(zip(maps,[job.result() for job in jobs]))
+        a,b=[np.load(src/f"{name}_terminal.npy",allow_pickle=False) for name in ("base","switch")]
+        prefix=compare_prefix(data[0]["t"],a,b,5*H)
+        logs=[list(map(json.loads,(src/f"{n}.jsonl").read_text().splitlines())) for n in ("base","switch")]
         for p in range(5):
-            ref = result["base"][1][p]
-            require(result["switch"][1][p]==dict(ref,arm="switch"),"Pre-switch paths diverged")
+            for k in ("queues_300s","utilization","active","stage_dispatches","holding","switch"):
+                require(logs[0][p][k]==logs[1][p][k],"Pre-switch state diverged: "+k)
+        require(prefix["in_flight"]==logs[0][4]["active"],"Boundary active count")
+        dump(dest/"boundary.json",prefix)
         for row,series in result.values():
             summary.append(row)
             all_rows.extend(dict(demand=key,**item) for item in series)
@@ -188,6 +244,7 @@ def run(out):
     table(out/"summary.csv",summary)
     table(out/"periods.csv",all_rows)
     dump(out/"receipt.json",dict(physical_gs=len(all_rows),unique_requests=sum(r["arrived"] for r in summary if r["arm"]=="base"),
+         reused_gs=4*N if reuse_first else 0,
          executed_requests=sum(r["arrived"] for r in summary),training_updates=0,
          hashes={p.relative_to(out).as_posix():digest(p) for p in sorted(out.rglob("*")) if p.is_file()}))
 
@@ -195,4 +252,6 @@ def run(out):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
-    run(parser.parse_args().output.resolve())
+    parser.add_argument("--reuse-first",action="store_true",help="Recover archived first demand locally")
+    args=parser.parse_args()
+    run(args.output.resolve(),args.reuse_first)

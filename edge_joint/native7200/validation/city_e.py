@@ -101,7 +101,7 @@ def controls(h,k,hw,refs):
     return plans, seals
 
 
-def probe(lib,delay,hw,dest):
+def probe(lib,delay,hw,dest,*,reserve_probe_hosts=False):
     """Force each boundary over two known paths, check isolation and accounting."""
     ptr=ct.c_void_p
     lib.fast_create.argtypes=[ct.c_int]
@@ -117,6 +117,12 @@ def probe(lib,delay,hw,dest):
             for u,v in ((8,0),(0,25)):
                 assign=np.array([u]*j+[v]*(len(chain)-j))
                 x=np.eye(28,32,dtype="u1")
+                if reserve_probe_hosts:
+                    # Keep unrelated test stages off both endpoints, one per free site.
+                    x.fill(0)
+                    others = [i for i in range(28) if i not in chain]
+                    free = [n for n in range(32) if n not in (u,v)]
+                    x[others,free[:len(others)]] = 1
                 x[chain]=0
                 x[chain,assign]=1
                 require(legal(x.astype(bool),hw),"Probe layout capacity")
@@ -174,7 +180,7 @@ def reuse_static(source,folder,plans,data,weights):
     return recovered
 
 
-def full_day(pool,folder,lib,city,plans,day,k,weights,reuse,*,arms=ARMS,
+def full_day(pool,folder,lib,city,plans,day,k,weights,reuse,*,arms=ARMS,demand_factory=None,
              prefixes=(("keep","exchange",5),("keep","back",5),("exchange","back",9))):
     from .city_value import tape, encode
     from .environment_b_fork import continuation
@@ -186,7 +192,7 @@ def full_day(pool,folder,lib,city,plans,day,k,weights,reuse,*,arms=ARMS,
             "Day arm identity")
     folder.mkdir()
     hw=city["hardware"]
-    data=tape(city,day,k,12,folder,demand=PrototypeDemand)
+    data=tape(city,day,k,12,folder,demand=demand_factory or PrototypeDemand)
     batch,offsets,_,stamp=data
     dump(folder/"plans.json",{name:[encode(x) for x in seq] for name,seq in plans.items()})
     recovered=reuse_static(reuse,folder,plans,data,weights) if reuse else {}

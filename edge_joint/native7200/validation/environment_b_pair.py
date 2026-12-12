@@ -255,12 +255,15 @@ def run(out,reuse_first=False):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
-    parser.add_argument("--reuse-first",action="store_true",help="Recover archived first demand locally")
-    parser.add_argument("--transfer",action="store_true",help="Run the registered multi-day transfer audit")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--reuse-first",action="store_true",help="Recover archived first demand locally")
+    mode.add_argument("--transfer",action="store_true",help="Run the registered multi-day transfer audit")
+    mode.add_argument("--transfer-audit",type=Path,help="Read recorded resources and terminal times offline")
     args=parser.parse_args()
-    if args.transfer:
-        if args.reuse_first:
-            parser.error("Transfer measurement requires live event times")
+    if args.transfer_audit:
+        from .environment_b_transfer_audit import analyze
+        analyze(args.transfer_audit.resolve(),args.output.resolve())
+    elif args.transfer:
         from .environment_b_transfer import run_transfer
         run_transfer(args.output.resolve())
     else:

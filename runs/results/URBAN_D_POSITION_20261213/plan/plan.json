@@ -1,0 +1,18 @@
+{
+  "status": "verified",
+  "groups": 8,
+  "layouts": 40,
+  "seconds": 52.852354400005424,
+  "hashes": {
+    "identity.json": "1b82c6c89433a3cab8e1aa832ae6d56dfe9e0a8636831576f8a48872eee49b9e",
+    "positions.csv": "a05abd5457b4c6a2ec1d8acc21c6beab4aeab1c8eadc48a2b1760873a2e4257d",
+    "s13_23_mean.json": "31eec96bc4a31891b79f642c374b2b2b1061eef03193ede4c4372e58966a753e",
+    "s13_23_sample.json": "878a6c1a594820d450775fb69ba778e0090b16779a749ec6bbae6c6cd35c2784",
+    "s13_26_mean.json": "7079d9ebb901746f56ca9ee5370e9e01f3fe984a7afe26d44093b84fe7ccb2c2",
+    "s13_26_sample.json": "63a0f2f8e3660b37bcc9f6135496ecf7ef699958533dbc8eccc3920d81974fea",
+    "s14_23_mean.json": "1598eda1afe1f088a8a95231fb935f9e302981bb368609243f185dfeff3cd9fb",
+    "s14_23_sample.json": "0b868a3aeaa054d8b03dd1c21278a2a082513ed1fc7ea49024977acf7dc53def",
+    "s14_26_mean.json": "b4269676c938a1f55b2c83814f7829c0abbe5e0a9a28edd7c0a7780007ac9241",
+    "s14_26_sample.json": "0123ff5b78220c12e7c3d312d03c90e0350947c61a9a2fb0004c168cc3e60c4d"
+  }
+}

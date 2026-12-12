@@ -1,0 +1,131 @@
+{
+  "scope": "Synthetic tensors and empty fixed slots only. No learned inference, real-world traces, hardware timings, network simulation or parameter changes.",
+  "seed": 20261212,
+  "numpy": "2.4.6",
+  "zlib": "1.2.13",
+  "workload_sha256": "e89388c1521da77a712a6b4f6c0382ae1c636d7f4649dbcf257519bbae8ca14f",
+  "header_B": 32,
+  "boundaries": 38,
+  "intermediate": 18,
+  "empty_slots": 19,
+  "mismatches": 0,
+  "compression": {
+    "traffic": {
+      "codec": "zlib level 6",
+      "frame_shape": [
+        480,
+        640,
+        3
+      ],
+      "slot_B": 65536,
+      "smooth_B": [
+        5424,
+        5424,
+        5425,
+        5424
+      ],
+      "noise_B": [
+        921891,
+        921891,
+        921891,
+        921891
+      ],
+      "noise_overflow": 4
+    },
+    "activity": {
+      "codec": "zlib level 6",
+      "frame_shape": [
+        240,
+        320,
+        3
+      ],
+      "slot_B": 24576,
+      "smooth_B": [
+        1391,
+        1391,
+        1392,
+        1392,
+        1392,
+        1391,
+        1391,
+        1391
+      ],
+      "noise_B": [
+        230481,
+        230481,
+        230481,
+        230481,
+        230481,
+        230481,
+        230481,
+        230481
+      ],
+      "noise_overflow": 8
+    },
+    "gesture": {
+      "codec": "zlib level 6",
+      "frame_shape": [
+        224,
+        224,
+        3
+      ],
+      "slot_B": 12288,
+      "smooth_B": [
+        970,
+        971,
+        971,
+        971,
+        970,
+        970,
+        970,
+        970,
+        970,
+        970,
+        970,
+        971
+      ],
+      "noise_B": [
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584,
+        150584
+      ],
+      "noise_overflow": 12
+    }
+  },
+  "audio": {
+    "acoustic": {
+      "hz": 24000,
+      "hop": 240,
+      "frame": 600,
+      "nfft": 1024,
+      "pad_right": 360,
+      "raw_frames": 398,
+      "padded_frames": 400,
+      "unpadded_B": 101920
+    },
+    "speech": {
+      "hz": 16000,
+      "hop": 160,
+      "frame": 400,
+      "nfft": 512,
+      "pad_right": 240,
+      "raw_frames": 598,
+      "padded_frames": 600,
+      "unpadded_B": 191392
+    }
+  },
+  "point_cloud": {
+    "even_rows": 24576,
+    "positive_x_rows": 24616,
+    "positive_x_B": 393888
+  }
+}

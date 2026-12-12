@@ -1,0 +1,97 @@
+{
+  "commit": "c72ab93ddad0b23e110cc4bc3547fce19df24183",
+  "portable": false,
+  "physical_gs": 0,
+  "updates": 0,
+  "micro_samples": 2000,
+  "format_matches": 38,
+  "requests": 15724086,
+  "scalar_model": {
+    "city": {
+      "tasks": 28,
+      "pairs": 496,
+      "reversals": 0,
+      "trials": 13888,
+      "median": 5.551115123125783e-17,
+      "p90": 2.2204460492503136e-16,
+      "maximum": 4.440892098500627e-16
+    },
+    "external": {
+      "tasks": 7,
+      "pairs": 28,
+      "reversals": 0,
+      "trials": 196,
+      "median": 0.04794340904532089,
+      "p90": 0.22482779755072263,
+      "maximum": 0.46620618350747806
+    }
+  },
+  "idle": {
+    "whole4": {
+      "better": 8,
+      "mean_ms": 0.08585726060606085,
+      "max_ms": 3.4342904242424765,
+      "weighted_ms": 0.0479168694558493,
+      "weighted_fraction": 0.013952480290428327,
+      "same_ms": 186.5678187640062,
+      "stages_ms": 186.51990189455037
+    },
+    "whole5": {
+      "better": 9,
+      "mean_ms": 0.08883498787878814,
+      "max_ms": 3.4342904242424765,
+      "weighted_ms": 0.04876914169834173,
+      "weighted_fraction": 0.014846904297012875,
+      "same_ms": 192.48486817408838,
+      "stages_ms": 192.43609903239005
+    },
+    "relaxed": {
+      "better": 39,
+      "mean_ms": 0.5709789090909096,
+      "max_ms": 13.844966141414147,
+      "weighted_ms": 0.5233224320843943,
+      "weighted_fraction": 0.0914938394511452,
+      "same_ms": 179.6055132929687,
+      "stages_ms": 179.0821908608843
+    }
+  },
+  "actions": {
+    "whole5": {
+      "legal_moves": 2870,
+      "from_fast": 1057,
+      "to_fast": 0,
+      "from_fast_no_slower": 0,
+      "exchanges": 4262,
+      "between_fast": 116,
+      "fast_and_other": 1923
+    },
+    "split5": {
+      "legal_moves": 2960,
+      "from_fast": 1207,
+      "to_fast": 0,
+      "from_fast_no_slower": 0,
+      "exchanges": 3630,
+      "between_fast": 83,
+      "fast_and_other": 1629
+    }
+  },
+  "scope": "Calibration evidence only. No new city profile or learning run.",
+  "sha256": {
+    "arrivals.csv": "5d883e5e990ca5578446869ed7fbb882feb6e29bc6278fbaa4d0bc918fe3204b",
+    "cpu_blocks.csv": "b0432b60a00f26cd879588b31d93d778f1aa406ff1663bab60c40e37e61e01c9",
+    "cpu_samples.csv": "87a719a3619fe287ebe1374a4f96f0383288a91f3c18c18203a2ff8876370ac8",
+    "cpu_summary.json": "98e9ea56ff196d54997c5c7c39681bc077ff0e082d662b64cfbbb97b0919cd8b",
+    "history_hotspots.csv": "5454d4396a1f0076a8302af4e2cbfa8575029881abeb5368fd35b68b712bd0e4",
+    "history_nodes.csv": "723cf48921359fd44e9f3367296a260a9c21013d2cc78668498ac032b291397b",
+    "history_periods.csv": "1a974db333ce397fb49dcb3265f0ceeac0abf61b772a552b33bdd8c4de7a12a1",
+    "history_stages.csv": "012ca22a4fd73b3f2fe00c449d7800eaebe46df4bf4fdefc8e2a2ee05770ebc9",
+    "history_summary.json": "75b556a4637f317a14e4615ae8ceb29e60f703450ce92a6d31fec4e54534998d",
+    "identity.json": "b2f09d38ed6031e256444f6ef230417cd752d29481daab9358d32ad373d93d90",
+    "idle_paths.csv": "640b558ccbd8ac32f1da1ff41f29c708e1570d7ff2c4fa4f5e31681fef1fca40",
+    "legal_moves.csv": "123fc76f61cb5bb973163d7ccedd9519e5efda6ca62508efa898fced2c61085d",
+    "payload.csv": "f8060611b8bba7517a1a6e3304027f59bd81a60ede9aa30737e952fe6463adeb",
+    "payload.json": "af7306b4834c9162b169d2df711f4cf222d3703e1f9b13de7dc1129f98c1aad8",
+    "reference_errors.csv": "47a2b5c7a0c99dfabcc1df07cf38e57eb26de91e208d10d7303886edd145632e",
+    "stage_tradeoffs.csv": "724b4b6459bc70a717d0dc31e5918e0736887c0ba5971c06d97f762c08f489c6"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "commit": "c72ab93ddad0b23e110cc4bc3547fce19df24183",
+  "portable": true,
+  "physical_gs": 0,
+  "updates": 0,
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "numpy": "2.4.6",
+  "hashes": {
+    "configs/native7200/city_infrastructure.json": "2e13ed65ba79dcbd1d63e388fc8b79174dd015e8d4f3ac4807746a4061d6dc19",
+    "configs/native7200/city_workloads.json": "e89388c1521da77a712a6b4f6c0382ae1c636d7f4649dbcf257519bbae8ca14f",
+    "configs/native7200/environment_c.json": "772efa3a7d3d39b7db5bb93dd4c99481368a0febae949bfc1a733c0b0ac36ca0",
+    "edge_joint/native7200/validation/parameter_cpu.py": "e0ec76a790d73646aa32dfd4ddb8e8bc87afc22f4cde63bf266f90260a4c700c",
+    "edge_joint/native7200/validation/parameter_history.py": "9dbbbd9e9217543b6c26e16dd54d177172720787fa17bc91887d04137ddbc0e4",
+    "edge_joint/native7200/validation/parameter_payload.py": "1336225d73c224163efd1b58a6684baaa485b605dc377f4005fd7239419c3e81",
+    "edge_joint/native7200/validation/parameter_study.py": "5015e9d2f5ba454f1a15f1329b9eea0a5580fdb86862b91cb3c6fe9ca3154554",
+    "research/NATIVE7200_PARAM_20261212/arm_relative.csv": "2e5277624977c6605f76fa20490ab6d9aefb5f729930b4ae3d87070b05c4bef2",
+    "research/NATIVE7200_PARAM_20261212/PROTOCOL.md": "bbeb181521bb935d9c07bf6a9007790b5e7da891a27766b90a9df54794be2249",
+    "scripts/native_7200s.py": "ccbed58519ae231bd1b79ba808b4f98852b4f539079c68166d219e6bc11d6cc5"
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "source": "NATIVE7200_ENV_C_20261212\\study",
+  "source_sha256": "ee3ad1208f629094ab1f0f77ffef77fd8a40ba89c095f7240438d22411afaad0",
+  "physical_gs": 0,
+  "training_updates": 0,
+  "regions": [
+    "residential",
+    "office",
+    "commercial",
+    "mixed"
+  ],
+  "strong_hosts": [
+    8,
+    10,
+    11,
+    19,
+    24,
+    27
+  ],
+  "host_cpu_share": 0.327683615819209,
+  "inputs": {
+    "day23/20261113": {
+      "requests.npy": "6dbdc9430cb81395e06166516f589724977982ad8fa7b1caf3e43b8964d94e26",
+      "split5_hosts.npy": "7e385369f30e995029f3792dacf32b1eb5e3281dd69bd165de47d5e85bac9cf3",
+      "split5_terminal.npy": "061fad91e1ce2361de6057aa8fb906341821ca1e3c182eaf5f263dc670b463ee",
+      "whole5_hosts.npy": "4333854662ac60f466724597265f4fc74f209bd1692b81643be39b75cd2e079f",
+      "whole5_terminal.npy": "68a98c8de6ca604fe397013994fbd28bb8afec9da8e9466788a44a8825f53690"
+    },
+    "day23/20261117": {
+      "requests.npy": "daabd124aa1cad84721b5ca47d66f458a5f477d9b9df892541ecc9e84a97d636",
+      "split5_hosts.npy": "0a21838775e6ff23ae128d275aac97771caa52505dcb3fc53a5b494599c73709",
+      "split5_terminal.npy": "3f37bcbb29ca80075a2ce6f932bd04aa1ffa974b5dcbd19e423af53bf395092f",
+      "whole5_hosts.npy": "f72dedd6aa0c6935e7db6b0f6ce3a3bcc46d8a768ea8a480028cbf97467a2d4b",
+      "whole5_terminal.npy": "a6192946b9b013b2adcbdbd84161d67c196baec590e1ecfcb9fd248c0b162f2c"
+    },
+    "day33/20261113": {
+      "requests.npy": "ba9d2d30ff85276f2eeba89b25c849940f1d0763fa4e3ad0709a2ca6084656da",
+      "split5_hosts.npy": "b6ba899a8bd7b3856b803bf154c7ddc13229a3ae081915b2843a17bcfd8bbddc",
+      "split5_terminal.npy": "66cc90868881a22c1b577ad07a1d2b1f9982dc4703612d163a83122550f3a233",
+      "whole5_hosts.npy": "36c73b7966b03855c77019ccb1f9372b7657096471b06c386f5ab77081e44fc5",
+      "whole5_terminal.npy": "1c2b0a2d0c49f4f45af18d76daba330afb8414ca65e57190910dac62529e0c94"
+    },
+    "day33/20261117": {
+      "requests.npy": "a6e9b32d8762a4a7c1d7f81ffbcaf8f39c965092610295616a9571096b6e848e",
+      "split5_hosts.npy": "0d8f56fb8536687d6bf935b11b019b64cdae47f6a70e8a721f2fc1d737ca77ef",
+      "split5_terminal.npy": "07351a992bd80e7debdef88140f9be100813a433b5a0af5852b670e982919ed0",
+      "whole5_hosts.npy": "d19f0ad7445cbd98e026334f11665a7e7ee1ca98e91e0d4220bf2f9cb8934647",
+      "whole5_terminal.npy": "6b74c391087f83ae56c0ff11d5b4806c0427908f038e31e5bbac04305b9ea3ad"
+    }
+  },
+  "arms": {
+    "whole5": {
+      "dispatches": 43624798,
+      "work_cu": 51724958.14999999,
+      "strong_work_share": 0.8869946577230823,
+      "strong_ram_left": 0.25,
+      "strong_ssd_left": 50.0,
+      "pooled_idle": {
+        "zero": 0,
+        "lt1": 13,
+        "lt5": 37
+      },
+      "replica_windows": 16240,
+      "window_idle": {
+        "zero": 673,
+        "lt1": 2823,
+        "lt5": 5604
+      },
+      "cross_first_fraction": 0.6650167774457606,
+      "leaders": {
+        "top_origin": [
+          85,
+          20,
+          10,
+          0,
+          1
+        ],
+        "top_first": [
+          0,
+          116,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "split5": {
+      "dispatches": 43624798,
+      "work_cu": 51724958.150000006,
+      "strong_work_share": 0.830544073625316,
+      "strong_ram_left": 0.0,
+      "strong_ssd_left": 81.0,
+      "pooled_idle": {
+        "zero": 1,
+        "lt1": 23,
+        "lt5": 55
+      },
+      "replica_windows": 16240,
+      "window_idle": {
+        "zero": 1294,
+        "lt1": 4093,
+        "lt5": 6842
+      },
+      "cross_first_fraction": 0.6895315886723082,
+      "leaders": {
+        "top_origin": [
+          85,
+          20,
+          10,
+          0,
+          1
+        ],
+        "top_first": [
+          0,
+          116,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "unique_requests": 15724086
+}

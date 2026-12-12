@@ -1,10 +1,15 @@
 # 协同边缘计算 D/S/T 研究工程
 
-当前开发对象是 **7200秒连续物理仿真的原生候选**。活动代码已收拢到 `edge_d`、`edge_s` 和 `edge_joint/native7200`；配置统一由 `configs/native7200/contract.json` 登记和核验。
+**[先读项目现状、问题和下一步判断](research/NATIVE7200_CITY_20261212/AI_RESEARCH_REVIEW.md)**。当前研究要检验需求变化时，调整部署能否持续优于强静态布局。代码位于 `edge_d`、`edge_s` 和 `edge_joint/native7200`。
+
+| 要做的事 | 同一入口下的命令 | 使用范围 |
+|---|---|---|
+| 复核已验收的 7200 秒工程 | `audit-config`、`train`、`resume` | 原生训练配置由 [contract.json](configs/native7200/contract.json) 登记。原 D/S/T 训练仍走此路径 |
+| 检查环境 B 的连续物理过程 | `env-b` | [固定环境 B](configs/native7200/environment_b.json)，指定布局与无模型调度。尚未接入联合训练 |
 
 **2026-12-12 Windows 仿真底层工程验收通过。** 两个种子各完成独立 168 GS 和中断恢复的 336 GS，七类 Python P9 与 C++ 逐事件对照通过。见[正式交接和复现命令](research/NATIVE7200_FORMAL_20261212/AI_RESEARCH_REVIEW.md)及[严格验收回执](runs/results/NATIVE7200_FORMAL_20261212/acceptance/gate_1797050890387337000.json)。结论限定于回执对应的构建、配置与测试范围。EXP116 历史研究基准保持不变，训练收敛另行评价。
 
-运行入口与配置保留开跑时的静态标记 `UNVERIFIED_BACKUP_BLOCKED`，以保持源码身份和检查点兼容。对已交付版本请核对上述回执，重新构建后须重新验收。
+原训练入口与配置保留开跑时的静态标记 `UNVERIFIED_BACKUP_BLOCKED`，以保持源码身份和检查点兼容。对已交付版本请核对上述回执，重新构建后须重新验收。
 
 ## 从这里开始
 

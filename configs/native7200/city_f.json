@@ -1,0 +1,19 @@
+{
+  "schema": "city-f-reserve-v1",
+  "reference_commit": "4a56d85d6024b0e6b94ad1ef3ee672c204f4e3d1",
+  "units": ["available_ram_GiB", "available_ssd_GiB"],
+  "parent_receipt_sha256": "9125200c436566834a579e58f356bf213eaf446aa5c784b94a9e8bd0e9ce34d7",
+  "design_rule": "midpoint_of_full_reference_layer_interval",
+  "sensitivity_only": "3/5",
+  "draft_by_role": {
+    "micro": [2,16], "access": [3,24], "edge": [5,32], "cache": [8,80],
+    "gateway": [6,48], "compute": [6,32], "campus": [8,64], "storage": [10,96]
+  },
+  "hardware_keys": [2026122301,2026122302],
+  "cases": [
+    {"reference_day":9,"reference_key":20261221,"day":16,"key":20270111},
+    {"reference_day":12,"reference_key":20261222,"day":19,"key":20270112}
+  ],
+  "planning": {"key":2026122401,"static_rounds":16,"adjustment_rounds":6,
+               "candidates_per_round":64,"flow_increments":4,"block_length":4}
+}

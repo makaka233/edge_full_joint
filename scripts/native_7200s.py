@@ -153,10 +153,10 @@ def command_for(action, options, build_dir=None):
             raise ValueError('Parameter audit has no native build')
         command = python + ['-m', 'edge_joint.native7200.validation.parameter_study']
         output = output_path(options)
-    elif action in ('env-d', 'env-e'):
+    elif action in ('env-d', 'env-e', 'env-f'):
         if build_dir is not None:
             raise ValueError(f'{action} isolates builds under --output')
-        command = python + ['-m', 'edge_joint.native7200.validation.' + ('city_e' if action == 'env-e' else 'prototype_city')]
+        command = python + ['-m', 'edge_joint.native7200.validation.' + {'env-d': 'prototype_city', 'env-e': 'city_e', 'env-f': 'city_f'}[action]]
         output = output_path(options)
     elif action == 'env-c':
         if build_dir is not None:
@@ -204,6 +204,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, epilog=(
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
         'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
+        'env-f --output <new folder> --design derives static and timing conditions without simulation. '
         'env-e --output <new folder> (--preflight | --probe | --run | --review <run>) measures inter-stage data. '
         'env-d --output <new folder> (--preflight | --probe | --run | --review <run>) checks the city prototype. '
         'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
@@ -211,7 +212,7 @@ def main(argv=None):
         'audit-parameters --output <new folder> [--portable | --review <full audit>] checks city parameters with zero GS. '
         'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b', 'env-b', 'env-c', 'env-d', 'env-e', 'check', 'smoke', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b', 'env-b', 'env-c', 'env-d', 'env-e', 'env-f', 'check', 'smoke', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
@@ -228,14 +229,14 @@ def main(argv=None):
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
             'cwd': str(PROJECT), 'command': command,
             'output': str(output) if output else None,
-            'native_build_directory': str(output / 'build') if args.action in {'env-b','env-c','env-d','env-e'} and output else env['FAST_NATIVE_BUILD_DIR'],
+            'native_build_directory': str(output / 'build') if args.action in {'env-b','env-c','env-d','env-e','env-f'} and output else env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'P1_FIXED_ENV_ENGINEERING_ONLY' if args.action == 'env-b' else 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': args.action in {'check', 'smoke', 'pair-env-b', 'env-b', *COMMANDS},
         }
         if args.action == 'audit-parameters':
             preview.update(acceptance_status='PARAMETER_DIAGNOSTIC_ONLY', native_build_directory=None)
-        if args.action in ('env-d', 'env-e'):
+        if args.action in ('env-d', 'env-e', 'env-f'):
             preview.update(acceptance_status='SYNTHETIC_PROTOTYPE_ONLY',
                            physical_execution_possible='--run' in options or '--probe' in options)
         if args.action == 'env-c':
@@ -245,9 +246,9 @@ def main(argv=None):
         print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
         if args.dry_run:
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e','env-f'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
-        if args.action not in {'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e'}:
+        if args.action not in {'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e','env-f'}:
             library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
                 raise ValueError(f'Native library missing: {library}. See docs/WINDOWS.md.')

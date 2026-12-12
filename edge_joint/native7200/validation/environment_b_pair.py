@@ -265,8 +265,12 @@ if __name__=="__main__":
     mode.add_argument("--transfer",action="store_true",help="Run the registered multi-day transfer audit")
     mode.add_argument("--transfer-audit",type=Path,help="Read recorded resources and terminal times offline")
     mode.add_argument("--fork",action="store_true",help="48-hour same-checkpoint placement diagnostic")
+    mode.add_argument("--fork-audit",type=Path,help="Offline accounting of placement branches")
     args=parser.parse_args()
-    if args.fork:
+    if args.fork_audit:
+        from .environment_b_fork_audit import analyze
+        analyze(args.fork_audit.resolve(),args.output.resolve())
+    elif args.fork:
         from .environment_b_fork import run_forks
         run_forks(args.output.resolve())
     elif args.transfer_audit:

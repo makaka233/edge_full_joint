@@ -1,0 +1,128 @@
+{
+  "status": "PASS",
+  "scope": "Simulation core engineering verification (NOT algorithm convergence)",
+  "verified_branch_allowed": true,
+  "checks": {
+    "original_source_git_blobs": true,
+    "independent_semantic_test_suite": true,
+    "semantic_tests_executed": 216,
+    "original_P9_physics_normal_low": true,
+    "original_P9_physics_normal_high": true,
+    "original_P9_physics_legal_bad_overload": true,
+    "original_P9_physics_keep_redeploy": true,
+    "original_P9_physics_deadline_boundary": true,
+    "original_P9_physics_learned_S": true,
+    "original_P9_physics_full_state_resume": true,
+    "p9_reference_record_counts": {
+      "normal_low": 6252,
+      "normal_high": 21756,
+      "legal_bad_overload": 11936,
+      "keep_redeploy": 24035,
+      "deadline_boundary": 10073,
+      "learned_S": 21009,
+      "full_state_resume": 27632
+    },
+    "formal_20rps_two_seeds_168_336": "PASS",
+    "formal_20rps_summaries": {
+      "168": [
+        {
+          "seed": 13,
+          "completed_physical_GS": 168,
+          "recorded_requests": 31637418,
+          "S_optimizer_steps": 168,
+          "D_optimizer_steps": 20,
+          "T_optimizer_steps": 17,
+          "max_heap_size": 91,
+          "max_active_requests_at_boundary": 22,
+          "max_rss_kib": -1,
+          "max_conservation_error": 1.7351466929937942e-09,
+          "max_capacity_error": 1.7053025658242404e-13,
+          "timeouts": 3334,
+          "reward_min": -4.882768045204792,
+          "reward_max": -3.2823867919055485,
+          "reward_mean": -3.759000258277792,
+          "e2e_ms_mean": 365.3372635514342
+        },
+        {
+          "seed": 14,
+          "completed_physical_GS": 168,
+          "recorded_requests": 26417176,
+          "S_optimizer_steps": 168,
+          "D_optimizer_steps": 20,
+          "T_optimizer_steps": 17,
+          "max_heap_size": 82,
+          "max_active_requests_at_boundary": 22,
+          "max_rss_kib": -1,
+          "max_conservation_error": 1.7694574694360199e-09,
+          "max_capacity_error": 1.7053025658242404e-13,
+          "timeouts": 284,
+          "reward_min": -4.009019882752197,
+          "reward_max": -3.0595696081483728,
+          "reward_mean": -3.414874883611523,
+          "e2e_ms_mean": 330.63363011854653
+        }
+      ],
+      "336": [
+        {
+          "seed": 13,
+          "completed_physical_GS": 336,
+          "recorded_requests": 50415444,
+          "S_optimizer_steps": 336,
+          "D_optimizer_steps": 30,
+          "T_optimizer_steps": 38,
+          "max_heap_size": 91,
+          "max_active_requests_at_boundary": 22,
+          "max_rss_kib": -1,
+          "max_conservation_error": 3.5505058892937313e-09,
+          "max_capacity_error": 1.7053025658242404e-13,
+          "timeouts": 3349,
+          "reward_min": -4.882768045204792,
+          "reward_max": -3.1975374589949475,
+          "reward_mean": -3.5566324513824203,
+          "e2e_ms_mean": 344.573800360139
+        },
+        {
+          "seed": 14,
+          "completed_physical_GS": 336,
+          "recorded_requests": 51541254,
+          "S_optimizer_steps": 336,
+          "D_optimizer_steps": 41,
+          "T_optimizer_steps": 38,
+          "max_heap_size": 92,
+          "max_active_requests_at_boundary": 28,
+          "max_rss_kib": -1,
+          "max_conservation_error": 3.6452718621404756e-09,
+          "max_capacity_error": 1.7053025658242404e-13,
+          "timeouts": 1150,
+          "reward_min": -4.437039139799362,
+          "reward_max": -3.0595696081483728,
+          "reward_mean": -3.5865725225832157,
+          "e2e_ms_mean": 348.048492614865
+        }
+      ]
+    },
+    "causal_prefix_evidence": [
+      {
+        "seed": 13,
+        "first167_rewards_identical": true,
+        "first168_pre_tail_physics_identical": true,
+        "last_GS167_equal": true,
+        "last_GS167_boundary_caveat": "Standalone final tail vs continued 336-GS next-layout competition",
+        "final336_requests": 50415444,
+        "final336_timeouts": 3349
+      },
+      {
+        "seed": 14,
+        "first167_rewards_identical": true,
+        "first168_pre_tail_physics_identical": true,
+        "last_GS167_equal": false,
+        "last_GS167_boundary_caveat": "Standalone final tail vs continued 336-GS next-layout competition",
+        "final336_requests": 51541254,
+        "final336_timeouts": 1150
+      }
+    ]
+  },
+  "blockers": [],
+  "immutable_physics_reward_training_algorithms": true,
+  "warning": "Do not publish simulation-core-rebuild-verified unless this gate is PASS"
+}

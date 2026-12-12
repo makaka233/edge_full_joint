@@ -1,0 +1,39 @@
+[
+  {
+    "seed": 13,
+    "completed_physical_GS": 168,
+    "recorded_requests": 31637418,
+    "S_optimizer_steps": 168,
+    "D_optimizer_steps": 20,
+    "T_optimizer_steps": 17,
+    "max_heap_size": 91,
+    "max_active_requests_at_boundary": 22,
+    "max_rss_kib": -1,
+    "max_conservation_error": 1.7351466929937942e-09,
+    "max_capacity_error": 1.7053025658242404e-13,
+    "timeouts": 3334,
+    "reward_min": -4.882768045204792,
+    "reward_max": -3.2823867919055485,
+    "reward_mean": -3.759000258277792,
+    "e2e_ms_mean": 365.3372635514342
+  },
+  {
+    "seed": 14,
+    "completed_physical_GS": 168,
+    "recorded_requests": 26417176,
+    "S_optimizer_steps": 168,
+    "D_optimizer_steps": 20,
+    "T_optimizer_steps": 17,
+    "max_heap_size": 82,
+    "max_active_requests_at_boundary": 22,
+    "max_rss_kib": -1,
+    "max_conservation_error": 1.7694574694360199e-09,
+    "max_capacity_error": 1.7053025658242404e-13,
+    "timeouts": 284,
+    "reward_min": -4.009019882752197,
+    "reward_max": -3.0595696081483728,
+    "reward_mean": -3.414874883611523,
+    "e2e_ms_mean": 330.63363011854653
+  }
+]
+

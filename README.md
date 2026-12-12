@@ -2,7 +2,9 @@
 
 当前开发对象是 **7200秒连续物理仿真的原生候选**。活动代码已收拢到 `edge_d`、`edge_s` 和 `edge_joint/native7200`；配置统一由 `configs/native7200/contract.json` 登记和核验。
 
-工程重构已通过 Windows 构建、原候选回归、迁移配对和同版本恢复验证。**完整物理验收仍为 UNVERIFIED_BACKUP_BLOCKED**；本轮没有替代 EXP116 历史正式基准，没有新的收敛结论。
+**2026-12-12 Windows 仿真底层工程验收通过。** 两个种子各完成独立 168 GS 和中断恢复的 336 GS，七类 Python P9 与 C++ 逐事件对照通过。见[正式交接和复现命令](research/NATIVE7200_FORMAL_20261212/AI_RESEARCH_REVIEW.md)及[严格验收回执](runs/results/NATIVE7200_FORMAL_20261212/acceptance/gate_1797050890387337000.json)。结论限定于回执对应的构建、配置与测试范围。EXP116 历史研究基准保持不变，训练收敛另行评价。
+
+运行入口与配置保留开跑时的静态标记 `UNVERIFIED_BACKUP_BLOCKED`，以保持源码身份和检查点兼容。对已交付版本请核对上述回执，重新构建后须重新验收。
 
 ## 从这里开始
 
@@ -16,7 +18,7 @@ python -B -m scripts.native_7200s audit-config
 
 这些命令只用标准库，不编译、不加载模拟器、不推进物理时间。`audit-config` 默认向终端导出参数、来源和单位；加 `--output runs/results/<实验编号>/config.json` 保存新报告。
 
-- [本轮交接](research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md)：六项工程验收、命令、证据和失败记录。
+- [前期结构整理](research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md)记录六项重构工作和失败记录。
 - [当前架构](docs/CURRENT_ARCHITECTURE.md)：模块职责与配置来源。
 - [Windows说明](docs/WINDOWS.md)：构建、检查、运行与恢复。
 - [维护约束](docs/MAINTENANCE.md)：后续改动、配置审查与归档。
@@ -37,7 +39,7 @@ python -B -m scripts.native_7200s audit-config
 
 新运行显式指定新路径 `--output runs/results/<实验编号>/...`。本机本轮有效构建为：
 
-`runs/results/PROJECT_CORE_CONSOLIDATION_20261212/build_001`
+`runs/results/NATIVE7200_FINAL_PERF_20261212/tile_build`
 
 运行时通过 `--build-dir` 选择，不修改系统PATH。默认构建目录为 `runs/results/NATIVE7200_BUILD`。仅有DLL不足以启动：配置、成功构建回执、C++源和二进制身份都必须吻合。
 

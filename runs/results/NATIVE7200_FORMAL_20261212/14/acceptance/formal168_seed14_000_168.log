@@ -1,0 +1,324 @@
+# command: C:\tool\python\python.exe -B -m scripts.native_7200s --build-dir C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE7200_FINAL_PERF_20261212\tile_build train --seeds 14 --steps 168 --traffic-scale 1.0 --checkpoint-every 8 --stop-after 168 --output C:\Users\1\Desktop\edge_full_joint\runs\results\NATIVE7200_FORMAL_20261212\14\formal168_seed13_14
+{
+  "action": "train",
+  "dry_run": false,
+  "commit": "394b3897c1e198022c6e315aaffebd3a87b489e3",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "edge_joint.native7200.run_formal",
+    "--seeds",
+    "14",
+    "--steps",
+    "168",
+    "--traffic-scale",
+    "1.0",
+    "--checkpoint-every",
+    "8",
+    "--stop-after",
+    "168",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FORMAL_20261212\\14\\formal168_seed13_14"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FORMAL_20261212\\14\\formal168_seed13_14",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+GS 14 0 users 3500 requests 184413 settled [] S 1 D 0 T 0 KEEP 0 REDEPLOY 0 pending 1 elapsed_s 5.58
+NATIVE_EVENTS 3000000 physical_now=8540.59965860266 heap=151284 processed=219231
+GS 14 1 users 3600 requests 186067 settled [0] S 2 D 0 T 0 KEEP 0 REDEPLOY 1 pending 1 elapsed_s 9.91
+NATIVE_EVENTS 6000000 physical_now=16935.9797881333 heap=127989 processed=439859
+GS 14 2 users 3700 requests 197320 settled [1] S 3 D 0 T 0 KEEP 0 REDEPLOY 2 pending 1 elapsed_s 14.46
+NATIVE_EVENTS 9000000 physical_now=24594.8879124159 heap=121052 processed=653538
+GS 14 3 users 3800 requests 206743 settled [2] S 4 D 0 T 0 KEEP 0 REDEPLOY 3 pending 1 elapsed_s 19.19
+NATIVE_EVENTS 12000000 physical_now=32337.0737948413 heap=99876 processed=871280
+GS 14 4 users 3900 requests 196554 settled [3] S 5 D 0 T 0 KEEP 1 REDEPLOY 3 pending 1 elapsed_s 23.58
+NATIVE_EVENTS 15000000 physical_now=41482.7507116609 heap=36599 processed=1088175
+GS 14 5 users 4000 requests 153647 settled [4] S 6 D 0 T 0 KEEP 1 REDEPLOY 4 pending 1 elapsed_s 27.13
+GS 14 6 users 4037 requests 137948 settled [5] S 7 D 0 T 0 KEEP 1 REDEPLOY 5 pending 1 elapsed_s 30.25
+NATIVE_EVENTS 18000000 physical_now=53346.3160661655 heap=73168 processed=1313696
+GS 14 7 users 4037 requests 124133 settled [6] S 8 D 0 T 0 KEEP 1 REDEPLOY 6 pending 1 elapsed_s 33.76
+GS 14 8 users 4037 requests 130339 settled [7] S 9 D 0 T 0 KEEP 1 REDEPLOY 7 pending 1 elapsed_s 36.69
+NATIVE_EVENTS 21000000 physical_now=65976.982849007 heap=113222 processed=1539066
+GS 14 9 users 4037 requests 135103 settled [8] S 10 D 1 T 0 KEEP 1 REDEPLOY 8 pending 1 elapsed_s 39.79
+NATIVE_EVENTS 24000000 physical_now=77083.5532181952 heap=43310 processed=1756261
+GS 14 10 users 4037 requests 147274 settled [9] S 11 D 1 T 0 KEEP 1 REDEPLOY 9 pending 1 elapsed_s 43.32
+NATIVE_EVENTS 27000000 physical_now=86392.7938641825 heap=221 processed=1973719
+GS 14 11 users 4037 requests 174360 settled [10] S 12 D 1 T 0 KEEP 1 REDEPLOY 10 pending 1 elapsed_s 47.39
+GS 14 12 users 4037 requests 190619 settled [11] S 13 D 1 T 0 KEEP 1 REDEPLOY 11 pending 1 elapsed_s 52.03
+NATIVE_EVENTS 30000000 physical_now=94477.1306682585 heap=171290 processed=2188561
+GS 14 13 users 3937 requests 195291 settled [12] S 14 D 1 T 0 KEEP 1 REDEPLOY 12 pending 1 elapsed_s 56.77
+NATIVE_EVENTS 33000000 physical_now=102404.065200561 heap=151604 processed=2403233
+GS 14 14 users 3837 requests 194990 settled [13] S 15 D 1 T 0 KEEP 1 REDEPLOY 13 pending 1 elapsed_s 61.38
+NATIVE_EVENTS 36000000 physical_now=110406.656490813 heap=124311 processed=2617309
+GS 14 15 users 3737 requests 186779 settled [14] S 16 D 1 T 0 KEEP 1 REDEPLOY 14 pending 1 elapsed_s 66.27
+NATIVE_EVENTS 39000000 physical_now=119206.247255109 heap=76128 processed=2837184
+GS 14 16 users 3637 requests 171697 settled [15] S 17 D 1 T 0 KEEP 1 REDEPLOY 15 pending 1 elapsed_s 70.32
+NATIVE_EVENTS 42000000 physical_now=129276.444820719 heap=6883 processed=3054938
+GS 14 17 users 3537 requests 148519 settled [16] S 18 D 2 T 0 KEEP 1 REDEPLOY 16 pending 1 elapsed_s 73.79
+GS 14 18 users 3437 requests 121039 settled [17] S 19 D 2 T 0 KEEP 1 REDEPLOY 17 pending 1 elapsed_s 76.57
+NATIVE_EVENTS 45000000 physical_now=142780.373905115 heap=17643 processed=3268232
+GS 14 19 users 3337 requests 103023 settled [18] S 20 D 2 T 0 KEEP 1 REDEPLOY 18 pending 1 elapsed_s 78.97
+GS 14 20 users 3237 requests 111748 settled [19] S 21 D 2 T 0 KEEP 1 REDEPLOY 19 pending 1 elapsed_s 81.5
+NATIVE_EVENTS 48000000 physical_now=156203.496856881 heap=37433 processed=3482898
+GS 14 21 users 3173 requests 122699 settled [20] S 22 D 2 T 0 KEEP 1 REDEPLOY 20 pending 1 elapsed_s 84.29
+GS 14 22 users 3173 requests 140334 settled [21] S 23 D 2 T 0 KEEP 1 REDEPLOY 21 pending 1 elapsed_s 87.6
+NATIVE_EVENTS 51000000 physical_now=167250.438700496 heap=118938 processed=3696021
+GS 14 23 users 3173 requests 154283 settled [22] S 24 D 2 T 0 KEEP 1 REDEPLOY 22 pending 1 elapsed_s 91.78
+NATIVE_EVENTS 54000000 physical_now=177000.038191517 heap=68848 processed=3911689
+GS 14 24 users 3173 requests 165573 settled [23] S 25 D 2 T 0 KEEP 1 REDEPLOY 23 pending 1 elapsed_s 95.62
+NATIVE_EVENTS 57000000 physical_now=186041.705003217 heap=27365 processed=4122152
+GS 14 25 users 3173 requests 168982 settled [24] S 26 D 3 T 0 KEEP 1 REDEPLOY 24 pending 1 elapsed_s 99.51
+GS 14 26 users 3173 requests 148568 settled [25] S 27 D 3 T 0 KEEP 1 REDEPLOY 25 pending 1 elapsed_s 102.99
+NATIVE_EVENTS 60000000 physical_now=196410.020882815 heap=98929 processed=4336466
+GS 14 27 users 3173 requests 137327 settled [26] S 28 D 3 T 0 KEEP 1 REDEPLOY 26 pending 1 elapsed_s 106.2
+NATIVE_EVENTS 63000000 physical_now=208290.219584975 heap=8937 processed=4552059
+GS 14 28 users 3173 requests 125604 settled [27] S 29 D 3 T 0 KEEP 1 REDEPLOY 27 pending 1 elapsed_s 109.1
+GS 14 29 users 3173 requests 105544 settled [28] S 30 D 3 T 0 KEEP 1 REDEPLOY 28 pending 1 elapsed_s 111.54
+GS 14 30 users 3173 requests 92463 settled [29] S 31 D 3 T 0 KEEP 1 REDEPLOY 29 pending 1 elapsed_s 113.61
+NATIVE_EVENTS 66000000 physical_now=223854.72973717 heap=79571 processed=4767020
+GS 14 31 users 3173 requests 87592 settled [30] S 32 D 3 T 0 KEEP 1 REDEPLOY 30 pending 1 elapsed_s 116.25
+GS 14 32 users 3173 requests 95162 settled [31] S 33 D 3 T 0 KEEP 1 REDEPLOY 31 pending 1 elapsed_s 118.45
+NATIVE_EVENTS 69000000 physical_now=240466.073022683 heap=61427 processed=4982465
+GS 14 33 users 3173 requests 102130 settled [32] S 34 D 4 T 0 KEEP 1 REDEPLOY 32 pending 1 elapsed_s 120.81
+GS 14 34 users 3173 requests 123987 settled [33] S 35 D 4 T 0 KEEP 2 REDEPLOY 32 pending 1 elapsed_s 123.64
+NATIVE_EVENTS 72000000 physical_now=253427.126857812 heap=110243 processed=5195231
+GS 14 35 users 3173 requests 137588 settled [34] S 36 D 4 T 0 KEEP 2 REDEPLOY 33 pending 1 elapsed_s 126.77
+NATIVE_EVENTS 75000000 physical_now=263811.110939513 heap=56713 processed=5406605
+GS 14 36 users 3173 requests 157845 settled [35] S 37 D 4 T 0 KEEP 3 REDEPLOY 33 pending 1 elapsed_s 130.43
+NATIVE_EVENTS 78000000 physical_now=272745.316353568 heap=20753 processed=5616444
+GS 14 37 users 3173 requests 173864 settled [36] S 38 D 4 T 0 KEEP 3 REDEPLOY 34 pending 1 elapsed_s 134.46
+GS 14 38 users 3173 requests 166208 settled [37] S 39 D 4 T 0 KEEP 3 REDEPLOY 35 pending 1 elapsed_s 138.28
+NATIVE_EVENTS 81000000 physical_now=281904.259189 heap=132057 processed=5827521
+GS 14 39 users 3173 requests 156191 settled [38] S 40 D 4 T 1 KEEP 3 REDEPLOY 36 pending 1 elapsed_s 142.44
+NATIVE_EVENTS 84000000 physical_now=292314.105569857 heap=54443 processed=6040914
+GS 14 40 users 3173 requests 135778 settled [39] S 41 D 4 T 1 KEEP 3 REDEPLOY 37 pending 1 elapsed_s 145.55
+GS 14 41 users 3173 requests 115989 settled [40] S 42 D 5 T 1 KEEP 3 REDEPLOY 38 pending 1 elapsed_s 148.15
+NATIVE_EVENTS 87000000 physical_now=305506.865849058 heap=57557 processed=6255149
+GS 14 42 users 3173 requests 101367 settled [41] S 43 D 5 T 1 KEEP 3 REDEPLOY 39 pending 1 elapsed_s 150.39
+GS 14 43 users 3073 requests 92626 settled [42] S 44 D 5 T 1 KEEP 3 REDEPLOY 40 pending 1 elapsed_s 152.42
+NATIVE_EVENTS 90000000 physical_now=321871.705181098 heap=27267 processed=6470068
+GS 14 44 users 2973 requests 92008 settled [43] S 45 D 5 T 1 KEEP 3 REDEPLOY 41 pending 1 elapsed_s 154.56
+GS 14 45 users 2912 requests 94930 settled [44] S 46 D 5 T 1 KEEP 3 REDEPLOY 42 pending 1 elapsed_s 156.58
+NATIVE_EVENTS 93000000 physical_now=337811.052840338 heap=8128 processed=6684003
+GS 14 46 users 2912 requests 99859 settled [45] S 47 D 5 T 1 KEEP 3 REDEPLOY 43 pending 1 elapsed_s 158.86
+GS 14 47 users 2912 requests 109108 settled [46] S 48 D 5 T 2 KEEP 3 REDEPLOY 44 pending 1 elapsed_s 161.94
+NATIVE_EVENTS 96000000 physical_now=351643.460312193 heap=19107 processed=6901037
+GS 14 48 users 2912 requests 118897 settled [47] S 49 D 5 T 2 KEEP 3 REDEPLOY 45 pending 1 elapsed_s 164.62
+GS 14 49 users 2912 requests 124936 settled [48] S 50 D 6 T 2 KEEP 3 REDEPLOY 46 pending 1 elapsed_s 167.4
+NATIVE_EVENTS 99000000 physical_now=364493.784361275 heap=43673 processed=7116543
+GS 14 50 users 2912 requests 115138 settled [49] S 51 D 6 T 2 KEEP 3 REDEPLOY 47 pending 1 elapsed_s 169.99
+GS 14 51 users 2912 requests 107722 settled [50] S 52 D 6 T 2 KEEP 3 REDEPLOY 48 pending 1 elapsed_s 172.4
+NATIVE_EVENTS 102000000 physical_now=379080.345230696 heap=34493 processed=7332195
+GS 14 52 users 2912 requests 98759 settled [51] S 53 D 6 T 2 KEEP 3 REDEPLOY 49 pending 1 elapsed_s 174.64
+GS 14 53 users 2912 requests 97575 settled [52] S 54 D 6 T 2 KEEP 3 REDEPLOY 50 pending 1 elapsed_s 176.8
+NATIVE_EVENTS 105000000 physical_now=395703.579428394 heap=3556 processed=7548237
+GS 14 54 users 2912 requests 87541 settled [53] S 55 D 6 T 2 KEEP 3 REDEPLOY 51 pending 1 elapsed_s 178.69
+GS 14 55 users 2912 requests 81962 settled [54] S 56 D 6 T 3 KEEP 3 REDEPLOY 52 pending 1 elapsed_s 181.13
+GS 14 56 users 2912 requests 82360 settled [55] S 57 D 6 T 3 KEEP 3 REDEPLOY 53 pending 1 elapsed_s 182.92
+NATIVE_EVENTS 108000000 physical_now=414616.344240707 heap=35056 processed=7765583
+GS 14 57 users 2912 requests 84521 settled [56] S 58 D 7 T 3 KEEP 3 REDEPLOY 54 pending 1 elapsed_s 184.79
+GS 14 58 users 2912 requests 97057 settled [57] S 59 D 7 T 3 KEEP 3 REDEPLOY 55 pending 1 elapsed_s 186.94
+NATIVE_EVENTS 111000000 physical_now=429965.577192248 heap=32783 processed=7980766
+GS 14 59 users 2912 requests 115842 settled [58] S 60 D 7 T 3 KEEP 3 REDEPLOY 56 pending 1 elapsed_s 189.49
+GS 14 60 users 2912 requests 133074 settled [59] S 61 D 7 T 3 KEEP 3 REDEPLOY 57 pending 1 elapsed_s 192.47
+NATIVE_EVENTS 114000000 physical_now=441708.859334771 heap=96119 processed=8197785
+GS 14 61 users 2912 requests 147282 settled [60] S 62 D 7 T 3 KEEP 3 REDEPLOY 58 pending 1 elapsed_s 195.8
+NATIVE_EVENTS 117000000 physical_now=451886.630840404 heap=36918 processed=8411356
+GS 14 62 users 2912 requests 154365 settled [61] S 63 D 7 T 3 KEEP 3 REDEPLOY 59 pending 1 elapsed_s 199.3
+GS 14 63 users 2912 requests 140988 settled [62] S 64 D 7 T 4 KEEP 4 REDEPLOY 59 pending 1 elapsed_s 203.09
+NATIVE_EVENTS 120000000 physical_now=462639.409238805 heap=98127 processed=8622576
+GS 14 64 users 2912 requests 131441 settled [63] S 65 D 7 T 4 KEEP 4 REDEPLOY 60 pending 1 elapsed_s 206.09
+GS 14 65 users 2912 requests 114080 settled [64] S 66 D 8 T 4 KEEP 4 REDEPLOY 61 pending 1 elapsed_s 208.68
+NATIVE_EVENTS 123000000 physical_now=475231.755789978 heap=96036 processed=8835157
+GS 14 66 users 2912 requests 96424 settled [65] S 67 D 8 T 4 KEEP 4 REDEPLOY 62 pending 1 elapsed_s 210.86
+GS 14 67 users 2912 requests 89631 settled [66] S 68 D 8 T 4 KEEP 4 REDEPLOY 63 pending 1 elapsed_s 212.88
+NATIVE_EVENTS 126000000 physical_now=491690.662101112 heap=65640 processed=9048118
+GS 14 68 users 2912 requests 92925 settled [67] S 69 D 8 T 4 KEEP 4 REDEPLOY 64 pending 1 elapsed_s 214.91
+GS 14 69 users 2912 requests 109858 settled [68] S 70 D 8 T 4 KEEP 4 REDEPLOY 65 pending 1 elapsed_s 217.44
+NATIVE_EVENTS 129000000 physical_now=506475.973589074 heap=75566 processed=9263400
+GS 14 70 users 2912 requests 115346 settled [69] S 71 D 8 T 4 KEEP 4 REDEPLOY 66 pending 1 elapsed_s 220.03
+NATIVE_EVENTS 132000000 physical_now=518248.460264376 heap=3049 processed=9476340
+GS 14 71 users 2912 requests 140417 settled [70] S 72 D 8 T 5 KEEP 4 REDEPLOY 67 pending 1 elapsed_s 223.83
+GS 14 72 users 3012 requests 188805 settled [71] S 73 D 8 T 5 KEEP 4 REDEPLOY 68 pending 1 elapsed_s 228.13
+NATIVE_EVENTS 135000000 physical_now=526373.543364548 heap=192166 processed=9691314
+GS 14 73 users 3112 requests 215279 settled [72] S 74 D 9 T 5 KEEP 4 REDEPLOY 69 pending 1 elapsed_s 233.02
+NATIVE_EVENTS 138000000 physical_now=533309.645692365 heap=220313 processed=9900513
+NATIVE_EVENTS 141000000 physical_now=539567.969561029 heap=14140 processed=10106684
+GS 14 74 users 3212 requests 237338 settled [73] S 75 D 9 T 5 KEEP 4 REDEPLOY 70 pending 1 elapsed_s 238.49
+NATIVE_EVENTS 144000000 physical_now=546379.353805866 heap=24948 processed=10314454
+GS 14 75 users 3312 requests 218581 settled [74] S 76 D 9 T 5 KEEP 4 REDEPLOY 71 pending 1 elapsed_s 243.45
+NATIVE_EVENTS 147000000 physical_now=553434.356089347 heap=28458 processed=10522881
+GS 14 76 users 3412 requests 211943 settled [75] S 77 D 9 T 5 KEEP 4 REDEPLOY 72 pending 1 elapsed_s 248.28
+NATIVE_EVENTS 150000000 physical_now=561481.996717902 heap=2965 processed=10733294
+GS 14 77 users 3512 requests 184920 settled [76] S 78 D 9 T 5 KEEP 4 REDEPLOY 73 pending 1 elapsed_s 252.53
+GS 14 78 users 3612 requests 162080 settled [77] S 79 D 9 T 5 KEEP 5 REDEPLOY 73 pending 1 elapsed_s 256.1
+NATIVE_EVENTS 153000000 physical_now=570941.548063303 heap=116039 processed=10946992
+GS 14 79 users 3712 requests 164693 settled [78] S 80 D 9 T 6 KEEP 5 REDEPLOY 74 pending 1 elapsed_s 260.48
+NATIVE_EVENTS 156000000 physical_now=580248.441462483 heap=69934 processed=11163400
+GS 14 80 users 3812 requests 170294 settled [79] S 81 D 9 T 6 KEEP 5 REDEPLOY 75 pending 1 elapsed_s 264.29
+NATIVE_EVENTS 159000000 physical_now=588940.097598545 heap=37021 processed=11378482
+GS 14 81 users 3912 requests 182184 settled [80] S 82 D 10 T 6 KEEP 5 REDEPLOY 76 pending 1 elapsed_s 268.39
+NATIVE_EVENTS 162000000 physical_now=596563.776340371 heap=29401 processed=11588827
+GS 14 82 users 4012 requests 202713 settled [81] S 83 D 10 T 6 KEEP 5 REDEPLOY 77 pending 1 elapsed_s 273.01
+NATIVE_EVENTS 165000000 physical_now=602994.646572042 heap=59062 processed=11796036
+GS 14 83 users 4112 requests 236855 settled [82] S 84 D 10 T 6 KEEP 5 REDEPLOY 78 pending 1 elapsed_s 278.5
+NATIVE_EVENTS 168000000 physical_now=608885.227008353 heap=113492 processed=12002743
+GS 14 84 users 4012 requests 261137 settled [83] S 85 D 10 T 6 KEEP 5 REDEPLOY 79 pending 1 elapsed_s 284.55
+NATIVE_EVENTS 171000000 physical_now=614705.63252421 heap=158232 processed=12211105
+GS 14 85 users 3912 requests 253116 settled [84] S 86 D 10 T 6 KEEP 5 REDEPLOY 80 pending 1 elapsed_s 290.43
+NATIVE_EVENTS 174000000 physical_now=620792.250439366 heap=186677 processed=12422061
+GS 14 86 users 3812 requests 239397 settled [85] S 87 D 10 T 6 KEEP 5 REDEPLOY 81 pending 1 elapsed_s 295.97
+NATIVE_EVENTS 177000000 physical_now=627172.187938765 heap=203818 processed=12633192
+GS 14 87 users 3810 requests 228279 settled [86] S 88 D 10 T 7 KEEP 5 REDEPLOY 82 pending 1 elapsed_s 301.9
+NATIVE_EVENTS 180000000 physical_now=633770.258053481 heap=201144 processed=12841867
+GS 14 88 users 3810 requests 206000 settled [87] S 89 D 10 T 7 KEEP 5 REDEPLOY 83 pending 1 elapsed_s 306.57
+NATIVE_EVENTS 183000000 physical_now=640984.928946575 heap=173419 processed=13047470
+GS 14 89 users 3810 requests 177887 settled [88] S 90 D 11 T 7 KEEP 5 REDEPLOY 84 pending 1 elapsed_s 310.66
+NATIVE_EVENTS 186000000 physical_now=649770.071019285 heap=120252 processed=13259942
+GS 14 90 users 3810 requests 159303 settled [89] S 91 D 11 T 7 KEEP 5 REDEPLOY 85 pending 1 elapsed_s 314.29
+NATIVE_EVENTS 189000000 physical_now=659514.221221775 heap=61733 processed=13472152
+GS 14 91 users 3810 requests 153695 settled [90] S 92 D 11 T 7 KEEP 5 REDEPLOY 86 pending 1 elapsed_s 317.63
+NATIVE_EVENTS 192000000 physical_now=669120.775706564 heap=10692 processed=13683877
+GS 14 92 users 3810 requests 160686 settled [91] S 93 D 11 T 7 KEEP 5 REDEPLOY 87 pending 1 elapsed_s 321.25
+GS 14 93 users 3810 requests 172716 settled [92] S 94 D 11 T 7 KEEP 5 REDEPLOY 88 pending 1 elapsed_s 325.14
+NATIVE_EVENTS 195000000 physical_now=677708.593923865 heap=175440 processed=13892305
+GS 14 94 users 3810 requests 200446 settled [93] S 95 D 11 T 7 KEEP 5 REDEPLOY 89 pending 1 elapsed_s 329.89
+NATIVE_EVENTS 198000000 physical_now=685171.578507653 heap=177256 processed=14102296
+GS 14 95 users 3810 requests 211808 settled [94] S 96 D 11 T 8 KEEP 5 REDEPLOY 90 pending 1 elapsed_s 335.7
+NATIVE_EVENTS 201000000 physical_now=692175.383465164 heap=202500 processed=14311731
+GS 14 96 users 3810 requests 234684 settled [95] S 97 D 11 T 8 KEEP 5 REDEPLOY 91 pending 1 elapsed_s 341.29
+NATIVE_EVENTS 204000000 physical_now=698569.199439177 heap=235090 processed=14519909
+NATIVE_EVENTS 207000000 physical_now=704842.198206898 heap=25535 processed=14729453
+GS 14 97 users 3810 requests 240751 settled [96] S 98 D 12 T 8 KEEP 5 REDEPLOY 92 pending 1 elapsed_s 346.92
+NATIVE_EVENTS 210000000 physical_now=711268.125448047 heap=49460 processed=14938656
+GS 14 98 users 3810 requests 233125 settled [97] S 99 D 12 T 8 KEEP 6 REDEPLOY 92 pending 1 elapsed_s 352.57
+NATIVE_EVENTS 213000000 physical_now=718100.971657063 heap=57150 processed=15146630
+GS 14 99 users 3810 requests 215675 settled [98] S 100 D 12 T 8 KEEP 6 REDEPLOY 93 pending 1 elapsed_s 357.54
+NATIVE_EVENTS 216000000 physical_now=725366.51832966 heap=51398 processed=15355410
+GS 14 100 users 3810 requests 203013 settled [99] S 101 D 12 T 8 KEEP 6 REDEPLOY 94 pending 1 elapsed_s 362.26
+NATIVE_EVENTS 219000000 physical_now=734042.139806457 heap=8455 processed=15569659
+GS 14 101 users 3810 requests 171316 settled [100] S 102 D 12 T 8 KEEP 6 REDEPLOY 95 pending 1 elapsed_s 366.2
+GS 14 102 users 3810 requests 163336 settled [101] S 103 D 12 T 8 KEEP 6 REDEPLOY 96 pending 1 elapsed_s 369.87
+NATIVE_EVENTS 222000000 physical_now=743583.433430214 heap=111532 processed=15784142
+GS 14 103 users 3810 requests 154240 settled [102] S 104 D 12 T 9 KEEP 6 REDEPLOY 97 pending 1 elapsed_s 374.13
+NATIVE_EVENTS 225000000 physical_now=753951.099850959 heap=41718 processed=16000131
+GS 14 104 users 3810 requests 146164 settled [103] S 105 D 12 T 9 KEEP 6 REDEPLOY 98 pending 1 elapsed_s 377.45
+GS 14 105 users 3810 requests 154049 settled [104] S 106 D 13 T 9 KEEP 6 REDEPLOY 99 pending 1 elapsed_s 380.9
+NATIVE_EVENTS 228000000 physical_now=764115.439788018 heap=142733 processed=16216578
+GS 14 106 users 3710 requests 163414 settled [105] S 107 D 13 T 9 KEEP 6 REDEPLOY 100 pending 1 elapsed_s 384.65
+NATIVE_EVENTS 231000000 physical_now=773329.714505275 heap=104233 processed=16430462
+GS 14 107 users 3658 requests 175386 settled [106] S 108 D 13 T 9 KEEP 6 REDEPLOY 101 pending 1 elapsed_s 388.63
+NATIVE_EVENTS 234000000 physical_now=781684.608540375 heap=83478 processed=16644141
+GS 14 108 users 3658 requests 192911 settled [107] S 109 D 13 T 9 KEEP 6 REDEPLOY 102 pending 1 elapsed_s 393.2
+NATIVE_EVENTS 237000000 physical_now=789516.94880616 heap=67994 processed=16857586
+GS 14 109 users 3658 requests 197958 settled [108] S 110 D 13 T 9 KEEP 6 REDEPLOY 103 pending 1 elapsed_s 397.9
+NATIVE_EVENTS 240000000 physical_now=797262.335691363 heap=53337 processed=17071270
+GS 14 110 users 3658 requests 199042 settled [109] S 111 D 13 T 9 KEEP 6 REDEPLOY 104 pending 1 elapsed_s 402.56
+NATIVE_EVENTS 243000000 physical_now=806099.568039911 heap=7268 processed=17288416
+GS 14 111 users 3658 requests 171080 settled [110] S 112 D 13 T 10 KEEP 6 REDEPLOY 105 pending 1 elapsed_s 407.26
+GS 14 112 users 3658 requests 168799 settled [111] S 113 D 13 T 10 KEEP 6 REDEPLOY 106 pending 1 elapsed_s 411.16
+NATIVE_EVENTS 246000000 physical_now=815298.35964096 heap=131743 processed=17505162
+GS 14 113 users 3658 requests 172414 settled [112] S 114 D 14 T 10 KEEP 6 REDEPLOY 107 pending 1 elapsed_s 415.12
+NATIVE_EVENTS 249000000 physical_now=824703.961596704 heap=68160 processed=17717774
+GS 14 114 users 3658 requests 149032 settled [113] S 115 D 14 T 10 KEEP 6 REDEPLOY 108 pending 1 elapsed_s 418.45
+GS 14 115 users 3658 requests 146775 settled [114] S 116 D 14 T 10 KEEP 6 REDEPLOY 109 pending 1 elapsed_s 421.73
+NATIVE_EVENTS 252000000 physical_now=835342.587409206 heap=133304 processed=17935411
+GS 14 116 users 3658 requests 136011 settled [115] S 117 D 14 T 10 KEEP 7 REDEPLOY 109 pending 1 elapsed_s 424.79
+NATIVE_EVENTS 255000000 physical_now=846426.349016678 heap=65912 processed=18152408
+GS 14 117 users 3658 requests 149601 settled [116] S 118 D 14 T 10 KEEP 7 REDEPLOY 110 pending 1 elapsed_s 428.14
+NATIVE_EVENTS 258000000 physical_now=855965.022071923 heap=19806 processed=18368606
+GS 14 118 users 3658 requests 170086 settled [117] S 119 D 14 T 10 KEEP 7 REDEPLOY 111 pending 1 elapsed_s 432.01
+NATIVE_EVENTS 261000000 physical_now=863878.768787099 heap=3339 processed=18581901
+GS 14 119 users 3658 requests 196830 settled [118] S 120 D 14 T 11 KEEP 7 REDEPLOY 112 pending 1 elapsed_s 437.18
+NATIVE_EVENTS 264000000 physical_now=870699.313121217 heap=15778 processed=18795824
+GS 14 120 users 3658 requests 226362 settled [119] S 121 D 14 T 11 KEEP 7 REDEPLOY 113 pending 1 elapsed_s 442.45
+NATIVE_EVENTS 267000000 physical_now=877095.869268887 heap=42861 processed=19006135
+GS 14 121 users 3558 requests 237393 settled [120] S 122 D 15 T 11 KEEP 7 REDEPLOY 114 pending 1 elapsed_s 447.94
+NATIVE_EVENTS 270000000 physical_now=883485.885831058 heap=68368 processed=19213427
+GS 14 122 users 3458 requests 232806 settled [121] S 123 D 15 T 11 KEEP 7 REDEPLOY 115 pending 1 elapsed_s 453.57
+NATIVE_EVENTS 273000000 physical_now=890466.14286077 heap=68216 processed=19423585
+GS 14 123 users 3358 requests 209997 settled [122] S 124 D 15 T 11 KEEP 7 REDEPLOY 116 pending 1 elapsed_s 458.51
+NATIVE_EVENTS 276000000 physical_now=898299.616615243 heap=44808 processed=19636095
+GS 14 124 users 3258 requests 189109 settled [123] S 125 D 15 T 11 KEEP 7 REDEPLOY 117 pending 1 elapsed_s 462.96
+GS 14 125 users 3158 requests 152058 settled [124] S 126 D 15 T 11 KEEP 7 REDEPLOY 118 pending 1 elapsed_s 466.51
+NATIVE_EVENTS 279000000 physical_now=908217.577465465 heap=117273 processed=19852431
+GS 14 126 users 3058 requests 136744 settled [125] S 127 D 15 T 11 KEEP 7 REDEPLOY 119 pending 1 elapsed_s 469.59
+NATIVE_EVENTS 282000000 physical_now=919592.678276398 heap=36511 processed=20063082
+GS 14 127 users 2958 requests 129896 settled [126] S 128 D 15 T 12 KEEP 8 REDEPLOY 119 pending 1 elapsed_s 473.19
+GS 14 128 users 2858 requests 132198 settled [127] S 129 D 15 T 12 KEEP 8 REDEPLOY 120 pending 1 elapsed_s 476.22
+NATIVE_EVENTS 285000000 physical_now=931260.637754858 heap=92220 processed=20279510
+GS 14 129 users 2758 requests 139931 settled [128] S 130 D 16 T 12 KEEP 8 REDEPLOY 121 pending 1 elapsed_s 479.51
+NATIVE_EVENTS 288000000 physical_now=941862.837878438 heap=28449 processed=20495461
+GS 14 130 users 2660 requests 152185 settled [129] S 131 D 16 T 12 KEEP 8 REDEPLOY 122 pending 1 elapsed_s 483.05
+GS 14 131 users 2660 requests 167158 settled [130] S 132 D 16 T 12 KEEP 8 REDEPLOY 123 pending 1 elapsed_s 486.86
+NATIVE_EVENTS 291000000 physical_now=951187.738274119 heap=168013 processed=20711432
+GS 14 132 users 2660 requests 188367 settled [131] S 133 D 16 T 12 KEEP 8 REDEPLOY 124 pending 1 elapsed_s 491.19
+NATIVE_EVENTS 294000000 physical_now=959298.498419986 heap=138898 processed=20922604
+GS 14 133 users 2660 requests 182056 settled [132] S 134 D 16 T 12 KEEP 8 REDEPLOY 125 pending 1 elapsed_s 495.41
+NATIVE_EVENTS 297000000 physical_now=967852.387089082 heap=103313 processed=21137293
+GS 14 134 users 2660 requests 179101 settled [133] S 135 D 16 T 12 KEEP 8 REDEPLOY 126 pending 1 elapsed_s 499.48
+NATIVE_EVENTS 300000000 physical_now=976891.45165774 heap=53739 processed=21353672
+GS 14 135 users 2660 requests 166805 settled [134] S 136 D 16 T 13 KEEP 8 REDEPLOY 127 pending 1 elapsed_s 503.98
+GS 14 136 users 2660 requests 133214 settled [135] S 137 D 16 T 13 KEEP 8 REDEPLOY 128 pending 1 elapsed_s 507.0
+NATIVE_EVENTS 303000000 physical_now=988278.941045586 heap=91027 processed=21572491
+GS 14 137 users 2660 requests 122921 settled [136] S 138 D 17 T 13 KEEP 8 REDEPLOY 129 pending 1 elapsed_s 509.79
+GS 14 138 users 2660 requests 112034 settled [137] S 139 D 17 T 13 KEEP 8 REDEPLOY 130 pending 1 elapsed_s 512.39
+NATIVE_EVENTS 306000000 physical_now=1002446.29792517 heap=83692 processed=21800099
+GS 14 139 users 2660 requests 108225 settled [138] S 140 D 17 T 13 KEEP 8 REDEPLOY 131 pending 1 elapsed_s 514.89
+GS 14 140 users 2660 requests 107033 settled [139] S 141 D 17 T 13 KEEP 8 REDEPLOY 132 pending 1 elapsed_s 517.29
+NATIVE_EVENTS 309000000 physical_now=1017616.26755062 heap=72805 processed=22027280
+GS 14 141 users 2660 requests 109260 settled [140] S 142 D 17 T 13 KEEP 9 REDEPLOY 132 pending 1 elapsed_s 519.74
+GS 14 142 users 2660 requests 124781 settled [141] S 143 D 17 T 13 KEEP 9 REDEPLOY 133 pending 1 elapsed_s 522.55
+NATIVE_EVENTS 312000000 physical_now=1031065.6617694 heap=105553 processed=22251843
+GS 14 143 users 2660 requests 132536 settled [142] S 144 D 17 T 14 KEEP 9 REDEPLOY 134 pending 1 elapsed_s 526.16
+NATIVE_EVENTS 315000000 physical_now=1042676.45254164 heap=26745 processed=22475854
+GS 14 144 users 2660 requests 145196 settled [143] S 145 D 17 T 14 KEEP 9 REDEPLOY 135 pending 1 elapsed_s 529.41
+GS 14 145 users 2660 requests 158682 settled [144] S 146 D 18 T 14 KEEP 9 REDEPLOY 136 pending 1 elapsed_s 533.12
+NATIVE_EVENTS 318000000 physical_now=1052834.67038489 heap=124017 processed=22697756
+GS 14 146 users 2660 requests 160498 settled [145] S 147 D 18 T 14 KEEP 9 REDEPLOY 137 pending 1 elapsed_s 536.71
+NATIVE_EVENTS 321000000 physical_now=1063083.63053989 heap=53765 processed=22922394
+GS 14 147 users 2660 requests 154375 settled [146] S 148 D 18 T 14 KEEP 9 REDEPLOY 138 pending 1 elapsed_s 540.23
+GS 14 148 users 2660 requests 134234 settled [147] S 149 D 18 T 14 KEEP 9 REDEPLOY 139 pending 1 elapsed_s 543.2
+NATIVE_EVENTS 324000000 physical_now=1075112.51770492 heap=84479 processed=23150294
+GS 14 149 users 2660 requests 124398 settled [148] S 150 D 18 T 14 KEEP 9 REDEPLOY 140 pending 1 elapsed_s 545.98
+GS 14 150 users 2760 requests 117133 settled [149] S 151 D 18 T 14 KEEP 9 REDEPLOY 141 pending 1 elapsed_s 548.6
+NATIVE_EVENTS 327000000 physical_now=1088820.40602714 heap=92106 processed=23378941
+GS 14 151 users 2860 requests 119139 settled [150] S 152 D 18 T 15 KEEP 9 REDEPLOY 142 pending 1 elapsed_s 551.91
+GS 14 152 users 2960 requests 111285 settled [151] S 153 D 18 T 15 KEEP 9 REDEPLOY 143 pending 1 elapsed_s 554.35
+NATIVE_EVENTS 330000000 physical_now=1102930.88766721 heap=106974 processed=23606344
+GS 14 153 users 3060 requests 130983 settled [152] S 154 D 19 T 15 KEEP 9 REDEPLOY 144 pending 1 elapsed_s 557.25
+NATIVE_EVENTS 333000000 physical_now=1114250.15652773 heap=37180 processed=23829020
+GS 14 154 users 3160 requests 152870 settled [153] S 155 D 19 T 15 KEEP 9 REDEPLOY 145 pending 1 elapsed_s 560.6
+GS 14 155 users 3260 requests 170831 settled [154] S 156 D 19 T 15 KEEP 9 REDEPLOY 146 pending 1 elapsed_s 564.43
+NATIVE_EVENTS 336000000 physical_now=1123793.36427872 heap=176276 processed=24052889
+GS 14 156 users 3360 requests 192128 settled [155] S 157 D 19 T 15 KEEP 10 REDEPLOY 146 pending 1 elapsed_s 568.76
+NATIVE_EVENTS 339000000 physical_now=1131877.15728502 heap=169505 processed=24272622
+GS 14 157 users 3460 requests 212957 settled [156] S 158 D 19 T 15 KEEP 10 REDEPLOY 147 pending 1 elapsed_s 573.67
+NATIVE_EVENTS 342000000 physical_now=1138971.51039889 heap=191376 processed=24486900
+GS 14 158 users 3560 requests 236151 settled [157] S 159 D 19 T 15 KEEP 10 REDEPLOY 148 pending 1 elapsed_s 579.32
+NATIVE_EVENTS 345000000 physical_now=1145492.9650327 heap=214725 processed=24701080
+NATIVE_EVENTS 348000000 physical_now=1151908.08650648 heap=3091 processed=24912704
+GS 14 159 users 3660 requests 237518 settled [158] S 160 D 19 T 16 KEEP 10 REDEPLOY 149 pending 1 elapsed_s 587.17
+GS 14 160 users 3760 requests 198154 settled [159] S 161 D 19 T 16 KEEP 11 REDEPLOY 149 pending 1 elapsed_s 591.67
+NATIVE_EVENTS 351000000 physical_now=1159771.83117337 heap=167975 processed=25128279
+GS 14 161 users 3860 requests 182309 settled [160] S 162 D 20 T 16 KEEP 11 REDEPLOY 150 pending 1 elapsed_s 595.87
+NATIVE_EVENTS 354000000 physical_now=1168447.04604564 heap=122504 processed=25344564
+GS 14 162 users 3960 requests 170819 settled [161] S 163 D 20 T 16 KEEP 11 REDEPLOY 151 pending 1 elapsed_s 599.69
+NATIVE_EVENTS 357000000 physical_now=1177960.94008506 heap=62749 processed=25563208
+GS 14 163 users 4060 requests 158896 settled [162] S 164 D 20 T 16 KEEP 11 REDEPLOY 152 pending 1 elapsed_s 603.32
+NATIVE_EVENTS 360000000 physical_now=1187494.04454894 heap=12151 processed=25785209
+GS 14 164 users 4160 requests 171389 settled [163] S 165 D 20 T 16 KEEP 12 REDEPLOY 152 pending 1 elapsed_s 607.21
+GS 14 165 users 4259 requests 180258 settled [164] S 166 D 20 T 16 KEEP 12 REDEPLOY 153 pending 1 elapsed_s 611.23
+NATIVE_EVENTS 363000000 physical_now=1196070.79588084 heap=177840 processed=26001622
+GS 14 166 users 4259 requests 201843 settled [165] S 167 D 20 T 16 KEEP 12 REDEPLOY 154 pending 1 elapsed_s 615.88
+NATIVE_EVENTS 366000000 physical_now=1203493.17931225 heap=201838 processed=26215391
+GS 14 167 users 4259 requests 237757 settled [166] S 168 D 20 T 17 KEEP 12 REDEPLOY 155 pending 1 elapsed_s 622.05
+SUMMARY [{"seed": 14, "gs": 168, "status": "DONE", "S_steps": 168, "D_steps": 20, "T_steps": 17, "timeouts": 284}]

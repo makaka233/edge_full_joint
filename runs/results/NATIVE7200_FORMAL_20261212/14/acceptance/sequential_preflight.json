@@ -1,0 +1,31 @@
+{
+  "status": "READY",
+  "scope": "Official exact 20req/s, 168+336 GS x Seed13/14",
+  "status_scope": "Resource thresholds only; not simulator or training acceptance",
+  "physical_execution": false,
+  "real_physical_seconds": 7200,
+  "physical_GS_per_seed": 504,
+  "total_physical_GS": 1008,
+  "approx_nominal_requests": 145152000,
+  "cpu_count": 24,
+  "host_cpu_count": 24,
+  "cgroup_cpu_quota": null,
+  "host_memory_gib": 15.64,
+  "cgroup_memory_limit_gib": null,
+  "memory_gib": 15.64,
+  "disk_free_gib": 291.35,
+  "python": "3.11.7",
+  "numpy": "2.4.6",
+  "torch": "2.11.0+cpu",
+  "scipy": "1.17.1",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "requirements": {
+    "min_memory_gib": 3.5,
+    "min_disk_gib": 3.0,
+    "min_cpu": 1
+  },
+  "failures": [],
+  "available_memory_gib": 6.88,
+  "memory_source": "GlobalMemoryStatusEx",
+  "available_memory_requirement_gib": 3.5
+}

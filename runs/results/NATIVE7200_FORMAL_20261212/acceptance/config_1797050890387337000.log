@@ -1,0 +1,24 @@
+{
+  "action": "audit-config",
+  "dry_run": false,
+  "commit": "394b3897c1e198022c6e315aaffebd3a87b489e3",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "edge_joint.native7200.configuration",
+    "--build-dir",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build",
+    "--output",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FORMAL_20261212\\acceptance\\config_1797050890387337000.json"
+  ],
+  "output": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FORMAL_20261212\\acceptance\\config_1797050890387337000.json",
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": false
+}

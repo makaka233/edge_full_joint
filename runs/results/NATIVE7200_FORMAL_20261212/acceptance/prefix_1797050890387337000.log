@@ -1,0 +1,20 @@
+[
+  {
+    "seed": 13,
+    "first167_rewards_identical": true,
+    "first168_pre_tail_physics_identical": true,
+    "last_GS167_equal": true,
+    "last_GS167_boundary_caveat": "Standalone final tail vs continued 336-GS next-layout competition",
+    "final336_requests": 50415444,
+    "final336_timeouts": 3349
+  },
+  {
+    "seed": 14,
+    "first167_rewards_identical": true,
+    "first168_pre_tail_physics_identical": true,
+    "last_GS167_equal": false,
+    "last_GS167_boundary_caveat": "Standalone final tail vs continued 336-GS next-layout competition",
+    "final336_requests": 51541254,
+    "final336_timeouts": 1150
+  }
+]

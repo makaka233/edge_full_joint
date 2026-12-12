@@ -1,0 +1,21 @@
+[
+  {
+    "seed": 14,
+    "completed_physical_GS": 336,
+    "recorded_requests": 51541254,
+    "S_optimizer_steps": 336,
+    "D_optimizer_steps": 41,
+    "T_optimizer_steps": 38,
+    "max_heap_size": 92,
+    "max_active_requests_at_boundary": 28,
+    "max_rss_kib": -1,
+    "max_conservation_error": 3.6452718621404756e-09,
+    "max_capacity_error": 1.7053025658242404e-13,
+    "timeouts": 1150,
+    "reward_min": -4.437039139799362,
+    "reward_max": -3.0595696081483728,
+    "reward_mean": -3.5865725225832157,
+    "e2e_ms_mean": 348.048492614865
+  }
+]
+

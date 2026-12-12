@@ -1,0 +1,33 @@
+{
+  "status": "PARTIAL_SEEDS",
+  "note": "Other seed must finish before full-run verification",
+  "receipt": [
+    {
+      "seed": 14,
+      "plan": 168,
+      "gs_start": 0,
+      "gs_end": 168,
+      "traffic_scale": 1.0,
+      "status": "RECORDED",
+      "log": "runs\\results\\NATIVE7200_FORMAL_20261212\\14\\acceptance\\formal168_seed14_000_168.log"
+    },
+    {
+      "seed": 14,
+      "plan": 336,
+      "gs_start": 0,
+      "gs_end": 168,
+      "traffic_scale": 1.0,
+      "status": "RECORDED",
+      "log": "runs\\results\\NATIVE7200_FORMAL_20261212\\14\\acceptance\\formal336_seed14_000_168.log"
+    },
+    {
+      "seed": 14,
+      "plan": 336,
+      "gs_start": 168,
+      "gs_end": 336,
+      "traffic_scale": 1.0,
+      "status": "RECORDED",
+      "log": "runs\\results\\NATIVE7200_FORMAL_20261212\\14\\acceptance\\formal336_seed14_168_336.log"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "commit": "acaee1dc68f61ab93dbf99e8316cae4a47259f0f",
+  "days": [
+    2,
+    12
+  ],
+  "hardware": [
+    2026121201,
+    2026121202
+  ],
+  "keys": [
+    20261113,
+    20261117
+  ],
+  "scheduler_archive": "fe58ebb67f03839eea172fee0eabbb2df31d8a6624efb1f3436a59744973169d",
+  "weight_sha256": "ef9679dc4bed8bee31b4ea0ff1ec2f616db1a26f1dd22c3bfd2f3e6328103067",
+  "updates": 0,
+  "sources": {
+    "environment_b.py": "24ca00871e089ac8a81e740c63476090e5723c039dc6984211df6677bbc7908b",
+    "environment_b_build.py": "3bd522dae5bfa78835e408dcf7fc449429656136717881771717b3ca91b7a186",
+    "environment_b_demand.py": "8fb654bea825be94e7fec4f739d9ed560bb2c787d02f56b129b2afa1b06f4e1f",
+    "environment_b_design.py": "77d8c8aad6683eb12c21cd11f5e6a6e6974fc1e05204dc0aea8d1ec3c309d1ef",
+    "environment_b_fork.py": "e4fff85fbdeb5c8b3294a19534428fa0a6f9702d6fbed89e40ca4dcf2ca36901",
+    "environment_b_pair.py": "1712c764a468d00d4d2d5edd790e9d4a8380531efa2c9852e4c2b3500ee74489",
+    "environment_b_probe.cpp": "c92a4cf1f2ca9c882323416b89b2a3477bc04ff1f7feba01e130953700792dde",
+    "environment_b_transfer.hpp": "c5f63d1b7a773915b917ecf566766db99d66a1a27e9df837ba168024c9a5b8f4",
+    "environment_b_transfer.py": "3d5d038d22c01a2aa0c33fd2cc1a8d27247652ac24372296842658692281c3c1",
+    "environment_b_transfer_audit.py": "0225a174816733ca663fbcde8ba3bcc0bc80f32436125d621ec5d1686d0efde0"
+  }
+}

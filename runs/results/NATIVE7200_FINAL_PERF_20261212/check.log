@@ -1,0 +1,32 @@
+{
+  "action": "check",
+  "dry_run": false,
+  "commit": "a00a526205f67f4e10f8dab00031e3239a5b1bd6",
+  "candidate_source": "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200",
+  "cwd": "C:\\Users\\1\\Desktop\\edge_full_joint",
+  "command": [
+    "C:\\tool\\python\\python.exe",
+    "-X",
+    "utf8",
+    "-u",
+    "-m",
+    "pytest",
+    "-q",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\tests\\native7200",
+    "--basetemp",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\pytest_temp\\20261212_123854_999991",
+    "-o",
+    "cache_dir=C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\pytest_cache",
+    "tests/test_native_entry.py",
+    "tests/test_native_platform.py"
+  ],
+  "output": null,
+  "native_build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build",
+  "physical_seconds_per_GS": 7200,
+  "acceptance_status": "UNVERIFIED_BACKUP_BLOCKED",
+  "physical_execution_possible": true
+}
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [100%]
+216 passed in 50.88s

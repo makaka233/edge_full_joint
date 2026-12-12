@@ -1,0 +1,57 @@
+{
+  "status": "BUILT_AND_ZERO_ARRIVAL_CHECKED",
+  "compiler": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+  "compiler_sha256": "2e44af5bbf7a72ef8cbdae370284687c95d65a19affa469d2ad0364d905b8e84",
+  "compiler_version": "0.13.0",
+  "compiler_version_returncode": 0,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "commands": [
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "-shared",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\native\\native_api.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build\\fast_exact.dll"
+    ],
+    [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+      "c++",
+      "-O3",
+      "-std=c++17",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\edge_joint\\native7200\\native\\native_exact.cpp",
+      "-o",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build\\native_exact.exe"
+    ]
+  ],
+  "scalar_inference": true,
+  "optional_blas_library": null,
+  "optional_blas_sha256": null,
+  "zero_arrival_check": [
+    "C:\\tool\\python\\python.exe",
+    "-B",
+    "-X",
+    "utf8",
+    "-c",
+    "import ctypes as C,sys; lib=C.CDLL(sys.argv[1]); lib.fast_create.argtypes=[C.c_int]; lib.fast_create.restype=C.c_void_p; lib.fast_destroy.argtypes=[C.c_void_p]; lib.fast_verify.argtypes=[C.c_void_p,C.POINTER(C.c_double),C.POINTER(C.c_double)]; lib.fast_verify.restype=C.c_int; r=lib.fast_create(0); assert r; a,b=C.c_double(),C.c_double(); code=lib.fast_verify(r,C.byref(a),C.byref(b)); lib.fast_destroy(r); print(dict(code=code,conservation_error=a.value,capacity_error=b.value)); assert code==0",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\tile_build\\fast_exact.dll"
+  ],
+  "physical_GS": 0,
+  "full_physical_acceptance": false,
+  "elapsed_seconds": 60.625,
+  "sources": {
+    "native_api.cpp": "4c362f8ab040f936cc0192b4d13ddd778b5fdced3059ce36d8c5633b0c31a037",
+    "native_exact.cpp": "fa61dd04fb21deddd28fd23003f6c73b255102b681a28e9628f0379239588631",
+    "scenario.hpp": "9fa647e0937a69e9a0a92acb20a5f79ad8a5eafaa3b4a8b1aa68d10b384dce2c",
+    "native_bridge.py": "45070d8e1e76eb76c2f729e0c161c0047a9f75c8a462dabfce91f536a0edc813",
+    "native_paths.py": "a18c6d882aa788d3f2d06948f5f58c37b1a2ed7ba5014b930b5eeadfd98b7b8e",
+    "build_native.py": "0b72b127c6f591ec700a65b9abb9a35e0fa99be1ee4ecd67bc056a5c6c9fb80c"
+  },
+  "artifacts": {
+    "fast_exact.dll": "826ba503cbf4da8d3cfc3d3e9e87dd74b9f74627016788f1c7b6f1f614eeaceb",
+    "native_exact.exe": "44952820812496b5ae8ce8d2fa39ce437740063175996f414843179b8286a513"
+  }
+}

@@ -1,0 +1,7 @@
+NATIVE_EVENTS 21000000 physical_now=62204.0762019313 heap=80998 processed=1545696
+GS 13 8 users 3400 requests 223816 settled [7] S 9 D 0 T 0 KEEP 0 REDEPLOY 8 pending 1 elapsed_s 6.65
+NATIVE_EVENTS 24000000 physical_now=69496.7053078354 heap=71583 processed=1760632
+GS 13 9 users 3300 requests 205527 settled [8] S 10 D 1 T 0 KEEP 0 REDEPLOY 9 pending 1 elapsed_s 11.72
+NATIVE_EVENTS 27000000 physical_now=77821.300025285 heap=34208 processed=1976915
+GS 13 10 users 3200 requests 178912 settled [9] S 11 D 1 T 0 KEEP 0 REDEPLOY 10 pending 1 elapsed_s 15.89
+GS 13 11 users 3133 requests 155408 settled [10] S 12 D 1 T 0 KEEP 0 REDEPLOY 11 pending 1 elapsed_s 20.08

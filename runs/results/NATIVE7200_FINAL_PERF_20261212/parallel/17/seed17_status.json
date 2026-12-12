@@ -1,0 +1,8 @@
+{
+  "status": "PAUSED",
+  "seed": 17,
+  "gs": 8,
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE7200_FINAL_PERF_20261212\\parallel\\17\\seed17_checkpoints\\gs00008",
+  "physical_seconds": 57600.0,
+  "elapsed": 33.4880645000012
+}

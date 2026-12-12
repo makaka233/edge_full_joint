@@ -1,0 +1,896 @@
+{
+  "serial": {
+    "gs": 12,
+    "total": 56.112078599995584,
+    "peak_mib": 872.2109375,
+    "elapsed": 55.863061700008984,
+    "forward": 25.242482900000002,
+    "calls": 4574350,
+    "advance": 41.817345999967074,
+    "requests": 2166496,
+    "save": [
+      0.6473676000023261,
+      2.2368849999984377
+    ],
+    "save_bytes": [
+      214795967,
+      214203046
+    ]
+  },
+  "baseline": {
+    "13a": {
+      "gs": 12,
+      "total": 58.21299909999652,
+      "peak_mib": 1951.30078125,
+      "elapsed": 58.16235139998025,
+      "forward": 27.918425300000003,
+      "calls": 4574350,
+      "advance": 44.339801099959004,
+      "requests": 2166496,
+      "save": [
+        1.5035951000027126,
+        1.4075984000010067
+      ],
+      "save_bytes": [
+        251260289,
+        251180904
+      ]
+    },
+    "13b": {
+      "gs": 12,
+      "total": 57.26523749999615,
+      "peak_mib": 1952.9921875,
+      "elapsed": 57.216567400013446,
+      "forward": 27.9331582,
+      "calls": 4574350,
+      "advance": 44.02337820003595,
+      "requests": 2166496,
+      "save": [
+        1.198772399999143,
+        1.294097400001192
+      ],
+      "save_bytes": [
+        251260289,
+        251180904
+      ]
+    }
+  },
+  "checks": {
+    "13a": {
+      "seed13_raw.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "right_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "excluded_fields": []
+      },
+      "seed13_engineering.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "right_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "excluded_fields": [
+          "rss_max_kib"
+        ]
+      }
+    },
+    "13b": {
+      "seed13_raw.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "right_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "excluded_fields": []
+      },
+      "seed13_engineering.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "right_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "excluded_fields": [
+          "rss_max_kib"
+        ]
+      }
+    },
+    "baseline_8": {
+      "gs": 8,
+      "seed": 13,
+      "source_delta": [
+        "artifacts/fast_exact.dll",
+        "configs/native7200/contract.json",
+        "edge_joint/native7200/native/native_exact.cpp",
+        "edge_joint/native7200/training_checkpoint.py",
+        "edge_joint/native7200/training_records.py"
+      ],
+      "hashes": [
+        {
+          "physical.bin": "00f1a339aaca13f8a648efa420bd91c62fa3c0582e600f840f3471fc3a6adf43",
+          "learner.pt": "065c6ed2b0c8576e5e065302ff1a59cd75268c74aa3f2f90b55ca593f439d2bf"
+        },
+        {
+          "physical.bin": "00f1a339aaca13f8a648efa420bd91c62fa3c0582e600f840f3471fc3a6adf43",
+          "learner.pt": "c3d294ab1ccf908163b4bacdd18eb2e7c1a04c2214a6e4f6afcd6882ff1c6424"
+        }
+      ],
+      "state_equal": true,
+      "counts": {
+        "mappings": 56065,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 116,
+        "sequences": 57055,
+        "scalars": 448360,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 131304,
+        "dataclasses": 7,
+        "sets": 1
+      },
+      "excluded": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib",
+        "state.engine_history[2].rss_max_kib",
+        "state.engine_history[3].rss_max_kib",
+        "state.engine_history[4].rss_max_kib",
+        "state.engine_history[5].rss_max_kib",
+        "state.engine_history[6].rss_max_kib",
+        "state.engine_history[7].rss_max_kib"
+      ],
+      "replay": 32768,
+      "position": 0,
+      "bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      }
+    },
+    "baseline_12": {
+      "gs": 12,
+      "seed": 13,
+      "source_delta": [
+        "artifacts/fast_exact.dll",
+        "configs/native7200/contract.json",
+        "edge_joint/native7200/native/native_exact.cpp",
+        "edge_joint/native7200/training_checkpoint.py",
+        "edge_joint/native7200/training_records.py"
+      ],
+      "hashes": [
+        {
+          "physical.bin": "dddcc433b95817056eee26c34a3dd28092c19bfda30b3fd07b02c1182c2e1ad0",
+          "learner.pt": "2b0da2308c55513e2f0ef29faab48dcb29593bbd8d9b70e9bc997e3ba3547455"
+        },
+        {
+          "physical.bin": "dddcc433b95817056eee26c34a3dd28092c19bfda30b3fd07b02c1182c2e1ad0",
+          "learner.pt": "349a4cc1db32224d6158335b8cf7aba13d386f70c32c990148fba46fe8176b9d"
+        }
+      ],
+      "state_equal": true,
+      "counts": {
+        "mappings": 56088,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 126,
+        "sequences": 57080,
+        "scalars": 449139,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 131304,
+        "dataclasses": 3,
+        "sets": 1
+      },
+      "excluded": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib",
+        "state.engine_history[2].rss_max_kib",
+        "state.engine_history[3].rss_max_kib",
+        "state.engine_history[4].rss_max_kib",
+        "state.engine_history[5].rss_max_kib",
+        "state.engine_history[6].rss_max_kib",
+        "state.engine_history[7].rss_max_kib",
+        "state.engine_history[8].rss_max_kib",
+        "state.engine_history[9].rss_max_kib",
+        "state.engine_history[10].rss_max_kib",
+        "state.engine_history[11].rss_max_kib"
+      ],
+      "replay": 32768,
+      "position": 16384,
+      "bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      }
+    },
+    "parallel_13": {
+      "gs": 8,
+      "seed": 13,
+      "source_delta": [],
+      "hashes": [
+        {
+          "physical.bin": "00f1a339aaca13f8a648efa420bd91c62fa3c0582e600f840f3471fc3a6adf43",
+          "learner.pt": "c3d294ab1ccf908163b4bacdd18eb2e7c1a04c2214a6e4f6afcd6882ff1c6424"
+        },
+        {
+          "physical.bin": "00f1a339aaca13f8a648efa420bd91c62fa3c0582e600f840f3471fc3a6adf43",
+          "learner.pt": "c3d294ab1ccf908163b4bacdd18eb2e7c1a04c2214a6e4f6afcd6882ff1c6424"
+        }
+      ],
+      "state_equal": true,
+      "counts": {
+        "mappings": 56065,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 116,
+        "sequences": 57055,
+        "scalars": 448360,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 131304,
+        "dataclasses": 7,
+        "sets": 1
+      },
+      "excluded": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib",
+        "state.engine_history[2].rss_max_kib",
+        "state.engine_history[3].rss_max_kib",
+        "state.engine_history[4].rss_max_kib",
+        "state.engine_history[5].rss_max_kib",
+        "state.engine_history[6].rss_max_kib",
+        "state.engine_history[7].rss_max_kib"
+      ],
+      "replay": 32768,
+      "position": 0,
+      "bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      }
+    },
+    "parallel_14": {
+      "gs": 8,
+      "seed": 14,
+      "source_delta": [
+        "artifacts/fast_exact.dll",
+        "configs/native7200/contract.json",
+        "edge_joint/native7200/native/native_exact.cpp",
+        "edge_joint/native7200/training_checkpoint.py",
+        "edge_joint/native7200/training_records.py"
+      ],
+      "hashes": [
+        {
+          "physical.bin": "3eee4d94e2c5320550e03ba32c2831bc37ffdb9900aa9a56786cb769901cefe0",
+          "learner.pt": "ed32e727d977253ee5663dd2ec350ac0e6c19b230e4306e29f8f33d67afbb601"
+        },
+        {
+          "physical.bin": "3eee4d94e2c5320550e03ba32c2831bc37ffdb9900aa9a56786cb769901cefe0",
+          "learner.pt": "4eb177eda3922c9f733c6946f9790f958863cd904f92b5d1868b828fbbadbd92"
+        }
+      ],
+      "state_equal": true,
+      "counts": {
+        "mappings": 54063,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 114,
+        "sequences": 51567,
+        "scalars": 431375,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 131304,
+        "dataclasses": 6,
+        "sets": 1
+      },
+      "excluded": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib",
+        "state.engine_history[2].rss_max_kib",
+        "state.engine_history[3].rss_max_kib",
+        "state.engine_history[4].rss_max_kib",
+        "state.engine_history[5].rss_max_kib",
+        "state.engine_history[6].rss_max_kib",
+        "state.engine_history[7].rss_max_kib"
+      ],
+      "replay": 32768,
+      "position": 0,
+      "bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      }
+    },
+    "resume_12": {
+      "gs": 12,
+      "seed": 13,
+      "source_delta": [],
+      "hashes": [
+        {
+          "physical.bin": "dddcc433b95817056eee26c34a3dd28092c19bfda30b3fd07b02c1182c2e1ad0",
+          "learner.pt": "349a4cc1db32224d6158335b8cf7aba13d386f70c32c990148fba46fe8176b9d"
+        },
+        {
+          "physical.bin": "dddcc433b95817056eee26c34a3dd28092c19bfda30b3fd07b02c1182c2e1ad0",
+          "learner.pt": "2d46d54eb93f96cda8a26706e09279bde632c4cacd94ed911fba1b6614f99402"
+        }
+      ],
+      "state_equal": true,
+      "counts": {
+        "mappings": 56088,
+        "objects": 4,
+        "networks": 5,
+        "tensors": 126,
+        "sequences": 57080,
+        "scalars": 449139,
+        "optimizers": 3,
+        "rngs": 6,
+        "arrays": 131304,
+        "dataclasses": 3,
+        "sets": 1
+      },
+      "excluded": [
+        "state.engine_history[0].rss_max_kib",
+        "state.engine_history[1].rss_max_kib",
+        "state.engine_history[2].rss_max_kib",
+        "state.engine_history[3].rss_max_kib",
+        "state.engine_history[4].rss_max_kib",
+        "state.engine_history[5].rss_max_kib",
+        "state.engine_history[6].rss_max_kib",
+        "state.engine_history[7].rss_max_kib",
+        "state.engine_history[8].rss_max_kib",
+        "state.engine_history[9].rss_max_kib",
+        "state.engine_history[10].rss_max_kib",
+        "state.engine_history[11].rss_max_kib"
+      ],
+      "replay": 32768,
+      "position": 16384,
+      "bindings": {
+        "S": 12,
+        "D": 6,
+        "T": 8
+      }
+    },
+    "resumed_ledgers": {
+      "seed13_raw.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "right_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+        "excluded_fields": []
+      },
+      "seed13_engineering.csv": {
+        "rows": 12,
+        "deterministic_fields_equal": true,
+        "exact_bytes": true,
+        "left_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "right_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+        "excluded_fields": [
+          "rss_max_kib"
+        ]
+      }
+    },
+    "restart_suffix_counts_traffic_and_samples": true
+  },
+  "parallel": {
+    "before": {
+      "available": 6938181632,
+      "commit_available": 19521347584
+    },
+    "codes": {
+      "13": 0,
+      "14": 0,
+      "15": 0,
+      "16": 0,
+      "17": 0
+    },
+    "wall": 43.164622000003874,
+    "peak_sample_mib": 3107.1171875,
+    "min_available_mib": 4003.0703125
+  },
+  "workers": {
+    "13": {
+      "gs": 8,
+      "total": 41.52828199999931,
+      "peak_mib": 871.4453125,
+      "elapsed": 41.48429959999339,
+      "forward": 19.7473967,
+      "calls": 2956921,
+      "advance": 32.11205739993602,
+      "requests": 1402833,
+      "save": [
+        0.72109370000544
+      ],
+      "save_bytes": [
+        214795967
+      ],
+      "pending_gs": 8,
+      "active": 18,
+      "settled": [
+        {
+          "gs": 0,
+          "reward_raw": -3.623840458002806,
+          "e2e_penalized_ms": 353.61492230787627,
+          "arrived": 159338,
+          "completed": 159337,
+          "timed_out": 1,
+          "action": "BOOTSTRAP",
+          "replicas": 393,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 1,
+          "reward_raw": -3.5801240999269264,
+          "e2e_penalized_ms": 347.61012817769523,
+          "arrived": 151874,
+          "completed": 151870,
+          "timed_out": 4,
+          "action": "REDEPLOY",
+          "replicas": 405,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 2,
+          "reward_raw": -3.5686337152760896,
+          "e2e_penalized_ms": 346.0723472919755,
+          "arrived": 151694,
+          "completed": 151694,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 411,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 3,
+          "reward_raw": -3.6348612847488786,
+          "e2e_penalized_ms": 352.4977310032029,
+          "arrived": 162535,
+          "completed": 162531,
+          "timed_out": 4,
+          "action": "REDEPLOY",
+          "replicas": 407,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 4,
+          "reward_raw": -3.679416582049037,
+          "e2e_penalized_ms": 357.70167027977675,
+          "arrived": 170599,
+          "completed": 170594,
+          "timed_out": 5,
+          "action": "REDEPLOY",
+          "replicas": 411,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 5,
+          "reward_raw": -3.8055692435399853,
+          "e2e_penalized_ms": 369.4689940048872,
+          "arrived": 180701,
+          "completed": 180691,
+          "timed_out": 10,
+          "action": "REDEPLOY",
+          "replicas": 402,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 6,
+          "reward_raw": -3.859366980115843,
+          "e2e_penalized_ms": 375.543920523312,
+          "arrived": 210886,
+          "completed": 210873,
+          "timed_out": 13,
+          "action": "REDEPLOY",
+          "replicas": 412,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        }
+      ]
+    },
+    "14": {
+      "gs": 8,
+      "total": 40.97521920000145,
+      "peak_mib": 832.96484375,
+      "elapsed": 40.93088310000894,
+      "forward": 19.656034100000003,
+      "calls": 2967963,
+      "advance": 31.558997200037993,
+      "requests": 1386825,
+      "save": [
+        0.723274300005869
+      ],
+      "save_bytes": [
+        213874026
+      ],
+      "pending_gs": 8,
+      "active": 13,
+      "settled": [
+        {
+          "gs": 0,
+          "reward_raw": -3.362235980040427,
+          "e2e_penalized_ms": 327.2526646915989,
+          "arrived": 184413,
+          "completed": 184412,
+          "timed_out": 1,
+          "action": "BOOTSTRAP",
+          "replicas": 410,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 1,
+          "reward_raw": -3.3541378196918132,
+          "e2e_penalized_ms": 325.2976009768614,
+          "arrived": 186067,
+          "completed": 186066,
+          "timed_out": 1,
+          "action": "REDEPLOY",
+          "replicas": 426,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 2,
+          "reward_raw": -3.4583715259104304,
+          "e2e_penalized_ms": 335.20191713855354,
+          "arrived": 197320,
+          "completed": 197317,
+          "timed_out": 3,
+          "action": "REDEPLOY",
+          "replicas": 404,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 3,
+          "reward_raw": -3.4287672168922168,
+          "e2e_penalized_ms": 332.33983514395993,
+          "arrived": 206743,
+          "completed": 206742,
+          "timed_out": 1,
+          "action": "REDEPLOY",
+          "replicas": 405,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 4,
+          "reward_raw": -3.365949710791576,
+          "e2e_penalized_ms": 327.74131444864594,
+          "arrived": 196554,
+          "completed": 196550,
+          "timed_out": 4,
+          "action": "KEEP",
+          "replicas": 405,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 5,
+          "reward_raw": -3.246463153364303,
+          "e2e_penalized_ms": 313.3512209306904,
+          "arrived": 153647,
+          "completed": 153647,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 420,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 6,
+          "reward_raw": -3.1989983157359916,
+          "e2e_penalized_ms": 309.05163846065324,
+          "arrived": 137948,
+          "completed": 137947,
+          "timed_out": 1,
+          "action": "REDEPLOY",
+          "replicas": 411,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        }
+      ]
+    },
+    "15": {
+      "gs": 8,
+      "total": 34.76752609999676,
+      "peak_mib": 836.45703125,
+      "elapsed": 34.722596599996905,
+      "forward": 16.5435501,
+      "calls": 2426529,
+      "advance": 26.483412799949292,
+      "requests": 1161507,
+      "save": [
+        0.7581538000013097
+      ],
+      "save_bytes": [
+        214342231
+      ],
+      "pending_gs": 8,
+      "active": 13,
+      "settled": [
+        {
+          "gs": 0,
+          "reward_raw": -3.387728610088323,
+          "e2e_penalized_ms": 329.85703568682226,
+          "arrived": 127238,
+          "completed": 127237,
+          "timed_out": 1,
+          "action": "BOOTSTRAP",
+          "replicas": 426,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 1,
+          "reward_raw": -3.4690866845891923,
+          "e2e_penalized_ms": 337.19552345413376,
+          "arrived": 138424,
+          "completed": 138423,
+          "timed_out": 1,
+          "action": "REDEPLOY",
+          "replicas": 405,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 2,
+          "reward_raw": -3.512096383046698,
+          "e2e_penalized_ms": 340.88238394087904,
+          "arrived": 154277,
+          "completed": 154277,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 417,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 3,
+          "reward_raw": -3.5461161680303075,
+          "e2e_penalized_ms": 343.90921106715973,
+          "arrived": 156034,
+          "completed": 156034,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 419,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 4,
+          "reward_raw": -3.489294615529823,
+          "e2e_penalized_ms": 338.0948729785013,
+          "arrived": 156062,
+          "completed": 156062,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 430,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 5,
+          "reward_raw": -3.449413557922067,
+          "e2e_penalized_ms": 335.86227295854405,
+          "arrived": 152314,
+          "completed": 152314,
+          "timed_out": 0,
+          "action": "KEEP",
+          "replicas": 430,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 6,
+          "reward_raw": -3.4553951181320612,
+          "e2e_penalized_ms": 335.11660030114507,
+          "arrived": 138825,
+          "completed": 138825,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 417,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        }
+      ]
+    },
+    "16": {
+      "gs": 8,
+      "total": 40.92389649999677,
+      "peak_mib": 837.5,
+      "elapsed": 40.87735430000612,
+      "forward": 19.4220028,
+      "calls": 2933981,
+      "advance": 31.429458800063003,
+      "requests": 1377320,
+      "save": [
+        0.7233694999958971
+      ],
+      "save_bytes": [
+        214127856
+      ],
+      "pending_gs": 8,
+      "active": 7,
+      "settled": [
+        {
+          "gs": 0,
+          "reward_raw": -3.4117116896168076,
+          "e2e_penalized_ms": 332.03496629163413,
+          "arrived": 146135,
+          "completed": 146134,
+          "timed_out": 1,
+          "action": "BOOTSTRAP",
+          "replicas": 415,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 1,
+          "reward_raw": -3.5634673620615236,
+          "e2e_penalized_ms": 346.2527837754055,
+          "arrived": 181788,
+          "completed": 181782,
+          "timed_out": 6,
+          "action": "REDEPLOY",
+          "replicas": 402,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 2,
+          "reward_raw": -3.5909773484633587,
+          "e2e_penalized_ms": 350.26761505567464,
+          "arrived": 196939,
+          "completed": 196931,
+          "timed_out": 8,
+          "action": "KEEP",
+          "replicas": 402,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 3,
+          "reward_raw": -3.6349494719814337,
+          "e2e_penalized_ms": 352.2124235944967,
+          "arrived": 195118,
+          "completed": 195113,
+          "timed_out": 5,
+          "action": "REDEPLOY",
+          "replicas": 412,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 4,
+          "reward_raw": -3.5671310763114272,
+          "e2e_penalized_ms": 345.683330790502,
+          "arrived": 190459,
+          "completed": 190457,
+          "timed_out": 2,
+          "action": "REDEPLOY",
+          "replicas": 418,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 5,
+          "reward_raw": -3.5695309574110374,
+          "e2e_penalized_ms": 346.3455715485194,
+          "arrived": 174861,
+          "completed": 174858,
+          "timed_out": 3,
+          "action": "REDEPLOY",
+          "replicas": 409,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 6,
+          "reward_raw": -3.461352823876549,
+          "e2e_penalized_ms": 335.68393037561077,
+          "arrived": 154470,
+          "completed": 154469,
+          "timed_out": 1,
+          "action": "REDEPLOY",
+          "replicas": 403,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        }
+      ]
+    },
+    "17": {
+      "gs": 8,
+      "total": 33.531409399998665,
+      "peak_mib": 822.21484375,
+      "elapsed": 33.485766399993736,
+      "forward": 16.1151217,
+      "calls": 2315496,
+      "advance": 25.52421320004214,
+      "requests": 1079521,
+      "save": [
+        0.8236889999971027
+      ],
+      "save_bytes": [
+        214629774
+      ],
+      "pending_gs": 8,
+      "active": 6,
+      "settled": [
+        {
+          "gs": 0,
+          "reward_raw": -3.8029774507614498,
+          "e2e_penalized_ms": 370.99834665151764,
+          "arrived": 149081,
+          "completed": 149081,
+          "timed_out": 0,
+          "action": "BOOTSTRAP",
+          "replicas": 451,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 1,
+          "reward_raw": -3.8924880164426527,
+          "e2e_penalized_ms": 378.77665752940123,
+          "arrived": 157329,
+          "completed": 157323,
+          "timed_out": 6,
+          "action": "REDEPLOY",
+          "replicas": 435,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 2,
+          "reward_raw": -3.888259510897947,
+          "e2e_penalized_ms": 377.5873198041242,
+          "arrived": 153834,
+          "completed": 153830,
+          "timed_out": 4,
+          "action": "REDEPLOY",
+          "replicas": 446,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 3,
+          "reward_raw": -3.8875123725200473,
+          "e2e_penalized_ms": 377.71056063753093,
+          "arrived": 153139,
+          "completed": 153137,
+          "timed_out": 2,
+          "action": "REDEPLOY",
+          "replicas": 448,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 4,
+          "reward_raw": -3.8382574560867524,
+          "e2e_penalized_ms": 372.68287894963004,
+          "arrived": 144709,
+          "completed": 144707,
+          "timed_out": 2,
+          "action": "REDEPLOY",
+          "replicas": 432,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 5,
+          "reward_raw": -3.6896396422436855,
+          "e2e_penalized_ms": 358.27953854112565,
+          "arrived": 112943,
+          "completed": 112943,
+          "timed_out": 0,
+          "action": "REDEPLOY",
+          "replicas": 440,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        },
+        {
+          "gs": 6,
+          "reward_raw": -3.661586484148295,
+          "e2e_penalized_ms": 355.48650905911455,
+          "arrived": 109107,
+          "completed": 109105,
+          "timed_out": 2,
+          "action": "REDEPLOY",
+          "replicas": 456,
+          "reward_source": "FULL_PHYSICAL_ARRIVAL_PERIOD"
+        }
+      ]
+    }
+  },
+  "resume": {
+    "gs": 4,
+    "total": 20.12619529999938,
+    "peak_mib": 864.90625,
+    "elapsed": 20.078131200003554,
+    "forward": 8.8636595,
+    "calls": 1617429,
+    "advance": 14.839273500001582,
+    "requests": 763663,
+    "save": [
+      0.6253596999958972
+    ],
+    "save_bytes": [
+      214203814
+    ]
+  }
+}

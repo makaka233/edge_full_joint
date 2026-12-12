@@ -1,0 +1,12 @@
+GS 17 0 users 3500 requests 149081 settled [] S 1 D 0 T 0 KEEP 0 REDEPLOY 0 pending 1 elapsed_s 5.36
+NATIVE_EVENTS 3000000 physical_now=10442.8334720763 heap=86670 processed=219775
+GS 17 1 users 3500 requests 157329 settled [0] S 2 D 0 T 0 KEEP 0 REDEPLOY 1 pending 1 elapsed_s 9.44
+NATIVE_EVENTS 6000000 physical_now=20615.7874006495 heap=21192 processed=439075
+GS 17 2 users 3500 requests 153834 settled [1] S 3 D 0 T 0 KEEP 0 REDEPLOY 2 pending 1 elapsed_s 13.37
+GS 17 3 users 3500 requests 153139 settled [2] S 4 D 0 T 0 KEEP 0 REDEPLOY 3 pending 1 elapsed_s 17.49
+NATIVE_EVENTS 9000000 physical_now=30843.0707028747 heap=103679 processed=654451
+GS 17 4 users 3500 requests 144709 settled [3] S 5 D 0 T 0 KEEP 0 REDEPLOY 4 pending 1 elapsed_s 22.11
+NATIVE_EVENTS 12000000 physical_now=43153.6040867599 heap=783 processed=870282
+GS 17 5 users 3500 requests 112943 settled [4] S 6 D 0 T 0 KEEP 0 REDEPLOY 5 pending 1 elapsed_s 25.85
+GS 17 6 users 3500 requests 109107 settled [5] S 7 D 0 T 0 KEEP 0 REDEPLOY 6 pending 1 elapsed_s 29.49
+GS 17 7 users 3500 requests 99379 settled [6] S 8 D 0 T 0 KEEP 0 REDEPLOY 7 pending 1 elapsed_s 33.49

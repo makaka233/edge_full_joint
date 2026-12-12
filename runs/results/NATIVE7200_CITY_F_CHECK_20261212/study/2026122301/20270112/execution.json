@@ -1,0 +1,19 @@
+{
+  "gs": 96,
+  "requests": 13782544,
+  "unique": 1722818,
+  "tail": 11,
+  "fingerprint": "ab8be2f4ea32bacbaf09b5a26e926e0e2f1596a3de7b582311e715a42db91792",
+  "arms": [
+    "A",
+    "C5",
+    "C9",
+    "B",
+    "D5",
+    "D9",
+    "C",
+    "D"
+  ],
+  "recovered": [],
+  "fresh_gs": 96
+}

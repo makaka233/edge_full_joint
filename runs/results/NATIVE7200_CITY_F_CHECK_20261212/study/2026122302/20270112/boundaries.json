@@ -1,0 +1,40 @@
+{
+  "A_C": {
+    "terminal_before": 260710,
+    "in_flight": 2,
+    "differing_after": 0,
+    "crossing": [
+      {
+        "id": 260710,
+        "arrival": 28799.802714756923,
+        "base_end": 28800.134763859147,
+        "switch_end": 28800.134763859147
+      },
+      {
+        "id": 260711,
+        "arrival": 28799.91300166957,
+        "base_end": 28800.13886986836,
+        "switch_end": 28800.13886986836
+      }
+    ]
+  },
+  "B_D": {
+    "terminal_before": 260710,
+    "in_flight": 2,
+    "differing_after": 0,
+    "crossing": [
+      {
+        "id": 260710,
+        "arrival": 28799.802714756923,
+        "base_end": 28800.134763859147,
+        "switch_end": 28800.134763859147
+      },
+      {
+        "id": 260711,
+        "arrival": 28799.91300166957,
+        "base_end": 28800.13886986836,
+        "switch_end": 28800.13886986836
+      }
+    ]
+  }
+}

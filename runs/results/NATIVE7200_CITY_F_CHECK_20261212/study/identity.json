@@ -1,0 +1,31 @@
+{
+  "commit": "1c6b304200e7b6b8272d0c44c1a31831fa303d67",
+  "design": "3809110c3caf787f5ebec6b7beae290bd9cb1c6568831bed44d639ac490740b2",
+  "scheduler": {
+    "archive": "fe58ebb67f03839eea172fee0eabbb2df31d8a6624efb1f3436a59744973169d",
+    "s24": "ef9679dc4bed8bee31b4ea0ff1ec2f616db1a26f1dd22c3bfd2f3e6328103067",
+    "resource_prior": true,
+    "epsilon": 0,
+    "updates": 0
+  },
+  "cases": [
+    [
+      16,
+      20270111,
+      20261221
+    ],
+    [
+      19,
+      20270112,
+      20261222
+    ]
+  ],
+  "files": {
+    "edge_joint/native7200/validation/city_f_check.py": "4a042379fc36ee7827264495881ce259818ca71d18eb061716a05963cad37c79",
+    "edge_joint/native7200/validation/city_f.py": "cd0dff64ba193bc876b89d52314e71712039b24fae262e46b43854547b650397",
+    "edge_joint/native7200/validation/city_e.py": "de00beb0fbe4ddb65055ff3a7aa4110fdb78d20b7a4dc502b28815adc8d25359",
+    "scripts/native_7200s.py": "0fb8f31efaf8be5fe1930ae59af550e8cf610d1383bc13766777ef5ff2e30854",
+    "research/NATIVE7200_CITY_F_CHECK_20261212/PROTOCOL.md": "6e4043feb741c677ac9531ce5305f6964b6ae1a8a9dc38ec6186f570e5e34101",
+    "edge_joint/native7200/validation/city_f_pairs.py": "e0f74955a9ff62060906c1aa39eebee961827847ab061452706f55f3b2a7ccea"
+  }
+}

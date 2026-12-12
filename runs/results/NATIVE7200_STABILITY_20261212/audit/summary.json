@@ -1,0 +1,679 @@
+{
+  "classes": {
+    "0": 1,
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1,
+    "11": 1,
+    "12": 1,
+    "13": 1,
+    "14": 1,
+    "15": 1,
+    "16": 0,
+    "17": 0,
+    "18": 0,
+    "19": 0,
+    "20": 0,
+    "21": 0,
+    "22": 0,
+    "23": 0
+  },
+  "arms": {
+    "13a": {
+      "total": 58.21299909999652,
+      "cpu_pct": 97.00367765453845,
+      "finalize": 0.04809979999845382,
+      "peak_ws": 1951.30078125,
+      "private_end": 333.4140625,
+      "requests": 2166496,
+      "timeouts": 111,
+      "S": 12,
+      "D": 1,
+      "T": 0,
+      "elapsed": {
+        "n": 12,
+        "minimum": 3.8044439000004786,
+        "median": 4.8212572499978705,
+        "p95": 6.875231199999689,
+        "maximum": 6.875231199999689
+      },
+      "advance": {
+        "n": 12,
+        "minimum": 3.044676600009552,
+        "median": 3.527111600000353,
+        "p95": 4.669051199998648,
+        "maximum": 4.669051199998648
+      },
+      "private_9_12": [
+        721.76171875,
+        713.87890625,
+        707.6484375,
+        704.75
+      ],
+      "ws_9_12": [
+        674.08203125,
+        666.59375,
+        659.46484375,
+        657.81640625
+      ]
+    },
+    "14a": {
+      "total": 53.34472459999961,
+      "cpu_pct": 98.82654825815783,
+      "finalize": 0.050653199999942444,
+      "peak_ws": 1949.9609375,
+      "private_end": 342.80859375,
+      "requests": 1973901,
+      "timeouts": 11,
+      "S": 12,
+      "D": 1,
+      "T": 0,
+      "elapsed": {
+        "n": 12,
+        "minimum": 3.2019029000002774,
+        "median": 4.504322450000473,
+        "p95": 5.982862599994405,
+        "maximum": 5.982862599994405
+      },
+      "advance": {
+        "n": 12,
+        "minimum": 2.48416590000852,
+        "median": 3.4044942499895114,
+        "p95": 4.225460600027873,
+        "maximum": 4.225460600027873
+      },
+      "private_9_12": [
+        687.796875,
+        686.765625,
+        698.6328125,
+        713.15234375
+      ],
+      "ws_9_12": [
+        639.01171875,
+        637.62109375,
+        650.125,
+        664.87890625
+      ]
+    },
+    "14b": {
+      "total": 53.37096030000248,
+      "cpu_pct": 98.66086295621245,
+      "finalize": 0.04510170000139624,
+      "peak_ws": 1941.609375,
+      "private_end": 341.44140625,
+      "requests": 1973901,
+      "timeouts": 11,
+      "S": 12,
+      "D": 1,
+      "T": 0,
+      "elapsed": {
+        "n": 12,
+        "minimum": 3.2312702999988687,
+        "median": 4.550960299999133,
+        "p95": 5.862675600001239,
+        "maximum": 5.862675600001239
+      },
+      "advance": {
+        "n": 12,
+        "minimum": 2.6130216000092332,
+        "median": 3.3826483500015456,
+        "p95": 4.2545676000008825,
+        "maximum": 4.2545676000008825
+      },
+      "private_9_12": [
+        688.3515625,
+        686.7421875,
+        695.19140625,
+        704.6484375
+      ],
+      "ws_9_12": [
+        639.58203125,
+        637.67578125,
+        646.76953125,
+        656.52734375
+      ]
+    },
+    "13b": {
+      "total": 57.26523749999615,
+      "cpu_pct": 98.9911200490591,
+      "finalize": 0.04714839999360265,
+      "peak_ws": 1952.9921875,
+      "private_end": 332.8046875,
+      "requests": 2166496,
+      "timeouts": 111,
+      "S": 12,
+      "D": 1,
+      "T": 0,
+      "elapsed": {
+        "n": 12,
+        "minimum": 3.730186799999501,
+        "median": 4.73458125000252,
+        "p95": 6.5500344000029145,
+        "maximum": 6.5500344000029145
+      },
+      "advance": {
+        "n": 12,
+        "minimum": 3.030207400006475,
+        "median": 3.5065995000113617,
+        "p95": 4.613545799984422,
+        "maximum": 4.613545799984422
+      },
+      "private_9_12": [
+        723.4375,
+        716.23046875,
+        709.24609375,
+        706.484375
+      ],
+      "ws_9_12": [
+        675.6875,
+        668.81640625,
+        661.0390625,
+        659.51171875
+      ]
+    }
+  },
+  "seeds": {
+    "13": {
+      "ledger": {
+        "seed13_raw.csv": {
+          "rows": 12,
+          "deterministic_fields_equal": true,
+          "exact_bytes": true,
+          "left_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+          "right_sha256": "8cf8e8bb748e7007e9238cb5c421815a3c567322f1c589e307d0771f4d25c2f3",
+          "excluded_fields": []
+        },
+        "seed13_engineering.csv": {
+          "rows": 12,
+          "deterministic_fields_equal": true,
+          "exact_bytes": true,
+          "left_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+          "right_sha256": "32b1bfb711050e453b9163925f9cd84b72b0908986f807c8204c3944da873c89",
+          "excluded_fields": [
+            "rss_max_kib"
+          ]
+        }
+      },
+      "signals_equal": true,
+      "checkpoints": {
+        "gs00008": {
+          "manifest_equal_except_learner_zip_hash": true,
+          "files_integrity_verified": true,
+          "physical_bin_exact": true,
+          "physical_sha256": "00f1a339aaca13f8a648efa420bd91c62fa3c0582e600f840f3471fc3a6adf43",
+          "learner_zip_exact": true,
+          "learner_left_sha256": "065c6ed2b0c8576e5e065302ff1a59cd75268c74aa3f2f90b55ca593f439d2bf",
+          "learner_right_sha256": "065c6ed2b0c8576e5e065302ff1a59cd75268c74aa3f2f90b55ca593f439d2bf",
+          "restored_learning_state_exact": true,
+          "optimizer_bindings": {
+            "S": 12,
+            "D": 6,
+            "T": 8
+          },
+          "top_level_keys": [
+            "s",
+            "d",
+            "demand",
+            "arrival_mode",
+            "advance_chunk_seconds",
+            "traffic_rng",
+            "layout",
+            "initial",
+            "initial_s",
+            "initial_d",
+            "open_periods",
+            "history",
+            "engine_history",
+            "cursor",
+            "previous",
+            "anchor",
+            "changed",
+            "executed",
+            "next_period",
+            "python_rng",
+            "torch_rng",
+            "numpy_rng"
+          ],
+          "compared_nodes": {
+            "mappings": 56065,
+            "objects": 4,
+            "networks": 5,
+            "tensors": 116,
+            "sequences": 57055,
+            "scalars": 448360,
+            "optimizers": 3,
+            "rngs": 6,
+            "arrays": 131304,
+            "dataclasses": 7,
+            "sets": 1
+          },
+          "excluded_machine_statistics": [
+            "state.engine_history[0].rss_max_kib",
+            "state.engine_history[1].rss_max_kib",
+            "state.engine_history[2].rss_max_kib",
+            "state.engine_history[3].rss_max_kib",
+            "state.engine_history[4].rss_max_kib",
+            "state.engine_history[5].rss_max_kib",
+            "state.engine_history[6].rss_max_kib",
+            "state.engine_history[7].rss_max_kib"
+          ],
+          "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+        },
+        "gs00012": {
+          "manifest_equal_except_learner_zip_hash": true,
+          "files_integrity_verified": true,
+          "physical_bin_exact": true,
+          "physical_sha256": "dddcc433b95817056eee26c34a3dd28092c19bfda30b3fd07b02c1182c2e1ad0",
+          "learner_zip_exact": true,
+          "learner_left_sha256": "2b0da2308c55513e2f0ef29faab48dcb29593bbd8d9b70e9bc997e3ba3547455",
+          "learner_right_sha256": "2b0da2308c55513e2f0ef29faab48dcb29593bbd8d9b70e9bc997e3ba3547455",
+          "restored_learning_state_exact": true,
+          "optimizer_bindings": {
+            "S": 12,
+            "D": 6,
+            "T": 8
+          },
+          "top_level_keys": [
+            "s",
+            "d",
+            "demand",
+            "arrival_mode",
+            "advance_chunk_seconds",
+            "traffic_rng",
+            "layout",
+            "initial",
+            "initial_s",
+            "initial_d",
+            "open_periods",
+            "history",
+            "engine_history",
+            "cursor",
+            "previous",
+            "anchor",
+            "changed",
+            "executed",
+            "next_period",
+            "python_rng",
+            "torch_rng",
+            "numpy_rng"
+          ],
+          "compared_nodes": {
+            "mappings": 56088,
+            "objects": 4,
+            "networks": 5,
+            "tensors": 126,
+            "sequences": 57080,
+            "scalars": 449139,
+            "optimizers": 3,
+            "rngs": 6,
+            "arrays": 131304,
+            "dataclasses": 3,
+            "sets": 1
+          },
+          "excluded_machine_statistics": [
+            "state.engine_history[0].rss_max_kib",
+            "state.engine_history[1].rss_max_kib",
+            "state.engine_history[2].rss_max_kib",
+            "state.engine_history[3].rss_max_kib",
+            "state.engine_history[4].rss_max_kib",
+            "state.engine_history[5].rss_max_kib",
+            "state.engine_history[6].rss_max_kib",
+            "state.engine_history[7].rss_max_kib",
+            "state.engine_history[8].rss_max_kib",
+            "state.engine_history[9].rss_max_kib",
+            "state.engine_history[10].rss_max_kib",
+            "state.engine_history[11].rss_max_kib"
+          ],
+          "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+        }
+      },
+      "period": {
+        "limit": 10.902435067715956,
+        "slow": 0,
+        "us": {
+          "n": 24,
+          "minimum": 6.933526311191426,
+          "median": 7.268290045143971,
+          "p95": 7.377976362984617,
+          "maximum": 7.3982513127808955
+        },
+        "worst": [
+          "13a",
+          9,
+          null
+        ],
+        "paired_slow": 0,
+        "paired_ratio": {
+          "n": 12,
+          "minimum": 1.0002159206924088,
+          "median": 1.0115754267927777,
+          "p95": 1.0343024937321477,
+          "maximum": 1.0343024937321477
+        }
+      },
+      "chunk": {
+        "limit": 10.851454817419759,
+        "slow": 0,
+        "us": {
+          "n": 576,
+          "minimum": 6.780502369770255,
+          "median": 7.234303211613173,
+          "p95": 7.542752910990344,
+          "maximum": 8.491787895311885
+        },
+        "worst": [
+          "13b",
+          5,
+          33600.0
+        ],
+        "paired_slow": 0,
+        "paired_ratio": {
+          "n": 288,
+          "minimum": 1.000049236176083,
+          "median": 1.0162012843435368,
+          "p95": 1.079972174117796,
+          "maximum": 1.1956007915546585
+        }
+      }
+    },
+    "14": {
+      "ledger": {
+        "seed14_raw.csv": {
+          "rows": 12,
+          "deterministic_fields_equal": true,
+          "exact_bytes": true,
+          "left_sha256": "2ccd74162ac0228c88157b01e13e2167978ed5a4d9da41c84a8cd8a3f84452c8",
+          "right_sha256": "2ccd74162ac0228c88157b01e13e2167978ed5a4d9da41c84a8cd8a3f84452c8",
+          "excluded_fields": []
+        },
+        "seed14_engineering.csv": {
+          "rows": 12,
+          "deterministic_fields_equal": true,
+          "exact_bytes": true,
+          "left_sha256": "86863e54011b5c63de8d5bd539919058ee7dd21c63fc97044db5d3f465aedb2a",
+          "right_sha256": "86863e54011b5c63de8d5bd539919058ee7dd21c63fc97044db5d3f465aedb2a",
+          "excluded_fields": [
+            "rss_max_kib"
+          ]
+        }
+      },
+      "signals_equal": true,
+      "checkpoints": {
+        "gs00008": {
+          "manifest_equal_except_learner_zip_hash": true,
+          "files_integrity_verified": true,
+          "physical_bin_exact": true,
+          "physical_sha256": "3eee4d94e2c5320550e03ba32c2831bc37ffdb9900aa9a56786cb769901cefe0",
+          "learner_zip_exact": true,
+          "learner_left_sha256": "ed32e727d977253ee5663dd2ec350ac0e6c19b230e4306e29f8f33d67afbb601",
+          "learner_right_sha256": "ed32e727d977253ee5663dd2ec350ac0e6c19b230e4306e29f8f33d67afbb601",
+          "restored_learning_state_exact": true,
+          "optimizer_bindings": {
+            "S": 12,
+            "D": 6,
+            "T": 8
+          },
+          "top_level_keys": [
+            "s",
+            "d",
+            "demand",
+            "arrival_mode",
+            "advance_chunk_seconds",
+            "traffic_rng",
+            "layout",
+            "initial",
+            "initial_s",
+            "initial_d",
+            "open_periods",
+            "history",
+            "engine_history",
+            "cursor",
+            "previous",
+            "anchor",
+            "changed",
+            "executed",
+            "next_period",
+            "python_rng",
+            "torch_rng",
+            "numpy_rng"
+          ],
+          "compared_nodes": {
+            "mappings": 54063,
+            "objects": 4,
+            "networks": 5,
+            "tensors": 114,
+            "sequences": 51567,
+            "scalars": 431375,
+            "optimizers": 3,
+            "rngs": 6,
+            "arrays": 131304,
+            "dataclasses": 6,
+            "sets": 1
+          },
+          "excluded_machine_statistics": [
+            "state.engine_history[0].rss_max_kib",
+            "state.engine_history[1].rss_max_kib",
+            "state.engine_history[2].rss_max_kib",
+            "state.engine_history[3].rss_max_kib",
+            "state.engine_history[4].rss_max_kib",
+            "state.engine_history[5].rss_max_kib",
+            "state.engine_history[6].rss_max_kib",
+            "state.engine_history[7].rss_max_kib"
+          ],
+          "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+        },
+        "gs00012": {
+          "manifest_equal_except_learner_zip_hash": true,
+          "files_integrity_verified": true,
+          "physical_bin_exact": true,
+          "physical_sha256": "52083a93ce5fcb016b9b7f19c41aefc5b67cbfeaa0b7a76d67124a182857d965",
+          "learner_zip_exact": true,
+          "learner_left_sha256": "6a640e3a672d3d204b797096050ae4ddfb3260f1c9fd0cf12b6447da3f680fb8",
+          "learner_right_sha256": "6a640e3a672d3d204b797096050ae4ddfb3260f1c9fd0cf12b6447da3f680fb8",
+          "restored_learning_state_exact": true,
+          "optimizer_bindings": {
+            "S": 12,
+            "D": 6,
+            "T": 8
+          },
+          "top_level_keys": [
+            "s",
+            "d",
+            "demand",
+            "arrival_mode",
+            "advance_chunk_seconds",
+            "traffic_rng",
+            "layout",
+            "initial",
+            "initial_s",
+            "initial_d",
+            "open_periods",
+            "history",
+            "engine_history",
+            "cursor",
+            "previous",
+            "anchor",
+            "changed",
+            "executed",
+            "next_period",
+            "python_rng",
+            "torch_rng",
+            "numpy_rng"
+          ],
+          "compared_nodes": {
+            "mappings": 54086,
+            "objects": 4,
+            "networks": 5,
+            "tensors": 126,
+            "sequences": 51592,
+            "scalars": 432157,
+            "optimizers": 3,
+            "rngs": 6,
+            "arrays": 131304,
+            "dataclasses": 3,
+            "sets": 1
+          },
+          "excluded_machine_statistics": [
+            "state.engine_history[0].rss_max_kib",
+            "state.engine_history[1].rss_max_kib",
+            "state.engine_history[2].rss_max_kib",
+            "state.engine_history[3].rss_max_kib",
+            "state.engine_history[4].rss_max_kib",
+            "state.engine_history[5].rss_max_kib",
+            "state.engine_history[6].rss_max_kib",
+            "state.engine_history[7].rss_max_kib",
+            "state.engine_history[8].rss_max_kib",
+            "state.engine_history[9].rss_max_kib",
+            "state.engine_history[10].rss_max_kib",
+            "state.engine_history[11].rss_max_kib"
+          ],
+          "boundary": "Pre-final-deadline-tail GS checkpoint; compare final CSV separately"
+        }
+      },
+      "period": {
+        "limit": 10.797908086560671,
+        "slow": 0,
+        "us": {
+          "n": 24,
+          "minimum": 6.899520258614282,
+          "median": 7.198605391040448,
+          "p95": 7.417801673597496,
+          "maximum": 7.466569715619359
+        },
+        "worst": [
+          "14b",
+          11,
+          null
+        ],
+        "paired_slow": 0,
+        "paired_ratio": {
+          "n": 12,
+          "minimum": 1.0007754155120085,
+          "median": 1.01107693099743,
+          "p95": 1.0527298919845731,
+          "maximum": 1.0527298919845731
+        }
+      },
+      "chunk": {
+        "limit": 10.738425874498597,
+        "slow": 0,
+        "us": {
+          "n": 576,
+          "minimum": 6.746498858669055,
+          "median": 7.158950582999065,
+          "p95": 7.598549251781365,
+          "maximum": 9.374432296110701
+        },
+        "worst": [
+          "14b",
+          11,
+          77400.0
+        ],
+        "paired_slow": 0,
+        "paired_ratio": {
+          "n": 288,
+          "minimum": 1.0001743090203736,
+          "median": 1.0148264975744712,
+          "p95": 1.1008813978578307,
+          "maximum": 1.346729220609619
+        }
+      }
+    }
+  },
+  "total": {
+    "requests": 8280794,
+    "timeouts": 244,
+    "events": 113225322,
+    "calls": 17598832,
+    "decisions": 23455596,
+    "advance": 169.57703790000232,
+    "generate": 27.48580840001523,
+    "fingerprint": 1.700791899995238,
+    "inject": 4.87162120002904,
+    "forward": 108.34611999999998,
+    "features": 46.214022199999995,
+    "physical": 15.016895700002317,
+    "save": 10.42513700001291,
+    "learn": 2.0672717999841552,
+    "save_bytes": 1999095368,
+    "wall": 222.19392149999476,
+    "cpu_pct": 98.35158789436333
+  },
+  "diagnostics": {
+    "us": {
+      "n": 48,
+      "minimum": 6.899520258614282,
+      "median": 7.244909283814207,
+      "p95": 7.409281303952334,
+      "maximum": 7.466569715619359
+    },
+    "advance": {
+      "n": 48,
+      "minimum": 2.48416590000852,
+      "median": 3.5065995000113617,
+      "p95": 4.442708199996559,
+      "maximum": 4.669051199998648
+    },
+    "elapsed": {
+      "n": 48,
+      "minimum": 3.2019029000002774,
+      "median": 4.603478999997606,
+      "p95": 5.982862599994405,
+      "maximum": 6.875231199999689
+    },
+    "forward_us": {
+      "n": 48,
+      "minimum": 5.790850918597819,
+      "median": 6.151128499644374,
+      "p95": 6.455170688295529,
+      "maximum": 6.550017260436223
+    },
+    "max_sample_active": {
+      "n": 48,
+      "minimum": 9,
+      "median": 14.0,
+      "p95": 18,
+      "maximum": 24
+    },
+    "host_busy_pct": {
+      "n": 48,
+      "minimum": 6.5822784810126596,
+      "median": 8.980431810072204,
+      "p95": 13.50046425255339,
+      "maximum": 16.825216527048138
+    },
+    "advance_cpu_pct": {
+      "n": 48,
+      "minimum": 87.000467713822,
+      "median": 99.42420384577352,
+      "p95": 100.28737057802722,
+      "maximum": 100.39756068330175
+    },
+    "save": {
+      "n": 8,
+      "minimum": 1.198772399999143,
+      "median": 1.2663342000014381,
+      "p95": 1.5035951000027126,
+      "maximum": 1.5035951000027126
+    },
+    "ordinary": {
+      "n": 36,
+      "minimum": 3.2019029000002774,
+      "median": 4.263973000000988,
+      "p95": 5.5875382000012905,
+      "maximum": 5.696197600002051
+    }
+  },
+  "slow_classes": {},
+  "all_classes": {
+    "1->1": 1148,
+    "1->0": 4
+  }
+}

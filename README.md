@@ -10,7 +10,7 @@
 | [training](training) | [联合训练](training/trainer.py)、[保存和恢复](training/checkpoint.py)、[冻结评价](training/evaluation.py) |
 | [comparison](comparison) | 五方案、八类场景、独立对照方法和配对检查 |
 | [tests](tests) | 回归测试、独立物理对照和验收工具 |
-| [runs](runs) · [research](research) | 运行结果放在 `runs/results/<编号>/`，本轮仅保留[一份交接](research/CORE_REFACTOR_20261213/AI_RESEARCH_REVIEW.md) |
+| [runs](runs) · [research](research) | 运行结果放在 `runs/results/<编号>/`。接手环境设计请读[仿真环境参数设计交接书](research/ENV_PARAMETER_DESIGN/AI_RESEARCH_REVIEW.md) |
 
 ## 本地检查
 

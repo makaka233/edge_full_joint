@@ -21,6 +21,10 @@ GENERAL = {
 # Full AR, speech and OCR now fit on C, including in the whole-chain control.
 FAST = {
     "whole_mixed": {0: CHAINS[8], 8: CHAINS[9], 24: CHAINS[5]},
+    # Duplicate AR near homes and OCR near offices. Keep the same complete
+    # fallback at the 29 other nodes, including for all displaced services.
+    "whole_home": {0: CHAINS[8], 8: CHAINS[8], 24: CHAINS[5]},
+    "whole_office": {0: CHAINS[9], 8: CHAINS[9], 24: (*CHAINS[4], *CHAINS[7])},
     "split_home": {0: (7,21,22,23), 8: CHAINS[8], 24: CHAINS[5]},
     "split_office": {0: CHAINS[9], 8: (4,21,22,23), 24: (19,9,11)},
     "split_mixed": {0: (7,21,22,23), 8: (4,21,22,23), 24: CHAINS[8]},

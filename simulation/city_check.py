@@ -85,11 +85,19 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
             matrix = matrices[plan[p]]
             old = matrices[plan[max(0, p-1)]]
             changed = not np.array_equal(matrix, old)
-            if changed:
-                r.set_layout(matrix)
             before = r.resource_totals()
             table = tables[p]
             r.arrivals_array(table)
+            # An in-flight whole chain must finish on the host it started on.
+            # Apply the same handover rule to both arms. New arrivals keep
+            # competing on the old layout until the first idle sample.
+            ticks = 0
+            if changed:
+                while r.active():
+                    ticks += 1
+                    require(ticks < 1200, 'no safe handover within the first minute')
+                    r.advance(p*H + ticks*.05)
+                r.set_layout(matrix)
             for minute in range(p*120, (p+1)*120):
                 r.advance((minute+1)*60.)
                 timeline.append(r.active())
@@ -100,6 +108,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
             parts.append(r.drain_metrics())
             windows.append(dict(gs=p+1, layout=plan[p], active=r.active(), **check,
                                 command=int(plan[p] != plan[max(0,p-1)]), changed=int(changed),
+                                handover_wait_s=ticks*.05,
                                 toggled=int((old != matrix).sum()), replicas=int(matrix.sum()),
                                 holding=holding_cost(matrix), switch=switch_cost(old, matrix),
                                 cpu_peak=float(utilization[:32].max()), link_peak=float(utilization[32:136].max()),
@@ -184,15 +193,15 @@ def replay(folder, demand, matrices, calibration=False):
         results[arm], _, minutes[arm], saved = play(folder, arm, plan, tables, tail, matrices, **kw)
         return saved
     home = None
-    for name in matrices:
-        if calibration and name in ('split_home', 'split_office'):
-            continue
+    static = ('split_mixed',) if calibration else ('whole_mixed','split_home','split_office','split_mixed')
+    for name in static:
         checkpoints = run(name, [name]*steps, save_at=[MORNING] if name=='split_home' else [])
         if checkpoints:
             home = checkpoints[MORNING]
-    schedule = ['split_office' if MORNING <= p < EVENING else 'split_home' for p in range(steps)]
-    run('calendar', schedule, prefix=home)
-    require(sum(v['physical_gs'] for v in results.values()) == (36 if calibration else 56), 'physical budget')
+    shifts = ['office' if MORNING <= p < EVENING else 'home' for p in range(steps)]
+    run('whole_calendar', ['whole_'+s for s in shifts])
+    run('calendar', ['split_'+s for s in shifts], prefix=home)
+    require(sum(v['physical_gs'] for v in results.values()) == (36 if calibration else 68), 'physical budget')
     require(all(digest(t) == entry['sha256'] for t,entry in zip(tables+[tail],inputs)), 'modified trace')
     write(folder / 'summary.json', results)
     write(folder / 'minute_rates.json', intervals)
@@ -207,7 +216,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', required=True, type=int)
     parser.add_argument('--calibration', action='store_true',
-                        help='Run only whole, mixed split, and scheduled placement for 36 GS')
+                        help='Run mixed split and both scheduled deployments for 36 GS')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')

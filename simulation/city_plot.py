@@ -95,12 +95,12 @@ def write_plots(directory, timelines, summary, start_hour=0):
     bar.outline.set_visible(False)
     bar.ax.tick_params(labelsize=9, colors=muted, length=0)
 
-    static = [a for a in arms if a.startswith(("split_", "whole_"))
+    static = [a for a in arms if a.startswith("split_")
               and summary[a]["completed_ms"] is not None]
     fastest = min(static, key=lambda a: summary[a]["completed_ms"]) if static else None
     reference = summary[fastest]["completed_ms"] if fastest else None
     fig.text(.055, .26, "Completed request latency", color=ink, size=13, weight="bold")
-    note = (f"Positive savings indicate faster completion than the fastest static layout ({fastest})"
+    note = (f"Savings vs. fastest static split ({fastest}). Both calendar rows switch at 08:00 and 18:00."
             if fastest else "No static layout completed a request")
     fig.text(.945, .26, note, color=muted, size=10, ha="right")
     tab = panel([.055, .03, .89, .212])
@@ -112,7 +112,7 @@ def write_plots(directory, timelines, summary, start_hour=0):
         return "—" if value is None else f"{value:,.2f}{suffix}"
 
     for i, name in enumerate([None] + arms):
-        calendar = name == "calendar"
+        calendar = name in ("calendar", "whole_calendar")
         fill = ink if not i else ("#d7f3eb" if calendar else ("#eef4f8" if i % 2 else "white"))
         tab.axhspan(i, i + 1, color=fill, lw=0)
         fields = headers

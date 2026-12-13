@@ -12,6 +12,12 @@ python -B -m edge_joint.native7200.validation.urban_step_report "$r/check_traini
 
 第一条用初始化、独立噪声键和物理账本重建两次更新，核对高斯抽样、布局指纹、优势、梯度和最终网络指纹，输出逐位置 CSV、平方和分解、资源压力诊断和图。只重放数学更新，不重跑原生引擎，不重新求解矩阵。第二条校验封存的公开文件、逐窗时间分解和费用，生成原始训练散点。完整原始请求与 CPU 跟踪需要本机 NPY。输入文件采取 Git 原始字节，注意 CRLF 与 LF。
 
+本机另执行了以下命令，从封存的 requests.npy 和各臂 hosts.npy 汇总 128 个推理阶段分组。读取时按阶段数组列和从 1 起算的派发节点编码映射，0 表示尚未派发。仅分发小型 dispatch.csv。
+
+```powershell
+python -B -m edge_joint.native7200.validation.urban_step_report "$r/traces" --with-host-traces
+```
+
 实际执行的回归命令如下。历史故障日志 tests.log 保留，重测为 regression.log，含离线诊断附加测试的版本存为 final_tests.log。重新验证请使用新的日志文件与临时目录。
 
 ```powershell

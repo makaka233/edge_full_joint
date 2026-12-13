@@ -9,7 +9,7 @@ import numpy as np
 
 from .environment_b import dump, table
 from .environment_b_pair import require
-from .urban_value import ROOT, SEEDS, TRAIN, TEST, digest
+from .urban_value import ROOT, SEEDS, TRAIN, TEST, city_profile, digest
 from .urban_value_holdout import SEAL
 from .urban_value_plot import _training, _evaluation, _placement
 
@@ -84,6 +84,39 @@ def verify(folder, manifest):
             require(digest(p)==expected, 'Archived file changed: '+rel)
 
 
+def dispatch(trial, manifest, samples):
+    """Physical routing by service, including undispatched inference stages."""
+    city = city_profile()
+    sites = np.array(list(map(int,city['urban']['inference_sites'])))
+    details = []
+    for r in samples:
+        folder, arm = trial/r['demand'], r['arm']
+        def sealed(name):
+            path = folder/name
+            require(digest(path)==manifest['hashes'][path.relative_to(trial).as_posix()],
+                    'Trace changed')
+            return np.load(path,mmap_mode='r',allow_pickle=False)[:int(r['arrived'])]
+        batch, hosts = sealed('requests.npy'), sealed(arm+'_hosts.npy')
+        plan = json.loads((folder/'plans.json').read_bytes())[arm][0]
+        x = np.unpackbits(np.frombuffer(bytes.fromhex(plan),'u1')).reshape(28,32)
+        for service in rows(folder/'services.csv'):
+            if service['arm']!=arm:
+                continue
+            i = int(service['service_id'])
+            k = city['urban']['services'][i][1]
+            if k is None:
+                continue
+            stage = city['hardware']['services'][i][k]
+            node = hosts[batch['service']==i,k].astype(int)-1
+            require(len(node)==int(service['arrived']) and x[stage,node[node>=0]].all(),
+                    'Unmatched request or illegal dispatch')
+            details.append(dict(**service,stage=stage,available_sites=','.join(
+                str(s) for s in sites if x[stage,s]),dispatched_to_sites=int(np.isin(node,sites).sum()),
+                missing_stage=int((node<0).sum()),share_ms=float(service['penalized_ms'] or 0)
+                *len(node)/int(r['arrived'])))
+    return details
+
+
 def run(base, out, holdout=False):
     require(base==ROOT.resolve() and out.parent==base,'Invalid V2 root')
     trial = base/'trial'
@@ -110,5 +143,9 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out',type=Path)
     parser.add_argument('--holdout',action='store_true')
+    parser.add_argument('--with-host-traces',action='store_true')
     args = parser.parse_args()
     run(ROOT.resolve(),args.out.resolve(),args.holdout)
+    if args.with_host_traces:
+        table(args.out/'dispatch.csv',dispatch(ROOT/'trial',json.loads(
+            (ROOT/'trial_seal.json').read_bytes()),rows(args.out/'training.csv')))

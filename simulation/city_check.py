@@ -10,6 +10,7 @@ import time
 import numpy as np
 
 from .city_budget import budget, feasibility
+from .city_bound import static_bound
 from .city_layouts import layouts
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
@@ -17,6 +18,12 @@ from .native.inputs import CITY_KEY, ENVIRONMENT, SERVICES
 from .reward import holding_cost, switch_cost, system_reward
 
 TAIL = ENVIRONMENT['scoring_tail_seconds']
+START_HOUR = 4
+STEPS = 10
+MORNING, EVENING = (8-START_HOUR)//2, (18-START_HOUR)//2
+MAX_TIMEOUT = 0.001
+
+
 def write(path, obj):
     with path.open('x', encoding='utf-8') as stream:
         json.dump(obj, stream, ensure_ascii=False, allow_nan=False, indent=2)
@@ -141,12 +148,12 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
                        physical_gs=len(plan) - (len(prefix[2]) if prefix else 0),
                        elapsed_s=time.perf_counter()-started)
         write(folder / f'{arm}.json', dict(summary=summary, windows=windows, active=timeline))
-        print(arm, *(f'{k}={summary[k]:.4f}' for k in ('penalized_ms','p99_ms','inter_pct','timeout','reward','elapsed_s')), flush=True)
+        print(arm, *(f'{k}={summary[k]:.4f}' for k in ('completed_ms','p99_ms','timeout','inter_pct','elapsed_s')), flush=True)
         return summary, windows, timeline, saved
 
 
-def replay(folder, demand, matrices, start, steps, pilot):
-    folder.mkdir(parents=True, exist_ok=True)
+def replay(folder, demand, matrices):
+    start, steps = START_HOUR*3600, STEPS
     tables, cursor, inputs, intervals = [], 0, [], []
     for p in range(steps+1):
         left, right = p*H, ((p+1)*H if p < steps else p*H + TAIL)
@@ -164,38 +171,38 @@ def replay(folder, demand, matrices, start, steps, pilot):
             a, b = table['t'].searchsorted([left+i*60, left+(i+1)*60])
             intervals.append((np.bincount(table['service'][a:b], minlength=10)/60).tolist())
     write(folder / 'input.json', inputs)
+    counts = sum(np.bincount(t['service'], minlength=10) for t in tables)
+    write(folder / 'static_bound.json', dict(counts=counts.tolist(), timeout_rate=MAX_TIMEOUT,
+                                            **static_bound(counts, MAX_TIMEOUT)))
     # Conditioning on the empirical arrival rates gives a common demand budget for all layouts.
     rates = [np.bincount(t['access']*10+t['service'], minlength=320).reshape(32,10)/H for t in tables]
     load = {label: [budget(x, rt, label.startswith('whole_')) for rt in rates] for label,x in matrices.items()}
     require(all(b['layout_legal'] for arm in load.values() for b in arm), 'invalid packing')
     write(folder / 'budgets.json', load)
-    results, ledgers, minutes = {}, {}, {}
+    results, minutes = {}, {}
     def run(arm, plan, **kw):
-        results[arm], ledgers[arm], minutes[arm], saved = play(folder, arm, plan, tables, tail, matrices, **kw)
+        results[arm], _, minutes[arm], saved = play(folder, arm, plan, tables, tail, matrices, **kw)
         return saved
     for name in matrices:
-        checkpoints = run(name, [name]*steps, save_at=[4] if name=='split_home' and not pilot else [])
+        checkpoints = run(name, [name]*steps, save_at=[MORNING] if name=='split_home' else [])
         if checkpoints:
-            home = checkpoints[4]
-    if not pilot:
-        schedule = ['split_home']*4 + ['split_office']*5 + ['split_home']*3
-        office = run('calendar', schedule, prefix=home, save_at=[9])[9]
-        run('once', schedule[:9]+['split_office']*3, prefix=office)
+            home = checkpoints[MORNING]
+    schedule = ['split_office' if MORNING <= p < EVENING else 'split_home' for p in range(steps)]
+    run('calendar', schedule, prefix=home)
+    require(sum(v['physical_gs'] for v in results.values()) == 48, 'physical budget')
     require(all(digest(t) == entry['sha256'] for t,entry in zip(tables+[tail],inputs)), 'modified trace')
     write(folder / 'summary.json', results)
     write(folder / 'minute_rates.json', intervals)
-    if not pilot:
-        from .city_plot import write_plots
-        timelines = [dict(arm=label, minute=i, active=series[i], rps=sum(v), service_rps=v)
-                     for label, series in minutes.items() for i,v in enumerate(intervals)]
-        write_plots(folder, timelines, results)
+    from .city_plot import write_plots
+    timelines = [dict(arm=label, minute=i, active=series[i], rps=sum(v), service_rps=v)
+                 for label, series in minutes.items() for i,v in enumerate(intervals)]
+    write_plots(folder, timelines, results, start_hour=START_HOUR)
     return results
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', required=True, type=int)
-    parser.add_argument('--pilot', action='store_true')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
@@ -204,15 +211,11 @@ def main():
     demand = CityDemand(args.seed)
     matrices = layouts()
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
-    write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY, pilot=args.pilot,
+    write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY, start_hour=START_HOUR,
           plan=demand.plan.identity, profile=ENVIRONMENT, services=SERVICES,
           fixtures={k: x.astype(int).tolist() for k,x in matrices.items()}, feasibility=feasibility(),
           runtime=RUNTIME_IDENTITY, dispatch='native P3, no updates'))
-    if args.pilot:
-        for hour in (10,18):
-            replay(out / f'h{hour}', demand, matrices, hour*3600, 1, True)
-    else:
-        replay(out, demand, matrices, 0., 12, False)
+    replay(out, demand, matrices)
 
 
 if __name__ == '__main__':

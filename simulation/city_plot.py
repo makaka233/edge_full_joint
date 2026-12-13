@@ -4,31 +4,36 @@ from pathlib import Path
 import numpy as np
 
 
-def write_plots(directory, timelines, summary):
-    """Plot minute intervals for arrivals and minute-end snapshots for active work."""
+def write_plots(directory, timelines, summary, start_hour=0):
+    """Minute zero starts at start_hour local time. Snapshots represent minute ends."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
     from matplotlib.ticker import MaxNLocator, PercentFormatter
 
     arms = list(summary)
     n = len(arms)
+    if not isinstance(start_hour, (int, np.integer)) or not 0 <= start_hour <= 7:
+        raise ValueError("Start at a whole hour between 00:00 and 07:00 to include both decisions")
+    first = start_hour * 60
+    minutes = 1440 - first
+    edges = np.arange(first, 1441)
     rows = {a: {} for a in arms}
     for row in timelines:
         minute = row["minute"]
         arm = rows[row["arm"]]
-        if minute in arm or not 0 <= minute < 1440:
-            raise ValueError("Expected unique minutes in [0, 1440) for each arm")
+        if minute in arm or not 0 <= minute < minutes:
+            raise ValueError(f"Expected unique minutes in [0, {minutes}) for each arm")
         arm[minute] = row
-    if not n or any(len(data) != 1440 for data in rows.values()):
-        raise ValueError("A full day of minute observations is required for every arm")
+    if not n or any(len(data) != minutes for data in rows.values()):
+        raise ValueError("Each arm needs every minute from the start through midnight")
 
-    ordered = [[rows[a][m] for m in range(1440)] for a in arms]
+    ordered = [[rows[a][m] for m in range(minutes)] for a in arms]
     rps = np.array([[r["rps"] for r in day] for day in ordered])
     services = np.array([[r["service_rps"] for r in day] for day in ordered])
     active = np.array([[r["active"] for r in day] for day in ordered])
     shared = (rps == rps[0]).all() and (services == services[0]).all()
     demand_label = "Same minute counts for all arms" if shared else f"Demand shown for {arms[0]}"
-    groups = ((1, 9), (2, 5, 8), (0, 3, 4, 6, 7))
+    groups = ((1, 6, 9), (2, 5, 8), (0, 3, 4, 7))
     grouped = np.array([services[0][:, group].sum(axis=1) for group in groups])
     total = grouped.sum(axis=0)
     shares = np.divide(grouped, total, out=np.full(grouped.shape, np.nan), where=total > 0)
@@ -37,7 +42,7 @@ def write_plots(directory, timelines, summary):
     blue, green, amber = "#215d9f", "#008570", "#bb5a12"
     fig = Figure(figsize=(14, 11), dpi=160, facecolor="white")
     FigureCanvasAgg(fig)
-    fig.text(.055, .955, "City edge network over 24 hours", color=ink, size=20, weight="bold")
+    fig.text(.055, .955, f"City edge network, {start_hour:02d}:00–24:00", color=ink, size=20, weight="bold")
     fig.text(.945, .956, demand_label, color=muted, size=11, ha="right")
 
     def panel(rect):
@@ -50,19 +55,20 @@ def write_plots(directory, timelines, summary):
     arrival = panel([.085, .776, .86, .115])
     mix = panel([.085, .574, .86, .122])
     for ax in (arrival, mix):
-        ax.set_xlim(0, 1440)
-        ax.set_xticks(range(0, 1441, 120), [f"{h:02d}:00" for h in range(0, 25, 2)])
+        ax.set_xlim(first, 1440)
+        ticks = [start_hour, *range(start_hour + 2 - start_hour % 2, 25, 2)]
+        ax.set_xticks([h * 60 for h in ticks], [f"{h:02d}:00" for h in ticks])
         ax.grid(color=grid, lw=.7)
         for t in (480, 1080):
             ax.axvline(t, ls="--", lw=1, color=ink, alpha=.65)
     arrival.set_title("Arrivals per second by minute", loc="left", color=ink, weight="bold")
-    arrival.stairs(rps[0], baseline=None, color=blue, lw=1.05)
+    arrival.stairs(rps[0], edges, baseline=None, color=blue, lw=1.05)
     arrival.set_ylim(bottom=0)
     arrival.yaxis.set_major_locator(MaxNLocator(5, integer=True))
     mix.set_title("Share of arrivals by service", loc="left", color=ink, weight="bold")
-    labels = ("Search and OCR (1, 9)", "Video, speech and AR (2, 5, 8)", "Other services")
+    labels = ("Daytime (1, 6, 9)", "Evening (2, 5, 8)", "Other (0, 3, 4, 7)")
     for values, label, color in zip(shares, labels, (blue, green, amber)):
-        mix.stairs(values, baseline=None, color=color, lw=1.1, label=label)
+        mix.stairs(values, edges, baseline=None, color=color, lw=1.1, label=label)
     mix.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
     mix.legend(loc="lower right", bbox_to_anchor=(1, 1), ncol=3, frameon=False,
                borderaxespad=0, fontsize=9, labelcolor=ink)
@@ -72,7 +78,7 @@ def write_plots(directory, timelines, summary):
              size=10, ha="right")
     # Column zero relative to a decision comes from the preceding minute.
     offsets = np.arange(-30, 31)
-    windows = [active[:, h * 60 + offsets - 1] for h in (8, 18)]
+    windows = [active[:, (h - start_hour) * 60 + offsets - 1] for h in (8, 18)]
     vmax = max(1, np.max(windows))
     for h, left, window in zip((8, 18), (.15, .555), windows):
         ax = panel([left, .328, .358, .155])
@@ -89,13 +95,22 @@ def write_plots(directory, timelines, summary):
     bar.outline.set_visible(False)
     bar.ax.tick_params(labelsize=9, colors=muted, length=0)
 
-    fig.text(.055, .26, "Full-day outcomes", color=ink, size=13, weight="bold")
-    fig.text(.945, .26, "Interstage share uses completed requests", color=muted, size=10, ha="right")
+    static = [a for a in arms if a.startswith(("split_", "whole_"))
+              and summary[a]["completed_ms"] is not None]
+    fastest = min(static, key=lambda a: summary[a]["completed_ms"]) if static else None
+    reference = summary[fastest]["completed_ms"] if fastest else None
+    fig.text(.055, .26, "Completed request latency", color=ink, size=13, weight="bold")
+    note = (f"Positive savings indicate faster completion than the fastest static layout ({fastest})"
+            if fastest else "No static layout completed a request")
+    fig.text(.945, .26, note, color=muted, size=10, ha="right")
     tab = panel([.055, .03, .89, .212])
     tab.set_axis_off()
     tab.set_xlim(0, 1)
     tab.set_ylim(n + 1, 0)
-    headers = ("Arm", "Penalized mean (ms)", "P99 (ms)", "Timeouts", "Interstage share", "Total reward")
+    headers = ("Arm", "Mean E2E (ms)", "P99 (ms)", "Timeouts", "Interstage share", "Saved (ms)")
+    def metric(value, suffix=""):
+        return "—" if value is None else f"{value:,.2f}{suffix}"
+
     for i, name in enumerate([None] + arms):
         calendar = name == "calendar"
         fill = ink if not i else ("#d7f3eb" if calendar else ("#eef4f8" if i % 2 else "white"))
@@ -103,8 +118,10 @@ def write_plots(directory, timelines, summary):
         fields = headers
         if i:
             v = summary[name]
-            fields = (name, f"{v['penalized_ms']:,.2f}", f"{v['p99_ms']:,.2f}",
-                      f"{v['timeout']:,}", f"{v['inter_pct']:.2f}%", f"{v['reward']:,.4f}")
+            mean = v["completed_ms"]
+            saved = reference - mean if reference is not None and mean is not None else None
+            fields = (name, metric(mean), metric(v['p99_ms']),
+                      f"{v['timeout']:,}", metric(v['inter_pct'], "%"), metric(saved))
         for j, (x, value) in enumerate(zip((.014, .369, .50, .627, .815, .985), fields)):
             tab.text(x, i + .5, value, ha="right" if j else "left", va="center", size=10,
                      color=ink if i else "white", weight="bold" if not i or calendar else "normal")

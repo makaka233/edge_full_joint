@@ -41,7 +41,15 @@ def test_mobile_identity_changes_access_while_fixed_devices_stay_put():
         assert all(result[uid] == ap for uid, ap in zip(selected['user'], selected['access']))
         return result
 
-    assert users_by_ap(morning, True) == users_by_ap(office, True)
+    # A Poisson source can be silent in either interval. Compare every observed
+    # device with its permanent registration, including non-overlapping IDs.
+    fixed = [users_by_ap(batch, True) for batch in (morning, office)]
+    first = FIXED_USER + demand.plan.user_prefix
+    for devices in fixed:
+        for uid, ap in devices.items():
+            assert 0 <= uid-first < len(demand.plan.fixed_access)
+            assert ap == demand.plan.fixed_access[uid-first]
+    assert len(fixed[0].keys() & fixed[1].keys()) > 900
     home = users_by_ap(morning, False)
     work = users_by_ap(office, False)
     assert sum(home[uid] // 8 == 0 and work[uid] // 8 == 1

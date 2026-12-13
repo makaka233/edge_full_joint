@@ -799,6 +799,88 @@ def multiday_mix(rates):
             for name, x in values.items()}
 
 
+PHYSICS_SEEDS = (16041, 16042, 27041, 27042)
+PHYSICS_KEYS = (16043, 16044)
+PHYSICS_DAYS = 8
+CONSTANT = ('mixed', 'fixed', 'initial')
+PHYSICS_ARMS = (*CONSTANT, 'calendar', 'follow', 'timing', 'block48')
+# Sensitivity prices from REGIONAL_DST_REWARD_20261213, not training settings.
+PRICES = {'raw': (.08, .04), '8h': (.10, .4 / (10 * (23/272))),
+          '48h': (.10, 2.4 / (10 * (23/272))), '72h': (.10, 3.6 / (10 * (23/272)))}
+
+
+def paid_path(cost, move, offers=None):
+    """Offline optimal path for additive isolated block costs. No queue outcomes."""
+    import numpy as np
+    n = cost.shape[1]
+    previous = np.arange(n)
+    value = cost[0].copy()
+    if offers is not None:
+        value[previous != offers[0]] = np.inf
+    parents = []
+    for i, row in enumerate(cost[1:], 1):
+        targets = previous if offers is None else np.array([offers[i]])
+        choices = value[:, None] + move[:, targets]
+        parent = previous.copy()
+        best = choices.argmin(0)
+        improve = choices[best, np.arange(len(targets))] < value[targets]
+        parent[targets[improve]] = best[improve]
+        parents.append(parent)
+        value = row + value[parent] + move[parent, previous]
+    path = [int(value.argmin())]
+    for parent in reversed(parents):
+        path.append(int(parent[path[-1]]))
+    path.reverse()
+    same(value.min(), sum(cost[i,x] for i,x in enumerate(path)) +
+         sum(move[x,y] for x,y in zip(path,path[1:])), 'path reconstruction')
+    return path
+
+
+def multiday_physics_plans(demand):
+    """Precompute all fixed controls, using intensities only, before any arrivals."""
+    import numpy as np
+    from simulation.city_layouts import regional_layouts
+    from simulation.native.inputs import ENVIRONMENT, SERVICES
+    from simulation.reward import footprint
+    candidates = [m for day in (0,5) for k,m in regional_layouts(day).items()
+                  if k.startswith('split_')]
+    fast, bundles, choices, mats = _regional_matrices(candidates)
+    check(len(mats)==1296, 'unregistered matrix family')
+    costs = _regional_costs(dict(profile=ENVIRONMENT,services=SERVICES),mats)
+    ids = {m.tobytes():i for i,m in enumerate(mats)}
+    # The first day provides observations only. Days 1..8 are scored from an empty start.
+    rates = np.stack([demand.rates(t) for t in range(0,(PHYSICS_DAYS+1)*86400,900)])
+    mass = rates.reshape(-1,8,320).sum(1)
+    windows = (mass/mass.sum(1,keepdims=True)) @ costs.reshape(len(mats),320).T
+    daily = windows.reshape(-1,12,len(mats))
+    offers = daily[:-1].sum(1).argmin(1)
+    alpha,beta = PRICES['48h']
+    paid = daily[1:] + 100*alpha*np.array([footprint(m) for m in mats])
+    # Factored per-site price of moving x -> y, including directional removals.
+    move = np.zeros((len(mats),len(mats)))
+    for j, node in enumerate(fast):
+        local = np.zeros((len(bundles),28,32),dtype=bool)
+        for i,bundle in enumerate(bundles):
+            local[i,list(bundle),node] = True
+        price = np.array([[footprint(y & ~x)+.25*footprint(x & ~y)
+                           for y in local] for x in local])
+        index = np.asarray(choices)[:,j]
+        move += 100*beta*price[index[:,None],index]
+    calendar = []
+    for day in range(1, PHYSICS_DAYS+1):
+        base = regional_layouts(day)
+        calendar.extend(ids[base['split_office' if 4<=i<9 else 'split_home'].tobytes()]
+                        for i in range(12))
+    days = paid.sum(1)
+    n = 12*PHYSICS_DAYS
+    plans = dict(mixed=[ids[regional_layouts(0)['split_mixed'].tobytes()]]*n,
+                 fixed=[int(days.sum(0).argmin())]*n, initial=[int(offers[0])]*n,
+                 calendar=calendar, follow=np.repeat(offers,12).tolist(),
+                 timing=np.repeat(paid_path(days,move,offers),12).tolist(),
+                 block48=np.repeat(paid_path(days.reshape(-1,2,len(mats)).sum(1),move),24).tolist())
+    return plans, {i:mats[i] for i in sorted(set().union(*plans.values()))}
+
+
 def multiday_review(output):
     """Paired demand and layout audit. Never construct a native engine or call a policy."""
     import subprocess
@@ -1130,6 +1212,77 @@ def main():
         (args.output/'diagnostics.json').write_text(
             json.dumps(diagnostics, indent=2, allow_nan=False)+'\n', encoding='utf-8')
     print(json.dumps(decisions,indent=2))
+
+
+def plot_multiday_physics(output, groups):
+    """Every settled GS, without clipping or smoothing. One static reference per pair."""
+    import numpy as np
+    from matplotlib import font_manager, rc_context
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MaxNLocator
+
+    fonts = {font.name for font in font_manager.fontManager.ttflist}
+    family = next((f for f in ('Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC',
+                              'PingFang SC', 'SimHei') if f in fonts), 'DejaVu Sans')
+    static = {'mixed': '混合常驻', 'fixed': '空载选常驻', 'initial': '首案常驻'}
+    lines = {
+        'baseline': ('主价最佳常驻', '#3e4d61', '--'),
+        'calendar': ('定时日内', '#3e4d61', '--'),
+        'follow': ('沿用昨日最优', '#c05217', '-'),
+        'timing': ('同提案事后择时', '#006ca8', '-'),
+        'block48': ('事后两日分块', '#008568', '-.'),
+    }
+    plots = [
+        ('raw_reward.png', 'reward', '原始 Reward', '逐窗回报，越高越好'),
+        ('raw_e2e.png', 'penalized_ms', '全请求惩罚 E2E', '逐窗均值，单位 ms，越低越好'),
+        ('net_vs_static.png', 'reward_48h', '相对最佳常驻的累计净收益', '累计 Reward 差，正值优于常驻'),
+    ]
+    ink, muted = '#172d43', '#53677a'
+    with rc_context({'font.family': family, 'axes.unicode_minus': False, 'path.simplify': False}):
+        for filename, metric, title, unit in plots:
+            cumulative = metric == 'reward_48h'
+            fig = Figure(figsize=(14, 1.9 + 2.65*ceil(len(groups)/2)), dpi=150)
+            FigureCanvasAgg(fig)
+            axes = fig.subplots(ceil(len(groups)/2), 2, squeeze=False, sharex=True)
+            fig.subplots_adjust(left=.068, right=.973, bottom=.067, top=.865, hspace=.51, wspace=.16)
+            fig.text(.068, .95, title, color=ink, size=19, weight='bold')
+            caption = ('各组以 48 小时回本价下累计回报最高的常驻方案为对照' if cumulative else
+                       '展示主价最佳常驻和三种跨日方案，常驻按 48 小时回本价选定')
+            fig.text(.068, .911, f'{unit}   ·   {caption}', color=muted, size=11)
+            for ax, group in zip(axes.flat, groups):
+                runs, base = group['runs'], group['baseline']
+                gs = np.array([w['gs'] for w in runs[base]['windows']])
+                ref = np.array([w[metric] for w in runs[base]['windows']])
+                if cumulative:
+                    ax.axhline(0, color=ink, linewidth=.9)
+                for arm in ('calendar' if cumulative else 'baseline', 'follow', 'timing', 'block48'):
+                    label, color, style = lines[arm]
+                    windows = runs[base if arm == 'baseline' else arm]['windows']
+                    values = np.array([w[metric] for w in windows])
+                    check(np.array_equal(gs, [w['gs'] for w in windows]), 'plot window alignment')
+                    check(np.isfinite(values).all(), 'non-finite plotted value')
+                    x, y = (np.r_[0, gs], np.r_[0, np.cumsum(values-ref)]) if cumulative else (gs, values)
+                    ax.plot(x, y, color=color, ls=style, lw=1.25, label=label)
+                seed, key = group['label'].split('/')
+                ax.set_title(f'需求 {seed}   ·   硬件 {key}', loc='left', fontsize=11, color=ink, weight='bold')
+                ax.set_title(static[base], loc='right', fontsize=10, color=muted)
+                ax.set_xticks([0 if cumulative else 1, *range(12, int(gs[-1])+1, 12)])
+                ax.margins(x=.01, y=.08)
+                ax.yaxis.set_major_locator(MaxNLocator(5))
+                ax.set_axisbelow(True)
+                ax.grid(color='#dce5ec', lw=.7)
+                ax.spines[:].set_visible(False)
+                ax.tick_params(length=0, pad=5, labelbottom=True, colors=muted, labelsize=9)
+            if len(groups) % 2:
+                axes.flat[-1].set_visible(False)
+            fig.legend(*axes.flat[0].get_legend_handles_labels(), loc='upper right',
+                       bbox_to_anchor=(.98, .983), ncol=4, frameon=False, labelcolor=ink,
+                       handlelength=2.6, columnspacing=1.35, fontsize=10)
+            fig.text(.52, .017, '连续物理窗口（GS）   ·   每窗 2 小时，每 12 窗为一天', ha='center',
+                     color=muted, size=11)
+            fig.savefig(Path(output)/filename)
+            fig.clear()
 
 
 if __name__ == '__main__':

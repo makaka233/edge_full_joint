@@ -11,6 +11,23 @@ from comparison import city_review as review
 from simulation.native.paths import RESULTS, PROJECT
 
 
+@pytest.mark.parametrize('offers', [None, [1, 2, 0, 2]])
+def test_price_path_against_enumeration(offers):
+    import itertools
+    import numpy as np
+    costs = np.array([[0., 2, 4], [3., 3, 1], [0., 4, 2], [9., 2, 0]])
+    move = np.array([[0., 1, 7], [3., 0, 4], [1., 4, 0]])
+    def allowed(seq):
+        return offers is None or (seq[0] == offers[0] and all(
+            x in (seq[i-1], offers[i]) for i, x in enumerate(seq) if i))
+    def total(seq):
+        return sum(costs[i,x] for i,x in enumerate(seq)) + sum(
+            move[x,y] for x,y in zip(seq,seq[1:]))
+    got = review.paid_path(costs, move, offers)
+    assert allowed(got)
+    assert total(got) == min(total(x) for x in itertools.product(range(3),repeat=4) if allowed(x))
+
+
 def test_regional_requires_entire_declared_grid(tmp_path, monkeypatch):
     received = tmp_path / 'd16041_r16043'
     received.mkdir()

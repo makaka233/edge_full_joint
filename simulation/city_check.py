@@ -99,10 +99,12 @@ class DispatchTrace:
         np.savez_compressed(folder/'choices.npz', **arrays)
 
 
-def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), trace=None):
+def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), trace=None,
+         *, immediate=False):
     """A fork inherits only terminal rows already observed at its checkpoint."""
     started = time.perf_counter()
     whole = arm.startswith('whole_')
+    require(not (whole and immediate), 'whole-chain switches must wait for idle')
     parts, windows, timeline = [], [], []
     saved = {}
     with closing(Runner()) as r:
@@ -128,15 +130,18 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
             table = tables[p]
             r.arrivals_array(table)
             # An in-flight whole chain must finish on the host it started on.
-            # Apply the same handover rule to both arms. New arrivals keep
-            # competing on the old layout until the first idle sample.
+            # Only the registered split-only test switches with live requests.
             ticks = 0
+            if immediate:
+                before_switch = r.active()
             if changed:
-                while r.active():
+                while not immediate and r.active():
                     ticks += 1
                     require(ticks < 1200, 'no safe handover within the first minute')
                     r.advance(p*H + ticks*.05)
                 r.set_layout(matrix)
+                if immediate:
+                    require(r.active()==before_switch, 'lost in-flight requests at switch')
             for minute in range(p*120, (p+1)*120):
                 r.advance((minute+1)*60.)
                 if trace is not None:
@@ -160,6 +165,9 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
                 require((shared >= -1e-8).all() and (shared <= busy+1e-8).all()
                         and (busy <= H+1e-8).all(), 'wired occupancy')
                 windows[-1].update(busy_s=busy.tolist(), shared_s=shared.tolist())
+            if immediate:
+                windows[-1].update(start_active=before_switch, request_sha256=digest(table),
+                                   matrix_sha256=digest(matrix))
             if p+1 in save_at:
                 path = r.save_physical(folder / f'{arm}_gs{p+1}.bin')
                 saved[p+1] = (path, parts.copy(), windows.copy(), timeline.copy())
@@ -196,6 +204,10 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
                     stats['timeout'] == score['timed_out'] and
                     abs(score['mean_penalized_s']*1000 - stats['penalized_ms']) < 1e-6, 'arrival ledger')
             w = windows[p]
+            if immediate:
+                require(not np.any(batch['timeout'] & (abs(batch['e2e']-1.5)>1.e-7)),
+                        'deadline not at 1.5 seconds')
+                w.update(pending_scored=score['pending'], outcome_sha256=digest(batch))
             # Copy before finalizing: a fork can still change a prefix request.
             windows[p] = dict(w, **stats, reward=system_reward(score['mean_penalized_s'], w['holding'], w['switch']),
                               by_service=[describe(batch[batch['service']==s]) for s in range(10)])
@@ -206,6 +218,10 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
                        max_clock_error_s=float(error.max()), pending_scored=0, tail_active=r.active(),
                        physical_gs=len(plan) - (len(prefix[2]) if prefix else 0),
                        elapsed_s=time.perf_counter()-started)
+        if immediate:
+            require(abs(r.time-end-TAIL)<1e-7, 'incorrect final clock')
+            summary.update(final_time=r.time, actual_changes=sum(w['changed'] for w in windows),
+                           switched_while_active=sum(w['start_active']>0 and w['changed'] for w in windows))
         write(folder / f'{arm}.json', dict(summary=summary, windows=windows, active=timeline))
         print(arm, *(f'{k}={summary[k]:.4f}' for k in ('completed_ms','p99_ms','timeout','inter_pct','elapsed_s')), flush=True)
         return summary, windows, timeline, saved
@@ -403,6 +419,39 @@ def regional_ready(output):
     print(json.dumps(report))
 
 
+def continuous_replay(out, seed):
+    """Registered split-only physical evaluation. One clock and one tail per arm."""
+    from comparison.city_review import (PHYSICS_DAYS, PHYSICS_KEYS, PHYSICS_SEEDS,
+                                        multiday_physics_plans)
+    require(CITY_PROFILE=='regional_multiday' and int(CITY_KEY) in PHYSICS_KEYS
+            and seed in PHYSICS_SEEDS, 'unregistered regional grid')
+    demand=CityDemand(seed,training_steps=336)
+    plans,matrices=multiday_physics_plans(demand)
+    n=12*PHYSICS_DAYS
+    start=86400
+    tables,inputs=[],[]
+    cursor=0
+    for p in range(n+1):
+        left=start+p*H
+        right=left+(H if p<n else TAIL)
+        t=demand.table(left,right,cursor)
+        t['t']-=start
+        t.flags.writeable=False
+        inputs.append(dict(start_s=left,end_s=right,count=len(t),sha256=digest(t)))
+        cursor+=len(t)
+        tables.append(t)
+    tail=tables.pop()
+    write(out/'identity.json',dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+          seed=seed, hardware=int(CITY_KEY), profile=CITY_PROFILE, demand=demand.plan.identity,
+          dispatch='P3', switch='immediate', runtime=RUNTIME_IDENTITY, start_s=start, inputs=inputs,
+          plans=plans, hosts={i:[np.flatnonzero(row).tolist() for row in m] for i,m in matrices.items()}))
+    for arm,plan in plans.items():
+        require(len(plan)==n,'incomplete plan')
+        print('START',seed,CITY_KEY,arm,flush=True)
+        summary,_,_,_=play(out,arm,plan,tables,tail,matrices,immediate=True)
+        print('DONE',arm,round(summary['elapsed_s'],2),flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', type=int)
@@ -414,6 +463,7 @@ def main():
     mode.add_argument('--paired', action='store_true',
                       help='Run all three static split controls and both dynamic deployments for 56 GS')
     mode.add_argument('--coupling', action='store_true', help='Regional downstream exchange only, 12 GS')
+    mode.add_argument('--continuous', action='store_true', help='Registered 7 x 96 GS multiday physics')
     mode.add_argument('--mix-window', action='store_true',
                       help='Check prior split-home vs dynamic whole with 16 GS and unchanged outer cohorts')
     parser.add_argument('--output', type=Path)
@@ -433,6 +483,11 @@ def main():
     if args.coupling and (CITY_PROFILE != 'regional' or int(CITY_KEY) not in (16043,16044)
                           or (args.seed,args.start_day) not in ((16041,0),(16042,5))):
         parser.error('Coupling requires a recorded regional demand and hardware pair')
+    if args.continuous:
+        if args.start_day or CITY_PROFILE!='regional_multiday':
+            parser.error('Use regional_multiday with the registered start day')
+        args.output.mkdir(parents=True, exist_ok=False)
+        return continuous_replay(args.output,args.seed)
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     demand = CityDemand(args.seed)

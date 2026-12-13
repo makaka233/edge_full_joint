@@ -203,3 +203,19 @@ def test_original_receipt_mismatch(tmp_path):
         run.verify_receipt(tmp_path, plan, job, row["seed"], "P1", {"requests": 30})
     with pytest.raises(ValueError, match="Scheme mismatch"):
         run.verify_receipt(tmp_path, plan, job, row["seed"], "P1", {"requests": 81})
+
+def test_regional_factorial_conserves_each_resource_and_allows_whole_chains():
+    from comparison.physical import E, NODE, STAGE, initial, regional_nodes
+    cpu = np.array(E['cpu'])
+    for ram,ssd in product(range(2),repeat=2):
+        n = regional_nodes(ram,ssd)
+        initial(41,n)
+        np.testing.assert_array_equal(np.sort(n.reshape(4,8,2),axis=1),
+                                      np.sort(NODE.reshape(4,8,2),axis=1))
+        assert ((n!=NODE).sum(0)==[8*ram,8*ssd]).all()
+        assert np.all((n[cpu==13,1]>=STAGE[12,1])==bool(ssd))
+
+
+def test_regional_persistence_separates_ties():
+    from comparison.physical import signed_runs
+    assert signed_runs([1.,4.,0.,1.,-1.,-2.,3.])==[2,1,-2,1]

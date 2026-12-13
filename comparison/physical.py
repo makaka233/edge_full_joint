@@ -385,7 +385,7 @@ def forecast_layouts(lib, windows, nodes=NODE, *, joint=False):
     return fixed, full, staged
 
 
-def replay_window(lib, window, x, seconds=H):
+def replay_window(lib, window, x, seconds=H, *, regional=False):
     _, rows, count, _ = window
     engine = lib.fast_create(0)
     if not engine:
@@ -404,6 +404,21 @@ def replay_window(lib, window, x, seconds=H):
         check(lib.fast_score_detail(engine,0,detail.ctypes.data))
         check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
         g = stats(data, rows['svc'][:count])
+        if regional:
+            stage = np.zeros((4,28,5))
+            check(lib.diagnostic_stages(engine,count,stage.ctypes.data))
+            cells = 10*(rows['src'][:count]//8)+rows['svc'][:count]
+            missed = data[:,0]==3
+            values = (None, missed, np.where(missed,1500.,1000*data[:,1]))
+            cohort = np.stack([np.bincount(cells, weights=w, minlength=40).reshape(4,10)
+                               for w in values],axis=-1)
+            if (not np.isclose(cohort[:,:,2].sum(),g['capped']*count)
+                    or not np.allclose(stage[:,:,1:3].sum((0,1)),
+                                       np.array([g['cpu'],g['first']+g['between']])*g['completed'])
+                    or any((stage[:,chain,0]!=(cohort[:,s,0]-cohort[:,s,1])[:,None]).any()
+                           for s,chain in enumerate(CHAINS))):
+                raise ValueError('Region or stage accounting mismatch')
+            g.update(cohort=cohort.tolist(), stage=stage.tolist())
         if not np.allclose(detail, [count,0,g['mean']*g['completed']/1000], rtol=1e-10,atol=1e-7):
             raise ValueError('Misassigned window or unsettled request')
         return dict(**g, conservation=err[0], capacity=err[1], offered=load.tolist())
@@ -564,7 +579,8 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, 
         for name, masks in arms.items():
             for x in masks:
                 validate(x, name=='FD', nodes)
-            scores[name] = [replay_window(lib, w, x,seconds) for w,x in zip(windows,masks)]
+            scores[name] = [replay_window(lib,w,x,seconds,regional=joint=='regional')
+                            for w,x in zip(windows,masks)]
         totals = {k:aggregate(v) for k,v in scores.items()}
         static = min((k for k in totals if k!='FD'), key=lambda k:totals[k]['capped'])
         scores['SD'] = [scores[f'keep{d}'][j] for j,d in enumerate(DAYS)]
@@ -898,6 +914,61 @@ def regional_screen(lib, out):
         selected=selected,interaction_ms=interaction),indent=2))
 
 
+def signed_runs(delta):
+    """Contiguous paired sample signs, in GS units. Zero separates runs."""
+    from itertools import groupby
+    return [int(sign)*sum(1 for _ in g) for sign,g in groupby(np.sign(delta)) if sign]
+
+
+def regional_persistence(lib, out):
+    from simulation.demand import EvolvingDemand
+    for seed in REGIONAL_SEEDS:
+        model = EvolvingDemand(seed)
+        with np.load(out/f'layouts-{seed}.npz') as f:
+            layouts = f['SD'][[0,DAYS.index(3)]]
+        work = np.array([sum(S['work'][k] for k in chain) for chain in CHAINS])
+        counts, cohorts, stages = [], [], []
+        digest = sha256()
+        for p in range(97):
+            a = model.read(p*H,(p+1)*H)
+            model.advance()
+            if p<96:
+                counts.append(np.bincount(10*(a['src']//8)+a['svc'],minlength=40).reshape(4,10))
+            if p>=2:
+                tail = a[:a['t'].searchsorted(p*H+E['scoring_tail_seconds'])]
+                rows = np.zeros(len(test)+len(tail),ARR)
+                for key in a.dtype.names:
+                    rows[key][:len(test)] = test[key]
+                    rows[key][len(test):] = tail[key]
+                rows['t'] -= (p-1)*H
+                rows['id'] = np.arange(len(rows))
+                digest.update(rows.tobytes())
+                pair = [replay_window(lib,(None,rows,len(test),None),x,60,regional=True)
+                        for x in layouts]
+                cohorts.append([g['cohort'] for g in pair])
+                stages.append([g['stage'] for g in pair])
+            test = a[a['t']>=(p+1)*H-60].copy()
+        # cohort = arrivals, timeouts, all-request ms. stage = completions,
+        # CPU ms, incoming wired ms, nonlocal execution count, idle CPU ms.
+        c = np.array(cohorts)
+        if not np.array_equal(c[:,0,:,:,0],c[:,1,:,:,0]):
+            raise ValueError('Unpaired regional arrivals')
+        regional = c.sum(axis=3)
+        totals = np.concatenate((regional,regional.sum(axis=2,keepdims=True)),axis=2)
+        if np.any(totals[:,:,:,0]==0):
+            raise ValueError('Empty regional sample')
+        ms = totals[:,:,:,2]/totals[:,:,:,0]
+        delta = ms[:,0]-ms[:,1]
+        requested = np.asarray(counts)@work/H
+        np.savez_compressed(out/f'regions-{seed}.npz',counts=counts,cohorts=c,stages=stages,
+                            requested_cu_s=requested,old_minus_later_ms=delta)
+        info = dict(trace=digest.hexdigest(),seed=seed,mean=float(requested.sum(1).mean()/sum(E['cpu'])),
+                    before=[signed_runs(d) for d in delta[:36].T],
+                    after=[signed_runs(d) for d in delta[36:].T])
+        (out/f'regions-{seed}.json').write_text(json.dumps(info,indent=2))
+        print(seed,'8-day offered fraction',info['mean'],flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -911,6 +982,7 @@ def main():
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--regional-load', choices=['screen','holdout'])
+    parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
@@ -918,6 +990,8 @@ def main():
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
+    if (args.regional_load=='holdout') != bool(args.regional_screen):
+        parser.error('Use --regional-screen only and always with --regional-load holdout')
     if len(set(args.holdout_seeds + [41,101,202,303,700,701,702])) != 10:
         parser.error('Use three distinct holdouts disjoint from selection and prior seeds')
     if args.reference and (args.cross_check or args.capacity_check):
@@ -943,12 +1017,23 @@ def main():
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if args.regional_load:
         screen = args.regional_load=='screen'
+        if not screen:
+            prior = json.loads((args.regional_screen/'manifest.json').read_text())
+            if prior['physical_config']!=E or prior['services']!=S or prior['study']!='screen':
+                raise ValueError('Screen configuration mismatch')
+            decision = json.loads((args.regional_screen/'screen.json').read_text())
+            key = decision['selected']
+            variants = {f'ram{r}-ssd{s}':regional_nodes(r,s) for r,s in product(range(2),repeat=2)}
+            nodes = variants[key]
+            meta.update(screen_sha=prior['sha'],profile=key,node_capacity=nodes.tolist(),
+                        eligible=decision['eligible'])
         meta.update(study=args.regional_load,days=DAYS,seeds=SEEDS if screen else REGIONAL_SEEDS,
                     numpy=np.__version__,physical_config=E,services=S)
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))
         if screen:
             return regional_screen(lib,out)
-        return window_study(lib,None,out,joint='regional')
+        window_study(lib,None,out,joint='regional',nodes=nodes)
+        return regional_persistence(lib,out)
     if args.communication:
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))
         return communication_study(lib,args.communication,out)

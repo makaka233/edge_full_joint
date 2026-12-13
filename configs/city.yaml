@@ -2,9 +2,9 @@
   "profile": "ENV_BALANCE_20261213",
   "regions": ["residential", "offices", "transit_retail", "industrial"],
   "tiers": {
-    "C": [17, 4.25, 8.5],
-    "B": [7.6, 18, 48],
-    "E": [6.25, 6, 18]
+    "C": [17.5, 4.25, 8.5],
+    "B": [7, 18, 48],
+    "E": [5.75, 6, 18]
   },
   "jitter": [0.06, 0.03, 0.03],
   "node_types": [

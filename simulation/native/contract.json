@@ -40,10 +40,10 @@
       "sha256": "c321e059caee3e57007a9804a737346d70d1099889502f88f1bc9e89a2353b95"
     },
     "configs/city.yaml": {
-      "sha256": "c5d87efa1edb221cf59b7acc0cec0fb0c0f7ef61ab4a6bde2b55ffa89bc98743"
+      "sha256": "a05db0fa35dc4c3ad2893a2185d1ec8edd9a5f12c8743465c783a97ddb049ca4"
     },
     "configs/city_demand.yaml": {
-      "sha256": "22b2b27c1c6b6113843481c71e814c63e58c0d5a07b521a7bd25af91ee546472"
+      "sha256": "6c99d050e446d2118c98584397933a585c6dd59095566039977517a5b332b88e"
     },
     "simulation/city_budget.py": {
       "sha256": "d05fe509ebc21945d3e0fdd2f76ee4f3a6f1ffd696258f06482c56da731dc25c"

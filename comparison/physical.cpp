@@ -2,6 +2,15 @@
 #define PLACEMENT_DIAGNOSTICS
 #include "../simulation/native/native_api.cpp"
 
+// Offered work up to this boundary. Reading counters never settles a live job.
+extern "C" FAST_API void diagnostic_load(void *handle, double *load) {
+    const auto &e=*static_cast<Engine*>(handle);
+    for(int i=0;i<168;i++) {
+        const auto &r=e.resources[i];
+        load[i]=r.submitted/(r.cap*e.now);
+    }
+}
+
 extern "C" FAST_API int diagnostic_rows(void *handle, int start, int end, double *rows) {
     auto &e=*static_cast<Engine*>(handle);
     if(start<0 || end>int(e.requests.size())) return -1;

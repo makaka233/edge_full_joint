@@ -56,6 +56,7 @@ def build(out):
         ('fast_create', v, [i]), ('fast_destroy', None, [v]), ('fast_set_layout', i, [v,v]),
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
+        ('diagnostic_load', None, [v,v]),
         ('fast_score_detail', i, [v,i,v]), ('improve',d,[v,v,v,i,i,i,i])]:
         fn = getattr(lib, name)
         fn.argtypes, fn.restype = args, ret
@@ -80,20 +81,20 @@ def demand(seed, planning=False):
     return rows
 
 
-def validate(x, whole):
+def validate(x, whole, nodes=NODE):
     if (x.shape != (28,32) or x.dtype != np.uint8 or not x.flags.c_contiguous
-            or (x>1).any() or not x.any(1).all() or np.any(x.T@STAGE > NODE+1e-7)):
+            or (x>1).any() or not x.any(1).all() or np.any(x.T@STAGE > nodes+1e-7)):
         raise ValueError('Infeasible placement')
     if whole and any(not np.all(x[c]==x[c[0]]) for c in CHAINS):
         raise ValueError('Incomplete service copy')
 
 
-def initial(seed):
+def initial(seed, nodes=NODE):
     rng = np.random.default_rng(seed)
     size = np.stack([STAGE[c].sum(0) for c in CHAINS])
-    order = sorted(range(10), key=lambda s: np.all(NODE>=size[s],axis=1).sum())
+    order = sorted(range(10), key=lambda s: np.all(nodes>=size[s],axis=1).sum())
     for _ in range(500):
-        left = NODE.copy()
+        left = nodes.copy()
         x = np.zeros((28,32),dtype=np.uint8)
         for s in order:
             good = np.flatnonzero(np.all(left>=size[s],axis=1))
@@ -103,7 +104,7 @@ def initial(seed):
             left[n] -= size[s]
             x[CHAINS[s],n] = 1
         else:
-            validate(x, True)
+            validate(x, True, nodes)
             return x
     raise ValueError('No feasible full-service starting point found')
 
@@ -303,15 +304,19 @@ def trace_study(out):
 
 
 
-def load_windows(folder, seed):
+def load_windows(folder, seed, *, verify_replay=False):
     meta = json.loads((folder/'manifest.json').read_text())
     reports = [json.loads((folder/f'stats-{s}.json').read_text()) for s in SEEDS]
     for report in reports:
         err = report['error']
         if err['calendar'] <= min(err['last'], err['recent']):
             raise ValueError('Calendar forecast sufficient, stop')
-    if meta['sources'] != validate_configuration()['source_sha256']:
-        raise ValueError('Demand or physics changed since trace generation')
+    current = validate_configuration()['source_sha256']
+    if meta['sources'] != current:
+        inputs = ('configs/environment.yaml', 'configs/services.yaml','simulation/demand.py',
+                  'simulation/native/native_exact.cpp','simulation/native/scenario.hpp')
+        if not verify_replay or any(current[k] != meta['sources'][k] for k in inputs):
+            raise ValueError('Demand or physics changed since trace generation')
     path = folder/f'trace-{seed}.npz'
     digest = sha256(path.read_bytes()).hexdigest()
     if digest != reports[SEEDS.index(seed)]['sha256']:
@@ -336,14 +341,15 @@ def load_windows(folder, seed):
     return windows, digest
 
 
-def forecast_layouts(lib, windows):
+def forecast_layouts(lib, windows, nodes=NODE):
     pilots = [w[0] for w in windows]
     pooled = np.concatenate(pilots)
+    budget = np.ascontiguousarray(np.concatenate((nodes.T.ravel(), STAGE.T.ravel())), dtype='d')
 
     def score(x, data, whole=False, steps=0, seed=0):
-        value = lib.improve(x.ctypes.data, BUDGET.ctypes.data, data.ctypes.data,
+        value = lib.improve(x.ctypes.data, budget.ctypes.data, data.ctypes.data,
                             len(data), seed, whole, steps)
-        validate(x, whole)
+        validate(x, whole, nodes)
         return value
 
     def search(data, whole, starts):
@@ -354,7 +360,7 @@ def forecast_layouts(lib, windows):
             candidates.append(x)
         return min(candidates, key=lambda x:score(x, data, whole))
 
-    starts = [initial(41), initial(42)]
+    starts = [initial(41,nodes), initial(42,nodes)]
     fixed = search(pooled, False, starts)
     full, staged = [], []
     for pilot in pilots:
@@ -374,6 +380,8 @@ def replay_window(lib, window, x):
         check(lib.fast_set_layout(engine, x.ctypes.data))
         check(lib.fast_add_arrivals(engine, rows.ctypes.data, len(rows)))
         check(lib.fast_advance(engine,H))
+        load = np.empty(168)
+        lib.diagnostic_load(engine,load.ctypes.data)
         check(lib.fast_advance(engine,H + E['scoring_tail_seconds']))
         data = np.empty((count,6))
         check(lib.diagnostic_rows(engine,0,count,data.ctypes.data))
@@ -383,7 +391,7 @@ def replay_window(lib, window, x):
         g = stats(data, rows['svc'][:count])
         if not np.allclose(detail, [count,0,g['mean']*g['completed']/1000], rtol=1e-10,atol=1e-7):
             raise ValueError('Misassigned window or unsettled request')
-        return dict(**g, conservation=err[0], capacity=err[1])
+        return dict(**g, conservation=err[0], capacity=err[1], offered=load.tolist())
     finally:
         lib.fast_destroy(engine)
 
@@ -397,22 +405,96 @@ def aggregate(groups):
                 share=sum(g['completed']*g['between'] for g in groups)/ms)
 
 
-def window_study(lib, folder, out):
+def swap_ssd():
+    nodes = NODE.copy()
+    cpu = np.asarray(E['cpu'])
+    for region in np.arange(32).reshape(4,8):
+        a, = region[cpu[region] == 20]
+        b, = region[(cpu[region] == 5) & (NODE[region,0] == 80) & (NODE[region,1] == 12800)]
+        nodes[[a,b],1] = NODE[[b,a],1]
+    if not np.array_equal(np.sort(nodes,axis=0),np.sort(NODE,axis=0)):
+        raise ValueError('Storage budget changed')
+    return nodes
+
+
+def stratified_pilot(a, rng):
+    # Uniform circular block per equal-count stratum. Preserve observed gaps
+    # except when the circular block wraps, or another block begins.
+    if len(a) < 400:
+        raise ValueError('Insufficient planning history')
+    edges = np.linspace(0,len(a),21,dtype=int)
+    indices = np.concatenate([lo+(rng.integers(hi-lo)+np.arange(20))%(hi-lo)
+                              for lo,hi in zip(edges[:-1],edges[1:])])
+    sub = a[indices]
+    pilot = np.empty(400, PLAN)
+    pilot['src'], pilot['svc'] = sub['src'], sub['svc']
+    gaps = np.diff(sub['t'])
+    gaps[np.diff(indices)!=1] = H/len(a)
+    gaps[19::20] = H/len(a)
+    pilot['t'] = np.r_[0.,gaps.cumsum()]
+    return pilot
+
+
+def history_windows(folder, seed):
+    from simulation.demand import EvolvingDemand
+    windows, digest = load_windows(folder, seed, verify_replay=True)
+    model = EvolvingDemand(seed)
+    rng = np.random.default_rng(8000+seed)
+    plan = []
+    with np.load(folder/f'trace-{seed}.npz',allow_pickle=False) as f:
+        for p in range(12*max(DAYS)+3):
+            a = model.read(p*H,(p+1)*H)
+            if not np.array_equal(model.counts,f['counts'][p]):
+                raise ValueError('Replayed counts differ')
+            model.advance()
+            if p%12 == 0 and p//12 in DAYS:
+                if not np.array_equal(a[:400],f[f'pilot{p+1}']):
+                    raise ValueError('Replayed pilot differs')
+                j = DAYS.index(p//12)
+                pilot, rows, n, rates = windows[j]
+                sample = stratified_pilot(a,rng)
+                windows[j] = (sample,rows,n,rates)
+                def shares(z):
+                    return np.bincount(z['src']*10+z['svc'],minlength=320)/len(z)
+                target = shares(rows[:n])
+                plan.append(dict(previous=len(a), arrivals=n,
+                                 positions=sha256(sample.tobytes()).hexdigest(),
+                                 tv={k:float(abs(shares(z)-target).sum()/2) for k,z in
+                                     [('first',pilot),('stratified',sample),('full',a)]}))
+            if p%12 == 1 and p//12 in DAYS and not np.array_equal(a,f[f'window{p}']):
+                raise ValueError('Unmatched evaluation trace')
+            if p%12 == 2 and p//12 in DAYS:
+                tail = a[a['t']<p*H+E['scoring_tail_seconds']]
+                if not np.array_equal(tail,f[f'tail{p-1}']):
+                    raise ValueError('Unmatched deadline tail')
+    return windows,digest,plan
+
+
+
+def window_study(lib, folder, out, *, nodes=NODE, stratified=False):
+    out.mkdir(exist_ok=True)
     for seed in SEEDS:
-        windows, digest = load_windows(folder, seed)
-        fixed, full, staged = forecast_layouts(lib, windows)
+        if stratified:
+            windows, digest, plan = history_windows(folder,seed)
+        else:
+            windows, digest = load_windows(folder, seed)
+            plan = []
+        fixed, full, staged = forecast_layouts(lib, windows, nodes)
         np.savez(out/f'layouts-{seed}.npz', SS=fixed, FD=full, SD=staged)
         arms = {'SS':[fixed]*len(DAYS), 'FD':full}
         arms.update({f'keep{d}':[x]*len(DAYS) for d,x in zip(DAYS,staged)})
         scores = {}
         for name, masks in arms.items():
+            for x in masks:
+                validate(x, name=='FD', nodes)
             scores[name] = [replay_window(lib, w, x) for w,x in zip(windows,masks)]
         totals = {k:aggregate(v) for k,v in scores.items()}
         static = min((k for k in totals if k!='FD'), key=lambda k:totals[k]['capped'])
         scores['SD'] = [scores[f'keep{d}'][j] for j,d in enumerate(DAYS)]
         scores['offline'] = [min(g, key=lambda z:z['capped']) for g in zip(*scores.values())]
         totals.update({k:aggregate(scores[k]) for k in ('SD','offline')})
-        result = dict(seed=seed, trace=digest, scores=scores, totals=totals, strongest_fixed=static)
+        result = dict(seed=seed, trace=digest, scores=scores, totals=totals, strongest_fixed=static,
+                      node_capacity=nodes.tolist(), planning=plan)
         (out/f'windows-{seed}.json').write_text(json.dumps(result,indent=2))
         print(seed, static, {k:round(totals[k]['capped'],2) for k in (static,'FD','SD','offline')},flush=True)
 
@@ -542,6 +624,7 @@ def main():
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
+    checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     parser.add_argument('--frozen-scheduler', type=Path)
     checks.add_argument('--capacity-check',type=Path)
@@ -563,6 +646,13 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.deployment_value:
+        folder = args.deployment_value/'traces'
+        meta.update(seeds=SEEDS,days=DAYS,traces=str(folder),old_results=str(args.deployment_value/'windows'))
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        for label,nodes in [('baseline',NODE),('swap',swap_ssd())]:
+            window_study(lib,folder,out/label,nodes=nodes,stratified=True)
+        return
     if args.window_study:
         meta.update(seeds=SEEDS, days=DAYS, traces=str(args.window_study))
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))

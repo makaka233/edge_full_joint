@@ -1,11 +1,14 @@
-"""Offline pairing and aggregation checks. No native library or new trace."""
+"""Offline pairing, recorded inputs and resource checks. No native clock."""
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 from comparison import city_review as review
-from simulation.native.paths import RESULTS
+from simulation.native.paths import RESULTS, PROJECT
 
 
 def test_regional_requires_entire_declared_grid(tmp_path, monkeypatch):
@@ -60,3 +63,36 @@ def test_measured_directional_peak_uses_runtime_capacity():
     assert peak['link'] == (0,8)
     assert peak['pct'] == pytest.approx(2.27894357)
     assert peak['mbps'] == pytest.approx(100*peak['pct']/100)
+
+
+def test_recorded_regional_grid_and_sharing(tmp_path):
+    src = RESULTS/'ENV_REGIONAL_20261213'
+    output = tmp_path/'review'
+    subprocess.run([sys.executable, '-B', '-m', 'comparison.city_review', '--input', str(src),
+                    '--output', str(output)], cwd=PROJECT, check=True)
+    for name in ('paired.json', 'diagnostics.json'):
+        assert review.read(output/name) == review.read(src/'review'/name)
+    data = review.read(output/'paired.json')
+    assert data['decisions']['formal_gs'] == 224
+    assert data['decisions']['distinct_arrivals'] == 1045180
+    for row in data['groups']:
+        assert len(row['arms']) == 5 and row['physical_gs'] == 56
+        assert row['network']['egress_mbps'] == [40]*4
+        for arm in row['network']['arms'].values():
+            assert 0 < arm['cross_shared_link_s'] <= arm['shared_link_s'] <= arm['busy_link_s']
+
+
+def test_regional_configuration_reconstructs_both_days(tmp_path):
+    src = RESULTS/'ENV_REGIONAL_20261213'
+    output = tmp_path/'structure'
+    subprocess.run([sys.executable, '-B', '-m', 'comparison.city_review', '--input', str(src),
+                    '--output', str(output), '--structure'], cwd=PROJECT, check=True,
+                   env=dict(os.environ, EDGE_CITY_RESOURCE='16043', EDGE_CITY_PROFILE='regional'))
+    actual = json.loads((output/'structure.json').read_bytes())
+    expected = review.read(src/'structure'/'structure.json')
+    assert actual['legal_per_hardware'] == 1296 and actual['additional_gs'] == 0
+    for name,row in actual['groups'].items():
+        assert max(row['region_ssd_gib']) < row['all_services_ssd_gib']
+        assert row['video_requests_by_region'] == expected['groups'][name]['video_requests_by_region']
+        for kind in ('observed', 'fixed_location', 'fixed_mix'):
+            assert row[kind]['all_changes_ms'] == pytest.approx(expected['groups'][name][kind]['all_changes_ms'])

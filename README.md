@@ -1,6 +1,6 @@
 # 协同边缘计算
 
-**环境状态**　保留 ENV_FAIR_20261213 作为公平基线，暂缓正式训练。[结构核查](research/ENV_STRUCTURE_20261213/AI_RESEARCH_REVIEW.md)分开评估业务比例、接入位置、区域链路竞争和静态覆盖能力。[离线复核](research/ENV_STRUCTURE_20261213/REPRODUCE.md)不消耗物理 GS。
+**区域移动与共享链路 ENV_REGIONAL_20261213**　[交接与四组实测](research/ENV_REGIONAL_20261213/AI_RESEARCH_REVIEW.md) · [配置](configs/city_regional.yaml) · [离线复核](research/ENV_REGIONAL_20261213/REPRODUCE.md)。使用 `--city-key 16043 --city-profile regional` 或硬件键 16044 显式选择。保留公平基线及[结构核查](research/ENV_STRUCTURE_20261213/AI_RESEARCH_REVIEW.md)，正式训练暂停。
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 

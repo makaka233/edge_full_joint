@@ -1,5 +1,9 @@
 # 研究与历史证据索引
 
+## 2026-12-13 城市联合决策建模
+
+[本轮交接](../research/URBAN_DST_MODEL_20261213/AI_RESEARCH_REVIEW.md)记录 D/S/T 的数学设计和删除边界。全程冷启动训练、密度偏好、四维读出、V6 独立排序器及专用入口已退出活动工程。旧报告的相对源码链接和复现命令以[删除前提交 f4d9d2c3](https://github.com/makaka233/edge_full_joint/tree/f4d9d2c35eb9036a6a92919e209b0bd17adeafbf)为准，历史报告和运行记录原位保留。可用 `git show f4d9d2c35eb9036a6a92919e209b0bd17adeafbf:<旧路径>` 只读查看。逐路径恢复地址见 [PATH_INDEX.csv](../runs/archive/PATH_INDEX.csv)，旧索引原文及哈希见[本轮材料清单](../runs/results/URBAN_DST_MODEL_20261213/inventory_public.json)。本次只验证新增索引行。
+
 当前开发边界见 [当前架构](CURRENT_ARCHITECTURE.md)，日常入口见 [根 README](../README.md)。本索引不重写历史报告，也不把报告中的“当前”“正在运行”解释为本机此刻状态。
 
 2026-12-12 工程整理按顺序查阅：[入口与身份](../research/PROJECT_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[Windows 最小运行](../research/NATIVE_7200S_WINDOWS_VERIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心职责拆分](../research/CORE_STRUCTURE_SIMPLIFY_20261212/AI_RESEARCH_REVIEW.md)、[核心收拢与重构验收](../research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md)。各轮保留独立提交与验证范围，不构成新的学习效果结论。当前活动源码已迁入根工程核心包，使用根 README 中的统一入口。

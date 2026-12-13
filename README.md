@@ -1,6 +1,8 @@
 # 协同边缘计算 D/S/T 研究工程
 
-**[先读项目现状、问题和下一步判断](research/NATIVE7200_CITY_20261212/AI_RESEARCH_REVIEW.md)**。当前研究要检验需求变化时，调整部署能否持续优于强静态布局。代码位于 `edge_d`、`edge_s` 和 `edge_joint/native7200`。
+**[当前城市 D/S/T 数学模型与算法设计](research/URBAN_DST_MODEL_20261213/AI_RESEARCH_REVIEW.md)**。D 提出适应当前和潜在未来需求的方案，S 在实际生效布局内调度，T 决定保持或采用。当前处于设计和契约核验阶段，尚未接通新的城市联合训练。下表的原生训练命令仍属于旧正式版本。
+
+已移除固定冷启动部署训练、副本密度偏好、四维受限评分和 V6 独立排序网络。旧运行按[恢复索引](docs/RESEARCH_INDEX.md)查阅。[城市物理研究](research/NATIVE7200_CITY_20261212/AI_RESEARCH_REVIEW.md)保留历史边界。
 
 | 要做的事 | 同一入口下的命令 | 使用范围 |
 |---|---|---|

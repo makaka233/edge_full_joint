@@ -246,7 +246,13 @@ def main():
     urban.add_argument("--urban-d-holdout", action="store_true")
     urban.add_argument("--urban-d-v3", action="store_true")
     urban.add_argument("--urban-d-v3-locked", action="store_true")
+    urban.add_argument("--urban-d-v4", action="store_true")
     args=parser.parse_args()
+    if args.urban_d_v4:
+        if args.mode == "probe":
+            parser.error("Urban D V4 supports --preflight or --run")
+        from .urban_v4 import run
+        return run(args.output.resolve(), preflight=args.mode == "preflight")
     if args.urban_d_learning or args.urban_d_holdout or args.urban_d_v3 or args.urban_d_v3_locked:
         if args.mode != "run":
             parser.error("Urban D runs require --run")

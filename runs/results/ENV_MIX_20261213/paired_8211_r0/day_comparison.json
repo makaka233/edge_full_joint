@@ -1,0 +1,41 @@
+{
+  "prior": "d35a22f408ab00e779fdee3216015a05402777c9",
+  "idle_gaps_s": {
+    "3": [
+      15298.409147250542,
+      15300.678266064737
+    ],
+    "10": [
+      70118.45094704762,
+      70120.24082236666
+    ]
+  },
+  "physical_gs": 16,
+  "replay_hours": [
+    4,
+    20
+  ],
+  "replaced_hours": [
+    6,
+    20
+  ],
+  "arms": {
+    "split_home": {
+      "n": 503799,
+      "completed": 503796,
+      "timeout": 3,
+      "done_s": 201581.82909237593,
+      "inter_s": 496.9105042558848,
+      "completed_ms": 400.1259023342304
+    },
+    "whole_calendar": {
+      "n": 503799,
+      "completed": 503777,
+      "timeout": 22,
+      "done_s": 211988.87938539035,
+      "inter_s": 0.0,
+      "completed_ms": 420.7990428014585
+    }
+  },
+  "home_vs_dynamic_whole_pct": 4.91282972736754
+}

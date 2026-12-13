@@ -1,0 +1,74 @@
+{
+  "input_sha256": "88312545b8af1b8e15c32ffd4d16ada104db4430b4465083bdb01050ee7b99bf",
+  "protocol": "native7200_one_GS",
+  "groups": [
+    {
+      "seed": 911,
+      "plan": "fee6adef217b57d6071de5f33778e9313ed2bbdd8107bc5a2128ae87db132458",
+      "arrived": 4038,
+      "traffic_scale": 0.025,
+      "reference": "D_early_S_early",
+      "arms": {
+        "D_early_S_early": {
+          "completed": 4038,
+          "timed_out": 0,
+          "e2e_penalized_ms": 279.04214918802273,
+          "raw_reward": -2.8778176711193266,
+          "holding_cost": 0.08739617923909933,
+          "replicas": 393
+        },
+        "D_early_S_late": {
+          "completed": 4038,
+          "timed_out": 0,
+          "e2e_penalized_ms": 279.1047562797944,
+          "raw_reward": -2.8784437420370432,
+          "holding_cost": 0.08739617923909933,
+          "replicas": 393
+        },
+        "D_late_S_early": {
+          "completed": 4038,
+          "timed_out": 0,
+          "e2e_penalized_ms": 279.8715278441504,
+          "raw_reward": -2.8887346741571207,
+          "holding_cost": 0.09001939571561639,
+          "replicas": 404
+        },
+        "D_late_S_late": {
+          "completed": 4038,
+          "timed_out": 0,
+          "e2e_penalized_ms": 279.6134701343844,
+          "raw_reward": -2.8861540970594604,
+          "holding_cost": 0.09001939571561639,
+          "replicas": 404
+        }
+      },
+      "delta_vs_reference": {
+        "D_early_S_late": {
+          "completed": 0,
+          "timed_out": 0,
+          "e2e_penalized_ms": 0.06260709177166746,
+          "raw_reward": -0.0006260709177166035,
+          "holding_cost": 0.0,
+          "replicas": 0
+        },
+        "D_late_S_early": {
+          "completed": 0,
+          "timed_out": 0,
+          "e2e_penalized_ms": 0.8293786561276875,
+          "raw_reward": -0.010917003037794082,
+          "holding_cost": 0.0026232164765170596,
+          "replicas": 11
+        },
+        "D_late_S_late": {
+          "completed": 0,
+          "timed_out": 0,
+          "e2e_penalized_ms": 0.5713209463616522,
+          "raw_reward": -0.00833642594013373,
+          "holding_cost": 0.0026232164765170596,
+          "replicas": 11
+        }
+      }
+    }
+  ],
+  "scope": "同计划、种子、倍率和请求数。文件不含请求指纹及权重身份，不能验证逐请求配对或 T 的贡献。"
+}

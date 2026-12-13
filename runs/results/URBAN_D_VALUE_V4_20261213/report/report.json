@@ -1,0 +1,34 @@
+{
+  "passes": {
+    "mean": {
+      "L-I": 4,
+      "L-H": 2,
+      "H-I": 1
+    },
+    "high": {
+      "L-I": 0,
+      "L-H": 1,
+      "H-I": 0
+    },
+    "low": {
+      "L-I": 2,
+      "L-H": 4,
+      "H-I": 0
+    },
+    "low-high": {
+      "I": 3,
+      "H": 2,
+      "L": 3
+    }
+  },
+  "paths": 36,
+  "gs": 144,
+  "hashes": {
+    "paired.csv": "a27bb04e25da54dba042cb670081d97e241c554527105150bd5a8d97f7a68fa9",
+    "raw_high.png": "46a3fdf758126f05cdc59fbc279eb84c54cbc1a3fc64998d1452bc7691b03cb0",
+    "raw_low.png": "7dc8406117283adddda051f3ddd81820e1daa91fdcfdbf7567264a12f317b009",
+    "raw_mean.png": "15442c6aa4d6bea4d6a983541033b1cf8a2a658bd9ca51d5174f8885a5babe6f",
+    "service_deltas.csv": "227c2a3c901622e8a6511463b0ac734965501ccb2d3c32ef01b6f605d3ba6d35",
+    "summary.csv": "5e5b8325732c0e9231a50d3bbc9792a0f37bcba4aeb0b5cb49f4c554bdc3a3bd"
+  }
+}

@@ -12,16 +12,35 @@ from comparison import Constraints, CurrentWork, Inputs, aggregate, choose_node,
 from comparison import run
 
 
-def test_deployment_value_balanced_swap():
-    from comparison.physical import NODE, STAGE, E, swap_ssd, initial, validate
+def test_deployment_value_balanced_swap(monkeypatch):
+    from comparison import physical
+    # The legacy SSD diagnostic needs the original paired node classes.
+    nodes0 = np.tile([[20,2560],[80,12800],[60,12800],[40,5120]],(8,1)).astype(float)
+    nodes0[4::8,0] = 40
+    nodes0[5::8,0] = 40
+    cpu = [20,5,10,5,5,5,5,5]*4
+    monkeypatch.setattr(physical,'NODE',nodes0)
+    monkeypatch.setitem(physical.E,'cpu',cpu)
+    from comparison.physical import NODE, STAGE, E, swap_ssd
     nodes = swap_ssd()
     np.testing.assert_array_equal(nodes[:,0],NODE[:,0])
     for ids in np.arange(32).reshape(4,8):
         np.testing.assert_array_equal(np.sort(nodes[ids,1]),np.sort(NODE[ids,1]))
     def max_cpu(capacity):
         return (np.all(STAGE[:,None,:]<=capacity,axis=2)*np.asarray(E['cpu'])).max(1)
-    np.testing.assert_array_equal(np.flatnonzero(max_cpu(nodes)>max_cpu(NODE)),[3,12,19,20])
-    validate(initial(41,nodes),True,nodes)
+    np.testing.assert_array_equal(np.flatnonzero(max_cpu(nodes)>max_cpu(NODE)),
+                                  np.flatnonzero((STAGE[:,1]>2560)&(STAGE[:,0]<=20)))
+
+
+def test_joint_capacity_preserves_totals_and_whole_placements():
+    from comparison.physical import E, NODE, STAGE, CHAINS, initial, validate
+    assert sum(E['cpu']) == 250
+    np.testing.assert_array_equal(NODE.sum(0),[1600,220160])
+    assert sorted(k for chain in CHAINS for k in chain)==list(range(28))
+    for chain in CHAINS:
+        assert np.all(NODE>=STAGE[chain].sum(0),axis=1).any()
+    for seed in (41,42,43):
+        validate(initial(seed),True)
 
 
 def test_stratified_blocks_cover_history_and_preserve_gaps():

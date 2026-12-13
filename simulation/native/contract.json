@@ -1,6 +1,6 @@
 {
   "schema": "native7200-config-contract-v2",
-  "profile_id": "JOINT_CAPACITY_20261214_A",
+  "profile_id": "JOINT_CAPACITY_20261214_B",
   "source_reference_commit": "670b13ebb45742d0fb8e3c7f212260a6ec84b9d1",
   "base_commit": "774633d9",
   "registered_by_round": "JOINT_CAPACITY_20261214",
@@ -34,7 +34,7 @@
       "sha256": "e100e52c2bb2415044020cb826b825129e9a199e4abf46038be4c09ba0faabf0"
     },
     "configs/services.yaml": {
-      "sha256": "c400402c081616f09473f113abf868104c6a89cdaf49c76b4dc015f04888c0bc"
+      "sha256": "18c7041dd0943472933253114e184a41304473ba47c25042784fe6493770869d"
     },
     "configs/training.yaml": {
       "sha256": "4c5081c6028dbe2a49d8aaadb03a2360dde279748f82f04944edc3ffd1a7222b"

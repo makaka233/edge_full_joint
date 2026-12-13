@@ -81,7 +81,7 @@ def test_effective_values_and_units_are_exported_without_recalculation():
 
 @pytest.mark.parametrize('relative,before,after', [
     ('configs/training.yaml', '"holding_weight": 0.08', '"holding_weight": 0.09'),
-    ('configs/services.yaml', '0.367739', '0.367740'),
+    ('configs/services.yaml', '0.001024', '0.001025'),
     ('configs/environment.yaml', '"regional_hours": 72', '"regional_hours": 73'),
     ('configs/environment.yaml', '"hot_region_gain": 1.65', '"hot_region_gain": 1.66'),
     ('configs/environment.yaml', '"initial": 3500', '"initial": 3501'),

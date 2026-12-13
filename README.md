@@ -2,7 +2,7 @@
 
 本轮采用固定 250 CU/s 版本，默认需求模式为 `evolving`。移动用户、固定设备和区域业务随物理时间演化。训练时可用 `--demand-seed` 固定外生需求。D、T 使用已到达请求的历史统计，S 保留 24 个物理特征，默认关闭直接加到 Q 值的人工资源评分。旧版 `variable` 等模式仅用于历史对照。
 
-当前研究分支在[联合容量审查 C](research/JOINT_CAPACITY_20261214/AI_RESEARCH_REVIEW.md)的基础上，将活动期间的平均请求间隔调整为原值的 75%。[分区域负载与资源对照](research/REGIONAL_LOAD_20261214/AI_RESEARCH_REVIEW.md)记录了独立物理评价、各业务阶段数据和复现命令。实验未通过可靠性与时延筛选，未启动正式联合训练。本机该分支的构建目录为 `runs/results/REGIONAL_LOAD_20261214/build`，执行依赖 C++ 的命令时用 `--build-dir` 指定。
+当前研究分支使用 [BALANCED_20261214 的 C 组](research/BALANCED_20261214/AI_RESEARCH_REVIEW.md)，在固定 250 CU/s 下验证约 52% 的到达负荷。物理参数、筛选结果、独立回放与复现命令均记录在该报告中。完成时延和阶段间通信占比达到目标，超时和部署对照未通过完整验收。该版本用于研究诊断，未启动正式训练。本机已核验的构建目录为 `runs/results/BALANCED_20261214/build`，执行依赖 C++ 的命令时用 `--build-dir` 指定。
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 

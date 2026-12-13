@@ -1,0 +1,3 @@
+﻿whole_home=1/320 whole_office=4/320 events=0 time=0
+.
+1 passed in 29.83s

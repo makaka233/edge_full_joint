@@ -5,7 +5,7 @@ import hashlib
 import json
 from math import ceil, isclose
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 
 def read(path):
@@ -150,8 +150,10 @@ def group(folder, periods, shift=False, balance=False):
             if name.startswith('whole_'):
                 for chain in identity['services']['services']:
                     check(all(matrix[i] == matrix[chain[0]] for i in chain), 'whole-chain co-location')
-        check(all(t['start_s'] == i*7200 and t['end_s'] == (i+1)*7200
+        origin = identity.get('start_day', 0) * 86400
+        check(all(t['start_s'] == origin+i*7200 and t['end_s'] == origin+(i+1)*7200
                   for i, t in enumerate(traces[:-1])), 'GS times')
+        check(traces[-1]['start_s'] == origin + 86400, 'settlement starts after final GS')
         same(traces[-1]['end_s']-traces[-1]['start_s'], 1.50001, 'tail')
     check(set(summary)==set(names+extra) and len(traces)==steps+1, folder)
     arrivals = []
@@ -237,6 +239,101 @@ def group(folder, periods, shift=False, balance=False):
                 retrospective_per_period_best_no_switch_ms_gs=100*(oracle-summary[best]['reward'])/12)
 
 
+def location_costs(identity, site_types, path_time):
+    """Isolated three-stage route. Hold B endpoints fixed and vary only the middle host."""
+    svc, profile = identity['services'], identity['profile']
+    fast = [i for i, kind in enumerate(site_types) if kind == 'C']
+    matrix, cpu = identity['fixtures']['split_mixed'], profile['cpu']
+    rows = []
+    for service in (1,2,6):
+        first, middle, last = svc['services'][service]
+        for b, kind in enumerate(site_types):
+            if kind != 'B' or not all(matrix[k][b] for k in (first,middle,last)):
+                continue
+            def cost(c):
+                wire = (svc['input'][middle] * path_time[b][c] +
+                        svc['input'][last] * path_time[c][b])
+                compute = svc['work'][middle] / cpu[c]
+                return 1000 * (compute + wire)
+            times = {c: cost(c) for c in fast}
+            rows.append(dict(service=service, endpoint=b, via_c_ms=times,
+                             best=min(times, key=times.get),
+                             spread_ms=max(times.values())-min(times.values())))
+    check(bool(rows), 'isolated routes')
+    return rows
+
+
+def fair_metrics(folder, result):
+    data = read(folder/'calendar.json')
+    summary = data['summary']
+    windows = data['windows']
+    for field in ('boundaries','colocated'):
+        check(summary[field] == sum(w[field] for w in windows), field)
+    same(summary['inter_ms'], 1000*summary['inter_s']/summary['completed'], 'mean interstage')
+    same(summary['colocated_pct'], 100*summary['colocated']/summary['boundaries'], 'colocation')
+    services = []
+    for j in range(10):
+        totals = {field:sum(w['by_service'][j][field] for w in windows)
+                  for field in ('n','completed','timeout','inter_s','done_s','colocated','boundaries')}
+        services.append(dict(service=j, **totals,
+                             inter_ms=1000*totals['inter_s']/totals['completed'],
+                             inter_pct=100*totals['inter_s']/totals['done_s'],
+                             colocated_pct=100*totals['colocated']/totals['boundaries']))
+    day = windows[4:9]
+    def share(ids):
+        return 100*sum(w['by_service'][s]['n'] for w in day for s in ids)/sum(w['n'] for w in day)
+    result.update(daytime_home_pct=share((2,5,8)), daytime_office_pct=share((1,6,9)),
+                  service_breakdown=services, reference_share_met=10 <= summary['inter_pct'] <= 30)
+    for field in ('radio_ms','first_ms','inter_ms','cpu_ms','inter_pct','colocated_pct','peak_link'):
+        result[field] = summary[field]
+
+
+def fair_pairs(folder, groups):
+    """Enforce matched traces, fixed hardware and an inert whole-chain payload control."""
+    from simulation.native.configuration import _cpp_array, digest
+    from simulation.native.paths import CONFIG, NATIVE
+    from simulation.native.inputs import apply_city_profile
+    city = read(CONFIG/'city.yaml')
+    header = NATIVE/'scenario.hpp'
+    path_time = _cpp_array(header.read_text(encoding='utf-8'), 'PATH_TIME')
+    sites, positions, common = city['node_types'], {}, None
+    references = {}
+    for g in groups:
+        key = g['payload']
+        d = folder/g['folder']
+        ident = read(d/'identity.json')
+        check(ident['whole_continuation']=='local one-stage lookahead' and
+              ident['city_profile']==key and ident['start_day']==g['day'] and ident['paired'],
+              'declared protocol')
+        for path in ('configs/city.yaml','configs/city_demand.yaml','simulation/native/scenario.hpp'):
+            check(ident['runtime']['source_sha256'][path] == digest(CONFIG.parent/path), path)
+        demand = read(CONFIG/'city_demand.yaml')
+        source = read(CONFIG/'city.yaml')
+        apply_city_profile(source, demand, key)
+        check(ident['demand_config']==demand and ident['services']['input']==source['services']['input'],
+              'frozen inputs')
+        fixed = [ident[k] for k in ('runtime','profile','fixtures','dispatch','demand_config')]
+        fixed.append({k:v for k,v in ident['services'].items() if k != 'input'})
+        if common is None:
+            common = fixed
+        check(common==fixed, 'hardware or non-payload change')
+        if key not in positions:
+            positions[key] = location_costs(ident,sites,path_time)
+        whole = read(d/'whole_calendar.json')
+        whole['summary'].pop('elapsed_s')
+        scenario = (g['demand'], g['day'])
+        pair = ident['plan'], read(d/'input.json'), whole
+        check(references.setdefault(scenario, pair) == pair, 'payload pair or whole-chain drift')
+        fair_metrics(d, g)
+    a, b = positions['compact'], positions['dense']
+    check([(v['service'],v['endpoint']) for v in a]==[(v['service'],v['endpoint']) for v in b],
+          'mismatched endpoints')
+    return dict(paired_inputs_and_whole_equal=True, matched_endpoints=len(a),
+                best_site_changes=sum(x['best']!=y['best'] for x,y in zip(a,b)),
+                median_spread_ms={k:median(row['spread_ms'] for row in v) for k,v in positions.items()},
+                isolated_positions=positions)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, required=True)
@@ -245,8 +342,14 @@ def main():
     groups, periods, hashes = [], [], {}
     shift = (args.input / 'd7311_r0').is_dir()
     balance = (args.input / 'd8211_r0').is_dir()
-    check(not (shift and balance), 'multiple protocols in one input folder')
-    if balance:
+    fair = any(args.input.glob('d*_r15033_*'))
+    check(sum((shift,balance,fair)) <= 1, 'multiple protocols in one input folder')
+    if fair:
+        balance = True
+        cases = [(s,day,payload) for s,day in ((15031,0),(15032,5)) for payload in ('compact','dense')]
+        pairs = [(s,15033) for s,day,payload in cases]
+        budget = 56
+    elif balance:
         pairs = [(s,k) for s in (8211,8212) for k in (0,8317)]
         budget = 68
         if read(args.input/'d8211_r0/identity.json').get('paired'):
@@ -256,9 +359,12 @@ def main():
         pairs, budget = [(7311,0),(7312,8127)], 48
     else:
         pairs, budget = [(s,k) for s in (5101,5102) for k in (0,6201)], 83
-    for seed, key in pairs:
-        folder = args.input / f'd{seed}_r{key}'
+    for i, (seed, key) in enumerate(pairs):
+        payload = cases[i][2] if fair else None
+        folder = args.input / (f'd{seed}_r{key}' + (f'_{payload}' if fair else ''))
         result = group(folder, periods, shift, balance)
+        if fair:
+            result.update(payload=payload, day=cases[i][1], folder=folder.name)
         check((result['demand'],result['resource'],result['physical_gs'])==(seed,key,budget), folder)
         if not shift and (seed,0) in pairs:
             check(read(folder/'input.json')==read(args.input/f'd{seed}_r0/input.json'), 'hardware pairing')
@@ -287,6 +393,10 @@ def main():
         decisions[test] = dict(hits=hits, mean_net_ms_gs=sum(r['net_ms_gs'] for r in rows)/4,
                                passed=hits>=3 and all(r['reliable'] and r['net_ms_gs']>=0 for r in rows))
     result = dict(decisions=decisions, groups=groups, source_sha256=hashes)
+    if fair:
+        result['pair_checks'] = fair_pairs(args.input,groups)
+        decisions['interstage_share_hits'] = sum(g['reference_share_met'] for g in groups)
+        decisions['dynamic_faster_than_static'] = sum(g['static_split']['gain_ms']>0 for g in groups)
     args.output.mkdir(parents=True, exist_ok=False)
     with (args.output/'periods.csv').open('x', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=list(periods[0]))

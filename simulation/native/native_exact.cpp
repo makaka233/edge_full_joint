@@ -45,6 +45,8 @@ struct Later {
 struct Req {
 #ifdef PLACEMENT_DIAGNOSTICS
  double last_completion=0, elapsed[4]{};
+ double cpu_seconds[3]{}, wired_seconds[3]{};
+ unsigned char host[3]{};
 #endif
  double at=0,finish=-1;
  int32_t id=-1,access=-1,service=-1; int64_t user=-1;
@@ -350,6 +352,13 @@ public:
 #ifdef PLACEMENT_DIAGNOSTICS
     const int component=idx>=136?0:(idx<32?3:(req.stage==0?1:2));
     req.elapsed[component]+=now-(idx>=136?req.at:req.last_completion);
+    if(idx<136){
+      if(req.stage>=3)throw runtime_error("stage diagnostics need a larger chain buffer");
+      if(idx<32){
+        req.cpu_seconds[req.stage]=now-req.last_completion;
+        req.host[req.stage]=idx;
+      }else req.wired_seconds[req.stage]+=now-req.last_completion;
+    }
     req.last_completion=now;
 #endif
     req.active_res=-1;req.active_job=-1;

@@ -23,6 +23,27 @@ extern "C" FAST_API int diagnostic_rows(void *handle, int start, int end, double
     return 0;
 }
 
+// Completed cohort only. Index by access region and the actual service stage.
+extern "C" FAST_API int diagnostic_stages(void *handle, int end, double *rows) {
+    const auto &e=*static_cast<Engine*>(handle);
+    if(end<0 || end>int(e.requests.size())) return -1;
+    for(int i=0;i<end;i++) {
+        const auto &q=e.requests[i];
+        if(q.state!=2) continue;
+        int region=q.access/8;
+        for(int j=0;j<LEN[q.service];j++){
+            int k=STAGES[START[q.service]+j], host=q.host[j];
+            double *p=rows+(region*28+k)*5;
+            p[0]++;
+            p[1]+=1000*q.cpu_seconds[j];
+            p[2]+=1000*q.wired_seconds[j];
+            p[3]+=host/8!=region;
+            p[4]+=1000*WORK[k]/CPU[host];
+        }
+    }
+    return 0;
+}
+
 namespace placement {
 using Mask=array<array<unsigned char,32>,28>;
 struct Demand {double t; int src,svc;};

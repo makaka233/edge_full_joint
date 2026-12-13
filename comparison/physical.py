@@ -57,6 +57,7 @@ def build(out):
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
         ('diagnostic_load', None, [v,v]),
+        ('diagnostic_stages', i, [v,i,v]),
         ('joint_search', d, [v,v,v,i,i,i,i]),
         ('fast_score_detail', i, [v,i,v]), ('improve',d,[v,v,v,i,i,i,i])]:
         fn = getattr(lib, name)
@@ -260,6 +261,7 @@ def select(lib, out, reference=None):
 
 DAYS = (0, 1, 3, 5, 7)
 SEEDS = (1401, 1402, 1403)
+REGIONAL_SEEDS = (3401, 3402, 3403)
 
 
 def trace_study(out):
@@ -538,12 +540,16 @@ def rotate_equivalent_sites(x):
     return y
 
 
-def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None):
+def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, prepared=None):
     out.mkdir(exist_ok=True)
     seconds = 120 if joint=='screen' else H
     seeds = (2401,2402,2403) if joint=='holdout' else SEEDS
+    if joint=='regional':
+        seeds = REGIONAL_SEEDS
     for seed in seeds:
-        if joint:
+        if prepared is not None:
+            windows,digest,plan = prepared[seed]
+        elif joint:
             windows,digest,plan = joint_windows(seed,seconds)
         elif stratified:
             windows, digest, plan = history_windows(folder,seed)
@@ -863,6 +869,35 @@ def communication_study(lib, reference, out):
 
 
 
+def regional_nodes(ram, ssd):
+    nodes = NODE.copy()
+    cpu = np.asarray(E['cpu'])
+    for region in np.arange(32).reshape(4,8):
+        a, = region[cpu[region]==13]
+        b, = region[(cpu[region]==6) & (NODE[region,0]>32)]
+        for k,swap in enumerate((ram,ssd)):
+            if swap:
+                nodes[[a,b],k] = NODE[[b,a],k]
+    return nodes
+
+
+def regional_screen(lib, out):
+    prepared = {s:joint_windows(s,120) for s in SEEDS}
+    results = {}
+    for ram,ssd in product(range(2),repeat=2):
+        key = f'ram{ram}-ssd{ssd}'
+        folder = out/key
+        window_study(lib,None,folder,nodes=regional_nodes(ram,ssd),
+                     joint='screen',prepared=prepared)
+        results[key] = json.loads((folder/'aggregate.json').read_text())['metrics']['planned']
+    eligible = [k for k,v in results.items() if v['mean']<=400 and v['timeout']<0.01]
+    selected = min(eligible or results,key=lambda k:results[k]['capped'])
+    interaction = sum((-1)**(r+s)*results[f'ram{r}-ssd{s}']['capped']
+                      for r,s in product(range(2),repeat=2))
+    (out/'screen.json').write_text(json.dumps(dict(results=results,eligible=eligible,
+        selected=selected,interaction_ms=interaction),indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -875,6 +910,7 @@ def main():
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
+    checks.add_argument('--regional-load', choices=['screen','holdout'])
     checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
@@ -905,6 +941,14 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.regional_load:
+        screen = args.regional_load=='screen'
+        meta.update(study=args.regional_load,days=DAYS,seeds=SEEDS if screen else REGIONAL_SEEDS,
+                    numpy=np.__version__,physical_config=E,services=S)
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        if screen:
+            return regional_screen(lib,out)
+        return window_study(lib,None,out,joint='regional')
     if args.communication:
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))
         return communication_study(lib,args.communication,out)

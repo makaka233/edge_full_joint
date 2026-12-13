@@ -84,6 +84,8 @@ assert SAMPLE_DTYPE.itemsize==LIB.fast_sample_size(),(SAMPLE_DTYPE.itemsize,LIB.
 class Runner:
     def __init__(self,kind='A',choose=None,done=None,bounded=True):
         from .native.inputs import CITY, ENVIRONMENT, SERVICES
+        self._city = CITY is not None
+        self._layout_ready = not self._city  # A/B presets are baseline-only
         self.handle=LIB.fast_create(int(kind=='B'))
         assert self.handle
         try:
@@ -163,12 +165,19 @@ class Runner:
         if LIB.fast_restore_state(self.handle,str(path).encode()):
             raise RuntimeError('Invalid exact event state checkpoint')
         self.time=float(LIB.fast_now(self.handle))
+        self._layout_ready=True
 
     def set_layout(self,mask):
+        if self._city:
+            from .reward import legal
+            raw=np.asarray(mask)
+            if not np.isin(raw, (0,1)).all() or not legal(raw):
+                raise ValueError('City deployment violates binary, coverage or storage constraints')
         data=np.ascontiguousarray(mask,dtype=np.uint8)
         if data.shape!=(28,32) or not data.any(1).all():raise ValueError('illegal shape/coverage')
         r=LIB.fast_set_layout(self.handle,data.ctypes.data_as(C.POINTER(C.c_uint8)))
         if r:raise RuntimeError('native matrix rejected')
+        self._layout_ready=True
     def arrivals(self,rows):
         if not rows:return
         table=(Arrival*len(rows))()
@@ -189,6 +198,8 @@ class Runner:
             raise RuntimeError('native arrivals rejected')
         self.allocated_arrivals+=len(table)
     def advance(self,until):
+        if not self._layout_ready:
+            raise RuntimeError('Install a legal city layout before advancing')
         if LIB.fast_advance(self.handle,float(until))!=0:raise RuntimeError('Native physical advance failed')
         self.time=float(until)
     def macro(self,p):

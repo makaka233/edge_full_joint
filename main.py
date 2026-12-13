@@ -38,7 +38,7 @@ def build_directory(override=None):
     configured = override or os.environ.get('FAST_NATIVE_BUILD_DIR')
     if configured:
         return Path(configured).expanduser().resolve()
-    return RESULTS / 'NATIVE7200_BUILD'
+    return RESULTS / 'ENV_CITY_20261213' / 'build'
 
 
 def status(build_dir=None):
@@ -166,9 +166,9 @@ def command_for(action, options, build_dir=None):
             if not option_value(options, '--input'):
                 raise ValueError('compare needs --input and --output, or no arguments for the catalog')
             output = output_path(options)
-    elif action == 'city-check':
+    elif action in ('city-check', 'city-review'):
         output = output_path(options)
-        command = python + ['-m', 'simulation.city_check']
+        command = python + ['-m', 'simulation.city_check' if action == 'city-check' else 'comparison.city_review']
     elif action == 'acceptance':
         output = output_path(options)
         command = python + ['-m', 'tests.validation.acceptance',
@@ -199,10 +199,11 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 city-check --city-key N --output DIR          Continuous physical validation with fixed layouts
+city-review --input DIR --output DIR          Audit four existing city groups without running physics
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-check', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-check', 'city-review', *COMMANDS])
     parser.add_argument('--city-key', type=int, help='Select city profile. 0 = nominal hardware, positive = resampled hardware')
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
@@ -233,7 +234,7 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config', 'city-check'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config', 'city-check', 'city-review'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
             raise ValueError('Use a fresh output or --continue-run')

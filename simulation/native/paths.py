@@ -16,7 +16,7 @@ def build_directory() -> Path:
     configured = os.environ.get("FAST_NATIVE_BUILD_DIR")
     if configured:
         return Path(configured).expanduser().resolve()
-    return RESULTS / 'NATIVE7200_BUILD'
+    return RESULTS / 'ENV_CITY_20261213' / 'build'
 
 
 def library_path() -> Path:

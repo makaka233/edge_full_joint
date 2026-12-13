@@ -388,6 +388,8 @@ def audit(root=ROOT, build_dir=None):
                          for row in nodes), 'Whole chain has no guaranteed host')
         _require(demand['history_lags_gs'] == [0, 1, 3, 6] and demand['nominal_rps'] == 20,
                  'City history or reference load drift')
+        _require(0 < demand['knot_seconds'] < 7200 and 7200 % demand['knot_seconds'] == 0,
+                 'A city decision must coincide with a demand knot to prevent lookahead')
         for kind in ('mobile', 'fixed'):
             origin = demand[kind]
             for name, probabilities in origin.items():

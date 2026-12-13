@@ -16,6 +16,23 @@ entry = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(entry)
 
 
+def test_city_uses_an_explicit_process_local_profile(monkeypatch):
+    monkeypatch.setenv('EDGE_CITY_RESOURCE', '91')
+    assert 'EDGE_CITY_RESOURCE' not in entry.environment()
+    with patch.object(entry.subprocess, 'call', return_value=0) as run:
+        assert entry.main(['city-review', '--input', 'x', '--output', 'runs/results/city/fresh']) == 0
+        assert run.call_args.args[0][5] == 'comparison.city_review'
+    assert os.environ['EDGE_CITY_RESOURCE'] == '91'
+
+
+def test_city_dry_run_selects_resources_without_advancing(capsys):
+    entry.main(['city-check','--city-key','6201','--seed','5101','--dry-run',
+                '--output','runs/results/city/fresh'])
+    p = json.loads(capsys.readouterr().out)
+    assert p['city_resource']=='6201' and p['command'][5]=='simulation.city_check'
+    assert p['physical_execution_possible']
+
+
 @pytest.mark.parametrize('action', ['train', 'prepare', 'check', 'resume', 'evaluate', 'audit-config'])
 def test_help_never_imports_or_executes_simulator(action):
     before = set(sys.modules)

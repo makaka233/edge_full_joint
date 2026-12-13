@@ -42,6 +42,11 @@ def _check_segments(rows):
 
 def test_effective_tables_and_single_request_exact_route():
     with closing(Runner()) as r:
+        if CITY is not None:
+            with pytest.raises(RuntimeError, match="legal city layout"):
+                r.advance(1.)
+            with pytest.raises(ValueError, match="storage"):
+                r.set_layout(np.ones((28, 32), bool))
         cpu, work, inputs, outputs = r.physical_tables()
         np.testing.assert_array_equal(cpu, ENVIRONMENT['cpu'])
         np.testing.assert_array_equal(work, SERVICES['work'])

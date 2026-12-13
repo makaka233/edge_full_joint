@@ -417,7 +417,7 @@ def window_study(lib, folder, out):
         print(seed, static, {k:round(totals[k]['capped'],2) for k in (static,'FD','SD','offline')},flush=True)
 
 
-def scheduling_study(folder, out, layouts):
+def scheduling_study(folder, out, layouts, frozen=None):
     """Locked layout. One original StrictS update/GS, then no test-time updates."""
     import torch
     from copy import deepcopy
@@ -425,7 +425,6 @@ def scheduling_study(folder, out, layouts):
     from simulation.demand import EvolvingDemand
     from simulation.environment import Runner, LIB, Arrival
     from simulation.topology import STAGE_SERVICE, WORK
-    from training.trainer import original_p6_s_epsilon
 
     def admit(runner, a):
         if a.dtype != ARR or not a.flags.c_contiguous or C.sizeof(Arrival) != ARR.itemsize:
@@ -449,6 +448,60 @@ def scheduling_study(folder, out, layouts):
     report = dict(model_seed=seed, demand=1404, layout_sha=sha256(x.tobytes()).hexdigest(),
                   training=[], evaluation={})
     path = out/'scheduler.json'
+    if frozen:
+        saved = json.loads((frozen/'scheduler.json').read_text())
+        if (any(saved[k] != report[k] for k in ('layout_sha','model_seed','demand'))
+                or saved['training'][-1]['total_S_updates'] != 4):
+            raise ValueError('Incompatible scheduler study')
+        weights = torch.load(frozen/'S.pt',map_location='cpu',weights_only=True)
+        initial_model.load_state_dict(weights['initial'])
+        agent.online.load_state_dict(weights['updated'])
+        report.update(training=saved['training'], frozen_sha=sha256((frozen/'S.pt').read_bytes()).hexdigest())
+    else:
+        learn_scheduler(agent,model,x,seed,admit,verify,report,path)
+        torch.save(dict(initial=initial_model.state_dict(), updated=agent.online.state_dict()),out/'S.pt')
+    for s,(data,digest) in windows.items():
+        _,rows,n,rates = data[0]
+        scores = report['evaluation'][s] = dict(trace=digest)
+        for name,network in [('deterministic',None), ('raw',initial_model),
+                             ('initial',initial_model), ('updated',agent.online)]:
+            if frozen and s == SEEDS[0] and name == 'deterministic':
+                # Identical fixed mask and arrivals already scored by window_study.
+                prior = json.loads((layouts.parent/f'windows-{s}.json').read_text())
+                if prior['trace'] != digest or layouts.name != f'layouts-{s}.npz':
+                    raise ValueError('Cannot reuse unmatched deterministic result')
+                g = prior['scores']['SS'][0]
+                scores[name] = dict(arrived=n,completed=g['completed'],timed_out=g['timeout'],
+                                    mean=g['mean'],capped=g['capped'],pending=0)
+                continue
+            runner = Runner()
+            try:
+                runner.set_layout(x)
+                if network is not None:
+                    runner.set_native_s24(network,0.,seed+711,resource_q_prior=name!='raw')
+                    runner.set_stage_collection(False)
+                runner.set_stage_work_rates(rates[STAGE_SERVICE]*WORK)
+                admit(runner,rows[:n])
+                runner.advance(H)
+                admit(runner,rows[n:])
+                runner.advance(H+E['scoring_tail_seconds'])
+                verify(runner)
+                g = runner.macro(0)
+                if g['pending'] or g['arrived'] != n:
+                    raise ValueError('Unsettled test cohort')
+                total = runner.macro_detail(0)[2]*1000
+                g.update(mean=total/g['completed'], capped=(total+1500*g['timed_out'])/n)
+                scores[name] = g
+                print('S',s,name,g['mean'],g['capped'],flush=True)
+                path.write_text(json.dumps(report,indent=2))
+            finally:
+                runner.close()
+
+
+def learn_scheduler(agent,model,x,seed,admit,verify,report,path):
+    from simulation.environment import Runner
+    from simulation.topology import STAGE_SERVICE, WORK
+    from training.trainer import original_p6_s_epsilon
     runner = Runner()
     try:
         runner.set_layout(x)
@@ -477,33 +530,6 @@ def scheduling_study(folder, out, layouts):
         runner.close()
     if agent.updates != 4:
         raise RuntimeError('Unexpected S updates')
-    torch.save(dict(initial=initial_model.state_dict(), updated=agent.online.state_dict()),out/'S.pt')
-    for s,(data,digest) in windows.items():
-        _,rows,n,rates = data[0]
-        scores = report['evaluation'][s] = dict(trace=digest)
-        for name,network in [('deterministic',None), ('raw',initial_model),
-                             ('initial',initial_model), ('updated',agent.online)]:
-            runner = Runner()
-            try:
-                runner.set_layout(x)
-                if network is not None:
-                    runner.set_native_s24(network,0.,seed+711,resource_q_prior=name!='raw')
-                    runner.set_stage_collection(False)
-                runner.set_stage_work_rates(rates[STAGE_SERVICE]*WORK)
-                admit(runner,rows)
-                runner.advance(H)
-                runner.advance(H+E['scoring_tail_seconds'])
-                verify(runner)
-                g = runner.macro(0)
-                if g['pending'] or g['arrived'] != n:
-                    raise ValueError('Unsettled test cohort')
-                total = runner.macro_detail(0)[2]*1000
-                g.update(mean=total/g['completed'], capped=(total+1500*g['timed_out'])/n)
-                scores[name] = g
-                print('S',s,name,g['mean'],g['capped'],flush=True)
-                path.write_text(json.dumps(report,indent=2))
-            finally:
-                runner.close()
 
 
 
@@ -517,6 +543,7 @@ def main():
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
+    parser.add_argument('--frozen-scheduler', type=Path)
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
@@ -533,7 +560,7 @@ def main():
         meta = dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                     sources=validate_configuration()['source_sha256'], layouts=str(layouts))
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))
-        return scheduling_study(folder,out,layouts)
+        return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if args.window_study:

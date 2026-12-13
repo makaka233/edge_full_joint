@@ -14,6 +14,26 @@
     "C","B","E","E","B","B","E","E"
   ],
   "service_names": ["road_scene","product_search","video_clip","sound_event","vibration","speech","lidar","telemetry","ar_scene","ocr"],
+  "fair": {
+    "profile": "ENV_FAIR_20261213",
+    "relative_activity": 4,
+    "preferred_services": {
+      "mobile": {"home_mix":[2,5,8], "work_mix":[1,9], "transit_mix":[], "leisure_mix":[]},
+      "fixed": {"work_mix":[4,6], "other_mix":[2]}
+    },
+    "tensor_header_bytes": 32,
+    "dense_fp16_by_receiving_stage": {
+      "1":[128,128,32], "2":[256,256,4],
+      "4":[128,128,32], "5":[256,512],
+      "7":[8,64,64,32], "8":[8,128,128],
+      "10":[128,256], "11":[128,16],
+      "13":[8,2048], "14":[128,8],
+      "16":[100,512], "17":[100,1024],
+      "19":[256,256,16], "20":[256,256,4],
+      "22":[512], "23":[32],
+      "25":[128,128,32], "27":[64,256,32]
+    }
+  },
   "services": {
     "work": [
       0.22,1.85,0.14, 0.17,3.5,0.12, 0.21,3.8,0.14,

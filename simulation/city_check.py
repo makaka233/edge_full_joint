@@ -14,7 +14,7 @@ from .city_bound import static_bound
 from .city_layouts import layouts
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
-from .native.inputs import CITY_KEY, ENVIRONMENT, SERVICES
+from .native.inputs import CITY_KEY, CITY_PROFILE, ENVIRONMENT, SERVICES
 from .native.paths import RESULTS
 from .reward import holding_cost, switch_cost, system_reward
 
@@ -47,6 +47,7 @@ def describe(rows):
                 completed_ms=float(delay*1000/m) if m else None,
                 p99_ms=float(np.quantile(ok['e2e'], .99)*1000) if m else None,
                 inter_pct=float(100*ok['inter'].sum()/delay) if delay else None,
+                boundaries=int(ok['boundaries'].sum()), colocated=int(ok['colocated'].sum()),
                 colocated_pct=float(100*ok['colocated'].sum()/ok['boundaries'].sum())
                 if ok['boundaries'].sum() else None, **parts)
 
@@ -162,8 +163,8 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
         return summary, windows, timeline, saved
 
 
-def replay(folder, demand, matrices, calibration=False, paired=False):
-    start, steps = START_HOUR*3600, STEPS
+def replay(folder, demand, matrices, calibration=False, paired=False, start_day=0):
+    start, steps = (24*start_day+START_HOUR)*3600, STEPS
     tables, cursor, inputs, intervals = [], 0, [], []
     for p in range(steps+1):
         left, right = p*H, ((p+1)*H if p < steps else p*H + TAIL)
@@ -214,7 +215,8 @@ def replay(folder, demand, matrices, calibration=False, paired=False):
     from .city_plot import write_plots
     timelines = [dict(arm=label, minute=i, active=series[i], rps=sum(v), service_rps=v)
                  for label, series in minutes.items() for i,v in enumerate(intervals)]
-    write_plots(folder, timelines, results, start_hour=START_HOUR)
+    write_plots(folder, timelines, results, start_hour=START_HOUR,
+                profile=CITY_PROFILE, day=start_day)
     return results
 
 
@@ -228,7 +230,7 @@ def check_mix_window(out, demand, matrices):
             and prior['fixtures'] == {k:x.astype(int).tolist() for k,x in matrices.items()}
             and prior['dispatch'] == 'native P3, no updates'
             and prior['runtime']['native']['artifacts'] == RUNTIME_IDENTITY['native']['artifacts'],
-            'incompatible reference physics')
+            'incompatible reference physics or whole-chain score; use the archived ENV_MIX_20261213 version')
     previous = CityDemand(demand.seed)
     previous.mix[1] = [.48, .015, .02, .015, .47]
     inputs, tables, guards = [], [], {}
@@ -291,6 +293,7 @@ def check_mix_window(out, demand, matrices):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', required=True, type=int)
+    parser.add_argument('--start-day', type=int, default=0, help='City day, Monday=0. Start from empty queues.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--calibration', action='store_true',
                       help='Run mixed split and both scheduled deployments for 36 GS')
@@ -301,12 +304,18 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
+    if not 0 <= args.start_day <= 350:
+        parser.error('--start-day must be between 0 and 350')
+    if args.mix_window and (args.start_day or CITY_PROFILE):
+        parser.error('--mix-window is restricted to the original mix and day')
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     demand = CityDemand(args.seed)
     matrices = layouts()
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY,
+          start_day=args.start_day, city_profile=CITY_PROFILE, demand_config=demand.plan.config,
+          whole_continuation='local one-stage lookahead',
           start_hour=4 if args.mix_window else START_HOUR, mix_window=args.mix_window,
           plan=demand.plan.identity, calibration=args.calibration, paired=args.paired,
           profile=ENVIRONMENT, services=SERVICES,
@@ -315,7 +324,7 @@ def main():
     if args.mix_window:
         check_mix_window(out, demand, matrices)
     else:
-        replay(out, demand, matrices, args.calibration, args.paired)
+        replay(out, demand, matrices, args.calibration, args.paired, args.start_day)
 
 
 if __name__ == '__main__':

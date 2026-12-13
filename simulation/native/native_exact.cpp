@@ -595,6 +595,12 @@ public:
    }
    return best;
  }
+ // Price the same continuation that execution allows. The whole-chain flag
+ // applies even while comparing first hosts, before a request is pinned.
+ float next_idle_seconds(int following,int node) const{
+   if(following<0)return 0.f;
+   return whole_chain ? float(WORK[following]/CPU[node]) : next_full[following][node];
+ }
  int pick(int rid,int stage){
   auto mark=profiling?Timer::now():Timer::time_point{};
   auto record=[&](int slot){
@@ -629,7 +635,7 @@ public:
     float feat4=float(double(path_load)/20.);
     float feat5=float(PATH_TIME[src][node]*INPUT[stage]);
     float feat8=float(WORK[stage]/2.);
-    float feat14=following<0?0.f:next_full[following][node];
+    float feat14=next_idle_seconds(following,node);
     double capacity=max(double(feat0*20.f),1.e-6);
     double queued=max(double(feat2*20.f),0.);
     double stage_work=max(double(feat8*2.f),0.);
@@ -675,8 +681,10 @@ public:
        f[6]=float(src==node);f[7]=float(mask[node]);
        f[8]=float(WORK[stage]/2.);f[9]=float(INPUT[stage]/4.);
        f[10]=dims==24?float(OUTPUT[stage]/4.):0.f;f[11]=float(stage/27.);
-       if(following>=0){f[12]=float(eligible[following][node]);
-         f[13]=next_comm[following][node];f[14]=next_full[following][node];f[15]=1.f;
+       const bool has_next=following>=0&&(!whole_chain||eligible[following][node]);
+       if(has_next){f[12]=float(eligible[following][node]);
+         f[13]=whole_chain?0.f:next_comm[following][node];
+         f[14]=next_idle_seconds(following,node);f[15]=1.f;
        }
        if(dims==24){
           double route_work=0.,bottleneck=0.;
@@ -691,7 +699,9 @@ public:
           f[20]=node_pressure_log[node];
           f[21]=stage_pressure_log[stage];
           double nxt=0.;
-          if(following>=0){
+          if(has_next&&whole_chain){
+             nxt=compute[node];
+          }else if(has_next){
              nxt=numeric_limits<double>::infinity();
              for(const auto&host:hosts_by_speed[following]){
                 // Ordered idle CPU time lower-bounds every remaining cost.

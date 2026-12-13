@@ -38,7 +38,7 @@ def build_directory(override=None):
     configured = override or os.environ.get('FAST_NATIVE_BUILD_DIR')
     if configured:
         return Path(configured).expanduser().resolve()
-    return RESULTS / 'ENV_CITY_20261213' / 'build'
+    return RESULTS / 'ENV_FAIR_20261213' / 'build'
 
 
 def status(build_dir=None):
@@ -71,6 +71,7 @@ def status(build_dir=None):
 def environment(build_dir=None):
     env = os.environ.copy()
     env.pop('EDGE_CITY_RESOURCE', None)
+    env.pop('EDGE_CITY_PROFILE', None)
     env['PYTHONPATH'] = os.pathsep.join([str(PROJECT), env.get('PYTHONPATH', '')])
     for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         env.setdefault(key, '1')
@@ -205,12 +206,16 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-check', 'city-review', *COMMANDS])
     parser.add_argument('--city-key', type=int, help='Select city profile. 0 = nominal hardware, positive = resampled hardware')
+    parser.add_argument('--city-profile', choices=('compact','dense'),
+                        help='Use role-based city demand with compact or dense interstage inputs')
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
     args, options = parser.parse_known_args(argv)
     if args.city_key is not None and (args.city_key < 0 or args.action not in {'city-check', *COMMANDS}):
         parser.error('--city-key is for city-check or explicit training/evaluation commands')
+    if args.city_profile and args.action != 'city-check' and args.city_key is None:
+        parser.error('--city-profile requires city-check or an explicit --city-key')
     if args.action == 'status':
         if options:
             parser.error('status does not accept forwarded arguments')
@@ -220,6 +225,8 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
         command, env, output = command_for(args.action, options, args.build_dir)
         if args.action == 'city-check' or args.city_key is not None:
             env['EDGE_CITY_RESOURCE'] = str(args.city_key or 0)
+        if args.city_profile:
+            env['EDGE_CITY_PROFILE'] = args.city_profile
         preview = {
             'action': args.action, 'dry_run': args.dry_run,
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
@@ -227,6 +234,7 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'output': str(output) if output else None,
             'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'city_resource': env.get('EDGE_CITY_RESOURCE'),
+            'city_profile': env.get('EDGE_CITY_PROFILE'),
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': args.action in {'check', 'smoke', 'acceptance', 'city-check', *COMMANDS},

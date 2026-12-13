@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 
-def write_plots(directory, timelines, summary, start_hour=0):
+def write_plots(directory, timelines, summary, start_hour=0, profile=None, day=0):
     """Minute zero starts at start_hour local time. Snapshots represent minute ends."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
@@ -42,7 +42,9 @@ def write_plots(directory, timelines, summary, start_hour=0):
     blue, green, amber = "#215d9f", "#008570", "#bb5a12"
     fig = Figure(figsize=(14, 11), dpi=160, facecolor="white")
     FigureCanvasAgg(fig)
-    fig.text(.055, .955, f"City edge network, {start_hour:02d}:00–24:00", color=ink, size=20, weight="bold")
+    weekday = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[day%7]
+    title = f"{weekday} · {profile} · {start_hour:02d}:00–24:00" if profile else f"City edge network, {start_hour:02d}:00–24:00"
+    fig.text(.055, .955, title, color=ink, size=20, weight="bold")
     fig.text(.945, .956, demand_label, color=muted, size=11, ha="right")
 
     def panel(rect):

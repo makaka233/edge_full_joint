@@ -383,6 +383,20 @@ def audit(root=ROOT, build_dir=None):
         nodes = [city['tiers'][key] for key in city['node_types']]
         _require(all(positive(n, 3) for n in nodes), 'Invalid tier capacity')
         svc = city['services']
+        fair = city['fair']
+        _require(fair['relative_activity'] > 0 and fair['tensor_header_bytes'] == 32,
+                 'Invalid city activity ratio or message header')
+        for kind, roles in fair['preferred_services'].items():
+            _require(set(roles) == {k for k in demand[kind] if k.endswith('_mix')},
+                     'Role prior must replace every calibrated mix')
+            for ids in roles.values():
+                _require(set(ids) <= set(demand[kind]['services']), 'Unknown preferred service')
+        _require(set(fair['preferred_services']) == {'mobile', 'fixed'}, 'Missing city user group')
+        shapes = fair['dense_fp16_by_receiving_stage']
+        _require(set(shapes) == {str(k) for chain in service_data()['services'] for k in chain[1:]},
+                 'Dense tensors must address exactly the interstage inputs')
+        _require(all(shape and all(type(n) is int and n>0 for n in shape) for shape in shapes.values()),
+                 'Invalid city tensor dimensions')
         _require(set(svc) == {'work','input','ram_stage','ssd_stage','terminal_output_bytes'}, 'Unexpected service overlay')
         for name, arr in svc.items():
             _require(positive(arr, 10 if name == 'terminal_output_bytes' else 28), 'Invalid city ' + name)

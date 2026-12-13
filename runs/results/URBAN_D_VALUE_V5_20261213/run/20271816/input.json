@@ -1,0 +1,56 @@
+{
+  "day_offset": 31.75,
+  "key": 20271816,
+  "abi_sha256": "37827e2ca21769b06607f0115ec5b076b7ed36bd5a5188951bbded55eca15c86",
+  "external_sha256": "cbfadc1441eafaee4aeafaae2022caddfa5392ba621e0e372a9e63a14a6eb645",
+  "records": [
+    {
+      "first": 0,
+      "count": 195194,
+      "tail": false,
+      "gs": 1,
+      "sha256": "a086651f737e91cae56ca111a67fdb37316e32572379548a960a09e219115b41",
+      "fixed": 57566
+    },
+    {
+      "first": 195194,
+      "count": 32,
+      "tail": true,
+      "gs": 2,
+      "sha256": "071888eebb09d62f461cf9d166c3ac8a901e1002da67116a7098a5bcef8c3d71",
+      "fixed": 8
+    }
+  ],
+  "stage_pressure_CU_s": [
+    [
+      1.1,
+      7.6,
+      0.7,
+      0.9,
+      7.2,
+      1.0,
+      1.1,
+      7.6,
+      0.9,
+      0.6,
+      2.5,
+      0.6,
+      1.4,
+      0.7,
+      1.8,
+      0.7,
+      8.0,
+      0.7,
+      1.5,
+      7.6,
+      1.1,
+      0.3,
+      1.2,
+      0.2,
+      1.1,
+      6.4,
+      1.0,
+      8.2
+    ]
+  ]
+}

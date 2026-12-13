@@ -1,0 +1,20 @@
+{
+  "status": "CERTIFIED",
+  "solver_status": 0,
+  "nodes": 1,
+  "gap": 0.00011902720350659956,
+  "requested_gap": 0.0005,
+  "absolute_bound": 0.008960998409319904,
+  "seconds": 0.4545763999922201,
+  "time_limit_s": 30.0,
+  "objective": 74136731,
+  "upper_bound": 74145555.28776805,
+  "replicas": 154,
+  "max_replicas": 418,
+  "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "latent": "47360b09642a4984ba07058670080a87f37e54f6cd9afd82a2d49fe0b612c877",
+  "seed": 16,
+  "policy": "A",
+  "version": 7,
+  "index": 7
+}

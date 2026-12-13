@@ -1,0 +1,345 @@
+{
+  "status": "PASS",
+  "request_sha256": "404ac4dc0ab81c82ce44dc049a1efe2dbadcd2418ae68d56df4c93ad1640ffa0",
+  "arms": {
+    "s15_A_v1_d6": {
+      "arrived": 196745,
+      "completed": 196615,
+      "timeouts": 130,
+      "completed_ms": 530.5507758848296,
+      "p99_completed_ms": 1007.1218911795216,
+      "penalized_ms": 537.7988807878003,
+      "gs": 1,
+      "holding": 0.2757960633116883,
+      "switch": 0.0,
+      "total_cost": 0.2757960633116883,
+      "changes": 0,
+      "reward": -5.653784871189691,
+      "end_active": 18,
+      "tail_active": 12,
+      "pending_target": 0,
+      "dispatches": 561901,
+      "layout_sha256": "ef4ae7111bebb651a79d4190bcf18002bd7c2fc8ee29de8efaf07bbe211e32c9",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 426.0975345698057,
+          "wireless": 8.177820985847658,
+          "access": 20.804654681572092,
+          "inter": 76.11133287476639,
+          "penalty": 6.607537675671555
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 873241.3351187059,
+        "submitted_CU": 873276.1,
+        "completed_CU": 872895.8500000001,
+        "cancelled_face_CU": 339.2,
+        "pending_face_CU": 41.05,
+        "lower_CU": 872916.9294213175,
+        "upper_CU": 873254.5749865356,
+        "max_busy_error_CU": 7.675771485082805e-08,
+        "hosts_sha256": "bffc9ec69e9b2a05724a308ab3415ecfbb080268c057618f0781bd2af97851cd",
+        "ticks_sha256": "02d28d5cabcf0f9ebc270fdfe6c65b159aec5a81cf787a50d22048c5bd2992c3"
+      }
+    },
+    "s15_A_v1_d7": {
+      "arrived": 196745,
+      "completed": 196583,
+      "timeouts": 162,
+      "completed_ms": 548.8239127516982,
+      "p99_completed_ms": 1067.6507933813853,
+      "penalized_ms": 557.8411204374551,
+      "gs": 1,
+      "holding": 0.2720513392857143,
+      "switch": 0.0,
+      "total_cost": 0.2720513392857143,
+      "changes": 0,
+      "reward": -5.8504625436602655,
+      "end_active": 17,
+      "tail_active": 12,
+      "pending_target": 0,
+      "dispatches": 561900,
+      "layout_sha256": "ebfe61be201611414e7a734245ccf56dd4fec73a9dacb873c3376ca7152bffba",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 434.7668156949295,
+          "wireless": 8.177820985847658,
+          "access": 19.701909993699974,
+          "inter": 86.96056527493087,
+          "penalty": 8.234008488144553
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 877375.8516034286,
+        "submitted_CU": 877412.05,
+        "completed_CU": 877019.5,
+        "cancelled_face_CU": 356.4,
+        "pending_face_CU": 36.15,
+        "lower_CU": 877038.770435496,
+        "upper_CU": 877390.3707393203,
+        "max_busy_error_CU": 4.206958692520857e-08,
+        "hosts_sha256": "8c558d3f0bf2582a56eab792570b1953495ac05f7b4d1e86b5cdb04361e96f82",
+        "ticks_sha256": "fd09ca3f205982a41ca10484b0512cdddccd0f4c4208b4f7dd6320640cc69de9"
+      }
+    },
+    "s15_B_v1_d6": {
+      "arrived": 196745,
+      "completed": 196234,
+      "timeouts": 511,
+      "completed_ms": 579.0094683432312,
+      "p99_completed_ms": 1179.605449553866,
+      "penalized_ms": 607.3742357410131,
+      "gs": 1,
+      "holding": 0.27351688762626264,
+      "switch": 0.0,
+      "total_cost": 0.27351688762626264,
+      "changes": 0,
+      "reward": -6.347259245036394,
+      "end_active": 19,
+      "tail_active": 13,
+      "pending_target": 0,
+      "dispatches": 561698,
+      "layout_sha256": "6e2242685f750ef6701ca69dc7203da1cf380b455e3b399dd10d58a0aab8e97c",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 455.45688447283425,
+          "wireless": 8.177820985847658,
+          "access": 20.20118527989229,
+          "inter": 97.5656392157583,
+          "penalty": 25.972705786678187
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 892365.0835162255,
+        "submitted_CU": 892475.5,
+        "completed_CU": 891197.0,
+        "cancelled_face_CU": 1234.0,
+        "pending_face_CU": 44.5,
+        "lower_CU": 891223.2513233979,
+        "upper_CU": 892427.46819449,
+        "max_busy_error_CU": 7.299240678548813e-08,
+        "hosts_sha256": "4622e258a2f72a34070e82154752afd9c23d85d0dd69b049a1be6554b15b5f30",
+        "ticks_sha256": "1695e3e4d23d630feb8afc46d88c8b0e49f9633122f4f4586f364db2bd5117f1"
+      }
+    },
+    "s15_B_v1_d7": {
+      "arrived": 196745,
+      "completed": 196712,
+      "timeouts": 33,
+      "completed_ms": 545.8626802872781,
+      "p99_completed_ms": 989.0632478803758,
+      "penalized_ms": 547.7000155768687,
+      "gs": 1,
+      "holding": 0.26569859307359306,
+      "switch": 0.0,
+      "total_cost": 0.26569859307359306,
+      "changes": 0,
+      "reward": -5.7426987488422805,
+      "end_active": 18,
+      "tail_active": 12,
+      "pending_target": 0,
+      "dispatches": 561977,
+      "layout_sha256": "5bcf4422f248559d83f78c9654b126d78ae5ba7641d8943365306b694315159c",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 410.6208889297153,
+          "wireless": 8.177820985847658,
+          "access": 18.78915032535395,
+          "inter": 108.43485731056425,
+          "penalty": 1.6772980253627792
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 837829.1543926927,
+        "submitted_CU": 837848.91875,
+        "completed_CU": 837782.71875,
+        "cancelled_face_CU": 24.9,
+        "pending_face_CU": 41.3,
+        "lower_CU": 837806.699548625,
+        "upper_CU": 837830.3236361563,
+        "max_busy_error_CU": 4.290632205083966e-08,
+        "hosts_sha256": "7bca1ac6fff9f20674f0fc209e59f8ff7e0149d3bcc245024ddd3137c7a8d891",
+        "ticks_sha256": "bbbed6b2c6c6238b3578c425957bee7bcbe2161a2bbe2383ab272879ef579413"
+      }
+    },
+    "s16_A_v1_d6": {
+      "arrived": 196745,
+      "completed": 196598,
+      "timeouts": 147,
+      "completed_ms": 545.6607289342716,
+      "p99_completed_ms": 1054.2576891151882,
+      "penalized_ms": 553.8453733869726,
+      "gs": 1,
+      "holding": 0.26974251443001446,
+      "switch": 0.0,
+      "total_cost": 0.26974251443001446,
+      "changes": 0,
+      "reward": -5.8081962482997405,
+      "end_active": 18,
+      "tail_active": 13,
+      "pending_target": 0,
+      "dispatches": 561889,
+      "layout_sha256": "17ae1887c4135b93d2dcd58bdec68a4f1d1d4b69c79cf3e39150eae6fe92f8ec",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 427.42401395390067,
+          "wireless": 8.177820985847658,
+          "access": 21.356494385630562,
+          "inter": 89.41544376666548,
+          "penalty": 7.471600294797835
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 872848.6145842448,
+        "submitted_CU": 872885.1500000001,
+        "completed_CU": 872448.95,
+        "cancelled_face_CU": 399.85,
+        "pending_face_CU": 36.35,
+        "lower_CU": 872466.567029624,
+        "upper_CU": 872866.5182113465,
+        "max_busy_error_CU": 7.667767931707203e-08,
+        "hosts_sha256": "ce88d1ccc515aa18965c7d7e0b4faf4ca4f7f13c3c8a1f2984ed1ac12b327821",
+        "ticks_sha256": "0890b9ed7a5a35c93ef757a9e7e62349ec9075c52be63b419dab1fbf3a6da28e"
+      }
+    },
+    "s16_A_v1_d7": {
+      "arrived": 196745,
+      "completed": 196707,
+      "timeouts": 38,
+      "completed_ms": 540.9460306082618,
+      "p99_completed_ms": 970.3625332687443,
+      "penalized_ms": 543.0626996511187,
+      "gs": 1,
+      "holding": 0.2689082566738817,
+      "switch": 0.0,
+      "total_cost": 0.2689082566738817,
+      "changes": 0,
+      "reward": -5.6995352531850685,
+      "end_active": 16,
+      "tail_active": 13,
+      "pending_target": 0,
+      "dispatches": 561973,
+      "layout_sha256": "1aadee62b671ac190eb7b7cc9104f957d4351c0af8133b2072e2f971edcee8a2",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 420.14936425256667,
+          "wireless": 8.177820985847658,
+          "access": 22.74358399427823,
+          "inter": 90.06049632864953,
+          "penalty": 1.931434089811685
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 877909.9466794243,
+        "submitted_CU": 877927.9000000001,
+        "completed_CU": 877846.15,
+        "cancelled_face_CU": 52.4,
+        "pending_face_CU": 29.35,
+        "lower_CU": 877860.6431429256,
+        "upper_CU": 877911.6433613142,
+        "max_busy_error_CU": 5.810215952806175e-08,
+        "hosts_sha256": "b20e5bf3b0d08bbe58fc9d2fd190507b96f0889b2e9000fcc6a70a47e0d6c780",
+        "ticks_sha256": "40d3b058a0db7611552d7695964795b544ea591d272392ca3b8d69d8ac5426a3"
+      }
+    },
+    "s16_B_v1_d6": {
+      "arrived": 196745,
+      "completed": 196728,
+      "timeouts": 17,
+      "completed_ms": 551.2641041187684,
+      "p99_completed_ms": 981.2706232307125,
+      "penalized_ms": 552.2101434602001,
+      "gs": 1,
+      "holding": 0.26486580086580086,
+      "switch": 0.0,
+      "total_cost": 0.26486580086580086,
+      "changes": 0,
+      "reward": -5.786967235467802,
+      "end_active": 19,
+      "tail_active": 13,
+      "pending_target": 0,
+      "dispatches": 561981,
+      "layout_sha256": "707ecd2eaccf385b16e28a085e8ac1a59ddfa5e966f302f88e31c7fdd8de5b19",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 431.31272542077915,
+          "wireless": 8.177820985847658,
+          "access": 20.291145645034835,
+          "inter": 91.56438878933314,
+          "penalty": 0.8640626191262802
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 883456.7114145604,
+        "submitted_CU": 883474.25,
+        "completed_CU": 883419.85,
+        "cancelled_face_CU": 16.549999999999997,
+        "pending_face_CU": 37.85,
+        "lower_CU": 883441.5045835592,
+        "upper_CU": 883457.5816215985,
+        "max_busy_error_CU": 6.58947101328522e-08,
+        "hosts_sha256": "5086e27a36db2b1c9939d5944e59f1e519384ee74204ce4105226fd0c9ca5467",
+        "ticks_sha256": "b95eb853213de063f008bfeb3eb270f495d355a16b20b0a9caacb30098ce53dd"
+      }
+    },
+    "s16_B_v1_d7": {
+      "arrived": 196745,
+      "completed": 196727,
+      "timeouts": 18,
+      "completed_ms": 534.7065407206557,
+      "p99_completed_ms": 964.6159496151537,
+      "penalized_ms": 535.7097442697523,
+      "gs": 1,
+      "holding": 0.2667460091991342,
+      "switch": 0.0,
+      "total_cost": 0.2667460091991342,
+      "changes": 0,
+      "reward": -5.623843451896657,
+      "end_active": 17,
+      "tail_active": 11,
+      "pending_target": 0,
+      "dispatches": 561981,
+      "layout_sha256": "fac1ca4ad91c17801256cf8b85fea8df13222cec05a96e7a0347d899037607e1",
+      "per_period_ms": [
+        {
+          "gs": 1,
+          "cpu": 404.47045975002226,
+          "wireless": 8.177820985847658,
+          "access": 23.491100289800052,
+          "inter": 98.65547341194153,
+          "penalty": 0.9148898320160614
+        }
+      ],
+      "traced": true,
+      "cpu": {
+        "served_CU": 842418.1644557266,
+        "submitted_CU": 842432.675,
+        "completed_CU": 842387.475,
+        "cancelled_face_CU": 15.5,
+        "pending_face_CU": 29.699999999999996,
+        "lower_CU": 842402.1149143574,
+        "upper_CU": 842419.2235266076,
+        "max_busy_error_CU": 7.911148713901639e-08,
+        "hosts_sha256": "ff3cf9440b5437dec9a3b9de6ad879c26ab27edc8b1346a18bce82a15b5bd209",
+        "ticks_sha256": "7172acdccdc6b23d02730778013d488aa9302ffecabe788f64a82ba3a42c313d"
+      }
+    }
+  },
+  "target_requests": 196745,
+  "tail_requests": 33,
+  "work_by_host_sha256": "e96f90aae5322440ea314fbe1312d9ad9e35e5d31ac0c76485b486ec570d9dd4"
+}

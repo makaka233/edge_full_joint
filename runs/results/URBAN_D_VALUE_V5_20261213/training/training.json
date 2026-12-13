@@ -1,0 +1,10 @@
+{
+  "samples": 256,
+  "updates": 32,
+  "physical_gs_added": 0,
+  "hashes": {
+    "batches.csv": "5231ec511d05950a1774503ca20d30a43ed54f094ef94ce4fcf98100ce2e4876",
+    "raw_training.png": "504b525750df0d7eb6d52ff46207d795e8d39b6f3dcd29d9b5c59562fe63d078",
+    "updates.png": "24e2d104fe7cf10f62b46d50dff0f9105ed061b415cb81bf7520dc81c1d9448a"
+  }
+}

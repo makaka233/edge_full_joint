@@ -1,5 +1,4 @@
 """V3. Lock all actions before generating either test tape."""
-from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -63,8 +62,8 @@ def bounded(out, hw, learners, scores):
                             matrix_sha256=sha256(a.solution.matrix).hexdigest() if a else None)
                 return cert, a
 
-            with ThreadPoolExecutor(max_workers=4) as pool:
-                pairs = dict(zip(scores,pool.map(solve,scores),strict=True))
+            # Avoid solver worker lifetimes overlapping the native engine pool on Windows.
+            pairs = {k:solve(k) for k in scores}
             records = {k:c for k,(c,_) in pairs.items()}
             dump(out/f'level{level}_pass{repeat}.json',list(records.values()))
             print('MEAN_CHECK',gap,repeat,[(k,r['status'],r['gap'],r['seconds'])
@@ -150,7 +149,29 @@ def unpack(plan,hw):
     return ready
 
 
-def experiment(out):
+INTERRUPTED = '0231d57fb9a28ef04a85f44640389b73da5e4ac67190bb03d016efe58041d879'
+
+
+def load_interrupted(info):
+    prior = ROOT/'run'
+    seal = json.loads(_sealed(ROOT/'interrupted.json',INTERRUPTED))
+    require(seal['physical_gs']==0 and not (prior/'20271402').exists()
+            and {p.name for p in (prior/'20271401').iterdir()}=={'plans.json','input.json','requests.npy'}
+            and all(digest(prior/k)==h for k,h in seal['hashes'].items()), 'Different interrupted run')
+    old = json.loads((prior/'identity.json').read_bytes())
+    drivers = {'edge_joint/native7200/validation/'+x+'.py' for x in ('prototype_city','urban_v3')}
+    require(old['commit']==seal['source'] and old['physics']==info['physics']
+            and all(old[k]==info[k] for k in ('torch','numpy','python','scipy','torch_threads'))
+            and all(k in drivers or info['source_sha256'][k]==h for k,h in old['source_sha256'].items()),
+            'Different physical runtime')
+    gate = json.loads((prior/'gate.json').read_bytes())
+    plan = json.loads(_sealed(prior/'locked.json',gate['sha256']))
+    require(gate['status']=='LOCKED' and gate['gap']==plan['gap'] and gate['planned_gs']==96,
+            'Wrong frozen gate')
+    return prior/'locked.json'
+
+
+def experiment(out, locked_only=False):
     torch.set_num_threads(1)
     start = time.perf_counter()
     city = city_profile()
@@ -159,18 +180,23 @@ def experiment(out):
     lib,w,source = _runtime(json.loads(_sealed(STUDY/'receipt.json',RECEIPT_SHA)),city)
     info = identity(source)
     dump(out/'identity.json',info)
-    old = sealed_models(info,state)
-    learners = fit(out,old,hw,state,info['commit'])
-    trained = time.perf_counter()
-    lock(out,hw,state,learners)
-    path = out/'locked.json'
+    if locked_only:
+        path = load_interrupted(info)
+    else:
+        old = sealed_models(info,state)
+        learners = fit(out,old,hw,state,info['commit'])
+        trained = time.perf_counter()
+        lock(out,hw,state,learners)
+        path = out/'locked.json'
     stamp = digest(path)
     plan = json.loads(path.read_bytes())
     groups = unpack(plan,hw)
     locked = time.perf_counter()
     dump(out/'gate.json',dict(status='LOCKED',commit=info['commit'],sha256=stamp,
                              gap=plan['gap'],planned_gs=96,forward_seconds=plan['forward_seconds'],
-                             replay_s=trained-start,certify_s=locked-trained))
+                             interrupted=INTERRUPTED if locked_only else None,
+                             replay_s=0 if locked_only else trained-start,
+                             certify_s=0 if locked_only else locked-trained))
     print('LOCKED',stamp,plan['gap'],flush=True)
 
     def group(case,n,actions):
@@ -180,6 +206,10 @@ def experiment(out):
     rows = []
     for case,actions,tags in groups:
         rows.extend(execute(group,case,4,actions,tags))
+        if locked_only and case==TEST[0]:
+            for f in ('requests.npy','input.json','plans.json'):
+                require(digest(out/str(case[2])/f)==digest(path.parent/str(case[2])/f),
+                        'First input or layout changed')
     table(out/'summary.csv',rows)
     unique = {r['request_sha256']:r['arrived'] for r in rows}
     require(len(rows)==24 and len(unique)==2 and sum(r['gs'] for r in rows)==96
@@ -187,7 +217,8 @@ def experiment(out):
             and digest(PROJECT/source['dll'])==source['dll_sha256'] and info==identity(source),
             'Unexpected budget, data or runtime change')
     result = dict(commit=info['commit'],status='VERIFIED_PHYSICS',test_gs=96,
-                  reused_train_gs=16,new_train_gs=0,B_updates=2,A_replays=2,S_updates=0,T_updates=0,
+                  reused_train_gs=16,new_train_gs=0,B_updates=0 if locked_only else 2,
+                  A_replays=0 if locked_only else 2,S_updates=0,T_updates=0,
                   distinct=sum(unique.values()),scored=sum(r['arrived'] for r in rows),
                   max_work_error=max(r['max_work_error'] for r in rows),
                   max_capacity_error=max(r['max_capacity_error'] for r in rows),
@@ -197,11 +228,11 @@ def experiment(out):
     print('RESULT',result,flush=True)
 
 
-def run(out):
+def run(out, locked_only=False):
     require(out.parent==ROOT.resolve(), 'Expected a fresh V3 run under '+str(ROOT))
     out.mkdir(parents=True,exist_ok=False)
     try:
-        experiment(out)
+        experiment(out,locked_only)
     except Exception:
         dump(out/'failure.json',dict(trace=traceback.format_exc()))
         raise

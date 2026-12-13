@@ -1,0 +1,22 @@
+{
+  "status": "INTERRUPTED_BEFORE_FIRST_TRACE",
+  "source": "d4a3e67593d2ee6b2feda123f58a7bd142e126cc",
+  "physical_gs": 0,
+  "reason": "No trace created before first native invocation. Worker startup stalled following threaded MILP. Specific cause unknown.",
+  "hashes": {
+    "20271401/input.json": "40a319fa78883a2bc2e646d45a0d2c702a13ea73494d5b7b8d583befe96cc0cc",
+    "20271401/plans.json": "8882edfc42cecb0f4fb4a89968b88d847d5caa8aa82c80ba31f768cad6f4b296",
+    "20271401/requests.npy": "f6c083f5372fd3ad24eb78449228c099ca855197a55a48f47097c1a140f7dbcd",
+    "gate.json": "d03deb73619d1ff497103b353d749b2a3ac226c5b7b56234ef23d5c9f3d1dd5c",
+    "identity.json": "7f2aa4f18b93a95e79f7c0e0d65cff213574ec2fe9c5b294defbf0ef0405a4c5",
+    "level0_pass1.json": "3ad8f2465bee7d374ae52c47cd849b371441a20ece28dc3d155b544e81156f4e",
+    "level1_pass1.json": "899916ac0246ef0e79cca89028bad7d50ff3171229b8cb898098d5667f8d48e4",
+    "level1_pass2.json": "55a7b861fba7022e0c63d0fbb4603d1b21489cd3064aded5e76398041632ac9f",
+    "locked.json": "14aec2fc25bbb9b55379c4c96dd0751255b70b1dd84635422daa24dcc6b7777e",
+    "matched.csv": "61f4d06b982eb9efd1d1dcfa2786cc732f2013e6785f0fb32bdaea121e9e2cb2",
+    "s15_v1.pt": "01f11d0e76262fea40e6d7ee2198a78be3e67240d7acd3cbf903929882a088d2",
+    "s16_v1.pt": "593bed7b9075ea6d71b30dc3d92b599066ceac10ed4f27b992c7148ea3870150",
+    "update15.json": "4ceca92a1ca74effc5e22fcbc8b0f9791311e8675c2e0b10275945becf696297",
+    "update16.json": "935fed3fe47c5b370e7f5f14385d43dd38da72b6a72b057a0f082e5649c47712"
+  }
+}

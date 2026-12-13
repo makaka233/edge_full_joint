@@ -1095,6 +1095,211 @@ def coupling_review(folder):
                 source_sha256=evidence)
 
 
+def _check_plan(plans, n):
+    check(set(plans) == set(PHYSICS_ARMS) and all(len(p)==n for p in plans.values()), 'arm grid')
+    for name in CONSTANT:
+        check(len(set(plans[name]))==1, 'static changed')
+    for name, step in [('follow',12), ('timing',12), ('block48',24)]:
+        seq = plans[name]
+        check(all(seq[i]==seq[i-i%step] for i in range(n)), 'block boundary')
+    seq = plans['timing']
+    check(seq[0]==plans['initial'][0]==plans['follow'][0], 'common starting offer')
+    check(all(seq[i] in (seq[i-1], plans['follow'][i]) for i in range(12,n,12)),
+          'timing used a different proposal')
+
+
+def _audit_run(raw, plan, inputs, matrices, footprint):
+    """Reconstruct charges from binary matrices; check all arrival cohorts."""
+    import numpy as np
+    rows, stats, live = raw['windows'], raw['summary'], raw['active']
+    n = len(plan)
+    check(stats['physical_gs']==len(rows)==n and len(live)==n*120, 'clock')
+    same(stats['final_time'], n*7200+1.50001, 'one tail')
+    previous = matrices[plan[0]]
+    for i, (w, mid, inp) in enumerate(zip(rows, plan, inputs)):
+        x = matrices[mid]
+        check(w['gs']==i+1 and w['layout']==mid and w['replicas']==x.sum() and
+              w['matrix_sha256']==hashlib.sha256(x.tobytes()).hexdigest(), 'installed deployment')
+        check(w['start_active']==(live[i*120-1] if i else 0) and w['active']==live[(i+1)*120-1],
+              'queue continuity')
+        check(w['handover_wait_s']==w['pending_scored']==w['code']==0 and
+              w['changed']==w['command']==int((previous!=x).any()) and
+              w['toggled']==(previous!=x).sum(), 'transition')
+        check(w['request_sha256']==inp['sha256'] and len(w['outcome_sha256'])==64 and
+              w['n']==inp['count']==w['timeout']+w['completed'], 'request matching')
+        check(len(w['by_service'])==10 and len(w['utilization'])==168 and
+              -1e-9<=min(w['utilization'])<=max(w['utilization'])<1.000001, 'resources')
+        check(max(abs(w['conservation_error']),abs(w['capacity_error']))<1e-7, 'resource error')
+        check(len(w['shared_s'])==len(w['busy_s'])==104 and
+              all(-1e-8<=s<=b+1e-8 and b<=7200+1e-8
+                  for s,b in zip(w['shared_s'],w['busy_s'])), 'wired occupancy')
+        for field in ('n','completed','timeout','done_s','inter_s'):
+            same(w[field], sum(s[field] for s in w['by_service']), 'service '+field)
+        f = footprint(x)
+        g = footprint(x & ~previous) + .25*footprint(previous & ~x)
+        same(w['holding'], .08*f, 'holding')
+        same(w['switch'], .04*g, 'switch')
+        sec = (w['done_s'] + 11.5*w['timeout'])/w['n']
+        same(w['penalized_ms'], 1000*sec, 'penalty')
+        same(w['completed_ms'], 1000*w['done_s']/w['completed'], 'completion')
+        for price,(a,b) in PRICES.items():
+            w['reward_'+price] = -10*sec-a*f-b*g
+        same(w['reward'], w['reward_raw'], 'original reward')
+        w.update(added=int((x & ~previous).sum()), removed=int((previous & ~x).sum()),
+                 holding_48h=PRICES['48h'][0]*f, switch_48h=PRICES['48h'][1]*g)
+        previous = x
+    for field in ('n','completed','timeout','done_s','inter_s','holding','switch','reward'):
+        same(stats[field],sum(w[field] for w in rows), 'summary '+field)
+    same(stats['completed_ms'], 1000*stats['done_s']/stats['completed'], 'request weighting')
+    same(stats['completed_ms'],sum(stats[k+'_ms'] for k in ('radio','first','inter','cpu')),
+         'delay decomposition')
+    same(stats['penalized_ms'], 1000*(stats['done_s']+11.5*stats['timeout'])/stats['n'], 'weighted penalty')
+    check(stats['switched_while_active']==sum(w['changed'] for w in rows if w['start_active']) and
+          stats['actual_changes']==sum(w['changed'] for w in rows) and
+          stats['pending_scored']==0 and stats['max_clock_error_s']<1e-8, 'settlement')
+    for field in ['reward_'+p for p in PRICES]+['holding_48h','switch_48h','added','removed']:
+        stats[field] = sum(w[field] for w in rows)
+
+
+def _physics_group(folder, snapshot, ident, hashes):
+    import gzip
+    import numpy as np
+    cfg = snapshot['config']
+    spec = json.dumps(cfg, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    check(hashlib.sha256(spec).hexdigest()==snapshot['config_sha256'] and
+          ident['runtime']['configuration_registry_sha256']==snapshot['registry_sha256'] and
+          ident['runtime']['native']['artifacts']==snapshot['native_artifacts'] and
+          int(cfg['city_resource'])==ident['hardware'] and
+          ident['profile']==cfg['city_profile']=='regional_multiday', 'physical configuration')
+    check(ident['start_s']==86400 and ident['switch']=='immediate' and ident['dispatch']=='P3',
+          'dispatch and day')
+    n, traces = 12*PHYSICS_DAYS, ident['inputs']
+    check(len(traces)==n+1 and all(t['start_s']==86400+i*7200 and len(t['sha256'])==64
+                                   for i,t in enumerate(traces)), 'clock and request hashes')
+    for i,t in enumerate(traces):
+        same(t['end_s']-t['start_s'],7200 if i<n else 1.50001,'window duration')
+    _check_plan(ident['plans'],n)
+    matrices = {}
+    def footprint(x):
+        total = 0.
+        for r in ('ram','ssd'):
+            fraction = (x.T @ np.array(cfg['services'][r+'_stage'])) / cfg['profile'][r+'_node']
+            check(fraction.max()<=1.000001, 'exceeded '+r)
+            total += fraction.sum()
+        return float(total/16)
+    for mid, hosts in ident['hosts'].items():
+        x = np.zeros((28,32), dtype=bool)
+        check(len(hosts)==28 and all(nodes and min(nodes)>=0 and max(nodes)<32 for nodes in hosts),
+              'stage coverage')
+        for j,nodes in enumerate(hosts):
+            x[j,nodes] = True
+        matrices[int(mid)] = x
+    runs, prefixes, matched, counts = {}, {}, 0, {}
+    for name in PHYSICS_ARMS:
+        path = folder/(name+'.json')
+        published = path.with_suffix('.json.gz')
+        if published.exists():
+            data = gzip.decompress(published.read_bytes())
+            if path.exists():
+                check(data==path.read_bytes(), 'archived ledger differs from local '+str(path))
+        else:
+            data = path.read_bytes()
+        hashes[folder.name+'/'+path.name] = hashlib.sha256(data).hexdigest()
+        run = runs[name] = json.loads(data)
+        plan = ident['plans'][name]
+        _audit_run(run,plan,traces,matrices,footprint)
+        # Arrivals immediately before a switch may finish under the next matrix.
+        for i,w in enumerate(run['windows']):
+            services = [s['n'] for s in w['by_service']]
+            check(counts.setdefault(i,services)==services, 'unpaired service counts')
+            key = (i, tuple(plan[:i+2]))
+            matched += int(key in prefixes)
+            check(prefixes.setdefault(key,w['outcome_sha256'])==w['outcome_sha256'], 'matching prefixes')
+    return dict(label=f"{ident['seed']}/{ident['hardware']}", runs=runs, repeated_windows=matched,
+                baseline=max(CONSTANT,key=lambda a:runs[a]['summary']['reward_48h']))
+
+
+def _contrast(groups, price, name, reference=None):
+    """Per-cell net advantage, normalized across 96 equal-duration windows."""
+    rows = []
+    key = 'reward_'+price
+    for g in groups:
+        runs = g['runs']
+        base = reference or max(CONSTANT, key=lambda a:runs[a]['summary'][key])
+        r, b = runs[name], runs[base]
+        gain = [100*(x[key]-y[key]) for x,y in zip(r['windows'], b['windows'])]
+        daily = [mean(gain[i:i+12]) for i in range(0,len(gain),12)]
+        both = sum(x>1e-8 and y>1e-8 for x,y in zip(daily[::2],daily[1::2]))
+        rows.append(dict(pair=g['label'], reference=base, net_ms=mean(gain), daily_ms=daily,
+                         both_days_positive=both))
+    def arm_stat(g, arm, k):
+        return g['runs'][arm]['summary'][k]
+    def delta(k):
+        return [arm_stat(g,name,k)-arm_stat(g,r['reference'],k) for g,r in zip(groups,rows)]
+    net = [x['net_ms'] for x in rows]
+    by_seed = {str(s):mean(x['net_ms'] for x in rows if x['pair'].startswith(str(s)+'/'))
+               for s in PHYSICS_SEEDS}
+    wins = sum(x>1e-8 for x in net)
+    persistent = sum(x['both_days_positive']>0 for x in rows)
+    return dict(net_ms=mean(net), wins=wins, losses=sum(x< -1e-8 for x in net),
+                seed_net_ms=by_seed, persistent_groups=persistent,
+                p99_delta_ms=mean(delta('p99_ms')), timeout_delta=sum(delta('timeout')),
+                changes_delta=sum(delta('actual_changes')), pairs=rows)
+
+
+def review_multiday_physics(folder, output):
+    pairs = [(s,k) for s in PHYSICS_SEEDS for k in PHYSICS_KEYS]
+    check({p.parent.name for p in folder.glob('d*_r*/identity.json')}==
+          {f'd{s}_r{k}' for s,k in pairs}, 'incomplete or extra continuous groups')
+    demands, groups, hashes, commits = {}, [], {}, set()
+    snapshots = {k:read(folder/f'multiday_{k}.json') for k in PHYSICS_KEYS}
+    for seed,key in pairs:
+        path = folder/f'd{seed}_r{key}'
+        ident = read(path/'identity.json')
+        check((ident['seed'],ident['hardware'])==(seed,key), 'wrong seed or hardware')
+        exogenous = (ident['demand'],ident['inputs'])
+        check(demands.setdefault(seed,exogenous)==exogenous, 'unpaired cross-hardware requests')
+        commits.add(ident['commit'])
+        groups.append(_physics_group(path,snapshots[key],ident,hashes))
+    check(len(commits)==1 and len({x[0] for x in demands.values()})==len(demands), 'run identity')
+    rows, records, services = [], [], []
+    for g in groups:
+        for name, run in g['runs'].items():
+            tag = dict(pair=g['label'],arm=name,baseline=g['baseline'])
+            rows.append(dict(**tag,**run['summary']))
+            for w in run['windows']:
+                records.append({**tag,**{k:v for k,v in w.items() if not isinstance(v,list)}})
+            for day in range(PHYSICS_DAYS):
+                windows = run['windows'][day*12:(day+1)*12]
+                for i in range(10):
+                    totals = {k:sum(w['by_service'][i][k] for w in windows)
+                              for k in ('n','timeout','completed','done_s','inter_s','boundaries','colocated')}
+                    services.append(dict(**tag,day=day+1,service=i,**totals))
+    prices = {p:{a:_contrast(groups,p,a) for a in PHYSICS_ARMS[len(CONSTANT):]} for p in PRICES}
+    gate = prices['48h']['block48']
+    measures = dict(positive=gate['net_ms']>1e-8, six_wins=gate['wins']>=6,
+                    all_demands_positive=min(gate['seed_net_ms'].values())>1e-8,
+                    both_days=gate['persistent_groups']>=6,
+                    p99=gate['p99_delta_ms']<=1e-8, timeouts=gate['timeout_delta']<=0)
+    report = dict(physics_commit=commits.pop(), prices=PRICES, checks=measures,
+                  passed=all(measures.values()), physical_gs=len(records),
+                  arrivals=sum(r['n'] for r in rows),
+                  unique_inputs=sum(sum(t['count'] for t in traces[:-1]) for _,traces in demands.values()),
+                  repeated_windows=sum(g['repeated_windows'] for g in groups),
+                  at_switch_live=sum(r['switched_while_active'] for r in rows),
+                  comparisons=prices, timing_vs_follow={p:_contrast(groups,p,'timing','follow') for p in PRICES},
+                  sha256=hashes)
+    output.mkdir(parents=True,exist_ok=False)
+    for filename, data in [('periods',records),('runs',rows),('daily_services',services)]:
+        with (output/(filename+'.csv')).open('x',newline='',encoding='utf-8') as stream:
+            writer = csv.DictWriter(stream,fieldnames=list(data[0]))
+            writer.writeheader()
+            writer.writerows(data)
+    (output/'verification.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n', encoding='utf-8')
+    plot_multiday_physics(output,groups)
+    print(json.dumps({k:v for k,v in report.items() if k not in ('comparisons','timing_vs_follow','sha256')}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path)
@@ -1103,6 +1308,7 @@ def main():
     mode.add_argument('--structure', action='store_true', help='Offline structural review of frozen ledgers')
     mode.add_argument('--coupling', action='store_true', help='Audit controlled downstream placement')
     mode.add_argument('--multiday', action='store_true', help='Compare 28 days of paired intensity snapshots')
+    mode.add_argument('--continuous', action='store_true', help='Audit eight-day physical simulations')
     args = parser.parse_args()
     if args.multiday:
         if args.input is not None:
@@ -1110,6 +1316,8 @@ def main():
         return multiday_review(args.output)
     if args.input is None:
         parser.error('city-review requires --input')
+    if args.continuous:
+        return review_multiday_physics(args.input, args.output)
     if args.coupling:
         report = coupling_review(args.input)
         args.output.mkdir(parents=True, exist_ok=False)

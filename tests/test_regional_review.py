@@ -39,6 +39,26 @@ def test_regional_requires_entire_declared_grid(tmp_path, monkeypatch):
     assert not out.exists()
 
 
+def test_multiday_rejects_unpaired_offer_or_wrong_interval():
+    n = 12*review.PHYSICS_DAYS
+    plans = {k:[1]*n for k in review.PHYSICS_ARMS}
+    plans['follow'][12:] = [2]*(n-12)
+    review._check_plan(plans,n)
+    plans['timing'][12:24] = [3]*12
+    with pytest.raises(ValueError,match='different proposal'):
+        review._check_plan(plans,n)
+    plans['timing'] = plans['follow'].copy()
+    plans['block48'][12:24] = [2]*12
+    with pytest.raises(ValueError,match='block boundary'):
+        review._check_plan(plans,n)
+
+
+def test_continuous_rejects_missing_groups(tmp_path):
+    with pytest.raises(ValueError,match='continuous groups'):
+        review.review_multiday_physics(tmp_path,tmp_path/'review')
+    assert not (tmp_path/'review').exists()
+
+
 def test_regional_checks_both_axes_of_pairing(monkeypatch):
     groups, inputs = [], {}
     for seed, day in review.REGIONAL_DAYS.items():

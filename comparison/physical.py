@@ -3,6 +3,7 @@ import argparse
 import ctypes as C
 from hashlib import sha256
 import json
+from itertools import product
 import os
 from pathlib import Path
 import subprocess
@@ -179,6 +180,31 @@ def run(lib, demands, layouts):
     finally:
         lib.fast_destroy(engine)
 
+def capacity_check(archive):
+    """Diagnostic for the original SSD allocation. Keep the other seven chains."""
+    with np.load(archive) as f:
+        x = f['FD'].copy()
+    pair = (1, 4)
+    eligible = [np.flatnonzero((NODE>=STAGE[CHAINS[s]].sum(0)).all(1)) for s in pair]
+    hosts = eligible[0]
+    if not np.array_equal(hosts, eligible[1]) or len(hosts)!=4:
+        raise ValueError('Expected the four original shared sites')
+    cpu = np.array(E['cpu'])[hosts]
+    for j, group in enumerate(GROUPS):
+        work = np.array([sum(S['work'][k] for k in CHAINS[s]) *
+                         18*(.055+.45*(s in group)/len(group)) for s in pair])
+        def pressure(ids):
+            cap = np.bincount(ids,weights=cpu,minlength=2)
+            return np.max(work/cap)
+        alloc = min((z for z in product(range(2), repeat=4) if len(set(z))==2),key=pressure)
+        x[j][:,hosts] = 0
+        for n,idx in zip(hosts,alloc):
+            x[j,CHAINS[pair[idx]],n] = 1
+        validate(x[j],True)
+        print('min possible max load',j,pressure(alloc),alloc)
+    return {'FD_capacity':x}
+
+
 def select(lib, out):
     d = demand(41)
     pool, chosen, history = {}, {}, {}
@@ -223,6 +249,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--holdout',action='store_true')
+    parser.add_argument('--capacity-check',type=Path)
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
@@ -232,8 +259,12 @@ def main():
     meta['numpy'] = np.__version__
     meta['python'] = sys.version
     (out/'manifest.json').write_text(json.dumps(meta,indent=2))
-    layouts = select(lib,out)
-    layouts['rotated'] = np.roll(layouts['SD'],1,axis=0)
+    if args.capacity_check:
+        layouts = capacity_check(args.capacity_check)
+        np.savez_compressed(out/'masks.npz',**layouts)
+    else:
+        layouts = select(lib,out)
+        layouts['rotated'] = np.roll(layouts['SD'],1,axis=0)
     for seed in meta['seeds']:
         d = demand(seed)
         digest = sha256(b''.join(a.tobytes() for a in d)).hexdigest()

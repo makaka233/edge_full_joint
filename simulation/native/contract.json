@@ -1,6 +1,6 @@
 {
   "schema": "native7200-config-contract-v2",
-  "profile_id": "ENV_CPU_20261213_B",
+  "profile_id": "ENV_CPU_20261213_U",
   "source_reference_commit": "670b13ebb45742d0fb8e3c7f212260a6ec84b9d1",
   "base_commit": "670b13ebb45742d0fb8e3c7f212260a6ec84b9d1",
   "registered_by_round": "ENV_CPU_20261213",
@@ -31,7 +31,7 @@
       "sha256": "5e5d720a10ea73e23c2f67e68010b51a78f9b0ba63820e8ebff1a6120e150985"
     },
     "configs/environment.yaml": {
-      "sha256": "f540eade90f6fbffddc8516546f4af12964c79371447169e4721aff4b6b60c5f"
+      "sha256": "63894b98ccd74902fdb3f8b89498df9309a3a83b590262ea5d05086aea5a6eba"
     },
     "configs/services.yaml": {
       "sha256": "c0c5bc87f3633fc361be0a07b49b6a67ac139c3216935b735e0241c450d4447d"
@@ -73,7 +73,7 @@
       "sha256": "9f4c8594b46a884cc15947f3b3cc072440693daa44e6f454b8a21cfd588f8c8f"
     },
     "simulation/native/scenario.hpp": {
-      "sha256": "3bfcaf1d4e456f4a0749d89071a1e46369a413fe0e510713797bf0cc155a0232"
+      "sha256": "7d84cf7227d858dd1d89d10995f77a98793edbd34cd1a7fae6d296e577b516f7"
     },
     "simulation/reward.py": {
       "sha256": "144b53e9f196afacaf9a64108ec5b4d7fb57d8bdc525079e33d974af04c6732b"

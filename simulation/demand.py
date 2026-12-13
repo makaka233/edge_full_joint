@@ -1,6 +1,6 @@
-"""Formal EXP086/112 demand generation; physical and training objective unchanged.
+"""Continuous evolving demand and the archived P9 generation law.
 
-The LongDemandWorld and DynamicWorld transformations here match the original
+Legacy FormalDemand only: LongDemandWorld and DynamicWorld match the original
 source contracts at P9 commit 733dbbc77d8e392e33808456efd1ed0297ab64df.
 Output includes actual UserPlan stable user identities. No lookahead is provided
 to S/D/T beyond the original 20-component UserPlan.summary.
@@ -329,3 +329,212 @@ class FormalDemand:
         return dict(**self.plan.audit(self.period),nominal_rate=float(self.user_counts.sum()*self.user_rate),
             actual_expected_requests=float(self.expected_counts((self.period-1)*H,self.period*H).sum()),
             macro_time=float(self.macro_time),hot_region=self.hot_region,hot_service=self.hot_service)
+
+# A request belongs to one service. Its stage chain is resolved by the engine.
+EVENTS = np.dtype([('t', 'd'), ('user', 'i8'), ('src', 'i4'), ('svc', 'i4')])
+
+
+class EvolvingDemand:
+    """Source clocks run on physical time, independently of deployment and policy."""
+    mode = 'evolving'
+
+    def __init__(self, seed, *, rate_scale=1., steps=168):
+        if not 0 < rate_scale <= 1:
+            raise ValueError('Bad demand scale')
+        self.seed, self.rate_scale = int(seed), float(rate_scale)
+        self.horizon = max(182, steps + 14)
+        c = self.cfg = ENVIRONMENT['evolving']
+        self.identity = hashlib.sha256(json.dumps(
+            [self.seed, self.rate_scale, c], sort_keys=True).encode()).hexdigest()
+        self.people, self.business, self.traffic = (
+            np.random.default_rng(stable_seed(seed, 'evolving', k))
+            for k in ('sources', 'intensity', 'arrivals'))
+        r = self.people
+        self.base = np.repeat(np.arange(10), c['population_by_primary_service'])
+        self.n = n = len(self.base)
+        self.personal = self.base == c['personal_services'][0]
+        self.mobile = self.personal | (self.base == 5)
+        self.periodic = np.isin(self.base, c['periodic_services'])
+        self.options = np.asarray(c['personal_services'])
+        self.intervals = np.asarray(c['mean_interval_s'])
+        self.duty = np.asarray(c['active_fraction'])[self.base]
+        self.uid = np.arange(n, dtype=np.int64)
+        self.registered = r.random(n) < c['registered_fraction']
+        self.on = r.random(n) < self.duty
+        self.home = r.integers(32, size=n)
+        self.away = r.integers(32, size=n)
+        self.location = self.home.copy()
+        self.pref = r.dirichlet(c['preference_alpha'], size=n)
+        self.phase = r.random(n)
+        self._move(self.mobile)
+        self.daily = self.business.uniform(0, 2*np.pi, 4)
+        self.fields = []
+        for name, shape in [('regional', (4, 1)), ('service', (1, 10)), ('local', (4, 10))]:
+            scale = c[name + '_hours'] * 3600
+            sd = c[name + '_log_sd']
+            self.fields.append((scale, sd, self.business.exponential(scale, shape),
+                                self.business.lognormal(-sd**2/2, sd, shape)))
+        self.next_burst = self.business.exponential(c['burst_interval_hours']*3600)
+        self.bursts = []
+        self.period = 1
+        self.clock = self.generated = 0.
+        self.buffer = np.empty(0, EVENTS)
+        self.history = []
+        self.counts = np.zeros((32, 10), dtype=np.int64)
+        self.active_count = int((self.on & self.registered).sum())
+
+    @property
+    def plan(self):
+        return self
+
+    @property
+    def macro_time(self):
+        return (self.period-1)*H
+
+    def node_demand(self, start, end):
+        """Last completed cohort only, including when a batch is already queued."""
+        if start != self.macro_time or end != start + H:
+            raise ValueError('Observation outside current decision')
+        return self.history[-1]/H if self.history else np.zeros((32, 10))
+
+    def summary(self, period):
+        if period != self.period:
+            raise ValueError('No future observations')
+        if not self.history:
+            return np.zeros(20, dtype=np.float32)
+        regional = np.asarray(self.history).reshape(-1, 4, 80).sum(2)/H
+        out = []
+        for depth in (1, 3, 12, 84):
+            rates = regional[-depth:].mean(0)
+            out.extend([rates.sum(), *rates])
+        return np.asarray(out, dtype=np.float32)/40
+
+    def advance(self):
+        if self.clock != self.period*H:
+            raise ValueError('Incomplete arrival cohort')
+        self.history = self.history[-83:] + [self.counts]
+        self.counts = np.zeros_like(self.counts)
+        self.period += 1
+
+    def _move(self, which):
+        r = self.people
+        dest = np.where(r.random(which.sum()) < self.cfg['return_home_probability'],
+                        self.home[which], self.away[which])
+        self.location[which] = dest
+
+    def _refresh(self, dt):
+        c, r = self.cfg, self.people
+        def renew(hours):
+            return r.random(self.n) < -np.expm1(-dt/(3600*hours))
+
+        # Two-state continuous-time chains sampled at the source refresh epochs.
+        p = c['registered_fraction']
+        previous = self.registered.copy()
+        reset = renew(c['registered_days']*24*(1-p))
+        self.registered[reset] = r.random(reset.sum()) < p
+        new = self.registered & ~previous
+        if new.any():
+            self.uid[new] += self.n
+            self.home[new] = r.integers(32, size=new.sum())
+            self.away[new] = r.integers(32, size=new.sum())
+            self.location[new] = self.home[new]
+            self.phase[new] = r.random(new.sum())
+        changed = (renew(c['personal_preference_days']*24) | new) & self.personal
+        if changed.any():
+            self.pref[changed] = r.dirichlet(c['preference_alpha'], size=changed.sum())
+        change = renew(c['active_hours']*(1-self.duty)) | new
+        self.on[change] = r.random(change.sum()) < self.duty[change]
+        self._move(self.mobile & renew(c['location_hours']))
+
+    def _intensity(self, t):
+        c, r = self.cfg, self.business
+        factor = np.ones((4, 10))
+        until = np.inf
+        for scale, sd, due, values in self.fields:
+            change = due <= t
+            if change.any():
+                values[change] = r.lognormal(-sd**2/2, sd, change.sum())
+                due[change] = t + r.exponential(scale, change.sum())
+            factor *= values
+            until = min(until, due.min())
+        if self.next_burst <= t:
+            self.bursts.append((t + r.uniform(*c['burst_minutes'])*60,
+                                r.integers(4), r.integers(10), r.uniform(*c['burst_multiplier'])))
+            self.next_burst = t + r.exponential(c['burst_interval_hours']*3600)
+        self.bursts = [b for b in self.bursts if b[0] > t]
+        for end, region, service, multiplier in self.bursts:
+            factor[region, service] *= multiplier
+            until = min(until, end)
+        return factor, min(until, self.next_burst)
+
+    def _block(self):
+        t = self.generated
+        if not t:
+            self.refresh = self.people.uniform(*self.cfg['refresh_seconds'])
+            self.last_refresh = 0.
+        if self.refresh <= t:
+            self._refresh(t - self.last_refresh)
+            self.last_refresh = t
+            self.refresh = t + self.people.uniform(*self.cfg['refresh_seconds'])
+        factor, due = self._intensity(t)
+        self.generated = min(self.refresh, due)
+        dt = self.generated - t
+        factor *= (1 + self.cfg['daily_amplitude'] *
+                   np.sin(2*np.pi*t/DAY + self.daily))[:, None]
+        exposure = factor * (dt*self.rate_scale) / self.intervals
+        active = self.registered & self.on
+        self.active_count = int(active.sum())
+        # Expand only personal sources into their eligible service channels.
+        person = np.flatnonzero(active & self.personal)
+        device = np.flatnonzero(active & ~self.personal)
+        who = np.concatenate((device, np.repeat(person, len(self.options))))
+        service = np.concatenate((self.base[device], np.tile(self.options, len(person))))
+        expected = exposure[self.location[who]//8, service]
+        expected[len(device):] *= self.pref[person].ravel()
+        periodic = self.periodic[who]
+        ids = who[periodic]
+        volume = self.phase[ids] + expected[periodic]
+        counts = np.empty(len(who), dtype=np.int64)
+        counts[periodic] = np.floor(volume)
+        counts[~periodic] = self.traffic.poisson(expected[~periodic])
+        channels = np.repeat(np.arange(len(who)), counts)
+        sources = who[channels]
+        rows = np.empty(len(channels), EVENTS)
+        rows['user'] = self.uid[sources]
+        rows['src'] = self.location[sources]
+        rows['svc'] = service[channels]
+        regular = periodic[channels]
+        rows['t'][~regular] = t + dt*self.traffic.random((~regular).sum())
+        # Integrate the sampling clock across rate changes and inactive periods.
+        ranks = np.arange(len(rows))[regular] - (np.cumsum(counts)-counts)[channels[regular]]
+        fraction = (1 + ranks - self.phase[sources[regular]]) / expected[channels[regular]]
+        rows['t'][regular] = t + dt*fraction
+        self.phase[ids] = volume - counts[periodic]
+        return rows[rows['t'].argsort(kind='stable')]
+
+    def read(self, start, end):
+        """Half-open arrival stream. Unconsumed events survive any read partition."""
+        if start != self.clock or not start < end <= self.period*H:
+            raise ValueError('Noncontinuous read or unsplit GS boundary')
+        chunks = [self.buffer]
+        while self.generated < end:
+            chunks.append(self._block())
+        last = chunks[-1]
+        cut = last['t'].searchsorted(end)
+        self.buffer = last[cut:].copy()
+        chunks[-1] = last[:cut]
+        rows = np.concatenate(chunks)
+        self.clock = end
+        self.counts += np.bincount(10*rows['src']+rows['svc'], minlength=320).reshape(32, 10)
+        return rows
+
+    def arrivals(self, start, end, rng):
+        # Arrival RNG is owned by the demand checkpoint, independent of the policy.
+        a = self.read(start, end)
+        return (Arrival(*row) for row in zip(*(a[k].tolist() for k in EVENTS.names)))
+
+
+def create_demand(seed, mode, rate_scale, steps=168):
+    if mode == 'evolving':
+        return EvolvingDemand(seed, rate_scale=rate_scale, steps=steps)
+    return FormalDemand(make_plan(seed, mode, training_steps=steps), seed, rate_scale=rate_scale)

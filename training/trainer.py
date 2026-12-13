@@ -25,7 +25,7 @@ import torch
 from agents.deployment.policy import decode_scores_original
 from agents.scheduling.policy import StrictS
 from agents.timing.policy import StrictP8
-from simulation.demand import FormalDemand, H, make_plan
+from simulation.demand import H, create_demand
 from simulation.environment import Runner, NATIVE_LIBRARY_PATH
 from simulation.native.paths import RESULTS
 from simulation.reward import legal, holding_cost, switch_cost, system_reward
@@ -119,14 +119,17 @@ def create_rows(demand, rng, p, cursor, arrival_mode=TRAINING['arrival_mode']):
 
 
 def training(
-    seed, steps, out, mode=TRAINING['mode'], *, stop_after=None, resume=None,
+    seed, steps, out, mode=TRAINING['mode'], *, stop_after=None, resume=None, demand_seed=None,
     checkpoint_interval=TRAINING['checkpoint_every'], traffic_scale=TRAINING['traffic_scale'],
     arrival_mode=TRAINING['arrival_mode'], advance_chunk_seconds=TRAINING['advance_chunk_seconds'],
 ):
     torch.set_num_threads(1)
     out = Path(out)
     out.mkdir(exist_ok=True, parents=True)
-    if steps < 1 or steps > 336:
+    demand_seed = seed if demand_seed is None else demand_seed
+    if mode == 'evolving' and arrival_mode != 'source-thinning':
+        raise ValueError('Constant-rate batching is invalid for evolving demand')
+    if steps < 1 or (mode != 'evolving' and steps > 336):
         raise ValueError('Continuous engineering acceptance supports 1..336 GS')
     if stop_after is not None and not 0 < stop_after <= steps:
         raise ValueError('Bad stop-after GS')
@@ -143,6 +146,8 @@ def training(
         s = st['s']
         d = st['d']
         dem = st['demand']
+        if dem.plan.seed != demand_seed:
+            raise ValueError('Changed demand seed on resume')
         rng = np.random.default_rng()
         rng.bit_generator.state = st['traffic_rng']
         if st['demand'].rate_scale != traffic_scale:
@@ -170,9 +175,9 @@ def training(
         torch.manual_seed(seed)
         random.seed(seed)
         np.random.seed(seed)
-        plan = make_plan(seed, mode, training_steps=steps)
-        dem = FormalDemand(plan, seed, rate_scale=traffic_scale)
-        rng = np.random.default_rng(seed + 9202)
+        dem = create_demand(demand_seed, mode, traffic_scale, steps)
+        plan = dem.plan
+        rng = np.random.default_rng(demand_seed + 9202)
         s = StrictS(seed)
         d = StrictP8(seed)
         with torch.no_grad():
@@ -200,8 +205,9 @@ def training(
         (out / f'seed{seed}_userplan.json').write_text(
             json.dumps(dict(
                 identity=plan.identity, seed=plan.seed, mode=plan.mode,
-                first=plan.audit(1),
-                preview=[plan.audit(i) for i in range(1, min(14, plan.horizon) + 1)],
+                first=None if mode == 'evolving' else plan.audit(1),
+                preview=[] if mode == 'evolving' else [
+                    plan.audit(i) for i in range(1, min(14, plan.horizon) + 1)],
             ), indent=2) + '\n'
         )
 
@@ -244,6 +250,7 @@ def training(
         r.set_stage_work_rates(node.sum(0)[STAGE_SERVICE] * WORK)
         r.set_training_clock(s.version, p)
         entries = create_rows(dem, rng, p, cursor, arrival_mode)
+        active_count = dem.active_count if mode == 'evolving' else len(dem.plan.active[p])
         cursor += len(entries)
         r.arrivals(entries)
 
@@ -294,7 +301,7 @@ def training(
         engine_history.append(dict(
             gs=p, arrival_mode=arrival_mode, advance_chunk_seconds=advance_chunk_seconds,
             physical_s=r.time, arrivals=len(entries),
-            active_users=len(dem.plan.active[p]), pending_credits=len(open_periods),
+            active_users=active_count, pending_credits=len(open_periods),
             active_requests=r.active(), S_updates=s.updates, D_updates=d.d_updates,
             T_updates=d.t_updates, heap_size=memory['event_heap_size'],
             ring_capacity=memory['ring_capacity'],
@@ -317,7 +324,7 @@ def training(
             )
             checkpoint = save_cp(out, seed, p + 1, steps, mode, st, r)
         print(
-            'GS', seed, p, 'users', len(dem.plan.active[p]), 'requests', len(entries),
+            'GS', seed, p, 'users', active_count, 'requests', len(entries),
             'settled', settled, 'S', s.updates, 'D', d.d_updates, 'T', d.t_updates,
             'KEEP', d.keep_count, 'REDEPLOY', d.redeploy_count,
             'pending', len(open_periods),
@@ -336,9 +343,7 @@ def training(
 
     # Add genuine next-period arrivals during last old-request deadline tail.
     dem.advance()
-    # The next-period exogenous demand is revealed before admitting tail
-    # arrivals, exactly as it would be in a continuing GS. No new policy
-    # update is performed during this terminal accounting extension.
+    # Evolving demand exposes only the just-completed cohort during the tail.
     next_demand = dem.node_demand(steps * H, (steps + 1) * H)
     r.set_stage_work_rates(next_demand.sum(0)[STAGE_SERVICE] * WORK)
     tail = (
@@ -397,9 +402,10 @@ def training(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--seeds', nargs='+', type=int, default=TRAINING['seeds'])
+    parser.add_argument('--demand-seed', type=int, help='Shared exogenous stream across model seeds')
     parser.add_argument('--steps', type=int, default=TRAINING['steps'])
     parser.add_argument(
-        '--mode', choices=['variable', 'stable', 'grow', 'decline'], default=TRAINING['mode'],
+        '--mode', choices=['evolving', 'variable', 'stable', 'grow', 'decline'], default=TRAINING['mode'],
     )
     parser.add_argument('--output', type=Path, default=RESULTS / 'NATIVE7200' / 'trial')
     parser.add_argument('--stop-after', type=int)
@@ -416,7 +422,7 @@ def main():
     )
     parser.add_argument(
         '--traffic-scale', type=float, default=TRAINING['traffic_scale'],
-        help='Engineering diagnostics only; 1.0 is the frozen official 20rps configuration',
+        help='Engineering diagnostics only; 1.0 preserves configured source rates',
     )
     args = parser.parse_args()
     if args.resume and len(args.seeds) != 1:
@@ -425,7 +431,7 @@ def main():
     for seed in args.seeds:
         result.append(training(
             seed, args.steps, args.output, args.mode,
-            stop_after=args.stop_after, resume=args.resume,
+            stop_after=args.stop_after, resume=args.resume, demand_seed=args.demand_seed,
             checkpoint_interval=args.checkpoint_every, traffic_scale=args.traffic_scale,
             arrival_mode=args.arrival_mode, advance_chunk_seconds=args.advance_chunk_seconds,
         ))

@@ -25,7 +25,7 @@ REG_ONE=np.eye(4)[REGIONS]
 PATHS,LINK_BW=Runner.physical_routes()
 
 def placement_features(old,demand):
-    """19 source pair_features channels + exact forecast 20 UserPlan features."""
+    """19 placement channels and 20 history features in evolving mode."""
     x=np.asarray(old,float);node=demand.node_demand((demand.period-1)*H,demand.period*H)
     stage=node[:,STAGE_SERVICE].T
     rg=stage@REG_ONE

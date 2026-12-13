@@ -255,6 +255,54 @@ def select(lib, out, reference=None):
     return chosen
 
 
+DAYS = (0, 1, 3, 5, 7)
+SEEDS = (1401, 1402, 1403)
+
+
+def trace_study(out):
+    from simulation.demand import EvolvingDemand
+
+    manifest = dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                    sources=validate_configuration()['source_sha256'], seeds=SEEDS,
+                    numpy=np.__version__, days=DAYS)
+    (out/'manifest.json').write_text(json.dumps(manifest, indent=2))
+    windows = [12*d+1 for d in DAYS]
+    for seed in SEEDS:
+        model = EvolvingDemand(seed)
+        counts, samples = [], {}
+        for p in range(56*12):
+            a = model.read(p*H, (p+1)*H)
+            counts.append(model.counts)
+            if p+1 in windows:
+                samples[f'pilot{p+1}'] = a[:400].copy()
+            if p in windows:
+                samples[f'window{p}'] = a
+            if p-1 in windows:
+                n = a['t'].searchsorted(p*H+E['scoring_tail_seconds'])
+                samples[f'tail{p-1}'] = a[:n].copy()
+            model.advance()
+        counts = np.stack(counts)
+        np.savez(out/f'trace-{seed}.npz', counts=counts, **samples)
+        y = counts.reshape(len(counts), -1)/H
+        total = y.sum(1)
+        shares = y/total[:, None]
+        forecasts = dict(calendar=np.tile(y[:336].reshape(4,84,-1).mean(0), (4,1)),
+                         last=y[335:-1], recent=(y[333:-3]+y[334:-2]+y[335:-1])/3)
+        error = {name:float(abs(y[336:]-f).sum()/y[336:].sum()) for name,f in forecasts.items()}
+        work = np.array([sum(S['work'][i] for i in chain) for chain in CHAINS])
+        load = counts.sum(1)@work/H/sum(E['cpu'])
+        report = dict(seed=seed, identity=model.identity, requests=int(counts.sum()),
+                      rate_quantiles=np.quantile(total,[0,.1,.5,.9,1]).tolist(),
+                      cpu_quantiles=np.quantile(load,[0,.1,.5,.9,1]).tolist(),
+                      mean_by_service=(counts.sum((0,1))/len(counts)/H).tolist(),
+                      error=error, tv={h:float(abs(shares[h:]-shares[:-h]).sum(1).mean()/2)
+                                       for h in (1,12,36,60,84)},
+                      sha256=sha256((out/f'trace-{seed}.npz').read_bytes()).hexdigest())
+        (out/f'stats-{seed}.json').write_text(json.dumps(report,indent=2))
+        print(seed, error, report['rate_quantiles'], flush=True)
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -262,6 +310,7 @@ def main():
     parser.add_argument('--reference',type=Path,help='Also score prior winners on the planning seed')
     parser.add_argument('--holdout-seeds',type=int,nargs=3,default=[404,505,606])
     checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
@@ -271,6 +320,8 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.trace_study:
+        return trace_study(out)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     meta['seeds'] = [101,202,303] + (args.holdout_seeds if args.holdout else [])

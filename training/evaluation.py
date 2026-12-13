@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from agents.scheduling.policy import DuelingS24
-from simulation.demand import FormalDemand, H, make_plan
+from simulation.demand import H, create_demand
 from simulation.environment import Runner
 from simulation.reward import holding_cost, legal, system_reward
 from simulation.native.inputs import TRAINING
@@ -38,7 +38,7 @@ def evaluate(
     s = DuelingS24()
     s.load_state_dict(weights[s_arm + '_S'])
     s.eval()
-    demand = FormalDemand(make_plan(seed, mode), seed, rate_scale=rate)
+    demand = create_demand(seed, mode, rate)
     rng = np.random.default_rng(seed + 9202)
     arrival = demand.arrivals(0, H, rng)
     start = time.perf_counter()
@@ -54,6 +54,9 @@ def evaluate(
         ])
         runner.advance(H)
         demand.advance()
+        if mode == 'evolving':
+            recent = demand.node_demand(H, 2*H)
+            runner.set_stage_work_rates(recent.sum(0)[STAGE_SERVICE] * WORK)
         tail = demand.arrivals(H, H + 1.50001, rng)
         runner.arrivals([
             dict(arrival=a.time, id=len(arrival) + i, user=a.user, access=a.access, service=a.service)

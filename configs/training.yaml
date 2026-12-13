@@ -1,7 +1,7 @@
 {
   "seeds": [13, 14],
   "steps": 8,
-  "mode": "variable",
+  "mode": "evolving",
   "checkpoint_every": 8,
   "traffic_scale": 1.0,
   "arrival_mode": "source-thinning",

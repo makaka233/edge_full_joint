@@ -239,5 +239,10 @@ if __name__=="__main__":
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--portable",action="store_true")
     mode.add_argument("--review",type=Path)
+    mode.add_argument("--credit",action="store_true",help="Zero-GS deployment gradient audit")
     args=parser.parse_args()
-    run(args.output,args.portable,args.review)
+    if args.credit:
+        from .urban_credit import run as credit
+        credit(args.output.resolve())
+    else:
+        run(args.output,args.portable,args.review)

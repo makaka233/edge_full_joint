@@ -31,7 +31,7 @@
       "sha256": "5e5d720a10ea73e23c2f67e68010b51a78f9b0ba63820e8ebff1a6120e150985"
     },
     "configs/environment.yaml": {
-      "sha256": "98350abf6935513fbad7bf9ab7ef35c67c008dc232fe488ffec0534c177b5862"
+      "sha256": "1b977f6291cc57d20d624650420034a55d6289b9bb960958c2e931f31341ed52"
     },
     "configs/services.yaml": {
       "sha256": "f8b6054121f67771a84e38bf3c489b210521ed74855df2bb9aabc347d430c4fe"

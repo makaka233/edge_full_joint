@@ -291,13 +291,14 @@ def test_match_profiles_preserve_budget_and_enable_joint_hosts():
     assert all(any(np.all(row>=STAGE[c].sum(0)) for c in CHAINS) for row in new)
 
 
-def test_pressure_uses_completed_history_and_expires_peaks():
-    from comparison.physical import H, service_pressure
-    base = np.zeros((32,10),int)
-    spike = base.copy()
-    spike[0,5] = 100*H
-    low = service_pressure([base])
-    assert service_pressure([spike]+[base]*23)[5]==pytest.approx(125)
-    np.testing.assert_array_equal(service_pressure([spike]+[base]*24),low)
-    assert low[5] > 34.97
-    assert np.all(low>0)
+def test_forecast_keeps_past_windows_separate():
+    from comparison.physical import rate_forecast
+    rates = np.zeros((2,10))
+    rates[0,5],rates[1,4] = 100,80
+    f = rate_forecast(rates)
+    np.testing.assert_array_equal(f[13:].reshape(-1,10),rates)
+    assert f[0]==pytest.approx(1-np.exp(-.5)) and f[2]==2
+    assert f[3:13].sum()==pytest.approx(147.80413333)
+    for bad in [[],[np.full(10,np.nan)],[np.ones(9)],[np.full(10,-1)]]:
+        with pytest.raises(ValueError):
+            rate_forecast(bad)

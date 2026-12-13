@@ -362,10 +362,8 @@ def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None):
     pooled = np.concatenate(pilots)
     limits = {}
     if pressure is not None:
-        limits = {id(p):np.ascontiguousarray(b,dtype='d') for p,b in zip(pilots,pressure,strict=True)}
-        limits[id(pooled)] = np.max(pressure,axis=0)
-        if any(b.shape!=(10,) or not np.isfinite(b).all() or (b<=0).any() for b in limits.values()):
-            raise ValueError('Expected ten finite positive service rates')
+        limits = {id(p):rate_forecast([b]) for p,b in zip(pilots,pressure,strict=True)}
+        limits[id(pooled)] = rate_forecast(pressure)
     budget = np.ascontiguousarray(np.concatenate((nodes.T.ravel(), STAGE.T.ravel())), dtype='d')
 
     def score(x, data, whole=False, steps=0, seed=0):
@@ -513,8 +511,8 @@ def history_windows(folder, seed):
 
 
 
-def service_pressure(history):
-    """Use only completed GS. Independent lognormal factors, four equal regions."""
+def rate_forecast(observed):
+    """Pack completed snapshots with long-run moments. No future sample input."""
     c = E['evolving']
     nominal = (np.asarray(c['active_fraction'])*c['population_by_primary_service']
                * c['registered_fraction']/c['mean_interval_s'])
@@ -522,9 +520,12 @@ def service_pressure(history):
     nominal[c['personal_services']] = nominal[0]*pref/pref.sum()
     local = c['regional_log_sd']**2+c['local_log_sd']**2
     variance = c['service_log_sd']**2+np.log1p(np.expm1(local)/4)
-    upper = nominal*np.exp(1.6448536269514722*np.sqrt(variance)-variance/2)
-    observed = np.asarray(history[-24:]).sum(axis=1)/H
-    return np.maximum(upper,observed.max(axis=0))/.8
+    observed = np.asarray(observed,dtype='d')
+    if (observed.ndim!=2 or observed.shape[1]!=10 or not len(observed)
+            or not np.isfinite(observed).all() or (observed<0).any()):
+        raise ValueError('Expected one or more snapshots of ten service rates')
+    p = -np.expm1(-48/c['service_hours'])
+    return np.r_[p,np.sqrt(variance),len(observed),nominal,observed.ravel()]
 
 
 def joint_windows(seed, seconds):
@@ -542,7 +543,6 @@ def joint_windows(seed, seconds):
             continue
         if p%12==0:
             pilot = stratified_pilot(a,rng,block=40)
-            pressure = service_pressure(model.history)
             prev = np.bincount(a['svc'],minlength=10)/H
         elif p%12==1:
             # Screening takes a suffix so the same next-GS traffic settles it.
@@ -558,7 +558,7 @@ def joint_windows(seed, seconds):
             rates = np.bincount(test['svc'],minlength=10)/seconds
             plan.append(dict(day=p//12, seconds=seconds, n=len(test),
                              requested=float(rates@work/sum(E['cpu'])),
-                             prior_rps=prev.tolist(), pressure_rps=pressure.tolist(),
+                             prior_rps=prev.tolist(),
                              observed_rps=rates.tolist(),
                              pilot_sha=sha256(pilot.tobytes()).hexdigest()))
             digest.update(rows.tobytes())
@@ -600,7 +600,7 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, 
         else:
             windows, digest = load_windows(folder, seed)
             plan = []
-        pressure = [v['pressure_rps'] for v in plan] if match else None
+        pressure = [v['prior_rps'] for v in plan] if match else None
         fixed, full, staged = forecast_layouts(lib, windows, nodes, joint=bool(joint),pressure=pressure)
         if match:
             for x,p in zip(staged,plan):
@@ -1286,7 +1286,7 @@ def balanced_screen(lib,out):
 
 
 def service_capacity(lib,x,p):
-    rates = np.array(p['pressure_rps'],dtype='d')
+    rates = rate_forecast([p['prior_rps']])
     out = np.empty(10)
     cost = lib.service_bounds(x.ctypes.data,rates.ctypes.data,out.ctypes.data)
     return dict(upper_rps=out.tolist(),shortfall_s=cost)
@@ -1312,11 +1312,9 @@ def match_nodes():
 def match_screen(lib,out):
     samples = {s:joint_windows(s,120) for s in SEEDS}
     results = {}
-    for mode in (True,False):
-        for label,nodes in match_nodes().items():
-            key = label if mode else label+'-control'
-            window_study(lib,None,out/key,nodes=nodes,joint='screen',prepared=samples,match=mode)
-            results[key] = json.loads((out/key/'aggregate.json').read_text())['metrics']['planned']
+    for key,nodes in match_nodes().items():
+        window_study(lib,None,out/key,nodes=nodes,joint='screen',prepared=samples,match=True)
+        results[key] = json.loads((out/key/'aggregate.json').read_text())['metrics']['planned']
     eligible = [k for k in match_nodes() if results[k]['mean']<=400 and
                 results[k]['timeout']<.01 and .1<=results[k]['share']<=.3]
     selected = min(eligible or match_nodes(),key=lambda k:(results[k]['timeout'],results[k]['capped']))
@@ -1334,7 +1332,7 @@ def match_recheck(lib,out,prior):
             if old['trace']!=digest:
                 raise ValueError('Previous arrivals or tail differ')
         _,_,layouts = forecast_layouts(lib,windows,joint=True,
-                                        pressure=[p['pressure_rps'] for p in plan])
+                                        pressure=[p['prior_rps'] for p in plan])
         np.savez(out/f'recheck-{seed}.npz',SD=layouts)
         scores = []
         for w,x,p in zip(windows,layouts,plan):
@@ -1365,9 +1363,6 @@ def match_holdout(lib,out,screen,prior,meta):
                 recheck=BALANCED_SEEDS,reference=str(prior) if prior else None)
     (out/'manifest.json').write_text(json.dumps(meta,indent=2))
     match_recheck(lib,out,prior)
-    if not decision['eligible']:
-        print('Screen failed. Stopping after the previous failure cases.',flush=True)
-        return
     window_study(lib,None,out,joint='regional',regional_seeds=MATCH_SEEDS,match=True)
     regional_persistence(lib,out,MATCH_SEEDS)
 

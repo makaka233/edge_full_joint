@@ -53,7 +53,12 @@ struct Budget {
 
 // Cheap ranking only: project CPU busy times and idle path times on independent
 // planning draws. Never used for validation, for dispatch, or to estimate gains.
+// Packed forecast: renewal probability, log sd, number of past snapshots,
+// ten nominal rates and one row of observed rates per snapshot.
 double capacity_shortfall(const Mask &x,const double *rates,double *bounds=nullptr) {
+    const double p=rates[0],sd=rates[1];
+    const int periods=int(rates[2]);
+    auto cdf=[](double z){return .5*erfc(-z/sqrt(2.));};
     double lost=0., total=0.;
     for(int s=0;s<10;s++) {
         double limit=numeric_limits<double>::infinity();
@@ -69,8 +74,15 @@ double capacity_shortfall(const Mask &x,const double *rates,double *bounds=nullp
             limit=min(limit,supply/work);
         }
         if(bounds) bounds[s]=limit;
-        lost+=max(0.,rates[s]-limit);
-        total+=rates[s];
+        const double mean=rates[3+s];
+        double d=log(mean/limit)/sd-.5*sd;
+        lost+=p*max(0.,mean*cdf(d+sd)-limit*cdf(d));
+        total+=p*mean;
+        for(int j=0;j<periods;j++) {
+            double recent=rates[13+10*j+s];
+            lost+=(1-p)*max(0.,recent-limit)/periods;
+            total+=(1-p)*recent/periods;
+        }
     }
     return total>0 ? DEADLINE*lost/total : 0.;
 }

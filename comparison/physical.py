@@ -1251,9 +1251,9 @@ def demand_history_audit(counts):
 def balanced_nodes():
     """Reconstruct the three registered hardware alternatives per region."""
     cpu = np.array(E['cpu'])
-    a = NODE.copy()
+    a = match_nodes()['original']
     fast = cpu==13
-    large = (cpu==6)&(NODE[:,0]==64)
+    large = (cpu==6)&(a[:,0]==64)
     a[fast,1],a[large,1] = 11520,8960
     a[cpu==5.5] = 48,2560
     a[cpu==10] = 64,12800
@@ -1324,6 +1324,54 @@ def match_screen(lib,out):
         eligible=eligible,scores=results),indent=2))
 
 
+def match_recheck(lib,out,prior):
+    """Verify old failure cases without using their outcomes to plan."""
+    cohorts = []
+    for seed in BALANCED_SEEDS:
+        windows,digest,plan = joint_windows(seed,H)
+        if prior is not None:
+            old = json.loads((prior/f'windows-{seed}.json').read_text())
+            if old['trace']!=digest:
+                raise ValueError('Previous arrivals or tail differ')
+        _,_,layouts = forecast_layouts(lib,windows,joint=True,
+                                        pressure=[p['pressure_rps'] for p in plan])
+        np.savez(out/f'recheck-{seed}.npz',SD=layouts)
+        scores = []
+        for w,x,p in zip(windows,layouts,plan):
+            p.update(service_capacity(lib,x,p))
+            demand = np.zeros(28)
+            for s,chain in enumerate(CHAINS):
+                demand[chain] = np.array(S['work'])[chain]*p['observed_rps'][s]
+            p['bound'] = cpu_bound(x,demand,np.array(E['cpu']))
+            scores.append(replay_window(lib,w,x,regional=True))
+        cohorts.extend(scores)
+        record = dict(seed=seed,trace=digest,verified=prior is not None,
+                      planning=plan,scores=scores,totals=aggregate(scores))
+        (out/f'recheck-{seed}.json').write_text(json.dumps(record,indent=2))
+        print('recheck',seed,record['totals'],flush=True)
+    (out/'recheck.json').write_text(json.dumps(aggregate(cohorts),indent=2))
+
+
+def match_holdout(lib,out,screen,prior,meta):
+    ref = json.loads((screen/'manifest.json').read_text())
+    decision = json.loads((screen/'selection.json').read_text())
+    key = decision['selected']
+    if (ref['study']!='match-screen' or ref['services']!=S or
+            any(ref['physical_config'][k]!=E[k] for k in set(E)-{'ram_node','ssd_node'}) or
+            not np.array_equal(NODE,match_nodes()[key])):
+        raise ValueError('Active environment differs from the screen decision')
+    meta.update(study='holdout',days=DAYS,seeds=MATCH_SEEDS,screen_sha=ref['sha'],
+                profile=key,numpy=np.__version__,physical_config=E,services=S,
+                recheck=BALANCED_SEEDS,reference=str(prior) if prior else None)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    match_recheck(lib,out,prior)
+    if not decision['eligible']:
+        print('Screen failed. Stopping after the previous failure cases.',flush=True)
+        return
+    window_study(lib,None,out,joint='regional',regional_seeds=MATCH_SEEDS,match=True)
+    regional_persistence(lib,out,MATCH_SEEDS)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1339,6 +1387,8 @@ def main():
     checks.add_argument('--regional-load', choices=['screen','holdout'])
     checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--match-screen',action='store_true')
+    checks.add_argument('--match-holdout',type=Path,metavar='SCREEN_DIR')
+    parser.add_argument('--recheck',type=Path,metavar='BALANCED_HOLDOUT')
     checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--regional-report',type=Path,metavar='HOLDOUT_DIR')
     parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
@@ -1349,6 +1399,8 @@ def main():
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
+    if args.recheck and not args.match_holdout:
+        parser.error('Use --recheck with --match-holdout')
     if (args.regional_load=='holdout') != bool(args.regional_screen):
         parser.error('Use --regional-screen only and always with --regional-load holdout')
     if len(set(args.holdout_seeds + [41,101,202,303,700,701,702])) != 10:
@@ -1399,6 +1451,8 @@ def main():
         window_study(lib,None,out,joint='regional',regional_seeds=BALANCED_SEEDS)
         regional_persistence(lib,out,BALANCED_SEEDS)
         return continuous_check(lib,out)
+    if args.match_holdout:
+        return match_holdout(lib,out,args.match_holdout,args.recheck,meta)
     if args.match_screen:
         meta.update(study='match-screen',days=DAYS,seeds=SEEDS,
                     numpy=np.__version__,physical_config=E,services=S)

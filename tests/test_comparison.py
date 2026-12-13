@@ -277,3 +277,27 @@ def test_demand_history_audit_uses_same_target_hours():
     assert rising['previous']*12==pytest.approx(rising['daily'])
     repeating = demand_history_audit(np.tile(a[:,:12],(1,8,1,1)))
     assert repeating['daily']==0 and repeating['previous']>0
+
+def test_match_profiles_preserve_budget_and_enable_joint_hosts():
+    from comparison.physical import E, STAGE, CHAINS, match_nodes, initial
+    old,new = match_nodes().values()
+    for n in (old,new):
+        np.testing.assert_array_equal(n.reshape(4,8,2).sum(1),np.tile([400,55040],(4,1)))
+        initial(41,n)
+    small = old[:,0]==32
+    assert small.sum()==12
+    assert np.all(new[small]>=STAGE[[14,15]].sum(0))
+    assert np.all(new[np.asarray(E['cpu'])==7.5]>=STAGE[19])
+    assert all(any(np.all(row>=STAGE[c].sum(0)) for c in CHAINS) for row in new)
+
+
+def test_pressure_uses_completed_history_and_expires_peaks():
+    from comparison.physical import H, service_pressure
+    base = np.zeros((32,10),int)
+    spike = base.copy()
+    spike[0,5] = 100*H
+    low = service_pressure([base])
+    assert service_pressure([spike]+[base]*23)[5]==pytest.approx(125)
+    np.testing.assert_array_equal(service_pressure([spike]+[base]*24),low)
+    assert low[5] > 34.97
+    assert np.all(low>0)

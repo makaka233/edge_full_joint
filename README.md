@@ -2,7 +2,7 @@
 
 本轮采用固定 250 CU/s 版本，默认需求模式为 `evolving`。移动用户、固定设备和区域业务随物理时间演化。训练时可用 `--demand-seed` 固定外生需求。D、T 使用已到达请求的历史统计，S 保留 24 个物理特征，默认关闭直接加到 Q 值的人工资源评分。旧版 `variable` 等模式仅用于历史对照。
 
-见[需求生成、调度开局和部署交叉回放](research/DEMAND_20261214/AI_RESEARCH_REVIEW.md)。动态部署相对强静态的目标尚未通过，未进行正式联合训练。
+当前配置为[联合容量审查 C](research/JOINT_CAPACITY_20261214/AI_RESEARCH_REVIEW.md)。动态部署相对强静态的目标尚未通过，未进行正式联合训练。历史[需求与调度诊断](research/DEMAND_20261214/AI_RESEARCH_REVIEW.md)使用旧物理参数。本机已核验的新构建目录为 `runs/results/JOINT_CAPACITY_20261214/build`，执行依赖 C++ 的命令时用 `--build-dir` 指定。
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 

@@ -5,9 +5,8 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
-from edge_joint.native7200.validation.urban_density_audit import (
-    CASES, ROOT, digest, matrix, name, read)
-from edge_joint.native7200.validation.urban_density_physics import _compare, _validate
+from edge_joint.native7200.validation.urban_score_audit import CASES, digest, matrix, read
+from edge_joint.native7200.validation.urban_density_physics import ROOT, _compare, _validate
 from edge_joint.native7200.validation.urban_profile import city_profile
 from edge_joint.native7200.validation.urban_density_services import _bound
 
@@ -25,7 +24,7 @@ def test_matched_locked_physical_inputs():
     assert all(digest(CHECK/p) == v for p, v in summary['hashes'].items())
     cases = {23:{}, 26:{}}
     for seed, day, period in CASES:
-        row = read(CHECK/name((seed, day, period)))
+        row = read(CHECK/f's{seed}_day{day}_p{period}.json')
         assert len(row['Q']) == len(row['B']) == 5
         for arm in 'QM':
             for i, a in enumerate(row[arm]):

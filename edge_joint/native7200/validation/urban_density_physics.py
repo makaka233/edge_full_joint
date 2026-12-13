@@ -1,28 +1,20 @@
-"""Cold-window Q/M deployment replay against locked A/B score controls."""
-from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
+"""Compare sealed historical windows. No generation, training or simulator entry."""
 import json
-from pathlib import Path
-import subprocess
-import time
 
 import numpy as np
 
-from ..configuration import digest
-from ..paths import PROJECT, RESULTS
-from .environment_b import dump, table
+from ..paths import RESULTS
 from .environment_b_design import legal
-from .environment_b_pair import H, S_FILE, S_SHA, require
-from .urban_graph_history import RECEIPT_SHA, STUDY, _sealed
+from .environment_b_pair import H, require
+from .urban_graph_history import _sealed
 from .urban_profile import city_profile
 from .urban_review import CASES
-from .urban_score_audit import matrix
-from .urban_score_physics import _day, _runtime
+from .urban_score_audit import matrix, SCORES_SHA
 
 ROOT = RESULTS / "URBAN_D_DENSITY_20261213"
 OLD = RESULTS / "URBAN_D_SCORE_20261213"
 PHYSICAL_SHA = "913c8fc0956df3cba32dbdb589fda423027b2849e99987d691171bdd15df11b0"
-SCORES_SHA = "df143c3256025388618c07632184af0383c6d3ba68793e8389560cf375b67894"
+
 SEEDS = (13, 14)
 MODES = ("mean", "sample")
 ARMS = tuple(f"s{s}_{a}_{m}" for s in SEEDS for a in "QM" for m in MODES)
@@ -100,49 +92,3 @@ def _compare(rows, references):
                         row["delta_"+field] = None if x is None or y is None else x-y
                     pairs.append(row)
     return counts, pairs
-
-
-def run(out: Path, cases: dict[int, dict[str, np.ndarray]]) -> dict:
-    """Run 18 independent engines. The 16 matched A/B controls cost no new GS."""
-    started = time.perf_counter()
-    require(ROOT.resolve() in out.resolve().parents and
-            all(not (out/p).exists() for p in ("physics", "physical.json", "physical_pairs.csv")),
-            "Fresh density replay path required")
-    city = city_profile()
-    hw = city["hardware"]
-    _validate(cases, hw)
-    receipt = json.loads(_sealed(STUDY/"receipt.json", RECEIPT_SHA))
-    lib, weights, source = _runtime(receipt, city)
-    archive_commit, references, prior = _archive(source, hw)
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=PROJECT, text=True).strip()
-    root = out / "physics"
-    root.mkdir(parents=True)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = [pool.submit(_day, root, day, key, {a: cases[day][a] for a in ARMS}, city,
-                            receipt, lib, weights.copy(), None) for day, key in CASES]
-        results = [job.result() for job in jobs]
-    rows = [r for records, _ in results for r in records]
-    require(len(rows) == 18 and digest(S_FILE) == S_SHA, "Budget or scheduler changed")
-    for r in rows:
-        day, arm = r["day"], r["arm"]
-        ref = prior[day]
-        require(all(r[k] == ref[k] for k in PAIRED), "Different historical inputs")
-        if arm == "ref":
-            require(all(r[k] == ref[k] for k in ("matrix_sha256", "terminal_sha256", "hosts_sha256",
-                                                  "ticks_sha256")), "Different reference trajectory")
-        else:
-            require(sha256(cases[day][arm].tobytes()).hexdigest() == r["matrix_sha256"],
-                    "Executed layout does not match the registered matrix")
-    counts, pairs = _compare(rows, references)
-    table(out/"physical_pairs.csv", pairs)
-    result = dict(status="PASS", commit=commit, source=source, gs=len(rows), simulation_seconds=H,
-                  tail_seconds=1.50001, latency_unit="ms", training_updates=0, rows=rows,
-                  archive=dict(commit=archive_commit, physical_sha256=PHYSICAL_SHA,
-                               scores_sha256=SCORES_SHA, folder=OLD.relative_to(PROJECT).as_posix()),
-                  references=references, reference_checks=[check for _, check in results],
-                  distinct_requests=sum(records[0]["arrived"] for records, _ in results),
-                  scored_requests=sum(r["arrived"] for r in rows), archived_gs=len(references),
-                  pass_counts=counts, pairs_per_control_per_mode=4, seconds=time.perf_counter()-started)
-    dump(out/"physical.json", result)
-    print("DENSITY_PAIRED_COUNTS", counts, flush=True)
-    return result

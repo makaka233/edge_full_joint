@@ -124,11 +124,20 @@ def canonical_option(options, flag, value):
 
 def command_for(action, options, build_dir=None):
     """Construct only; caller decides whether to execute. No filesystem writes."""
+    # Reject stale research invocations before the launcher can preview them as runnable.
+    study_flags = {
+        'env-d': {'--output', '--preflight', '--probe', '--run', '--review'},
+        'env-urban': {'--output', '--plan', '--holdout', '--review'},
+        'audit-parameters': {'--output', '--portable', '--review'},
+        'audit-d-score': {'--output', '--physics-from', '--reuse-references'},
+    }
     for token in options:
         key = token.split('=', 1)[0]
         if key.startswith('--') and len(key) > 2:
             if any(flag.startswith(key) and flag != key for flag in ('--output', '--resume')):
                 raise ValueError('Use full --output and --resume names, not abbreviated flags')
+            if action in study_flags and key not in study_flags[action]:
+                raise ValueError(f'Unsupported {action} option {key}')
     python = [sys.executable, '-X', 'utf8', '-u']
     env = environment(build_dir)
     output = None
@@ -211,7 +220,7 @@ def main(argv=None):
         'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
         'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
         'audit-urban-d --output <new folder> checks the graph policy without physics or training. '
-        'audit-d-score --output <new folder> checks scores only; --physics-from <audit> runs 26 independent GS. '
+        'audit-d-score --output <new folder> reads sealed scores only; --physics-from <archive> replays 26 GS. '
         'env-urban --output <new folder> (--plan | --holdout | --review <run>) tests shared inference. '
         'env-f --output <new folder> (--design | --holdout | --review <run>) checks frozen City F layouts. '
         'env-e --output <new folder> (--preflight | --probe | --run | --review <run>) measures inter-stage data. '

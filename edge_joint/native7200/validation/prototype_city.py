@@ -241,45 +241,8 @@ def main():
     for label in ("preflight","probe","run"):
         group.add_argument("--"+label,dest="mode",action="store_const",const=label)
     group.add_argument("--review",type=Path)
-    urban=parser.add_mutually_exclusive_group()
-    urban.add_argument("--urban-d-learning", action="store_true")
-    urban.add_argument("--urban-d-holdout", action="store_true")
-    urban.add_argument("--urban-d-v3", action="store_true")
-    urban.add_argument("--urban-d-v3-locked", action="store_true")
-    urban.add_argument("--urban-d-v4", action="store_true")
-    urban.add_argument("--urban-d-v5", action="store_true")
-    urban.add_argument("--urban-d-v6", action="store_true")
-    parser.add_argument("--forecast", type=Path)
     args=parser.parse_args()
-    if args.forecast and not args.urban_d_v6:
-        parser.error("--forecast requires --urban-d-v6")
-    if args.urban_d_v6:
-        if args.mode not in ("preflight", "run") or (args.mode == "run") != bool(args.forecast):
-            parser.error("Urban D V6 needs --preflight or --run --forecast <locked preflight>")
-        from .urban_v6 import run
-        return run(args.output.resolve(), args.forecast.resolve() if args.forecast else None)
-    if args.urban_d_v5:
-        if args.mode == "probe":
-            parser.error("Urban D V5 supports --preflight or --run")
-        from .urban_v5 import run
-        return run(args.output.resolve(), preflight=args.mode == "preflight")
-    if args.urban_d_v4:
-        if args.mode == "probe":
-            parser.error("Urban D V4 supports --preflight or --run")
-        from .urban_v4 import run
-        return run(args.output.resolve(), preflight=args.mode == "preflight")
-    if args.urban_d_learning or args.urban_d_holdout or args.urban_d_v3 or args.urban_d_v3_locked:
-        if args.mode != "run":
-            parser.error("Urban D runs require --run")
-        if args.urban_d_v3 or args.urban_d_v3_locked:
-            from .urban_v3 import run
-            return run(args.output.resolve(),locked_only=args.urban_d_v3_locked)
-        elif args.urban_d_holdout:
-            from .urban_value_holdout import run
-        else:
-            from .urban_value import run
-        run(args.output.resolve())
-    elif args.review is not None:
+    if args.review is not None:
         from .prototype_report import review
         review(args.review.resolve(),args.output.resolve())
     else:

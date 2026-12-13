@@ -6,9 +6,8 @@ import pytest
 import torch
 
 from edge_d.credit import affine_loss
-from edge_d.density_head import DensityHead
+from edge_d.graph_action import FeasibleHead
 from edge_joint.native7200.validation.urban_credit_math import check, moments, pdf, SIGMA
-from edge_joint.native7200.validation.urban_credit import run
 
 
 def test_known_zero_threshold_and_perverse_proxy():
@@ -45,7 +44,7 @@ def test_finite_difference_of_mean_utility_not_finite_difference_of_action():
 
 
 def test_real_head_gradient_and_detach():
-    head = DensityHead(np.ones((3,2)),np.ones((3,2)))
+    head = FeasibleHead(np.ones((3,2)),np.ones((3,2)))
     mu = torch.zeros((3,3),dtype=torch.float64,requires_grad=True)
     a = head(mu,generator=torch.Generator().manual_seed(17))
     slope = torch.eye(3,dtype=mu.dtype)
@@ -64,8 +63,3 @@ def test_real_head_gradient_and_detach():
 def test_checked_first_and_second_moments():
     r = check()
     assert r['cases']['aligned']['variance_c'] < r['cases']['opposite']['variance_c']
-
-
-def test_nonround_output_path_rejected(tmp_path):
-    with pytest.raises(ValueError, match='fresh V1'):
-        run(tmp_path/'outside')

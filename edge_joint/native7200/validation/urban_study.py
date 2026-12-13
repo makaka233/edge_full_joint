@@ -109,17 +109,8 @@ def main():
     m.add_argument("--plan",action="store_true")
     m.add_argument("--holdout",action="store_true")
     m.add_argument("--review",type=Path)
-    parser.add_argument("--position",action="store_true",help="Offline, fixed per-stage position audit")
-    parser.add_argument("--from-plan",type=Path)
     args=parser.parse_args()
     out=args.output.resolve()
-    if args.position:
-        if args.review or bool(args.from_plan) != args.holdout:
-            parser.error("Position audit needs --plan or --holdout --from-plan PATH")
-        from .urban_position import run as position
-        return position(out, args.from_plan)
-    if args.from_plan:
-        parser.error("--from-plan requires --position")
     require(out.parent==(RESULTS/ROUND).resolve(),"Choose a new folder under "+ROUND)
     out.mkdir(exist_ok=False,parents=True)
     if args.review:

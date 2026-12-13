@@ -17,3 +17,17 @@
 开发物理版本 ca42250d。265858 个相同请求。原硬件原规划 365.35 ms、超时 1.74%，重分配硬件原规划 309.19 ms、超时 2.07%，相对完整和静态改善 11.95% 和 21.98%。原硬件加峰值规划 378.08 ms、3.81%，重分配硬件加峰值规划 366.61 ms、4.86%。两组新规划均失败，按原规则冻结原硬件峰值规划，仅做旧 15 窗风险复查。未消耗独立种子。检验共享主机和额外 200 组随机单链容量与最小割一致。
 
 原因是把互不同时的各业务历史峰值合并为长期同时出现的需求。例如开发 1403 最后一窗 S2 当前为 84.5 请求/秒，过去峰值加余量要求 197.2，请求类型 S1 需要的资源因此很难得到保障。该窗实际 S1 到达 35.3 请求/秒，单链上限仅 30.5。重分配硬件仍让末窗 S1 发生 4086 个超时。终止峰值规划，不对该机制调参。独立测试保留给审查后另行登记的替代模型。
+
+## 旧失败窗复核
+
+物理提交 90973535125d8eab36ee36b46ab62e4ed545e447。原三份请求摘要完全相同。S5 末段两处可达算力分别从 10、6 提至 23、26 CU/s，整窗最大容量比均降到 1 以下。但旧 15 窗完成均值 349.18 ms，全请求 371.58 ms，超时率 1.95%，阶段间占比 17.99%。相对于原始 314.53 ms、2.71%，以明显的时延代价减少部分超时，未通过验收。本版到此停止，没有使用独立种子。后续在 [CAPACITY_RISK_20261214](../CAPACITY_RISK_20261214/AI_RESEARCH_REVIEW.md) 另行登记。
+
+登记 db8d35a5e093bd05bf1478381703a66b249f5bcd，开发 ca42250d7a82c3301c615c068b32ae33a44a4946。复现旧规划需要在同一仓库使用本轮物理提交。原始证据为[筛选](../../runs/results/CAPACITY_MATCH_20261214/screen/selection.json)、[复核](../../runs/results/CAPACITY_MATCH_20261214/holdout/recheck.json)、[清单](../../runs/results/CAPACITY_MATCH_20261214/holdout/manifest.json)。
+
+```powershell
+$r = 'runs/results/CAPACITY_MATCH_20261214'
+$env:ZIG_GLOBAL_CACHE_DIR = "$PWD/$r/cache/global"
+$env:ZIG_LOCAL_CACHE_DIR = "$PWD/$r/cache/local"
+python -B main.py physical --match-screen --output "$r/screen-rerun"
+python -B main.py physical --match-holdout "$r/screen-rerun" --recheck runs/results/BALANCED_20261214/holdout --output "$r/holdout-rerun"
+```

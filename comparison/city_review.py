@@ -118,12 +118,16 @@ def balance_result(identity, summary, ledgers, traces, bound):
                     p99_change_ms=a['p99_ms']-b['p99_ms'], in_range=10 <= pct <= high)
     delays = {name: [w['handover_wait_s'] for w in ledgers[name] if w['changed']]
               for name in ('calendar', 'whole_calendar')}
+    whole_ms = summary['whole_calendar']['completed_ms']
+    gap_ms = whole_ms - summary[static]['completed_ms']
     return dict(commit=identity['commit'], demand=identity['seed'], resource=int(identity['city_key']),
                 distinct_scored=sum(counts), fixed=sum(t['fixed'] for t in traces[:-1]),
                 physical_gs=sum(v['physical_gs'] for v in summary.values()),
                 dynamic_ms=a['completed_ms'], p99_ms=a['p99_ms'], timeouts=a['timeout'],
                 handover_wait_s=delays, static_split=contrast(static, 30),
                 dynamic_whole=contrast('whole_calendar', 20),
+                static_vs_dynamic_whole_ms=gap_ms,
+                static_vs_dynamic_whole_pct=100 * gap_ms / whole_ms,
                 static_lower_bound_ms=bound['split_ms'],
                 below_static_bound=a['timeout']*1000 <= a['n'] and a['completed_ms'] < bound['split_ms'])
 
@@ -136,6 +140,8 @@ def group(folder, periods, shift=False, balance=False):
     names = [kind+'_'+part for kind in ('whole','split') for part in ('home','office','mixed')]
     if shift or balance:
         names = ['whole_mixed', 'split_home', 'split_office', 'split_mixed']
+    if balance and identity.get('paired'):
+        names.remove('whole_mixed')
     steps, morning, evening = (10, 2, 7) if shift else (12, 4, 9)
     extra = ['calendar'] if shift else ['calendar', 'whole_calendar' if balance else 'once']
     if balance:
@@ -243,6 +249,9 @@ def main():
     if balance:
         pairs = [(s,k) for s in (8211,8212) for k in (0,8317)]
         budget = 68
+        if read(args.input/'d8211_r0/identity.json').get('paired'):
+            pairs = [(s,k) for s,k in pairs if (args.input/f'd{s}_r{k}').is_dir()]
+            budget = 56
     elif shift:
         pairs, budget = [(7311,0),(7312,8127)], 48
     else:
@@ -251,7 +260,7 @@ def main():
         folder = args.input / f'd{seed}_r{key}'
         result = group(folder, periods, shift, balance)
         check((result['demand'],result['resource'],result['physical_gs'])==(seed,key,budget), folder)
-        if not shift:
+        if not shift and (seed,0) in pairs:
             check(read(folder/'input.json')==read(args.input/f'd{seed}_r0/input.json'), 'hardware pairing')
         groups.append(result)
         for path in sorted(folder.glob('*.json')):
@@ -261,7 +270,8 @@ def main():
     if balance:
         decisions['mean_of_group_means_ms'] = mean(g['dynamic_ms'] for g in groups)
         decisions['formal_gs'] = sum(g['physical_gs'] for g in groups)
-        decisions['distinct_arrivals'] = sum(g['distinct_scored'] for g in groups if not g['resource'])
+        decisions['distinct_arrivals'] = sum({g['demand']: g['distinct_scored'] for g in groups}.values())
+        decisions['mean_static_vs_dynamic_whole_pct'] = mean(g['static_vs_dynamic_whole_pct'] for g in groups)
     for test in (('static_split','dynamic_whole') if balance else ('split','timing')):
         rows = [g[test] for g in groups]
         if balance:

@@ -15,6 +15,7 @@ from .city_layouts import layouts
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
 from .native.inputs import CITY_KEY, ENVIRONMENT, SERVICES
+from .native.paths import RESULTS
 from .reward import holding_cost, switch_cost, system_reward
 
 TAIL = ENVIRONMENT['scoring_tail_seconds']
@@ -161,7 +162,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
         return summary, windows, timeline, saved
 
 
-def replay(folder, demand, matrices, calibration=False):
+def replay(folder, demand, matrices, calibration=False, paired=False):
     start, steps = START_HOUR*3600, STEPS
     tables, cursor, inputs, intervals = [], 0, [], []
     for p in range(steps+1):
@@ -193,7 +194,11 @@ def replay(folder, demand, matrices, calibration=False):
         results[arm], _, minutes[arm], saved = play(folder, arm, plan, tables, tail, matrices, **kw)
         return saved
     home = None
-    static = ('split_mixed',) if calibration else ('whole_mixed','split_home','split_office','split_mixed')
+    static = ('split_home', 'split_office', 'split_mixed')
+    if calibration:
+        static = ('split_mixed',)
+    elif not paired:
+        static = ('whole_mixed', *static)
     for name in static:
         checkpoints = run(name, [name]*steps, save_at=[MORNING] if name=='split_home' else [])
         if checkpoints:
@@ -201,7 +206,8 @@ def replay(folder, demand, matrices, calibration=False):
     shifts = ['office' if MORNING <= p < EVENING else 'home' for p in range(steps)]
     run('whole_calendar', ['whole_'+s for s in shifts])
     run('calendar', ['split_'+s for s in shifts], prefix=home)
-    require(sum(v['physical_gs'] for v in results.values()) == (36 if calibration else 68), 'physical budget')
+    expected = 36 if calibration else (56 if paired else 68)
+    require(sum(v['physical_gs'] for v in results.values()) == expected, 'physical budget')
     require(all(digest(t) == entry['sha256'] for t,entry in zip(tables+[tail],inputs)), 'modified trace')
     write(folder / 'summary.json', results)
     write(folder / 'minute_rates.json', intervals)
@@ -212,11 +218,85 @@ def replay(folder, demand, matrices, calibration=False):
     return results
 
 
+def check_mix_window(out, demand, matrices):
+    """Replay 04–20 with 04–06 as warmup. Reuse only isolated arrival cohorts."""
+    folder = RESULTS / 'ENV_BALANCE_20261213' / f'd{demand.seed}_r{CITY_KEY}'
+    def read(name):
+        return json.loads((folder / (name + '.json')).read_bytes())
+    prior = read('identity')
+    require(prior['profile'] == ENVIRONMENT and prior['services'] == SERVICES
+            and prior['fixtures'] == {k:x.astype(int).tolist() for k,x in matrices.items()}
+            and prior['dispatch'] == 'native P3, no updates'
+            and prior['runtime']['native']['artifacts'] == RUNTIME_IDENTITY['native']['artifacts'],
+            'incompatible reference physics')
+    previous = CityDemand(demand.seed)
+    previous.mix[1] = [.48, .015, .02, .015, .47]
+    inputs, tables, guards = [], [], {}
+    old_offset = offset = 0
+    for p, entry in enumerate(read('input')):
+        start, end = entry['start_s'], entry['end_s']
+        old = previous.table(start, end, old_offset)
+        new = demand.table(start, end, offset)
+        require(digest(old) == entry['sha256'], 'reference input changed')
+        old_offset += len(old)
+        offset += len(new)
+        inputs.append(dict(start_s=start, end_s=end, count=len(new), sha256=digest(new)))
+        # Request IDs are sequential ledger indices. Only their offset changes
+        # once the number of daytime arrivals differs.
+        old['id'] = np.arange(len(old))
+        new['id'] = np.arange(len(new))
+        if p < 3 or p >= 10:
+            require(digest(old) == digest(new), 'outer cohort changed')
+        if p in (2, 9):
+            left = 4*3600 if p == 2 else 18.25*3600
+            a, b = old[old['t'] >= left], new[new['t'] >= left]
+            a['id'] = np.arange(len(a))
+            b['id'] = np.arange(len(b))
+            require(digest(a) == digest(b), 'guard traffic differs')
+            i = int(np.argmax(np.diff(b['t'])))
+            lo, hi = map(float, b['t'][i:i+2])
+            require(hi-lo > TAIL, 'no common idle interval')
+            guards[str(p+1)] = [lo, hi]
+        tables.append(new)
+    require(len(tables) == 13, 'reference day length')
+    write(out/'input.json', inputs)
+    # Replay the actual crossing traffic, including the 20:00 settlement tail.
+    tail = tables[10][tables[10]['t'] < 10*H + TAIL].copy()
+    batch = tables[2:10]
+    cursor = 0
+    for t in batch + [tail]:
+        t['t'] -= 2*H
+        t['id'] += cursor
+        cursor += len(t)
+        t.flags.writeable = False
+    result = dict(prior=prior['commit'], idle_gaps_s=guards, physical_gs=16,
+                  replay_hours=[4,20], replaced_hours=[6,20], arms={})
+    plans = dict(split_home=['split_home']*8,
+                 whole_calendar=['whole_home']*2 + ['whole_office']*5 + ['whole_home'])
+    for name, plan in plans.items():
+        _, windows, _, _ = play(out, name, plan, batch, tail, matrices)
+        original = read(name)['windows']
+        rows = original[:3] + windows[1:] + original[10:]
+        require([w['n'] for w in rows] == [z['count'] for z in inputs[:-1]], 'cohort count')
+        require([w['layout'] for w in rows] == [w['layout'] for w in original], 'schedule mismatch')
+        totals = {k:sum(w[k] for w in rows) for k in ('n','completed','timeout','done_s','inter_s')}
+        totals['completed_ms'] = 1000*totals['done_s']/totals['completed']
+        result['arms'][name] = totals
+    a, b = (result['arms'][name]['completed_ms'] for name in plans)
+    result['home_vs_dynamic_whole_pct'] = 100*(b-a)/b
+    write(out/'day_comparison.json', result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', required=True, type=int)
-    parser.add_argument('--calibration', action='store_true',
-                        help='Run mixed split and both scheduled deployments for 36 GS')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--calibration', action='store_true',
+                      help='Run mixed split and both scheduled deployments for 36 GS')
+    mode.add_argument('--paired', action='store_true',
+                      help='Run all three static split controls and both dynamic deployments for 56 GS')
+    mode.add_argument('--mix-window', action='store_true',
+                      help='Check prior split-home vs dynamic whole with 16 GS and unchanged outer cohorts')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
@@ -225,11 +305,16 @@ def main():
     demand = CityDemand(args.seed)
     matrices = layouts()
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
-    write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY, start_hour=START_HOUR,
-          plan=demand.plan.identity, calibration=args.calibration, profile=ENVIRONMENT, services=SERVICES,
+    write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY,
+          start_hour=4 if args.mix_window else START_HOUR, mix_window=args.mix_window,
+          plan=demand.plan.identity, calibration=args.calibration, paired=args.paired,
+          profile=ENVIRONMENT, services=SERVICES,
           fixtures={k: x.astype(int).tolist() for k,x in matrices.items()}, feasibility=feasibility(),
           runtime=RUNTIME_IDENTITY, dispatch='native P3, no updates'))
-    replay(out, demand, matrices, args.calibration)
+    if args.mix_window:
+        check_mix_window(out, demand, matrices)
+    else:
+        replay(out, demand, matrices, args.calibration, args.paired)
 
 
 if __name__ == '__main__':

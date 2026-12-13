@@ -1,5 +1,5 @@
 {
-  "profile": "ENV_BALANCE_20261213",
+  "profile": "ENV_MIX_20261213",
   "regions": ["residential", "offices", "transit_retail", "industrial"],
   "tiers": {
     "C": [17.5, 4.25, 8.5],

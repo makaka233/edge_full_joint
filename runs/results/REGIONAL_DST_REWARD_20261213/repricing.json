@@ -1,0 +1,460 @@
+{
+  "average_daily_R": {
+    "old": {
+      "calendar": -49.62060847196301,
+      "split_home": -55.107682465146894,
+      "split_mixed": -54.223762851016474,
+      "split_office": -65.11558447741334,
+      "whole_calendar": -60.65981714645074
+    },
+    "proposal": {
+      "calendar": -50.73675236289607,
+      "split_home": -55.86446765271336,
+      "split_mixed": -54.983181176608085,
+      "split_office": -65.87369806176274,
+      "whole_calendar": -61.56132748383302
+    }
+  },
+  "average_gain_over_best_static_R": {
+    "hold_high": 4.262026108953931,
+    "hold_low": 4.23863016609107,
+    "hold_only": 4.60523401841904,
+    "old": 4.603154379053462,
+    "payback_16h": 3.8544809595742198,
+    "payback_24h": 3.4625331054364263,
+    "payback_48h": 2.286689543023037,
+    "payback_4h": 4.442402740780912,
+    "payback_72h": 1.1108459806096533,
+    "proposal": 4.246428813712015,
+    "switch_only": 4.244349174346432
+  },
+  "groups": {
+    "d16041_r16043": {
+      "best_static_by_price": {
+        "hold_high": "split_mixed",
+        "hold_low": "split_mixed",
+        "hold_only": "split_mixed",
+        "old": "split_mixed",
+        "payback_16h": "split_mixed",
+        "payback_24h": "split_mixed",
+        "payback_48h": "split_mixed",
+        "payback_4h": "split_mixed",
+        "payback_72h": "split_mixed",
+        "proposal": "split_mixed",
+        "switch_only": "split_mixed"
+      },
+      "calendar_minus_home_cumulative_R": {
+        "2": 1.1726025520358299,
+        "4": 3.1888324386233293,
+        "8": 6.901607307905799,
+        "10": 7.792558130898264,
+        "16": 7.531387892810102
+      },
+      "daily_R": {
+        "old": {
+          "calendar": -50.32430152495844,
+          "split_home": -58.33280020430092,
+          "split_mixed": -57.18536036330961,
+          "split_office": -78.64351803254415,
+          "whole_calendar": -63.22092986822313
+        },
+        "proposal": {
+          "calendar": -51.55842255544273,
+          "split_home": -59.089810448252834,
+          "split_mixed": -57.945061462072616,
+          "split_office": -79.40056819214541,
+          "whole_calendar": -64.17864007549232
+        }
+      },
+      "daily_calendar_cost_R": {
+        "holding": 3.785134377362374,
+        "latency": 47.25212508505541,
+        "switch": 0.5211630930249335
+      },
+      "gain_over_best_static_R": {
+        "hold_high": 6.4066955813088455,
+        "hold_low": 6.376610569290413,
+        "hold_only": 6.863733061641682,
+        "old": 6.86105883835117,
+        "payback_16h": 5.865475813604952,
+        "payback_24h": 5.344312720580021,
+        "payback_48h": 3.7808234415052127,
+        "payback_4h": 6.647220453142353,
+        "payback_72h": 2.2173341624304115,
+        "proposal": 6.386638906629884,
+        "switch_only": 6.383964683339364
+      },
+      "held_cost_ms": {
+        "1": {
+          "split_home": 407.8942689243605,
+          "split_mixed": 426.0851683640104,
+          "split_office": 545.0389898890022
+        },
+        "4": {
+          "split_home": 416.7860956335598,
+          "split_mixed": 432.697314214019,
+          "split_office": 546.4086508788682
+        },
+        "8": {
+          "split_home": 510.07845467220267,
+          "split_mixed": 493.9631765040413,
+          "split_office": 485.36220010406925
+        },
+        "12": {
+          "split_home": 492.4150870687736,
+          "split_mixed": 482.87551218393844,
+          "split_office": 661.6714016012118
+        }
+      },
+      "round_trip_ms_per_daytime_window": 10.424925012554793,
+      "switch_break_even_beta_vs_mixed": 6.269996338550726
+    },
+    "d16041_r16044": {
+      "best_static_by_price": {
+        "hold_high": "split_mixed",
+        "hold_low": "split_mixed",
+        "hold_only": "split_mixed",
+        "old": "split_mixed",
+        "payback_16h": "split_mixed",
+        "payback_24h": "split_mixed",
+        "payback_48h": "split_mixed",
+        "payback_4h": "split_mixed",
+        "payback_72h": "split_mixed",
+        "proposal": "split_mixed",
+        "switch_only": "split_mixed"
+      },
+      "calendar_minus_home_cumulative_R": {
+        "2": 1.2420104067594657,
+        "4": 3.3133428260635327,
+        "8": 7.098463654155616,
+        "10": 8.079266171952305,
+        "16": 7.817130729416881
+      },
+      "daily_R": {
+        "old": {
+          "calendar": -49.26676558517445,
+          "split_home": -57.562622674571855,
+          "split_mixed": -56.98448387779793,
+          "split_office": -74.56554991047713,
+          "whole_calendar": -62.031288899120675
+        },
+        "proposal": {
+          "calendar": -50.50205207633599,
+          "split_home": -58.319182805752874,
+          "split_mixed": -57.743619430218146,
+          "split_office": -75.32210690888395,
+          "whole_calendar": -62.987031675475365
+        }
+      },
+      "daily_calendar_cost_R": {
+        "holding": 3.782794129292206,
+        "latency": 46.19631045723479,
+        "switch": 0.5229474898089974
+      },
+      "gain_over_best_static_R": {
+        "hold_high": 7.260892803095523,
+        "hold_low": 7.231904629275512,
+        "hold_only": 7.720295019185244,
+        "old": 7.717718292623481,
+        "payback_16h": 6.718619864073155,
+        "payback_24h": 6.195672374264163,
+        "payback_48h": 4.626829904837166,
+        "payback_4h": 7.503041098786653,
+        "payback_72h": 3.057987435410176,
+        "proposal": 7.241567353882154,
+        "switch_only": 7.238990627320391
+      },
+      "held_cost_ms": {
+        "1": {
+          "split_home": 399.51597393842394,
+          "split_mixed": 415.57279833771713,
+          "split_office": 518.5538650272593
+        },
+        "4": {
+          "split_home": 408.3780560927512,
+          "split_mixed": 423.0297481461398,
+          "split_office": 523.4485917189023
+        },
+        "8": {
+          "split_home": 505.5047352062092,
+          "split_mixed": 494.48865109253086,
+          "split_office": 471.04103241937577
+        },
+        "12": {
+          "split_home": 485.99319004794063,
+          "split_mixed": 481.1968285851513,
+          "split_office": 627.6842242406997
+        }
+      },
+      "round_trip_ms_per_daytime_window": 10.458819263922631,
+      "switch_break_even_beta_vs_mixed": 7.023560071029945
+    },
+    "d16042_r16043": {
+      "best_static_by_price": {
+        "hold_high": "split_mixed",
+        "hold_low": "split_mixed",
+        "hold_only": "split_mixed",
+        "old": "split_mixed",
+        "payback_16h": "split_mixed",
+        "payback_24h": "split_mixed",
+        "payback_48h": "split_mixed",
+        "payback_4h": "split_mixed",
+        "payback_72h": "split_mixed",
+        "proposal": "split_mixed",
+        "switch_only": "split_mixed"
+      },
+      "calendar_minus_home_cumulative_R": {
+        "2": -0.07095064357572767,
+        "4": 0.7936453096956626,
+        "8": 2.4922698835115753,
+        "10": 3.0776183503610213,
+        "16": 2.9480425187471866
+      },
+      "daily_R": {
+        "old": {
+          "calendar": -49.83040401503592,
+          "split_home": -53.01920154897547,
+          "split_mixed": -51.7754403054381,
+          "split_office": -53.42513554821877,
+          "whole_calendar": -59.66934164423115
+        },
+        "proposal": {
+          "calendar": -50.82816927418018,
+          "split_home": -53.77621179292737,
+          "split_mixed": -52.535141404201106,
+          "split_office": -54.18483101803041,
+          "whole_calendar": -60.51521589599722
+        }
+      },
+      "daily_calendar_cost_R": {
+        "holding": 3.790645440300681,
+        "latency": 46.77575259478359,
+        "switch": 0.2617712390959177
+      },
+      "gain_over_best_static_R": {
+        "hold_high": 1.718762210292418,
+        "hold_low": 1.7010770898851604,
+        "hold_only": 1.9466083011050515,
+        "old": 1.9450362904021858,
+        "payback_16h": 1.4452008909250011,
+        "payback_24h": 1.183429651829087,
+        "payback_48h": 0.3981159345413303,
+        "payback_4h": 1.837857749568876,
+        "payback_72h": -0.38719778274641925,
+        "proposal": 1.7069721300209224,
+        "switch_only": 1.7054001193180497
+      },
+      "held_cost_ms": {
+        "1": {
+          "split_home": 402.84952111659953,
+          "split_mixed": 420.9766549352225,
+          "split_office": 446.35945327750505
+        },
+        "4": {
+          "split_home": 402.0199983794923,
+          "split_mixed": 419.21362248907286,
+          "split_office": 443.3842241993684
+        },
+        "8": {
+          "split_home": 456.07877246437886,
+          "split_mixed": 439.66084355478074,
+          "split_office": 443.9450131950236
+        },
+        "12": {
+          "split_home": 448.1350982743948,
+          "split_mixed": 437.79284503500924,
+          "split_office": 451.54025848358685
+        }
+      },
+      "round_trip_ms_per_daytime_window": 5.34730919274061,
+      "switch_break_even_beta_vs_mixed": 3.557691113609343
+    },
+    "d16042_r16044": {
+      "best_static_by_price": {
+        "hold_high": "split_mixed",
+        "hold_low": "split_mixed",
+        "hold_only": "split_mixed",
+        "old": "split_mixed",
+        "payback_16h": "split_mixed",
+        "payback_24h": "split_mixed",
+        "payback_48h": "split_mixed",
+        "payback_4h": "split_mixed",
+        "payback_72h": "split_mixed",
+        "proposal": "split_mixed",
+        "switch_only": "split_mixed"
+      },
+      "calendar_minus_home_cumulative_R": {
+        "2": -0.20965361821070516,
+        "4": 0.47790036389766044,
+        "8": 1.912677138765865,
+        "10": 2.3434003455384556,
+        "16": 2.214300018294999
+      },
+      "daily_R": {
+        "old": {
+          "calendar": -49.06096276268323,
+          "split_home": -51.51610543273933,
+          "split_mixed": -50.949766857520245,
+          "split_office": -53.8281344184133,
+          "whole_calendar": -57.717708174228015
+        },
+        "proposal": {
+          "calendar": -50.05836554562536,
+          "split_home": -52.272665563920356,
+          "split_mixed": -51.70890240994046,
+          "split_office": -54.5872861279912,
+          "whole_calendar": -58.564422288367155
+        }
+      },
+      "daily_calendar_cost_R": {
+        "holding": 3.7881997775652154,
+        "latency": 46.008256173438824,
+        "switch": 0.26190959462133123
+      },
+      "gain_over_best_static_R": {
+        "hold_high": 1.6617538411189372,
+        "hold_low": 1.6449283759131959,
+        "hold_only": 1.8902996917441826,
+        "old": 1.8888040948370133,
+        "payback_16h": 1.388627269693771,
+        "payback_24h": 1.1267176750724346,
+        "payback_48h": 0.3409888912084398,
+        "payback_4h": 1.7814916616257648,
+        "payback_72h": -0.444739892655555,
+        "proposal": 1.6505368643151002,
+        "switch_only": 1.6490412674079238
+      },
+      "held_cost_ms": {
+        "1": {
+          "split_home": 393.30517405796115,
+          "split_mixed": 410.1636233973167,
+          "split_office": 446.9557848498847
+        },
+        "4": {
+          "split_home": 393.5295942259787,
+          "split_mixed": 409.2991837893726,
+          "split_office": 445.8448735902008
+        },
+        "8": {
+          "split_home": 444.36908890554776,
+          "split_mixed": 434.0037794884306,
+          "split_office": 444.9567218956883
+        },
+        "12": {
+          "split_home": 435.60554636600295,
+          "split_mixed": 430.9075200828372,
+          "split_office": 454.8940510665932
+        }
+      },
+      "round_trip_ms_per_daytime_window": 5.3461743256295025,
+      "switch_break_even_beta_vs_mixed": 3.4541320497668084
+    }
+  },
+  "historical_files": 44,
+  "input_mix_28d": {
+    "16041": {
+      "lag12h": {
+        "mean_tv": 0.5053406816802127,
+        "p90_tv": 0.6655654711470178,
+        "pairs": 2640
+      },
+      "lag24h_same_type": {
+        "mean_tv": 0.007690901815847256,
+        "p90_tv": 0.013945411656742766,
+        "pairs": 1920
+      },
+      "lag24h_type_change": {
+        "mean_tv": 0.23145575736268226,
+        "p90_tv": 0.5391850232047823,
+        "pairs": 672
+      },
+      "lag7d": {
+        "mean_tv": 0.007177993609183493,
+        "p90_tv": 0.014020533491342005,
+        "pairs": 2016
+      }
+    },
+    "16042": {
+      "lag12h": {
+        "mean_tv": 0.5020268911141551,
+        "p90_tv": 0.6649448461993477,
+        "pairs": 2640
+      },
+      "lag24h_same_type": {
+        "mean_tv": 0.0059281129882865335,
+        "p90_tv": 0.013511519917401463,
+        "pairs": 1920
+      },
+      "lag24h_type_change": {
+        "mean_tv": 0.2323293360119454,
+        "p90_tv": 0.5426453395900982,
+        "pairs": 672
+      },
+      "lag7d": {
+        "mean_tv": 0.006967590416469351,
+        "p90_tv": 0.015326111067382804,
+        "pairs": 2016
+      }
+    }
+  },
+  "ledger_sha256": "da3e2dac6aaabd92794e95b9efe8e9214de1057dc396ebff8d4ff076d1e67998",
+  "max_abs_ledger_error": 4.298783551348606e-13,
+  "new_gs": 0,
+  "nominal_stage_F": 0.08455882352941177,
+  "prices_alpha_beta": {
+    "hold_high": [
+      0.25,
+      0.4730434782608695
+    ],
+    "hold_low": [
+      0.025,
+      0.4730434782608695
+    ],
+    "hold_only": [
+      0.1,
+      0.04
+    ],
+    "old": [
+      0.08,
+      0.04
+    ],
+    "payback_16h": [
+      0.1,
+      0.946086956521739
+    ],
+    "payback_24h": [
+      0.1,
+      1.4191304347826086
+    ],
+    "payback_48h": [
+      0.1,
+      2.838260869565217
+    ],
+    "payback_4h": [
+      0.1,
+      0.23652173913043475
+    ],
+    "payback_72h": [
+      0.1,
+      4.257391304347825
+    ],
+    "proposal": [
+      0.1,
+      0.4730434782608695
+    ],
+    "switch_only": [
+      0.08,
+      0.4730434782608695
+    ]
+  },
+  "rows": 240,
+  "source": "49396aa4a7b935632cd9191d7aa3da3b4c8dbd06",
+  "synthetic_acceptance_grid": {
+    "all_keep": 16,
+    "cases": 2000,
+    "independent_gradient_tolerance": 1e-12,
+    "independent_rank_changes": 0,
+    "negative_control_strict_top_losses": 670
+  },
+  "training": false
+}

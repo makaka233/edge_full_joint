@@ -1227,3 +1227,6 @@ runs/results historical files listed in sealed manifest,runs/results/STORAGE_CLE
 "edge_joint/physical_rebuild/p4_streaming.py","tests/fixtures/p9_engine/edge_joint/physical_rebuild/p4_streaming.py","CORE_REFACTOR_20261213 layout@1ed2beb91d80a5e24a059cc43e96106e430318a5, test fixture only"
 "edge_s/__init__.py","tests/fixtures/p9_engine/edge_s/__init__.py","CORE_REFACTOR_20261213 layout@1ed2beb91d80a5e24a059cc43e96106e430318a5, test fixture only"
 "edge_s/agent.py","tests/fixtures/p9_engine/edge_s/agent.py","CORE_REFACTOR_20261213 layout@1ed2beb91d80a5e24a059cc43e96106e430318a5, test fixture only"
+"research/ENV_PARAMETER_DESIGN","git:aaaf542b1c34bf7daa9e57196c148fe6970c9aea","CORE_CLEAN_20261213 former design brief"
+"ENV_CITY through ENV_MULTIDAY_PHYSICS","git:cd7a74eb50022f31ea8a294e24525b4f1227a84b","CORE_CLEAN_20261213 retired city sources and reports, raw results kept in place"
+"ENV_PAYLOAD_20261213","local-git:088a88785ac78fc95b4d55d8602226df2f0a4cfb","CORE_CLEAN_20261213 retired payload trial, local results kept in place"

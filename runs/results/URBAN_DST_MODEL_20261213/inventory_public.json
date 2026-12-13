@@ -1,0 +1,2237 @@
+{
+  "recovery": "f4d9d2c35eb9036a6a92919e209b0bd17adeafbf",
+  "remote": "origin/research/urban-d-critic-v6",
+  "archived_index_sha256": "bf25d18d3cff73854c2644de5f6afab9e6ceae8cd90ea1b35b5f05a79b32ce40",
+  "removed": [
+    {
+      "path": "edge_d/bounded_density.py",
+      "sha256": "742b490fec3ab549c32e6246a82145ca502b380cebdf55705db7f37b98b9ba20",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_d/density_head.py",
+      "sha256": "5133a55c9e37995db5990b06e0fa7d45cbf7d4a854f1cfd34e413d211e44a5bd",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_d/paired_readout.py",
+      "sha256": "5aa513e9e33f67753c9b3d8b7d056f811cb06528e1a2f2dc7a4ed09393d66cf6",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_d/relative_critic.py",
+      "sha256": "84925b6cfbf2a6e7a7fc1f9429e2cb01402a6a9f9cb21ecd6914ce12103775e0",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_d/row_policy.py",
+      "sha256": "0ec9bc3c17d85c9f4ad722b2dd4aeaedb4020872c453599505ed2013c33446c0",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_d/score_calibration.py",
+      "sha256": "10cf934729850035cb30bde096a9b5332c33913ac56e731c6347a4ab5a28550f",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_credit.py",
+      "sha256": "16e2d740677ecd452cdd720ef1373710d9d19d1ea142d572a4f9afe9c3fcbae9",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_critic_report.py",
+      "sha256": "355d9ef89a97d4cc238ba0f5458884fe980b0a72ba7e70d7b523491d3b783b1d",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_density_audit.py",
+      "sha256": "c2ab572882dad55c6f5181bee6d8b1fdc6dbd12f091ebe460d44e34cb0ff0e62",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_step_report.py",
+      "sha256": "a6c5a27fcec2ec1a03dc8d60b442979ba6f745135dca30af032e07f997da2662",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_step_review.py",
+      "sha256": "0ffddcaf65c6edf7e31a303afb5b4e76d59fd5559f089b00b370c0d0c5d2af08",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v3.py",
+      "sha256": "35084029c0a34d943f6655dd3df79cb86ab2af1410f7bc93b537052b2f657741",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v3_audit.py",
+      "sha256": "01cf119a6a914daef89929b532d5b05dadbb736135c0eb24144307b573c99c18",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v3_report.py",
+      "sha256": "23e4743a6502e30057122040d23b755ce9e02d0e196ecbbf26757712c6658b08",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v3_step.py",
+      "sha256": "fa6d549faa85385003e35cd0ce7b135d85315b1b3e56508b905d557ecc17b721",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v4.py",
+      "sha256": "6c7904368c745eb028fc4d0def036b6b03fe55b340c51fac4415fc6812bf3bc7",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v4_audit.py",
+      "sha256": "569513711c4349167142e47d2c92fabc53879b737de8ee1101cfb405a0dc452c",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v4_report.py",
+      "sha256": "c03cf43c2fb0ab42e14f42a6134419d800d71579f5313115dde4ddffad905683",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v4_step.py",
+      "sha256": "b6b05081dfe07718fd00953df7090a62e4591afda91c1b8cce76903f9d15a76c",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v5.py",
+      "sha256": "158fcda0427c2a6368a0cb3479dcd3ed66ff1e32e95260848b2952c54608ceed",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v5_audit.py",
+      "sha256": "7821acdc896a4215ba2c5aa1062702c1f7b6229712d1dfad6551136b5bb89d8d",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v5_control.py",
+      "sha256": "e33c61e7fc0b089e53d10254a71782ad40bc3313468b9b3df867b7e0f7efe30f",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v5_report.py",
+      "sha256": "693fb00b3e78805d0edf47c0abe28fcb517a38b3ff65f13f3fe692012453394e",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v5_training.py",
+      "sha256": "972ef5375c647eba152be5d85e79d5e64433cc2f3980485641183f886c871aa2",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v6.py",
+      "sha256": "7268b9202c3af91bfc049e9a2aabdce0b5c7bf79b8fe7e7936aca3d7462a5a79",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v6_data.py",
+      "sha256": "cbe96f1ce7fbd26c8a07796faa7bc71a805a6d45a549464ff75bbf0b534114a7",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v6_frequency.py",
+      "sha256": "184386f6d29e8e8b5bc326b05c65596558c6bf6ad2d39018e4ca99620ddf6c16",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_v6_metrics.py",
+      "sha256": "e0be5ac481997c0d25d7ece7c59961bd454672d73060aed3d388725971064b7d",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_value.py",
+      "sha256": "8d0daeb09e3272b96a7a19462956dc33a0d95b81ca1a98d2c6ffb5964830a655",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_value_holdout.py",
+      "sha256": "553bb081557f0b482b3a3dcd2581541262ebd14f44c02b751d281bd328bd3234",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_value_plot.py",
+      "sha256": "04b3d28c871be370c62c4d7f2936d332ba8504e7cc9661310d5084194aea7609",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_value_step.py",
+      "sha256": "55252dd6384188c74230e3fe2c78442c858c296cddfc3b114ceedc43864267ad",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_bounded_density.py",
+      "sha256": "5c713e1d4aaedfd5bd9901429a62c8ffef73289f4ea1d5f349b82f684885298f",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_density_head.py",
+      "sha256": "c7a218f0d7176e66723b2655362a6b4f1f87c0ce018cbef08b4e2977885eb070",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_paired_readout.py",
+      "sha256": "e65787eada55f11fc4f838d4f16b9d81afa435166c893f46f827ac986dcf8ff1",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_row_policy.py",
+      "sha256": "1874924040986b725e23b0d40b6b382b3fb22c886661192a9f1c634f88fd22f4",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_critic_report.py",
+      "sha256": "6ad3ba90d710565b05b41e1eeb549548144f437d5f8da8f42f473a72bf791b3d",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_density_audit.py",
+      "sha256": "0e077e1e8f5bf8d26a6ea25b9bcfe660b50f18106fc1a6a6ae17c571d6923adf",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_step_review.py",
+      "sha256": "96bf206ddf0f8975e3fa3148639a6ea1c4409d6844eff34b6e8ce0f68ac9d728",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v3.py",
+      "sha256": "ddf84571c86e8e5d90103570bbd633578c0fcf3bd6ef81b62c6ce1d1a46969c0",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v4.py",
+      "sha256": "c85be78156b79aa720cd4affbcfbf6077a0ca9bb5d2d6237d95a66fac8e5ab2c",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v4_report.py",
+      "sha256": "636845edb06656089c4559df601ad31ac7ddec579d457ccc6c6029787fafec1c",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v4_step.py",
+      "sha256": "427b3e9dbaff742f6009f597e6b56d3e4671d9782680e8a135c76185d2b645be",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v5_audit.py",
+      "sha256": "c4f3cf9574ecce72a99cd8818ed73af347d5681f3ff99c0611cbd394723f5b71",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v5_control.py",
+      "sha256": "96131287f487629a02b290ac37375fe08a283bc57d02359699bf30a56bc472a2",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v5_report.py",
+      "sha256": "8b9e6270ae757677dbd8b5862012c9d32259258aae67c9b629e9778e6fd98902",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v5_training.py",
+      "sha256": "4561a69c2a11d1f7cccec0c0dceb20833a4cb5613238202792f368d04031dd87",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v6.py",
+      "sha256": "d6eab6e80af7d0a41672dd1068878ea86ff68e0e24bb5f39319d4120efdd0903",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v6_frequency.py",
+      "sha256": "f06814fac0f942b29218fbc1ccf4708ca072d0379aac875c748283d20f762333",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_v6_metrics.py",
+      "sha256": "b7b284a04f62cd4201e71c7a620df0c404717c53c11baafca559aab80db3cfdf",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_value.py",
+      "sha256": "43f2bd7f7b6c5890984eb29bc80f58ab94b048121edaeea6096ca49d5001de79",
+      "tracked": true,
+      "dirty": false
+    }
+  ],
+  "modified": [
+    {
+      "path": "edge_joint/native7200/validation/prototype_city.py",
+      "sha256": "e22c41e54ce833460a900d8797cd44aa04b755e46363f0866ec622f91c64632b",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/parameter_study.py",
+      "sha256": "2dbc1b661ba30dba5cc8444d1cee09966444dc05a5e22e6f6cb5e1356c30c101",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_score_audit.py",
+      "sha256": "2a219e14f28b43de9b72fbc556585505242494aeebe658a09296a7153dbb5450",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_study.py",
+      "sha256": "dbd3b34793f89530c86ca5d9bb3005981acb74af9c5c1110b78241da86ece295",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_density_physics.py",
+      "sha256": "f92d5daa66f9290c0f92ccb424e5399242f02b6d1486941dee1b7f00f6c08026",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "edge_joint/native7200/validation/urban_position.py",
+      "sha256": "2c0f85ab858be629c5d0ef33d28cbbe662401c34f437d7c153965895c69676f4",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_credit.py",
+      "sha256": "2b8d208b9897bfbd88c8708c03ea7e846fbfbd6201145b80b2dcd71bd23f2e31",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_score_audit.py",
+      "sha256": "b4be025d89113bad9203b2671def656f86f491863ccb5231d7b2d5f437ee4366",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/native7200/test_urban_density_evidence.py",
+      "sha256": "675175b5e5706ee9547c9a97a3026072847a0354ed1c980202cfb2b56d7d3436",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "scripts/native_7200s.py",
+      "sha256": "6945eb11e6ab0b2e840470f76361bacfc5c04924d1ccffc403d81064b42dd346",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "docs/RESEARCH_INDEX.md",
+      "sha256": "6f52fbda17c4c490851e5312e72eac1921350c0cb48696cc2b4e39b521991fed",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "README.md",
+      "sha256": "ced6af86dd8916a139bceb370f01ed80e16e9f7c06928e0db1a352858468e14e",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "runs/archive/PATH_INDEX.csv",
+      "sha256": "bf25d18d3cff73854c2644de5f6afab9e6ceae8cd90ea1b35b5f05a79b32ce40",
+      "tracked": true,
+      "dirty": false
+    }
+  ],
+  "required_inputs": [
+    {
+      "path": "tests/fixtures/native7200/agent_ast_reference.json",
+      "sha256": "6e304c323e97ba82467eb71667f8d6657fadc50d3f0a11750e606b00de721da3",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/environment_b_layout.json",
+      "sha256": "b045d963e9bc4c5761289e79d507e9e82cb3e29ec1425435d839726398034d69",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/A/raw_requests/period-0000.jsonl.gz",
+      "sha256": "c56e356cc8c144b8e75081d0f27d0105bf803fa018e1fe887eca024ec2dbbf1d",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/p9_original_v1_normal20/normal20/B/raw_requests/period-0000.jsonl.gz",
+      "sha256": "2f03bf7888201b06ee5278926626c829e85f0a02f0102fd49839a5913c2e1e5f",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/p9_original_v1_normal20/source_identity.json",
+      "sha256": "ffb6bfcbec0833061c4edb2f12167c878c2cef068cb7c514eabfcd49c16b3c52",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/__init__.py",
+      "sha256": "0036e85bd8253d079e74cd5fa049946e3d81838d60086789fbf9a488bfd584f8",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/_engine/dynamic.py",
+      "sha256": "046f3460b9e09ce35c8c19c30adba0ffbc061b69ad7e96e576599ea58ff94d43",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/agents.py",
+      "sha256": "163d4701022145f71e827b0c0832bcb80df214ba8ceb08f736f7e559eedeb2be",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/edge_s_agent.py",
+      "sha256": "f19f13a0554d455cb38f325831f4ca05b416dcc6a9ac36b1f61b827219ef09b3",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/long_demand.py",
+      "sha256": "28e8ecb1b58e1065ab7ff15f469ef7f21208c29862cfa10207ea33a5e6a313e9",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/p8_learning.py",
+      "sha256": "290c696af6d4a1450c8e015831a7a8441810371250ed1b40b1c53f71cadf65d5",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/replay.py",
+      "sha256": "6acf423fad39902d6542f7e5f31f065931b8a89b5bf8bbf96a0963b7db510046",
+      "tracked": true,
+      "dirty": false
+    },
+    {
+      "path": "tests/fixtures/native7200/source_reference/user_lifecycle.py",
+      "sha256": "29da5a6a6115953958a5bd50f602a57494048f82a6f39e2782a1f82ebf162ba9",
+      "tracked": true,
+      "dirty": false
+    }
+  ],
+  "searched": 884,
+  "references": {
+    "edge_d/bounded_density.py": [
+      [
+        8,
+        [
+          "density_head"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/parameter_study.py": [
+      [
+        242,
+        [
+          "--credit"
+        ]
+      ],
+      [
+        245,
+        [
+          "urban_credit"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/prototype_city.py": [
+      [
+        245,
+        [
+          "--urban-d-learning"
+        ]
+      ],
+      [
+        246,
+        [
+          "--urban-d-holdout"
+        ]
+      ],
+      [
+        247,
+        [
+          "--urban-d-v3"
+        ]
+      ],
+      [
+        248,
+        [
+          "--urban-d-v3-locked"
+        ]
+      ],
+      [
+        249,
+        [
+          "--urban-d-v4"
+        ]
+      ],
+      [
+        250,
+        [
+          "--urban-d-v5"
+        ]
+      ],
+      [
+        251,
+        [
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        252,
+        [
+          "--forecast"
+        ]
+      ],
+      [
+        255,
+        [
+          "--forecast",
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        258,
+        [
+          "--forecast"
+        ]
+      ],
+      [
+        259,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        264,
+        [
+          "urban_v5"
+        ]
+      ],
+      [
+        269,
+        [
+          "urban_v4"
+        ]
+      ],
+      [
+        275,
+        [
+          "urban_v3"
+        ]
+      ],
+      [
+        278,
+        [
+          "urban_value_holdout"
+        ]
+      ],
+      [
+        280,
+        [
+          "urban_value"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_credit.py": [
+      [
+        12,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        13,
+        [
+          "score_calibration"
+        ]
+      ],
+      [
+        159,
+        [
+          "urban_credit"
+        ]
+      ],
+      [
+        161,
+        [
+          "density_head",
+          "score_calibration"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_critic_report.py": [
+      [
+        13,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        15,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        16,
+        [
+          "urban_v6_data"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_v6_frequency"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_v6_metrics"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_density_audit.py": [
+      [
+        11,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        13,
+        [
+          "score_calibration"
+        ]
+      ],
+      [
+        26,
+        [
+          "density_head"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_position.py": [
+      [
+        11,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        12,
+        [
+          "score_calibration"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_density_audit"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_score_audit.py": [
+      [
+        14,
+        [
+          "score_calibration"
+        ]
+      ],
+      [
+        44,
+        [
+          "score_calibration"
+        ]
+      ],
+      [
+        243,
+        [
+          "--density"
+        ]
+      ],
+      [
+        249,
+        [
+          "urban_density_audit"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_step_report.py": [
+      [
+        12,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        13,
+        [
+          "urban_value_holdout"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_value_plot"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_step_review.py": [
+      [
+        12,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_value_step"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_study.py": [
+      [
+        112,
+        [
+          "--position"
+        ]
+      ],
+      [
+        122,
+        [
+          "--position"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v3.py": [
+      [
+        11,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        12,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        19,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        21,
+        [
+          "urban_value_holdout"
+        ]
+      ],
+      [
+        22,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        32,
+        [
+          "urban_step_review",
+          "urban_v3",
+          "urban_v3_step"
+        ]
+      ],
+      [
+        33,
+        [
+          "bounded_density",
+          "row_policy"
+        ]
+      ],
+      [
+        162,
+        [
+          "urban_v3"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v3_audit.py": [
+      [
+        11,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        16,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_v3"
+        ]
+      ],
+      [
+        19,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        36,
+        [
+          "urban_value"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v3_step.py": [
+      [
+        10,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        11,
+        [
+          "row_policy"
+        ]
+      ],
+      [
+        16,
+        [
+          "urban_step_review"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_value_step"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v4.py": [
+      [
+        13,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        21,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        23,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        24,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        25,
+        [
+          "urban_v4_step"
+        ]
+      ],
+      [
+        39,
+        [
+          "urban_step_review",
+          "urban_v3_step",
+          "urban_v4",
+          "urban_v4_step"
+        ]
+      ],
+      [
+        40,
+        [
+          "bounded_density",
+          "row_policy"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v4_audit.py": [
+      [
+        12,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        19,
+        [
+          "urban_v4"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v4_report.py": [
+      [
+        15,
+        [
+          "urban_v3_report"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v4_step.py": [
+      [
+        10,
+        [
+          "urban_step_review"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v5.py": [
+      [
+        14,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        16,
+        [
+          "paired_readout"
+        ]
+      ],
+      [
+        23,
+        [
+          "urban_step_review"
+        ]
+      ],
+      [
+        24,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        26,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        27,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        28,
+        [
+          "urban_v4"
+        ]
+      ],
+      [
+        29,
+        [
+          "urban_v5_control"
+        ]
+      ],
+      [
+        41,
+        [
+          "urban_v4",
+          "urban_v4_step",
+          "urban_v5",
+          "urban_v5_control"
+        ]
+      ],
+      [
+        42,
+        [
+          "urban_step_review",
+          "urban_v3_step"
+        ]
+      ],
+      [
+        43,
+        [
+          "bounded_density",
+          "paired_readout",
+          "row_policy"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v5_audit.py": [
+      [
+        11,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        15,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        16,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        17,
+        [
+          "urban_v4_audit"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_v5"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v5_control.py": [
+      [
+        9,
+        [
+          "urban_step_review"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_v4_step"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v5_report.py": [
+      [
+        13,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v4_report"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v5_training.py": [
+      [
+        13,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v4_report"
+        ]
+      ],
+      [
+        15,
+        [
+          "urban_v5"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v6.py": [
+      [
+        12,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        13,
+        [
+          "paired_readout"
+        ]
+      ],
+      [
+        14,
+        [
+          "relative_critic"
+        ]
+      ],
+      [
+        22,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        23,
+        [
+          "urban_v4"
+        ]
+      ],
+      [
+        24,
+        [
+          "urban_v5"
+        ]
+      ],
+      [
+        25,
+        [
+          "urban_v6_data"
+        ]
+      ],
+      [
+        26,
+        [
+          "urban_v6_frequency"
+        ]
+      ],
+      [
+        27,
+        [
+          "urban_v6_metrics"
+        ]
+      ],
+      [
+        28,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        41,
+        [
+          "urban_v5_training",
+          "urban_v6"
+        ]
+      ],
+      [
+        42,
+        [
+          "urban_v3_audit",
+          "urban_v3_report"
+        ]
+      ],
+      [
+        43,
+        [
+          "relative_critic",
+          "urban_v4_report"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v6_data.py": [
+      [
+        13,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        15,
+        [
+          "urban_v5"
+        ]
+      ],
+      [
+        16,
+        [
+          "urban_v5_training"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_v6_frequency.py": [
+      [
+        10,
+        [
+          "paired_readout"
+        ]
+      ],
+      [
+        13,
+        [
+          "urban_v5"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v5_training"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_value.py": [
+      [
+        11,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        23,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        37,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        38,
+        [
+          "density_head",
+          "score_calibration"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_value_holdout.py": [
+      [
+        15,
+        [
+          "urban_value"
+        ]
+      ]
+    ],
+    "edge_joint/native7200/validation/urban_value_step.py": [
+      [
+        8,
+        [
+          "score_calibration"
+        ]
+      ]
+    ],
+    "research/URBAN_D_CREDIT_V1_20261213/REPRODUCE.md": [
+      [
+        3,
+        [
+          "--credit"
+        ]
+      ],
+      [
+        8,
+        [
+          "test_density_head",
+          "test_urban_density_audit"
+        ]
+      ],
+      [
+        10,
+        [
+          "--credit"
+        ]
+      ],
+      [
+        34,
+        [
+          "urban_credit"
+        ]
+      ]
+    ],
+    "research/URBAN_D_CRITIC_V6_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        19,
+        [
+          "urban_v6_frequency"
+        ]
+      ],
+      [
+        29,
+        [
+          "relative_critic"
+        ]
+      ],
+      [
+        31,
+        [
+          "urban_v6_data"
+        ]
+      ],
+      [
+        50,
+        [
+          "urban_v6_metrics"
+        ]
+      ],
+      [
+        73,
+        [
+          "urban_critic_report"
+        ]
+      ]
+    ],
+    "research/URBAN_D_CRITIC_V6_20261213/REPRODUCE.md": [
+      [
+        11,
+        [
+          "urban_critic_report"
+        ]
+      ],
+      [
+        18,
+        [
+          "--forecast"
+        ]
+      ],
+      [
+        22,
+        [
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        24,
+        [
+          "--forecast",
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        40,
+        [
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        41,
+        [
+          "--forecast",
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        42,
+        [
+          "urban_critic_report"
+        ]
+      ],
+      [
+        43,
+        [
+          "urban_critic_report"
+        ]
+      ],
+      [
+        44,
+        [
+          "test_bounded_density",
+          "test_density_head",
+          "test_paired_readout",
+          "test_row_policy",
+          "test_urban_critic_report",
+          "test_urban_density_audit",
+          "test_urban_step_review",
+          "test_urban_v3",
+          "test_urban_v4",
+          "test_urban_v4_report",
+          "test_urban_v4_step",
+          "test_urban_v5_audit",
+          "test_urban_v5_control",
+          "test_urban_v5_report",
+          "test_urban_v5_training",
+          "test_urban_v6",
+          "test_urban_v6_frequency",
+          "test_urban_v6_metrics",
+          "test_urban_value"
+        ]
+      ],
+      [
+        49,
+        [
+          "--forecast"
+        ]
+      ]
+    ],
+    "research/URBAN_D_DENSITY_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        13,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        88,
+        [
+          "density_head",
+          "urban_density_audit"
+        ]
+      ]
+    ],
+    "research/URBAN_D_DENSITY_20261213/REPRODUCE.md": [
+      [
+        13,
+        [
+          "test_density_head",
+          "test_urban_density_audit"
+        ]
+      ],
+      [
+        25,
+        [
+          "--density"
+        ]
+      ],
+      [
+        30,
+        [
+          "--density"
+        ]
+      ],
+      [
+        42,
+        [
+          "--density"
+        ]
+      ]
+    ],
+    "research/URBAN_D_POSITION_20261213/REPRODUCE.md": [
+      [
+        13,
+        [
+          "test_density_head",
+          "test_urban_density_audit"
+        ]
+      ],
+      [
+        21,
+        [
+          "--position"
+        ]
+      ],
+      [
+        26,
+        [
+          "--position"
+        ]
+      ],
+      [
+        44,
+        [
+          "--position"
+        ]
+      ]
+    ],
+    "research/URBAN_D_SCORE_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        20,
+        [
+          "score_calibration"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V2_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        23,
+        [
+          "urban_value",
+          "urban_value_step"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V2_20261213/REPRODUCE.md": [
+      [
+        9,
+        [
+          "urban_step_review"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_step_report"
+        ]
+      ],
+      [
+        18,
+        [
+          "urban_step_report"
+        ]
+      ],
+      [
+        24,
+        [
+          "test_density_head",
+          "test_urban_density_audit",
+          "test_urban_step_review",
+          "test_urban_value"
+        ]
+      ],
+      [
+        39,
+        [
+          "--urban-d-learning"
+        ]
+      ],
+      [
+        45,
+        [
+          "--urban-d-holdout"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V3_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        22,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        32,
+        [
+          "row_policy"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V3_20261213/REPRODUCE.md": [
+      [
+        9,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        21,
+        [
+          "--urban-d-v3"
+        ]
+      ],
+      [
+        27,
+        [
+          "--urban-d-v3-locked"
+        ]
+      ],
+      [
+        28,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        29,
+        [
+          "urban_v3_audit"
+        ]
+      ],
+      [
+        32,
+        [
+          "--urban-d-v3",
+          "--urban-d-v3-locked",
+          "urban_v3_audit",
+          "urban_v3_report"
+        ]
+      ],
+      [
+        37,
+        [
+          "test_bounded_density",
+          "test_density_head",
+          "test_row_policy",
+          "test_urban_density_audit",
+          "test_urban_step_review",
+          "test_urban_v3",
+          "test_urban_value"
+        ]
+      ],
+      [
+        51,
+        [
+          "urban_v3"
+        ]
+      ],
+      [
+        52,
+        [
+          "urban_v3_step"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V4_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        77,
+        [
+          "urban_v4"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V4_20261213/REPRODUCE.md": [
+      [
+        9,
+        [
+          "urban_v4_audit"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_v4_report"
+        ]
+      ],
+      [
+        21,
+        [
+          "--urban-d-v4"
+        ]
+      ],
+      [
+        22,
+        [
+          "--urban-d-v4"
+        ]
+      ],
+      [
+        23,
+        [
+          "urban_v4_report"
+        ]
+      ],
+      [
+        24,
+        [
+          "urban_v4_audit"
+        ]
+      ],
+      [
+        37,
+        [
+          "test_urban_v4_report",
+          "test_urban_v4_step"
+        ]
+      ],
+      [
+        41,
+        [
+          "test_bounded_density",
+          "test_density_head",
+          "test_row_policy",
+          "test_urban_density_audit",
+          "test_urban_step_review",
+          "test_urban_v3",
+          "test_urban_v4",
+          "test_urban_v4_report",
+          "test_urban_v4_step",
+          "test_urban_value"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V5_20261213/AI_RESEARCH_REVIEW.md": [
+      [
+        12,
+        [
+          "paired_readout",
+          "urban_v5",
+          "urban_v5_control"
+        ]
+      ]
+    ],
+    "research/URBAN_D_VALUE_V5_20261213/REPRODUCE.md": [
+      [
+        11,
+        [
+          "urban_v5_audit"
+        ]
+      ],
+      [
+        12,
+        [
+          "urban_v5_training"
+        ]
+      ],
+      [
+        13,
+        [
+          "urban_v5_report"
+        ]
+      ],
+      [
+        26,
+        [
+          "--urban-d-v5"
+        ]
+      ],
+      [
+        27,
+        [
+          "--urban-d-v5"
+        ]
+      ],
+      [
+        28,
+        [
+          "urban_v5_audit"
+        ]
+      ],
+      [
+        29,
+        [
+          "urban_v5_training"
+        ]
+      ],
+      [
+        30,
+        [
+          "urban_v5_report"
+        ]
+      ],
+      [
+        45,
+        [
+          "test_bounded_density",
+          "test_density_head",
+          "test_paired_readout",
+          "test_row_policy",
+          "test_urban_density_audit",
+          "test_urban_step_review",
+          "test_urban_v3",
+          "test_urban_v4",
+          "test_urban_v4_report",
+          "test_urban_v4_step",
+          "test_urban_v5_audit",
+          "test_urban_v5_control",
+          "test_urban_v5_report",
+          "test_urban_v5_training",
+          "test_urban_value"
+        ]
+      ]
+    ],
+    "tests/native7200/test_bounded_density.py": [
+      [
+        12,
+        [
+          "bounded_density"
+        ]
+      ],
+      [
+        13,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        79,
+        [
+          "bounded_density"
+        ]
+      ]
+    ],
+    "tests/native7200/test_density_head.py": [
+      [
+        9,
+        [
+          "density_head"
+        ]
+      ]
+    ],
+    "tests/native7200/test_paired_readout.py": [
+      [
+        4,
+        [
+          "paired_readout"
+        ]
+      ],
+      [
+        5,
+        [
+          "urban_v5"
+        ]
+      ]
+    ],
+    "tests/native7200/test_row_policy.py": [
+      [
+        7,
+        [
+          "row_policy"
+        ]
+      ],
+      [
+        9,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_value_step"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_credit.py": [
+      [
+        9,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        11,
+        [
+          "urban_credit"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_critic_report.py": [
+      [
+        5,
+        [
+          "urban_critic_report"
+        ]
+      ],
+      [
+        7,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        8,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        9,
+        [
+          "urban_v6_data"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_density_audit.py": [
+      [
+        8,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_density_audit"
+        ]
+      ],
+      [
+        37,
+        [
+          "density_head"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_density_evidence.py": [
+      [
+        8,
+        [
+          "urban_density_audit"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_score_audit.py": [
+      [
+        9,
+        [
+          "score_calibration"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_step_review.py": [
+      [
+        6,
+        [
+          "density_head"
+        ]
+      ],
+      [
+        8,
+        [
+          "urban_step_review"
+        ]
+      ],
+      [
+        9,
+        [
+          "urban_value_holdout"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_value"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v3.py": [
+      [
+        5,
+        [
+          "urban_v3"
+        ]
+      ],
+      [
+        6,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        7,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        67,
+        [
+          "urban_v3_report"
+        ]
+      ],
+      [
+        68,
+        [
+          "urban_v3_audit"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v4.py": [
+      [
+        6,
+        [
+          "urban_v4"
+        ]
+      ],
+      [
+        7,
+        [
+          "urban_v4_audit"
+        ]
+      ],
+      [
+        8,
+        [
+          "urban_v4_report"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v4_report.py": [
+      [
+        8,
+        [
+          "urban_v4_report"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v4_step.py": [
+      [
+        10,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        11,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        12,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        13,
+        [
+          "urban_v4_step"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v5_audit.py": [
+      [
+        5,
+        [
+          "urban_v5_audit"
+        ]
+      ],
+      [
+        6,
+        [
+          "urban_v5_training"
+        ]
+      ],
+      [
+        7,
+        [
+          "urban_v5_report"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v5_control.py": [
+      [
+        9,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_value_step"
+        ]
+      ],
+      [
+        11,
+        [
+          "urban_v3_step"
+        ]
+      ],
+      [
+        12,
+        [
+          "urban_v4"
+        ]
+      ],
+      [
+        13,
+        [
+          "urban_v4_step"
+        ]
+      ],
+      [
+        14,
+        [
+          "urban_v5_control"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v5_report.py": [
+      [
+        8,
+        [
+          "urban_v5_report"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v5_training.py": [
+      [
+        7,
+        [
+          "urban_v5_training"
+        ]
+      ],
+      [
+        8,
+        [
+          "urban_v5"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v6.py": [
+      [
+        8,
+        [
+          "relative_critic"
+        ]
+      ],
+      [
+        9,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_v6_data"
+        ]
+      ],
+      [
+        15,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        16,
+        [
+          "--urban-d-v6"
+        ]
+      ],
+      [
+        20,
+        [
+          "urban_v6"
+        ]
+      ],
+      [
+        21,
+        [
+          "--forecast"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v6_frequency.py": [
+      [
+        8,
+        [
+          "urban_v6_frequency"
+        ]
+      ],
+      [
+        9,
+        [
+          "urban_v5"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_v6_metrics.py": [
+      [
+        7,
+        [
+          "urban_v6_metrics"
+        ]
+      ]
+    ],
+    "tests/native7200/test_urban_value.py": [
+      [
+        9,
+        [
+          "urban_value"
+        ]
+      ],
+      [
+        10,
+        [
+          "urban_value_step"
+        ]
+      ]
+    ]
+  },
+  "prior_status_counts": {
+    " M": 48,
+    "??": 157
+  },
+  "archive_index_after": "d4531455132852383a3096dbc1932165011e1d9c2a58f194487f61135b510887"
+}

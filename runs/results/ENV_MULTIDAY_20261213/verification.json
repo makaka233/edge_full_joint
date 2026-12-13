@@ -1,0 +1,175 @@
+{
+  "commit": "c69349e0d13c87b63ef2d830ad10a8ba87e3f3c9",
+  "additional_gs": 0,
+  "training": false,
+  "scope": "Input snapshots and isolated paths only",
+  "tests": "78 passed in 9.16s",
+  "audit": "PASS",
+  "unchanged_native_resources_services_layouts": {
+    "16043": {
+      "regional_sha256": "14f99a3b897249c784ec4b9937436c1216b5df3e7542e9af7c7594697ca0ac1a",
+      "regional_multiday_sha256": "43e00136164cfe498efc83e2a393998f7f95c812bd7f0e46dce0ba702da11314"
+    },
+    "16044": {
+      "regional_sha256": "e2a8d906a33b05b75b32e83fa22feb07abbb0d1f6f5d824d8629a41ee84dae48",
+      "regional_multiday_sha256": "14c1a9f8bf0a44498d4195272ae8ec1c922a7b99aaeaa73ff485c1ae3b2a4fbc"
+    }
+  },
+  "matched_regional_input_mix": [
+    "16041",
+    "16042"
+  ],
+  "max_abs_rps_error": 5.933031843596837e-13,
+  "seed_pairs": {
+    "original": {
+      "regional": {
+        "mean_tv_pct": {
+          "lag12h": 50.368378639718394,
+          "lag24h_same_type": 0.6809507402066894,
+          "lag24h_type_change": 23.189254668731383,
+          "lag7d": 0.7072792012826422
+        },
+        "static_ms": 320.92142570601277,
+        "weekly_ms": 310.6858948438789,
+        "window_ms": 310.6616831777708,
+        "weekly_minus_window_ms": 0.024211666108101326,
+        "static_minus_48h_ms": 0.38296995833524305,
+        "next_day_saving_ms": -0.1789071577071629,
+        "positive_next_day_groups": 0,
+        "max_coverage_1ms_blocks": [
+          14,
+          14,
+          8,
+          8
+        ]
+      },
+      "regional_multiday": {
+        "mean_tv_pct": {
+          "lag12h": 52.41797977361242,
+          "lag24h_same_type": 16.0818929258017,
+          "lag24h_type_change": 36.98080783578682,
+          "lag7d": 31.975634801571406
+        },
+        "static_ms": 312.94011320881316,
+        "weekly_ms": 299.7470720096138,
+        "window_ms": 295.7270155789709,
+        "weekly_minus_window_ms": 4.020056430642896,
+        "static_minus_48h_ms": 6.798014381571684,
+        "next_day_saving_ms": 3.236034642999277,
+        "positive_next_day_groups": 4,
+        "max_coverage_1ms_blocks": [
+          9,
+          5,
+          7,
+          5
+        ]
+      }
+    },
+    "additional": {
+      "regional": {
+        "mean_tv_pct": {
+          "lag12h": 50.28619090983432,
+          "lag24h_same_type": 0.8505562968795881,
+          "lag24h_type_change": 23.301778553468456,
+          "lag7d": 0.8426088064045999
+        },
+        "static_ms": 322.1360589662048,
+        "weekly_ms": 311.3776471990028,
+        "window_ms": 311.32578339434474,
+        "weekly_minus_window_ms": 0.051863804658026424,
+        "static_minus_48h_ms": 0.2925210338896542,
+        "next_day_saving_ms": -0.4299660341953992,
+        "positive_next_day_groups": 0,
+        "max_coverage_1ms_blocks": [
+          14,
+          14,
+          9,
+          8
+        ]
+      },
+      "regional_multiday": {
+        "mean_tv_pct": {
+          "lag12h": 51.64534200557408,
+          "lag24h_same_type": 17.688068507130524,
+          "lag24h_type_change": 27.887989299354494,
+          "lag7d": 32.76924037127809
+        },
+        "static_ms": 317.3863015673,
+        "weekly_ms": 304.67443075243756,
+        "window_ms": 299.86575020051737,
+        "weekly_minus_window_ms": 4.808680551920162,
+        "static_minus_48h_ms": 6.05722270916271,
+        "next_day_saving_ms": 2.784716672670082,
+        "positive_next_day_groups": 4,
+        "max_coverage_1ms_blocks": [
+          8,
+          6,
+          8,
+          5
+        ]
+      }
+    },
+    "all": {
+      "regional": {
+        "mean_tv_pct": {
+          "lag12h": 50.327284774776345,
+          "lag24h_same_type": 0.7657535185431388,
+          "lag24h_type_change": 23.245516611099916,
+          "lag7d": 0.7749440038436212
+        },
+        "static_ms": 321.5287423361088,
+        "weekly_ms": 311.0317710214408,
+        "window_ms": 310.99373328605776,
+        "weekly_minus_window_ms": 0.038037735383063875,
+        "static_minus_48h_ms": 0.33774549611244864,
+        "next_day_saving_ms": -0.30443659595128103,
+        "positive_next_day_groups": 0,
+        "max_coverage_1ms_blocks": [
+          14,
+          14,
+          14,
+          14,
+          8,
+          8,
+          9,
+          8
+        ]
+      },
+      "regional_multiday": {
+        "mean_tv_pct": {
+          "lag12h": 52.031660889593255,
+          "lag24h_same_type": 16.884980716466114,
+          "lag24h_type_change": 32.43439856757065,
+          "lag7d": 32.372437586424745
+        },
+        "static_ms": 315.16320738805655,
+        "weekly_ms": 302.21075138102566,
+        "window_ms": 297.79638288974417,
+        "weekly_minus_window_ms": 4.414368491281529,
+        "static_minus_48h_ms": 6.4276185453671975,
+        "next_day_saving_ms": 3.0103756578346794,
+        "positive_next_day_groups": 8,
+        "max_coverage_1ms_blocks": [
+          9,
+          5,
+          8,
+          6,
+          7,
+          5,
+          8,
+          5
+        ]
+      }
+    }
+  },
+  "sha256": {
+    "audit.json": "40e21e7e8e564c2c701d98cf4a051f0cbcddf88e4710e79ba3352cc1da569eed",
+    "multiday_16043.json": "1e5a43380abcc62c9e3f7c025cfd6f231216b84ece8ecc02fef089c16270ea31",
+    "multiday_16044.json": "e51cb8d57f1164676022499108377ee8d4c82652d3ee68284504587b1768940d",
+    "tests.txt": "8c92a2ea5c72cb5f5b1aae13e9e62f9883a574ebebc74c812c1c9bd93b3c38a5",
+    "days_16043/days.json": "2f370931ba199862eb849643fa17d99f58c1d4bbd133126832822172bbf70147",
+    "days_16044/days.json": "2d90953daf1fd2524d16abb69ea2f26ba813de0378e8fdda6d8448e4936af4a4",
+    "days_16043/daily.csv": "c79c3211af8d0d6905728b7615c03af847b44d18f71b02d8efa3ae65bd61534d",
+    "days_16044/daily.csv": "c79c3211af8d0d6905728b7615c03af847b44d18f71b02d8efa3ae65bd61534d"
+  }
+}

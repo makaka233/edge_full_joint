@@ -127,7 +127,7 @@ def verify_tables(lib, hw):
     return actual[:,:,0].copy()
 
 
-def compile_probe(out,hw,effective,*,transfer=False,prototype=False):
+def compile_probe(out,hw,effective,*,transfer=False,prototype=False,urban_loop=False):
     out.mkdir(exist_ok=False)
     for name in ("native_api.cpp","native_exact.cpp"):
         shutil.copyfile(NATIVE/name,out/name)
@@ -150,6 +150,11 @@ def compile_probe(out,hw,effective,*,transfer=False,prototype=False):
             raise ValueError("Prototype requires dispatch observations")
         from .prototype_build import specialize
         specialize(out,values,hw)
+    if urban_loop:
+        if not prototype:
+            raise ValueError("Online collection needs the urban probe")
+        from .urban_dst_native import enable_collection
+        enable_collection(out)
     (out/"scenario.hpp").write_text(header(values),encoding="ascii")
     dll = out/"env_b_probe.dll"
     command = [str(COMPILER),"c++","-O3","-std=c++17","-shared",PROBE.name,"-o",dll.name]

@@ -126,7 +126,7 @@ def command_for(action, options, build_dir=None):
     """Construct only; caller decides whether to execute. No filesystem writes."""
     # Reject stale research invocations before the launcher can preview them as runnable.
     study_flags = {
-        'env-d': {'--output', '--preflight', '--probe', '--run', '--review'},
+        'env-d': {'--output', '--preflight', '--probe', '--run', '--review', '--urban-dst'},
         'env-urban': {'--output', '--plan', '--holdout', '--review'},
         'audit-parameters': {'--output', '--portable', '--review'},
         'audit-d-score': {'--output', '--physics-from', '--reuse-references'},
@@ -225,6 +225,7 @@ def main(argv=None):
         'env-f --output <new folder> (--design | --holdout | --review <run>) checks frozen City F layouts. '
         'env-e --output <new folder> (--preflight | --probe | --run | --review <run>) measures inter-stage data. '
         'env-d --output <new folder> (--preflight | --probe | --run | --review <run>) checks the city prototype. '
+        'Add --urban-dst for the bounded city online interface experiment. '
         'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
         'Add --review <study> for offline review, optionally with --with-local-traces. '
         'audit-parameters --output <new folder> [--portable | --review <full audit>] checks city parameters with zero GS. '

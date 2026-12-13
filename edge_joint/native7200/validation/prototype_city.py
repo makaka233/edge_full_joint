@@ -237,12 +237,16 @@ def simulate(out,mode):
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--urban-dst",action="store_true")
     group=parser.add_mutually_exclusive_group(required=True)
     for label in ("preflight","probe","run"):
         group.add_argument("--"+label,dest="mode",action="store_const",const=label)
     group.add_argument("--review",type=Path)
     args=parser.parse_args()
-    if args.review is not None:
+    if args.urban_dst:
+        from .urban_dst_loop import execute
+        execute(args.output.resolve(), args.mode, args.review)
+    elif args.review is not None:
         from .prototype_report import review
         review(args.review.resolve(),args.output.resolve())
     else:

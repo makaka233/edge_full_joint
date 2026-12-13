@@ -615,6 +615,79 @@ def learn_scheduler(agent,model,x,seed,admit,verify,report,path):
 
 
 
+def value_summary(scores):
+    """Separate candidate quality, changing service mix and within-service effects."""
+    fixed = {k:v for k,v in scores.items() if k=='SS' or k.startswith(('keep','old'))}
+    best = min(fixed,key=lambda k:aggregate(fixed[k])['capped'])
+    chosen = [min(fixed, key=lambda k:fixed[k][j]['capped']) for j in range(len(DAYS))]
+    oracle = [fixed[k][j] for j,k in enumerate(chosen)]
+    groups = dict(static=fixed[best],planned=scores['SD'],whole=scores['FD'],oracle=oracle)
+    # Per-request service costs averaged with the true service-specific window weights.
+    def costs(rows):
+        return np.array([[s['completed_ms']+1500*s['timeout'] for s in g['services']] for g in rows])
+    counts = np.array([[s['n'] for s in g['services']] for g in fixed[best]])
+    n = counts.sum(1)
+    mix = counts/n[:,None]
+    global_mix = counts.sum(0)/n.sum()
+    decomposition = []
+    for j,k in enumerate(chosen):
+        diff = costs(fixed[best])-costs(fixed[k])
+        service = np.divide(diff.sum(0),counts.sum(0),out=np.zeros(10),where=counts.sum(0)>0)
+        baseline = global_mix@service
+        change = (mix[j]-global_mix)@service
+        gain = diff[j].sum()/n[j]
+        decomposition.append([baseline,change,gain-baseline-change])
+    parts = np.average(decomposition,axis=0,weights=n)
+    totals = {k:aggregate(v) for k,v in groups.items()}
+    gain = totals['static']['capped']-totals['oracle']['capped']
+    if not np.isclose(parts.sum(),gain,atol=1.e-8) or max(z[0] for z in decomposition)>1.e-8:
+        raise ValueError('Static challenge or decomposition inconsistent')
+    return dict(best=best, winners=chosen, totals=totals, components=parts.tolist(),
+                per_window=decomposition, per_service=(costs(groups['static']).sum(0)/n.sum()).tolist()),groups
+
+
+def deployment_report(old, paired):
+    records = {}
+    for label,folder in [('original',old/'windows'),('baseline',paired/'baseline'),('swap',paired/'swap')]:
+        rows, cohorts = {}, {}
+        for seed in SEEDS:
+            result = json.loads((folder/f'windows-{seed}.json').read_text())
+            prior = json.loads((old/f'windows-{seed}.json').read_text())
+            if prior['trace']!=result['trace']:
+                raise ValueError('Cannot compare unmatched requests')
+            scores = result['scores']
+            info, groups = value_summary(scores)
+            if label=='baseline':
+                enlarged = {**scores,**{'old'+k:v for k,v in prior['scores'].items()
+                                       if k=='SS' or k.startswith('keep')}}
+                info['including_old'] = value_summary(enlarged)[0]
+            if label!='original':
+                load = np.array([g['offered'] for g in groups['static']])
+                info['max_cpu'] = load[:,:32].max(1).tolist()
+                info['max_link'] = load[:,32:136].max(1).tolist()
+                info['traffic'] = result['planning']
+                with np.load(folder/f'layouts-{seed}.npz') as f:
+                    name = info['best']
+                    x = f['SS'] if name=='SS' else f['SD'][DAYS.index(int(name[4:]))]
+                    nodes = np.array(result['node_capacity'])
+                    info['replicas'] = int(x.sum())
+                    info['storage'] = ((x.T@STAGE).sum(0)/nodes.sum(0)).tolist()
+                    info['fast_ram_used'] = (x.T@STAGE)[np.array(E['cpu'])==20,0].tolist()
+            rows[seed] = info
+            for k,v in groups.items():
+                cohorts.setdefault(k,[]).extend(v)
+        totals = {k:aggregate(v) for k,v in cohorts.items()}
+        weights = [r['totals']['static']['arrivals'] for r in rows.values()]
+        parts = np.average([r['components'] for r in rows.values()],axis=0,weights=weights)
+        for key,v in cohorts.items():
+            totals[key]['parts_ms'] = {k:float(np.average([g[k] for g in v],
+                                      weights=[g['completed'] for g in v]))
+                                      for k in ('wireless','first','between','cpu')}
+        records[label] = dict(totals=totals,seeds=rows,components=parts.tolist())
+    return records
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -625,6 +698,7 @@ def main():
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
+    checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     parser.add_argument('--frozen-scheduler', type=Path)
     checks.add_argument('--capacity-check',type=Path)
@@ -636,6 +710,13 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.value_report:
+        old,paired = args.value_report
+        report = deployment_report(old,paired)
+        report['analysis_commit'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        report['physical_commit'] = json.loads((paired/'manifest.json').read_text())['sha']
+        (out/'summary.json').write_text(json.dumps(report,indent=2))
+        return
     if args.trace_study:
         return trace_study(out)
     if args.scheduler_study:

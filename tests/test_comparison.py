@@ -12,6 +12,43 @@ from comparison import Constraints, CurrentWork, Inputs, aggregate, choose_node,
 from comparison import run
 
 
+def test_deployment_value_balanced_swap():
+    from comparison.physical import NODE, STAGE, E, swap_ssd, initial, validate
+    nodes = swap_ssd()
+    np.testing.assert_array_equal(nodes[:,0],NODE[:,0])
+    for ids in np.arange(32).reshape(4,8):
+        np.testing.assert_array_equal(np.sort(nodes[ids,1]),np.sort(NODE[ids,1]))
+    def max_cpu(capacity):
+        return (np.all(STAGE[:,None,:]<=capacity,axis=2)*np.asarray(E['cpu'])).max(1)
+    np.testing.assert_array_equal(np.flatnonzero(max_cpu(nodes)>max_cpu(NODE)),[3,12,19,20])
+    validate(initial(41,nodes),True,nodes)
+
+
+def test_stratified_blocks_cover_history_and_preserve_gaps():
+    from comparison.physical import PLAN, stratified_pilot
+    a = np.zeros(2000, PLAN)
+    a['src'] = np.arange(len(a))//100
+    a['t'] = np.arange(len(a))*.2
+    p = stratified_pilot(a,np.random.default_rng(900))
+    np.testing.assert_array_equal(p['src'],np.repeat(np.arange(20),20))
+    assert np.all(np.diff(p['t'])>0)
+    assert np.isclose(np.diff(p['t']),.2).sum()>=360
+
+
+def test_switch_gain_decomposition():
+    from comparison.physical import value_summary, DAYS
+    def row(a,b,ms):
+        return dict(arrivals=a+b,completed=a+b,mean=ms,capped=ms,between=0.,
+                    services=[dict(n=n,completed_ms=n*ms,timeout=0) for n in [a,b]+[0]*8])
+    first = [row(30,10,100) for _ in DAYS]
+    other = [row(30,10,150) for _ in DAYS]
+    other[-1] = row(30,10,50)
+    r,_ = value_summary(dict(SS=first,keep0=other,FD=first,SD=first))
+    assert r['best']=='SS'
+    assert r['winners'][-1]=='keep0'
+    np.testing.assert_allclose(r['components'],[-6,0,16])
+
+
 def test_catalog(capsys):
     run.catalog()
     out = capsys.readouterr().out

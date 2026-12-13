@@ -1,0 +1,20 @@
+{
+  "mean": {
+    "A-I": 0,
+    "B-I": 3,
+    "B-A": 4
+  },
+  "sample": {
+    "A-I": 0,
+    "B-I": 1,
+    "B-A": 3
+  },
+  "paths": 24,
+  "gs": 96,
+  "hashes": {
+    "paired.csv": "d9acb78610de8c5009fa93a11953609b308c89f03e069d2e9d82f3b725106ca1",
+    "raw_reward_e2e.png": "ab0fd198dad1e2b70c48eddbfb80a2564cfb41092721d367e6629e28b6a7b9d4",
+    "service_deltas.csv": "39fcdbdcc911d3f9158f91876f59988f46810c8665867ea0d05d2736a340d386",
+    "stage_changes.csv": "87016cdd8df15f0e9209340306bb91bba9ccb07b6690740d6a4177154cabc06c"
+  }
+}

@@ -44,3 +44,37 @@ def test_registered_inputs():
         with pytest.raises(ValueError):
             v.unpack(plan,hw)
     assert len(v.TEST)==2 and len(v.SEEDS)==2 and v.POLICIES=='IAB'
+
+
+def test_archived_action_gate_and_drift():
+    import json
+    from copy import deepcopy
+
+    hw = v.city_profile()['hardware']
+    locked = v.ROOT/'run/locked.json'
+    seal = json.loads(v._sealed(v.ROOT/'interrupted.json',v.INTERRUPTED))
+    plan = json.loads(v._sealed(locked,seal['hashes']['locked.json']))
+    groups = v.unpack(plan,hw)
+    assert [len(items) for _,items,_ in groups]==[12,12]
+    for key, value in [('policy','B'),('draw',123),('action_sha256','bad')]:
+        broken = deepcopy(plan)
+        broken['actions']['20271401']['s15_I_mean']['tag'][key] = value
+        with pytest.raises(ValueError,match='locked'):
+            v.unpack(broken,hw)
+
+
+def test_public_evidence_identity():
+    from edge_joint.native7200.validation import urban_v3_report as report
+    from edge_joint.native7200.validation import urban_v3_audit as audit
+
+    physical = v.ROOT/'physical'
+    audit.verify_files(physical,audit.read(physical/'receipt.json')['hashes'],False)
+    observed = report._read(physical)
+    pairs, services, stages = report._compare(observed)
+    assert (len(pairs),len(services),len(stages))==(24,240,672)
+    assert all(p['changed_bits']==2*p['same_stage_moves']+p['count_changes'] for p in pairs)
+    for pair in pairs:
+        matched = [r for r in services if all(r[k]==pair[k] for k in
+                   ('seed','demand','mode','comparison'))]
+        assert sum(x['timeouts'] for x in matched)==pair['timeouts']
+        assert abs(sum(x['weighted_ms'] or 0 for x in matched)-pair['penalized_ms'])<1e-7

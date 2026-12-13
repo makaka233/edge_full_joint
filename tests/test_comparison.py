@@ -1,0 +1,129 @@
+"""Small synthetic fixtures. No training, checkpoint or native library."""
+import csv
+import io
+import json
+from itertools import product
+import sys
+
+import numpy as np
+import pytest
+
+from comparison import Constraints, CurrentWork, Inputs, aggregate, choose_node, intermediate, saa
+from comparison import run
+
+
+def test_catalog(capsys):
+    run.catalog()
+    out = capsys.readouterr().out
+    assert all(label in out for label in (*run.SCHEMES, *run.LEVELS))
+    assert len(run.LEVELS) == 9 and len(run.WORLDS) == 36
+    assert sum(len(cfg["levels"]) for cfg in run.LEVELS.values()) == 43
+
+
+def test_chain_aggregation_preserves_first_input_and_last_output():
+    stages = [[1, 4, 3, 2, 6], [2, 3, 8, 4, 1]]
+    chains = [[0, 1]]
+    changed = intermediate(stages, chains, 2.)
+    assert changed[0][2] == changed[1][1] == 6 and stages[0][2] == 3
+    assert aggregate(changed, chains) == [[3, 4, 8, 6, 7]]
+    with pytest.raises(ValueError):
+        intermediate(stages, chains, -1)
+
+
+def test_deterministic_schedule_and_static_search():
+    work = CurrentWork((1., 4.), (0., 0.), (0., 0.), (10.,), (0.,), ((), (0,)), 2., 1.)
+    assert choose_node(work, [True, True]) == 1
+    assert choose_node(work, [True, False]) == 0
+    spec = np.ones((2, 2))
+    c = Constraints(spec, spec)
+    inputs = Inputs(np.array([1., 4.]), np.ones(2), np.ones((2, 5)),
+                    np.array([[0., .1], [.1, 0.]]), [[0, 1]], spec, spec)
+    budget = json.loads((run.PACKAGE / "budget.json").read_bytes())
+    budget.update(population=2, generations=1, replications=2, search_request_samples=10,
+                  validation_request_samples=25)
+    x = saa(inputs, c, np.ones((2, 1)), np.eye(2, dtype=bool), budget, 123)
+    assert c.legal(x["matrix"]) and not x["statistical_optimality_certified"]
+
+
+def native_rows():
+    return [dict(eval_plan_seed=11, original_plan_identity="f"*64, d=d, s="late",
+                 traffic_scale=1., physical_seconds=7200, arrived=10, completed=10, timed_out=0,
+                 e2e_penalized_ms=ms, raw_reward=-.01*ms - .2, holding_cost=.2, replicas=35,
+                 model="frozen_native_P7_resource_Q",
+                 physical_verify=dict(code=0, conservation_error=0., capacity_error=0.))
+            for d, ms in (("early", 500), ("late", 400))]
+
+
+def test_json_and_exclusive_output(tmp_path, monkeypatch):
+    path, out = tmp_path/"raw.json", tmp_path/"out.json"
+    path.write_text(json.dumps(native_rows()))
+    monkeypatch.setattr(run, "RESULTS", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["comparison", "--input", str(path), "--output", str(out)])
+    run.main()
+    group = json.loads(out.read_bytes())["groups"][0]
+    assert group["delta_vs_reference"]["D_late_S_late"]["e2e_penalized_ms"] == -100
+    with pytest.raises(SystemExit):
+        run.main()
+
+
+@pytest.mark.parametrize("bad", [dict(traffic_scale=.5), dict(d="early"), dict(d="other"),
+    dict(original_plan_identity="e"*64), dict(physical_seconds=24), dict(arrived=11, completed=11),
+    dict(completed=9), dict(eval_plan_seed=13), dict(holding_cost=-1), dict(raw_reward=float("nan")),
+    dict(e2e_penalized_ms=float("inf")), dict(model="different"), dict(physical_verify={"code": 2})])
+def test_bad_native_pair(bad):
+    rows = native_rows()
+    rows[1].update(bad)
+    with pytest.raises(ValueError):
+        run.native(rows)
+
+
+def historical_rows():
+    for env, seed, p in product(sorted(run.WORLDS), run.SEEDS, run.SCHEMES):
+        yield dict(job=f"{env}.{seed}.{p}", status="complete", environment=env, seed=seed,
+                   scheme=p, requests=30, task_e2e=.4, task_penalized=.4, p99=.7, reward=-4.2,
+                   holding=1., initial=.2, switch=.3, total=1.5,
+                   censored=0, dropped=0, severe=0, terminal=0, changes=0)
+
+
+def make_csv(rows):
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    return stream.getvalue()
+
+
+def test_historical_complete(tmp_path):
+    rows = list(historical_rows())
+    result = run.historical(make_csv(rows), tmp_path)
+    assert len(rows) == 360 and len(result["groups"]) == 72
+    assert result["groups"][0]["request_sha256"] is None
+    for invalid in (rows[:-1], rows + [rows[0]]):
+        with pytest.raises(ValueError):
+            run.historical(make_csv(invalid), tmp_path)
+
+
+@pytest.mark.parametrize("bad", [dict(requests=31), dict(total=4), dict(reward="nan"),
+                                 dict(status="pending"), dict(changes=-1), dict(environment="S1.2")])
+def test_bad_history(tmp_path, bad):
+    rows = list(historical_rows())
+    rows[0].update(bad)
+    with pytest.raises(ValueError):
+        run.historical(make_csv(rows), tmp_path)
+
+
+def test_original_receipt_mismatch(tmp_path):
+    row = next(historical_rows())
+    job = row["job"]
+    expected = {k: row[k] for k in ("seed", "scheme", "environment")}
+    plan = dict(models={str(row["seed"]): {"P1": {"sha256": "c"*64}}}, jobs={job: expected})
+    folder = tmp_path/"jobs"/job
+    folder.mkdir(parents=True)
+    receipt = dict(status="complete", physical_GS=168, gradients=0, model={"sha256": "c"*64},
+                   **expected, metrics={"requests": 81}, request_sha256="b"*64,
+                   network_calls={"D": 168, "S": 2100, "T": 0})
+    (folder/"receipt.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="Receipt mismatch"):
+        run.verify_receipt(tmp_path, plan, job, row["seed"], "P1", {"requests": 30})
+    with pytest.raises(ValueError, match="Scheme mismatch"):
+        run.verify_receipt(tmp_path, plan, job, row["seed"], "P1", {"requests": 81})

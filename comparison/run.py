@@ -1,476 +1,192 @@
-"""Train edge service policies and evaluate paired physical scenarios."""
-
+"""Read-only paired comparisons. Never load a checkpoint or start a simulator."""
 import argparse
-from dataclasses import asdict, replace
-from functools import partial
+import csv
+from hashlib import sha256
+from io import StringIO
 from itertools import product
 import json
+import math
 from pathlib import Path
-import time
+import re
 
-import numpy as np
-import torch
+from edge_joint.native7200.paths import RESULTS
 
-from edge_d.world import CONFIG_DIR, stable_seed
-from edge_joint.adaptive_runner import read_checkpoint as multistage_checkpoint, source
-from edge_joint.adaptive_runner import train as train_multistage
-from edge_joint.adaptive_storage import RunFiles, atomic, line, run_lock
-from edge_joint.adaptive_training import RolloutControl, components, episode, load_model
-from scripts.exp027_run import WorkLedger, fingerprint, verify_periods
-from scripts.exp028_run import jobs
-from scripts.exp029_long import BASES, config as exp029_config
-from scripts.exp029_run import digest
-
-from .monolithic_service import training as mono
-from .monolithic_service.environment import MeasuredMonolithicSimulator, MeasuredMultistageSimulator, world
-
-
-ROOT=Path('runs/results/monolithic_service_comparison')
-MATRIX=Path(__file__).with_name('experiment_matrix.json')
-ARMS=('multistage','monolithic')
-INFERENCE_SUITE='comprised_exp1'
-INFERENCE_ROOT=Path('comparison/runs')
-INFERENCE_ARMS=dict(multistage='proposed',monolithic='MSP')
-EXP029_REVISION='9c4034f9b7154a592c0849eafa449d23c360814d'
-PERIOD_ROOT=Path('runs/results/EXP036')
-PERIOD_BASELINE_REVISION='c108d7453bf740d8088ae701fa6f13a0684ba68e'
-PERIOD_LOADS={'natural':(), 'burst':(None,)*8+(.70,)*4+(None,)*12,
-              'sustained055':(.55,)*24, 'sustained070':(.70,)*24}
+PACKAGE = Path(__file__).parent / "exp116_frozen"
+SCHEMES = {
+    "P1": "分阶段部署 D、学习调度 S、自主时机 T",
+    "P2": "整服务聚合，独立训练的部署与调度，每 2 小时部署",
+    "P3": "P1 的 D 和 T，确定性阶段调度",
+    "P4": "SAA/GASS 静态布局，P1 的 S",
+    "P5": "P1 的 D 和 S，每 2 小时部署",
+}
+LEVELS = json.loads((PACKAGE / "levels.json").read_bytes())
+SEEDS = json.loads((PACKAGE / "budget.json").read_bytes())["physical_seeds"]
+# S3 fixes the user count even at 3500. Other default levels share S1.1.0.
+WORLDS = {f"{axis}.{value}" for axis, cfg in LEVELS.items() for value in cfg["levels"]
+          if axis in ("S1", "S3") or value != cfg["baseline"]}
 
 
-def result_root(suite):
-    return INFERENCE_ROOT if suite==INFERENCE_SUITE else ROOT
+def catalog():
+    print("EXP116 五方案及八类场景，S5 分 RAM 和 SSD 两项")
+    for label, name in SCHEMES.items():
+        print(label, name)
+    for axis, cfg in LEVELS.items():
+        print(axis, cfg["name"], cfg["levels"])
+    print("支持历史 168 GS 五方案 CSV 和原生 7200 秒单窗 D/S 评价 JSON 分别核对。")
+    print("本入口只读汇总，不运行训练或物理仿真。原生单窗不含 T 的评价。")
 
 
-def profile_for(plan, name):
-    from .profile_audit import profiles_from_catalog
-
-    return profiles_from_catalog(plan['workload_catalog'])[name]
-
-
-def environment_id(plan):
-    return fingerprint(plan) if plan['suite']==INFERENCE_SUITE else None
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
 
-def checkpoint_config(suite, arm, saved):
-    if suite=='mature' and arm=='multistage':
-        # EXP029 predates the optional EXP030 load-conditioned calibration flag.
-        return {'d_load_conditioned_credit':False,**saved}
-    return saved
+def paired(key, arms, reference):
+    base = arms[reference]
+    return dict(**key, reference=reference, arms=arms,
+                delta_vs_reference={name: {k: values[k] - base[k] for k in base}
+                                    for name, values in arms.items() if name != reference})
 
 
-def mature_sources(configs, target, pilot):
-    archive, parents={},{}
-    for seed,cfg in configs.items():
-        out=run_files('mature','multistage',seed)
-        manifest=json.loads((out/'manifest.json').read_bytes())
-        last=multistage_checkpoint(out/'last.pt')
-        best=multistage_checkpoint(out/'best.pt')
-        history=manifest['source_history']
-        if (not history or any(h['commit']!=EXP029_REVISION or h['tracked_dirty'] for h in history)
-                or last['episode']!=target or not 0<=best['episode']<=last['episode']
-                or any(checkpoint_config('mature','multistage',m['config'])!=cfg or
-                       m['origin']!={'kind':'random'} for m in (manifest,best,last))):
-            raise ValueError(f'Historical EXP029 does not match the comparison protocol for {seed}')
-        archive[str(seed)]={label:digest(out/f'{label}.pt') for label in ('best','last')}
-        if seed in pilot['seeds']:
-            parent=run_files('pilot','monolithic',seed)
-            parents[str(seed)]=dict(episode=pilot['episodes'],checkpoint_sha256=digest(parent/'resume_latest.pt'))
-    return archive,parents
+def native(rows):
+    """Pair a complete early/late D x S cross for each independent UserPlan."""
+    require(isinstance(rows, list) and rows, "Expected a nonempty evaluation array")
+    groups, plans, layouts = {}, {}, {}
+    rate = rows[0]["traffic_scale"]
+    fields = ("completed", "timed_out", "e2e_penalized_ms", "raw_reward", "holding_cost", "replicas")
+    for row in rows:
+        seed, plan, n = row["eval_plan_seed"], row["original_plan_identity"], row["arrived"]
+        d, s, check = row["d"], row["s"], row["physical_verify"]
+        require(type(seed) is int and seed >= 0 and re.fullmatch("[0-9a-f]{64}", plan)
+                and plans.setdefault(seed, (plan, n)) == (plan, n), "Demand plan or count mismatch")
+        require(row["model"] == "frozen_native_P7_resource_Q" and row["physical_seconds"] == 7200
+                and type(row["traffic_scale"]) in (int, float) and 0 < row["traffic_scale"] == rate <= 1
+                and type(check["code"]) is int and check["code"] == 0 and 0 <= check["conservation_error"] <= 1e-6
+                and 0 <= check["capacity_error"] <= 1e-8, "Different or unverified native protocol")
+        require(all(type(row[k]) is int and row[k] >= 0 for k in ("arrived", "completed", "timed_out", "replicas"))
+                and 0 < n == row["completed"] + row["timed_out"] and 28 <= row["replicas"] <= 896,
+                "Invalid native counts")
+        ms, cost, reward = row["e2e_penalized_ms"], row["holding_cost"], row["raw_reward"]
+        # Completed requests take <= 1.5 seconds and every timeout contributes 11.5.
+        penalty = 11500 * row["timed_out"] / n
+        require(all(type(x) in (int, float) and math.isfinite(x) for x in (ms, cost, reward))
+                and penalty - 1e-5 <= ms <= penalty + 1500 * row["completed"] / n + 1e-5
+                and ms >= 0 and cost >= 0 and math.isclose(reward, -.01*ms - cost, abs_tol=1e-9),
+                "Invalid native delay, fee or reward")
+        layout = row["replicas"], cost
+        require(layouts.setdefault(d, layout) == layout, "Frozen D deployment changed across comparisons")
+        group = groups.setdefault(seed, {})
+        require(d in ("early", "late") and s in ("early", "late") and (d, s) not in group, "Duplicate or invalid D/S")
+        group[d, s] = {k: row[k] for k in fields}
+
+    arms = set(next(iter(groups.values())))
+    expected = set(product({d for d, s in arms}, {s for d, s in arms}))
+    require(len(expected) >= 2 and all(set(g) == expected for g in groups.values()), "Incomplete D/S cross")
+    labels = {arm: "D_" + arm[0] + "_S_" + arm[1] for arm in sorted(arms)}
+    pairs = [paired(dict(seed=k, plan=plans[k][0], arrived=plans[k][1], traffic_scale=rate),
+                    {name: groups[k][a] for a, name in labels.items()}, labels[min(arms)]) for k in sorted(groups)]
+    return dict(protocol="native7200_one_GS", groups=pairs,
+                scope="同计划、种子、倍率和请求数。文件不含请求指纹及权重身份，不能验证逐请求配对或 T 的贡献。")
 
 
-def protocol(suite):
-    rule=json.loads(MATRIX.read_bytes())
-    settings=rule['formal' if suite in ('mature',INFERENCE_SUITE) else suite]
-    smoke=suite=='smoke'
-    configs={s:asdict(replace(exp029_config(s),periods=settings['periods'],
-                   period_seconds=float(settings['period_seconds']),eval_every=settings['eval_every'],
-                   s_batch=1 if smoke else exp029_config(s).s_batch)) for s in settings['seeds']}
-    futures=[dict(environment=stable_seed('monolithic-comparison',suite,'population',j),
-                  scene=stable_seed('monolithic-comparison',suite,'holdout',j))
-             for j in range(1 if smoke else rule['evaluation']['future_count'])]
-    cases=[dict(axis=k,value=v) for k,levels in rule['axes'].items()
-           for v in ([None,levels[-1]] if smoke and k=='load' else [levels[-1]] if smoke else levels)]
-    physics={n:digest(CONFIG_DIR/n) for n in ('world.json','experiment.json')}
-    plan=dict(suite=suite,settings=settings,configs=configs,arms=list(ARMS),physics=physics,
-               matrix_sha256=digest(MATRIX),futures=futures,cases=cases,
-               evaluation=dict(rule['evaluation'],periods=settings['periods'] if smoke else rule['evaluation']['periods']))
-    if suite=='mature':
-        archive,parents=mature_sources(configs,settings['episodes'],rule['pilot'])
-        plan.update(archived_multistage=archive,monolithic_parents=parents)
-    if suite==INFERENCE_SUITE:
-        from .profile_audit import registered_profiles
-
-        catalog,profiles=registered_profiles()
-        if catalog['catalog_version']!=2:
-            raise ValueError('comprised_exp1 requires the v2 service catalog')
-        plan.update(workload_catalog=catalog,training_profile='compute_with_compact_payload',
-                    architecture_labels=INFERENCE_ARMS,
-                    cases=[dict(axis='profile',value=name) for name in profiles])
-        plan['evaluation']['primary']='best'
-    return plan
+def registration(folder):
+    """Read only the final registration when the original jobs accompany the CSV."""
+    for filename in ("registration.resume02.json", "registration.r02.json", "registration.json"):
+        path = folder / filename
+        if path.is_file():
+            plan = json.loads(path.read_bytes())
+            require(plan["periods"] == 168 and plan["training_GS"] == 0, "Incorrect EXP116 registration")
+            return plan
+    require(not (folder / "jobs").exists(), "Missing EXP116 registration for jobs")
+    return None
 
 
-def register(suite):
-    path=result_root(suite)/f'{suite}.protocol.json'
-    expected=json.loads(line(protocol(suite)))
-    if path.exists():
-        record=json.loads(path.read_bytes())
-        if record['protocol']!=expected:
-            raise ValueError('Saved protocol differs from the current comparison configuration')
-    else:
-        record=dict(protocol=expected,source=source())
-        atomic(path,lambda f:f.write(line(record)))
-    return record
+def verify_receipt(folder, plan, name, seed, scheme, metrics):
+    revision = plan.get("rerun", {}).get(name, "")
+    require(re.fullmatch("[a-zA-Z0-9_-]*", revision), "Invalid rerun folder")
+    receipt = json.loads((folder / "jobs" / revision / name / "receipt.json").read_bytes())
+    model = plan["models"][str(seed)]["P2" if scheme == "P2" else "P1"]
+    job = plan["jobs"][name]
+    require(receipt["status"] == "complete" and receipt["physical_GS"] == 168 and receipt["gradients"] == 0
+            and receipt["model"] == model and (job["seed"], job["scheme"]) == (seed, scheme)
+            and name == f"{job['environment']}.{seed}.{scheme}" and all(receipt[k] == v for k, v in job.items())
+            and all(receipt["metrics"][k] == v for k, v in metrics.items())
+            and re.fullmatch("[0-9a-f]{64}", receipt["request_sha256"]), f"Receipt mismatch for {name}")
+    calls = receipt["network_calls"]
+    require(calls["D"] == (0 if scheme == "P4" else 168)
+            and calls["T"] == (167 if scheme in ("P1", "P3") else 0)
+            and (calls["S"] == 0 if scheme == "P3" else calls["S"] > 0), f"Scheme mismatch for {name}")
+    return receipt["request_sha256"]
 
 
-def cfg_for(plan, seed):
-    from edge_joint.adaptive_training import Config
-
-    return Config(**plan['configs'][str(seed)])
-
-
-def run_files(suite,arm,seed):
-    if suite==INFERENCE_SUITE:
-        return RunFiles(INFERENCE_ROOT/INFERENCE_ARMS[arm]/suite/f'seed{seed}',nested=True)
-    if suite=='mature' and arm=='multistage':
-        return RunFiles(Path(f'{BASES["calibrated"]}.seed{seed}'))
-    return RunFiles(ROOT/f'{suite}.{arm}.seed{seed}')
-
-
-def train_one(plan,arm,seed):
-    if plan['suite']=='mature' and arm!=mono.ARCHITECTURE:
-        raise ValueError('Mature multistage checkpoints are read-only')
-    torch.set_num_threads(1)
-    out=run_files(plan['suite'],arm,seed)
-    cfg=cfg_for(plan,seed)
-    fn=mono.train if arm==mono.ARCHITECTURE else train_multistage
-    kwargs={}
-    if plan['suite']==INFERENCE_SUITE:
-        profile=profile_for(plan,plan['training_profile'])
-        kwargs['environment_id']=environment_id(plan)
-        if arm==mono.ARCHITECTURE:
-            kwargs['workload_profile']=profile
-        else:
-            kwargs.update(world_factory=partial(world,profile=profile),simulator_factory=MeasuredMultistageSimulator)
-    with run_lock(out):
-        if plan['suite']=='mature':
-            parent_info=plan['monolithic_parents'].get(str(seed))
-            if parent_info is not None and not (out/'resume_latest.pt').is_file():
-                parent=run_files('pilot',arm,seed)
-                if digest(parent/'resume_latest.pt')!=parent_info['checkpoint_sha256']:
-                    raise ValueError('The registered pilot prefix changed')
-                mono.fork_resume(cfg,parent,out,parent_info['episode'])
-        fn(cfg,out,plan['settings']['episodes'],resume=(out/'resume_latest.pt').is_file(),**kwargs)
-    return f'{out.prefix} trained'
+def historical(text, folder):
+    counts = ("requests", "censored", "dropped", "severe", "terminal", "changes")
+    values = ("task_e2e", "task_penalized", "p99", "reward", "holding", "initial", "switch", "total")
+    fields = {"job", "status", "environment", "seed", "scheme", *counts, *values}
+    rows = csv.DictReader(StringIO(text))
+    require(rows.fieldnames and len(rows.fieldnames) == len(fields) and set(rows.fieldnames) == fields,
+            "Unexpected EXP116 CSV header")
+    plan = registration(folder)
+    groups, demand = {}, {}
+    for row in rows:
+        env, seed, scheme = row["environment"], int(row["seed"]), row["scheme"]
+        key, name = (env, seed), row["job"]
+        require(None not in row and env in WORLDS and seed in SEEDS and scheme in SCHEMES
+                and name == f"{env}.{seed}.{scheme}" and row["status"] == "complete", "Unknown or unfinished job")
+        group = groups.setdefault(key, {})
+        require(scheme not in group, f"Duplicate job {name}")
+        m = {k: float(row[k]) for k in values}
+        m.update({k: int(row[k]) for k in counts})
+        require(all(math.isfinite(x) and (x <= 0 if k == "reward" else x >= 0) for k, x in m.items())
+                and m["requests"] > 0 and max(m["terminal"], m["censored"], m["dropped"]) <= m["requests"]
+                and m["severe"] <= 168 and m["changes"] <= 167
+                and math.isclose(m["total"], m["initial"] + m["switch"] + m["holding"], abs_tol=1e-9),
+                f"Invalid metrics for {name}")
+        stamp = verify_receipt(folder, plan, name, seed, scheme, m) if plan else None
+        identity = (m["requests"], stamp)
+        require(demand.setdefault(key, identity) == identity, f"Request mismatch for {name}")
+        group[scheme] = m
+    require(set(groups) == set(product(WORLDS, SEEDS)) and all(g.keys() == SCHEMES.keys() for g in groups.values()),
+            "Expected both seeds and all five schemes in each registered environment")
+    pairs = [paired(dict(environment=k[0], seed=k[1], request_sha256=demand[k][1]), groups[k], "P1")
+             for k in sorted(groups)]
+    return dict(protocol="EXP116_frozen_168_GS", groups=pairs, schemes=SCHEMES,
+                units="task_e2e、task_penalized、p99 为秒，reward 为逐期均值，费用为全程累计。",
+                scope=("已核对登记、原回执和组内请求指纹，未重放物理轨迹。" if plan else
+                       "仅按原 CSV 环境、种子和请求数汇总。无原回执，无法验证权重来源及逐请求身份。"))
 
 
-def effective(case):
-    # Natural base with factor 1 is the same physical case on all four axes.
-    axis,value=case['axis'],case['value']
-    return ('load',None) if value==1 and axis!='load' else (axis,value)
-
-
-def evaluation_cases(plan):
-    return list(dict.fromkeys(effective(r) for r in plan['cases']))
-
-
-def outcome_path(plan,seed,case,future):
-    axis,value=case
-    scale='natural' if value is None else str(value)
-    return ROOT/f'{plan["suite"]}.holdout.{axis}.{scale}.seed{seed}.scene{future["scene"]}.json'
-
-
-def evaluation_files(plan,seed,case,future):
-    suite=plan['suite']
-    if suite==INFERENCE_SUITE:
-        name=f'holdout.{case[1]}.scene{future["scene"]}.json'
-        return {arm:run_files(suite,arm,seed)/name for arm in ARMS}
-    return {'paired':outcome_path(plan,seed,case,future)}
-
-
-def read_evaluation(plan,seed,case,future,stamp):
-    saved={}
-    for group,path in evaluation_files(plan,seed,case,future).items():
-        if not path.is_file():
-            continue
-        record=json.loads(path.read_bytes())
-        arms=ARMS if group=='paired' else (group,)
-        expected={f'{arm}.{label}' for arm,label in product(arms,plan['evaluation']['labels'])}
-        if record['stamp']!=stamp or set(record['arms'])!=expected:
-            raise ValueError(f'Existing evaluation belongs to other inputs: {path}')
-        saved.update(record['arms'])
-    return saved
-
-
-def flow(rows):
-    return [(r['start'],r['end'],r['requests'],r['trace_sha256']) for r in rows]
-
-
-def load_projection(plan,arm,seed,label):
-    path=run_files(plan['suite'],arm,seed)/f'{label}.pt'
-    state=(mono.read_checkpoint if arm==mono.ARCHITECTURE else multistage_checkpoint)(path)
-    cfg=cfg_for(plan,seed)
-    if (state['origin']!={'kind':'random'} or checkpoint_config(plan['suite'],arm,state['config'])!=asdict(cfg)
-            or state.get('environment_id')!=environment_id(plan)
-            or state['episode']>plan['settings']['episodes']
-            or label=='last' and state['episode']!=plan['settings']['episodes']):
-        raise ValueError(f'This does not match a completed independent training arm: {path}')
-    return cfg,state
-
-
-@torch.inference_mode()
-def rollout(cfg,d,s,gate,arm,case,future,index,*,profile=None,loads=()):
-    env=world(future['environment'],future['scene'],'holdout',mono=arm==mono.ARCHITECTURE,
-              scenario=case,profile=profile)
-    factory=MeasuredMonolithicSimulator if arm==mono.ARCHITECTURE else MeasuredMultistageSimulator
-    ledger=WorkLedger()
-    rows,_,_=episode(cfg,env,d,s,gate,future['scene'],'holdout',index,
-                     control=RolloutControl(environment_seed=future['environment'],epsilon=0.,sample_d=False,
-                                            loads=loads),
-                     simulator_factory=factory,boundary=ledger)
-    verify_periods(env,rows)
-    sim=ledger.sim
-    tail_work=sum(r.outstanding() for r in sim.wired)
-    submitted=sum(r.submitted for r in sim.wired)
-    served=sum(r.served for r in sim.wired)
-    if not np.isclose(submitted,sim.entry_wire+sim.internal_wire,atol=1e-6,rtol=0.):
-        raise AssertionError('Entry and internal wire work do not reconcile')
-    if not np.isclose(submitted,served+tail_work,atol=1e-6,rtol=0.):
-        raise AssertionError('Wire work is not conserved through terminal drain')
-    entered=sum(r.first_ready is not None for r in sim.requests)
-    if arm==mono.ARCHITECTURE and (sim.internal_wire or sim.decisions!=entered
-                                  or any(r.index!=0 for r in sim.requests)):
-        raise AssertionError('Monolithic dispatch or internal traffic is inconsistent')
-    return dict(rows=rows,work=ledger.work,entry_wire_mbit=sim.entry_wire,internal_wire_mbit=sim.internal_wire,
-                served_wire_mbit=served,pending_wire_mbit=tail_work,decisions=sim.decisions,
-                ready_requests=entered,offered_cpu_work=sim.arrival_cpu_work,cpu_capacity=float(env.w.nodes[:,0].sum()),
-                wired_capacity=sum(b for _,_,b in env.w.directed),
-                catalog_size=env.K,wall_seconds=rows[-1]['episode_wall_seconds'])
-
-
-def evaluation_stamp(plan,seed,case,future):
-    models={f'{a}.{l}':digest(run_files(plan['suite'],a,seed)/f'{l}.pt')
-            for a,l in product(ARMS,plan['evaluation']['labels'])}
-    return json.loads(line(dict(protocol_sha256=fingerprint(plan),seed=seed,case=case,future=future,models=models)))
-
-
-def evaluate_one(plan,seed,case,future):
-    torch.set_num_threads(1)
-    paths=evaluation_files(plan,seed,case,future)
-    stamp=evaluation_stamp(plan,seed,case,future)
-    saved=read_evaluation(plan,seed,case,future,stamp)
-    name=next(iter(paths.values())).name
-    if len(saved)==len(ARMS)*len(plan['evaluation']['labels']):
-        return f'seed{seed} {name} reused'
-    profile=profile_for(plan,case[1]) if case[0]=='profile' else None
-    physical_case=('load',None) if profile is not None else case
-    start=time.perf_counter()
-    arms={}
-    reference=None
-    for arm in ARMS:
-        cache={}
-        for label in plan['evaluation']['labels']:
-            key=f'{arm}.{label}'
-            current=saved.get(key)
-            if current is None:
-                cfg,state=load_projection(plan,arm,seed,label)
-                gs=state['episode']*cfg.periods
-                if gs not in cache:
-                    d,s,_,_,gate,_=(mono.components if arm==mono.ARCHITECTURE else components)(cfg)
-                    load_model(state,d,s,gate)
-                    cache[gs]=dict(gs=gs,**rollout(replace(cfg,periods=plan['evaluation']['periods'],freeze_ds=True),
-                                                 d,s,gate,arm,physical_case,future,state['episode'],profile=profile))
-                current=cache[gs]
-            trace=flow(current['rows'])
-            if reference is not None and (trace!=reference[0] or not np.isclose(
-                    current['offered_cpu_work'],reference[1],atol=1e-7,rtol=0.)):
-                raise AssertionError('Comparison architectures did not receive the same requests and CPU work')
-            reference=(trace,current['offered_cpu_work'])
-            arms[key]=current
-    provenance=dict(stamp=stamp,wall_seconds=time.perf_counter()-start,source=source())
-    for group,path in paths.items():
-        selection=arms if group=='paired' else {k:v for k,v in arms.items() if k.startswith(f'{group}.')}
-        if any(k not in saved for k in selection):
-            atomic(path,lambda f:f.write(line(dict(provenance,arms=selection))))
-    return f'seed{seed} {name} evaluated'
-
-
-def period_files(plan,seed,timing):
-    if timing=='episode':
-        return run_files(INFERENCE_SUITE,'multistage',seed)
-    return RunFiles(PERIOD_ROOT/f'{plan["tag"]}.seed{seed}')
-
-
-def period_register(smoke):
-    """Freeze the historical Proposed protocol with the new DDQN update timing."""
-    historical_file=INFERENCE_ROOT/f'{INFERENCE_SUITE}.protocol.json'
-    historical=json.loads(historical_file.read_bytes())['protocol']
-    if historical!=json.loads(line(protocol(INFERENCE_SUITE))):
-        raise ValueError('Current Proposed world differs from the historical training protocol')
-    settings=dict(historical['settings'])
-    if smoke:
-        settings.update(seeds=settings['seeds'][:1],episodes=1)
-    periods=4 if smoke else 24
-    profiles=('natural','sustained070') if smoke else PERIOD_LOADS
-    cases=[dict(profile=name,loads=list(PERIOD_LOADS[name][:periods]),
-                environment=stable_seed('EXP036','population',i),scene=stable_seed('EXP036','scene',i))
-           for name,i in product(profiles,range(1 if smoke else 2))]
-    plan=dict(experiment='EXP036',tag='proposed.smoke' if smoke else 'proposed',
-              historical=historical, settings=settings,
-              configs={str(seed):dict(historical['configs'][str(seed)],s_update_timing='period')
-                       for seed in settings['seeds']},
-              evaluation=dict(periods=periods,cases=cases,labels=['best','last']))
-    for seed in settings['seeds']:
-        out=period_files(plan,seed,'episode')
-        manifest=json.loads((out/'manifest.json').read_bytes())
-        if (manifest['origin']!={'kind':'random'} or manifest['config']!=historical['configs'][str(seed)]
-                or manifest['environment_id']!=fingerprint(historical) or not manifest['source_history']
-                or any(r['commit']!=PERIOD_BASELINE_REVISION or r['tracked_dirty']
-                       for r in manifest['source_history'])):
-            raise ValueError(f'Historical Proposed manifest does not match the baseline for seed {seed}')
-        for name in ('train.jsonl','fixed.jsonl','best.pt','last.pt'):
-            if not (out/name).is_file():
-                raise FileNotFoundError(out/name)
-    path=PERIOD_ROOT/f'{plan["tag"]}.protocol.json'
-    if path.exists():
-        registration=json.loads(path.read_bytes())
-        if registration['protocol']!=plan:
-            raise ValueError('Saved EXP036 protocol differs from the requested run')
-    else:
-        registration=dict(protocol=plan,source=source())
-        atomic(path,lambda f:f.write(line(registration)))
-    return registration
-
-
-def period_train(plan,seed):
-    torch.set_num_threads(1)
-    out=period_files(plan,seed,'period')
-    historical=plan['historical']
-    factory=partial(world,profile=profile_for(historical,historical['training_profile']))
-    with run_lock(out):
-        train_multistage(cfg_for(plan,seed),out,plan['settings']['episodes'],
-                         resume=(out/'resume_latest.pt').is_file(),environment_id=fingerprint(plan),
-                         world_factory=factory,simulator_factory=MeasuredMultistageSimulator)
-    return f'EXP036 seed={seed} training complete'
-
-
-def period_evaluation_path(plan,seed,case):
-    return period_files(plan,seed,'period')/f'holdout.{case["profile"]}.scene{case["scene"]}.json'
-
-
-def period_evaluate(plan,seed,case):
-    torch.set_num_threads(1)
-    historical=plan['historical']
-    profile=profile_for(historical,historical['training_profile'])
-    models={key:period_files(plan,seed,key[0])/f'{key[1]}.pt'
-            for key in product(('episode','period'),plan['evaluation']['labels'])}
-    stamp=fingerprint(dict(plan=fingerprint(plan),seed=seed,case=case,
-                           checkpoints={'.'.join(key):digest(path) for key,path in models.items()}))
-    path=period_evaluation_path(plan,seed,case)
-    if path.exists():
-        if json.loads(path.read_bytes())['stamp']!=stamp:
-            raise ValueError(f'Stale EXP036 evaluation: {path}')
-        return f'{path.name} reused'
-    evaluations={}
-    reference=None
-    for timing,arm in (('episode',historical),('period',plan)):
-        cfg=cfg_for(arm,seed)
-        cfg_eval=replace(cfg,periods=plan['evaluation']['periods'],freeze_ds=True)
-        cache={}
-        for label in plan['evaluation']['labels']:
-            state=multistage_checkpoint(models[timing,label])
-            index=state['episode']
-            target=arm['settings']['episodes']
-            if (state['origin']!={'kind':'random'} or state['config']!=asdict(cfg)
-                    or state['environment_id']!=fingerprint(arm) or not 0<=index<=target
-                    or label=='last' and index!=target):
-                raise ValueError(f'Invalid EXP036 comparator checkpoint: {models[timing,label]}')
-            if index not in cache:
-                d,s,_,_,gate,_=components(cfg)
-                load_model(state,d,s,gate)
-                result=rollout(cfg_eval,d,s,gate,'multistage',('load',None),case,index,
-                               profile=profile,loads=tuple(case['loads']))
-                if any(r['epsilon']!=0 for r in result['rows']):
-                    raise AssertionError('EXP036 holdout used exploratory scheduling')
-                cache[index]=dict(gs=index*cfg.periods,**result)
-            result=cache[index]
-            signature=(flow(result['rows']),result['offered_cpu_work'])
-            if reference is None:
-                reference=signature
-            elif signature[0]!=reference[0] or not np.isclose(signature[1],reference[1],rtol=0.,atol=1e-7):
-                raise AssertionError('EXP036 frozen policies did not receive the same requests and work')
-            evaluations[f'{timing}.{label}']=result
-    atomic(path,lambda f:f.write(line(dict(stamp=stamp,case=case,seed=seed,source=source(),evaluations=evaluations))))
-    return f'{path.name} evaluated'
-
-
-def run_period_ddqn(stage,workers,smoke):
-    from .report import period_report, period_training_evidence
-
-    with run_lock(RunFiles(PERIOD_ROOT/('proposed.smoke' if smoke else 'proposed'))):
-        registration=period_register(smoke)
-        plan=registration['protocol']
-        seeds=plan['settings']['seeds']
-        print(f'EXP036 {"smoke" if smoke else "formal"} · S=period · '
-              f'{len(seeds)} seeds × {plan["settings"]["episodes"]*plan["settings"]["periods"]} GS',flush=True)
-        if stage in ('train','all'):
-            jobs(period_train,[(plan,seed) for seed in seeds],min(workers,len(seeds)))
-        if stage in ('evaluate','all','report'):
-            online={seed:period_training_evidence(plan,seed) for seed in seeds}
-        if stage in ('evaluate','all'):
-            work=list(product((plan,),seeds,plan['evaluation']['cases']))
-            jobs(period_evaluate,work,min(workers,len(work)))
-        if stage in ('report','all'):
-            period_report(registration,online)
+def compare(source):
+    raw = source.read_bytes()
+    ext = source.suffix.lower()
+    require(ext in (".json", ".csv"), "Expected a native JSON or EXP116 CSV")
+    result = native(json.loads(raw)) if ext == ".json" else historical(raw.decode("utf-8-sig"), source.parent)
+    return dict(input_sha256=sha256(raw).hexdigest(), **result)
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--suite',choices=('smoke','pilot','formal','mature',INFERENCE_SUITE,'exp036'),default='pilot')
-    parser.add_argument('--stage',choices=('all','train','learning','evaluate','report','profile-audit','register'))
-    parser.add_argument('--workers',type=int,default=6)
-    parser.add_argument('--smoke',action='store_true',help='Run the isolated EXP036 smoke protocol')
-    args=parser.parse_args()
-    if args.workers<1:
-        parser.error('--workers must be positive')
-    if args.suite=='exp036':
-        if args.stage in ('learning','profile-audit'):
-            parser.error('EXP036 supports register, train, evaluate, report and all')
-        run_period_ddqn(args.stage or 'all',args.workers,args.smoke)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--input", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.input is None and args.output is None:
+        catalog()
         return
-    if args.smoke or args.stage=='register':
-        parser.error('--smoke and --stage register require --suite exp036')
-    if args.stage=='profile-audit':
-        from .profile_audit import audit
-
-        audit()
-        return
-    stage=args.stage or ('train' if args.suite=='mature' else 'all')
-    with run_lock(RunFiles(result_root(args.suite)/args.suite)):
-        registration=register(args.suite)
-        plan=registration['protocol']
-        seeds=plan['settings']['seeds']
-        if stage in ('all','train'):
-            train_arms=('monolithic',) if args.suite=='mature' else ARMS
-            work=[(plan,a,s) for a,s in product(train_arms,seeds)]
-            jobs(train_one,work,min(args.workers,len(work)))
-        if stage=='learning' or (stage=='train' and args.suite=='mature'):
-            from .report import learning_report
-
-            learning_report(plan)
-        if stage in ('all','evaluate'):
-            from .report import training_evidence
-
-            for seed in seeds:
-                training_evidence(plan,seed)
-            work=[(plan,s,c,f) for s,c,f in product(seeds,evaluation_cases(plan),plan['futures'])]
-            jobs(evaluate_one,work,min(args.workers,len(work)))
-        if stage in ('all','report'):
-            from .report import report
-
-            report(plan)
+    if args.input is None or args.output is None:
+        parser.error("Provide both --input and --output")
+    out = args.output.resolve()
+    if out.suffix.lower() != ".json" or not out.is_relative_to(RESULTS.resolve()):
+        parser.error("Use a new .json file under runs/results/")
+    try:
+        result = compare(args.input)
+        payload = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("x", encoding="utf8") as stream:
+            stream.write(payload + "\n")
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        parser.error(str(exc))
+    print(result["protocol"], len(result["groups"]), "groups", out)
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     main()

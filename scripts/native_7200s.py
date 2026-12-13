@@ -1,4 +1,4 @@
-"""Discovery and dispatch entry for the native 7200s research candidate.
+"""Discovery and dispatch entry for the native 7200s simulation core.
 
 Help, status and --dry-run use only the standard library, never create output
 directories, load the simulator, install packages or advance physical time.
@@ -55,15 +55,15 @@ def status(build_dir=None):
         'source_reference_commit': contract.get('source_reference_commit'),
         'configuration_contract': str(contract_path),
         'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
-        'windows_validation': 'BASIC_SCOPE_RECORDED_IN_RESEARCH_REPORT; not rerun by status',
-        'windows_validation_report': 'research/PROJECT_CORE_CONSOLIDATION_20261212/AI_RESEARCH_REVIEW.md',
+        'windows_validation': 'Historical acceptance is separate, not rerun by status',
+        'windows_validation_report': 'https://github.com/makaka233/edge_full_joint/blob/7628556a6660a6668c0272f991610b5229bdc480/research/NATIVE7200_FORMAL_20261212/AI_RESEARCH_REVIEW.md',
         'native_build_manifest': str(library.parent / 'build_manifest.json'),
         'native_build_manifest_exists': (library.parent / 'build_manifest.json').is_file(),
         'python': sys.version.split()[0], 'executable': sys.executable,
         'native_library': str(library), 'native_library_exists': library.is_file(),
         'portable_build_adapter_exists': (SOURCE / 'build_native.py').is_file(),
         'models_distributed_with_source': False,
-        'note': 'File existence does not prove loading, physical parity, or training readiness.',
+        'note': 'The legacy acceptance flag is conservative. Check the current build with audit-config and check.',
     }
 
 
@@ -124,20 +124,11 @@ def canonical_option(options, flag, value):
 
 def command_for(action, options, build_dir=None):
     """Construct only; caller decides whether to execute. No filesystem writes."""
-    # Reject stale research invocations before the launcher can preview them as runnable.
-    study_flags = {
-        'env-d': {'--output', '--preflight', '--probe', '--run', '--review', '--urban-dst'},
-        'env-urban': {'--output', '--plan', '--holdout', '--review'},
-        'audit-parameters': {'--output', '--portable', '--review'},
-        'audit-d-score': {'--output', '--physics-from', '--reuse-references'},
-    }
     for token in options:
         key = token.split('=', 1)[0]
         if key.startswith('--') and len(key) > 2:
             if any(flag.startswith(key) and flag != key for flag in ('--output', '--resume')):
                 raise ValueError('Use full --output and --resume names, not abbreviated flags')
-            if action in study_flags and key not in study_flags[action]:
-                raise ValueError(f'Unsupported {action} option {key}')
     python = [sys.executable, '-X', 'utf8', '-u']
     env = environment(build_dir)
     output = None
@@ -151,44 +142,14 @@ def command_for(action, options, build_dir=None):
             command += ['--cxx', str(compiler)]
     elif action == 'check':
         stamp = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-        command = python + ['-m', 'pytest', '-q', str(PROJECT / 'tests/native7200'),
+        command = python + ['-m', 'pytest', '-q', str(PROJECT / 'tests'),
                             '--basetemp', str(WINDOWS_RESULTS / 'pytest_temp' / stamp),
                             '-o', 'cache_dir=' + str(WINDOWS_RESULTS / 'pytest_cache')]
     elif action == 'preflight':
         command = python + ['-m', 'edge_joint.native7200.preflight_official',
                             '--directory', str(WINDOWS_RESULTS)]
-    elif action in ('audit-urban-d', 'audit-d-score'):
-        if build_dir is not None:
-            raise ValueError('Urban policy audits do not accept native build overrides')
-        module = 'urban_graph_audit' if action == 'audit-urban-d' else 'urban_score_audit'
-        command = python + ['-m', 'edge_joint.native7200.validation.' + module]
-        output = output_path(options)
-    elif action == 'audit-parameters':
-        if build_dir is not None:
-            raise ValueError('Parameter audit has no native build')
-        command = python + ['-m', 'edge_joint.native7200.validation.parameter_study']
-        output = output_path(options)
-    elif action in ('env-d', 'env-e', 'env-f', 'env-urban'):
-        if build_dir is not None:
-            raise ValueError(f'{action} isolates builds under --output')
-        command = python + ['-m', 'edge_joint.native7200.validation.' + {'env-d': 'prototype_city', 'env-e': 'city_e', 'env-f': 'city_f', 'env-urban': 'urban_study'}[action]]
-        output = output_path(options)
-    elif action == 'env-c':
-        if build_dir is not None:
-            raise ValueError('env-c isolates builds under --output')
-        report = option_value(options, '--review') is not None
-        module = 'city_report' if report else 'city_value'
-        command = python + ['-m', 'edge_joint.native7200.validation.' + module]
-        output = output_path(options)
-    elif action == 'env-b':
-        if build_dir is not None:
-            raise ValueError('env-b builds the selected hardware in its own output directory')
-        command = python + ['-m', 'edge_joint.native7200.environment_b']
-        output = output_path(options)
-    elif action in ('audit-env-b', 'pair-env-b'):
-        module = 'environment_b' if action == 'audit-env-b' else 'environment_b_pair'
-        command = python + ['-m', 'edge_joint.native7200.validation.' + module]
-        output = output_path(options)
+        if option_value(options, '--output') is not None:
+            output = output_path(options)
     elif action == 'audit-config':
         command = python + ['-m', 'edge_joint.native7200.configuration']
         if option_value(options, '--build-dir') is not None:
@@ -197,8 +158,17 @@ def command_for(action, options, build_dir=None):
             command += ['--build-dir', env['FAST_NATIVE_BUILD_DIR']]
         if option_value(options, '--output') is not None:
             output = output_path(options)
+    elif action == 'compare':
+        command = python + ['-m', 'comparison.run']
+        if options:
+            if not option_value(options, '--input'):
+                raise ValueError('compare needs --input and --output, or no arguments for the catalog')
+            output = output_path(options)
+    elif action == 'acceptance':
+        output = output_path(options)
+        command = python + ['-m', 'edge_joint.native7200.validation.acceptance',
+                            '--build-dir', env['FAST_NATIVE_BUILD_DIR']]
     elif action == 'smoke':
-        # Match archived run.sh. User overrides remain explicit in command argv.
         command = python + ['-m', COMMANDS['train'], '--seeds', '13',
                             '--steps', '2', '--traffic-scale', '0.025',
                             '--checkpoint-every', '2']
@@ -216,22 +186,17 @@ def command_for(action, options, build_dir=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False, epilog=(
-        'check includes physical regression tests. smoke is 2 GS at 2.5% load. '
-        'env-b requires --steps, --output and either --resume or both --layout and --demand-key. '
-        'audit-urban-d --output <new folder> checks the graph policy without physics or training. '
-        'audit-d-score --output <new folder> reads sealed scores only; --physics-from <archive> replays 26 GS. '
-        'env-urban --output <new folder> (--plan | --holdout | --review <run>) tests shared inference. '
-        'env-f --output <new folder> (--design | --holdout | --review <run>) checks frozen City F layouts. '
-        'env-e --output <new folder> (--preflight | --probe | --run | --review <run>) measures inter-stage data. '
-        'env-d --output <new folder> (--preflight | --probe | --run | --review <run>) checks the city prototype. '
-        'Add --urban-dst for the bounded city online interface experiment. '
-        'env-c --output <new folder> runs the fixed city study; --preflight-only skips physics. '
-        'Add --review <study> for offline review, optionally with --with-local-traces. '
-        'audit-parameters --output <new folder> [--portable | --review <full audit>] checks city parameters with zero GS. '
-        'See docs/WINDOWS.md and docs/CURRENT_ARCHITECTURE.md.'))
+    parser = argparse.ArgumentParser(
+        description=__doc__, allow_abbrev=False, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='''prepare / preflight / audit-config / check    Build, check resources, audit inputs, run tests
+smoke --output DIR                            Two windows at 2.5% traffic
+train / train-safe / resume --output DIR      Training, restartable training, restore with --resume PATH
+evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
+compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
+acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
+Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-urban-d', 'audit-d-score', 'audit-env-b', 'pair-env-b', 'env-b', 'env-c', 'env-d', 'env-e', 'env-f', 'env-urban', 'check', 'smoke', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
@@ -248,35 +213,22 @@ def main(argv=None):
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
             'cwd': str(PROJECT), 'command': command,
             'output': str(output) if output else None,
-            'native_build_directory': str(output / 'build') if args.action in {'env-b','env-c','env-d','env-e','env-f','env-urban'} and output else env['FAST_NATIVE_BUILD_DIR'],
+            'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
-            'acceptance_status': 'P1_FIXED_ENV_ENGINEERING_ONLY' if args.action == 'env-b' else 'UNVERIFIED_BACKUP_BLOCKED',
-            'physical_execution_possible': args.action in {'check', 'smoke', 'pair-env-b', 'env-b', *COMMANDS},
+            'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
+            'physical_execution_possible': args.action in {'check', 'smoke', 'acceptance', *COMMANDS},
         }
-        if args.action == 'audit-parameters':
-            preview.update(acceptance_status='PARAMETER_DIAGNOSTIC_ONLY', native_build_directory=None)
-        if args.action == 'audit-urban-d':
-            preview.update(acceptance_status='ZERO_GS_POLICY_AUDIT_ONLY', native_build_directory=None)
-        if args.action == 'audit-d-score':
-            preview.update(acceptance_status='FROZEN_SCORE_DIAGNOSTIC_ONLY', native_build_directory=None,
-                           physical_execution_possible=option_value(options, '--physics-from') is not None)
-        if args.action in ('env-d', 'env-e', 'env-f', 'env-urban'):
-            preview.update(acceptance_status='SYNTHETIC_PROTOTYPE_ONLY',
-                           physical_execution_possible='--run' in options or '--probe' in options
-                           or (args.action in ('env-f','env-urban') and '--holdout' in options))
-        if args.action == 'env-c':
-            preview.update(acceptance_status='DIAGNOSTIC_ONLY',
-                           physical_execution_possible='--preflight-only' not in options
-                           and option_value(options, '--review') is None)
-        print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
         if args.dry_run:
+            print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'audit-config', 'audit-parameters', 'audit-urban-d', 'audit-d-score', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e','env-f','env-urban'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
-        if args.action not in {'prepare', 'preflight', 'audit-config', 'audit-parameters', 'audit-urban-d', 'audit-d-score', 'audit-env-b', 'pair-env-b','env-b','env-c','env-d','env-e','env-f','env-urban'}:
+        if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
+            raise ValueError('Use a fresh output or --continue-run')
+        if preview['physical_execution_possible']:
             library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
-                raise ValueError(f'Native library missing: {library}. See docs/WINDOWS.md.')
+                raise ValueError(f'Native library missing: {library}. Run prepare first.')
         if args.action == 'check':
             # pytest creates the leaf basetemp, but requires its parent to exist.
             (WINDOWS_RESULTS / 'pytest_temp').mkdir(parents=True, exist_ok=True)

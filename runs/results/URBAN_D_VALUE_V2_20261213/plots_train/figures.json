@@ -1,8 +1,0 @@
-{
-  "training_paths": 16,
-  "holdout": false,
-  "hashes": {
-    "training.csv": "708e2c6cd5c9ac51d03147aa56fa328d0532a81f83b578f2a12fcc220c63ceb4",
-    "training.png": "c786df08409eccffe89270bed45be70c4388374ff2578abd34df224f2c6ba2fe"
-  }
-}

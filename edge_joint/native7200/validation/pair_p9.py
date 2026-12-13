@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from edge_d._engine.edge_rl.config import Config
 from edge_d._engine.edge_rl.model import World, Arrival
-from edge_d.world import LoadAwareHeuristic
+from edge_d.world import CONFIG_DIR, LoadAwareHeuristic
 from edge_s.agent import SchedulingAgent
 from edge_joint.physical_rebuild import checkpoint
 from edge_joint.physical_rebuild.cancellable import CancellablePeriodSimulator, timed_request_metrics
@@ -44,7 +44,7 @@ def table(key):
 
 def environment(demand):
     # World constructs all routes independently from the frozen undirected graph.
-    c = Config.load(PROJECT / 'configs/world.json')
+    c = Config.load(CONFIG_DIR / 'world.json')
     c.nodes = [[v, RAM_NODE[i], SSD_NODE[i], 300., i//8] for i, v in enumerate(P['cpu'])]
     c.stages = [[v, P['input'][i], OUT[i], RAM_STAGE[i], SSD_STAGE[i]] for i, v in enumerate(WORK)]
     c.services = P['services']
@@ -59,7 +59,7 @@ def environment(demand):
     paths, caps = Runner.physical_routes()
     np.testing.assert_allclose(paths, world.path_seconds_per_mbit, atol=1e-14, rtol=0)
     np.testing.assert_array_equal(caps, bw)
-    cost = json.loads((PROJECT / 'configs/experiment.json').read_text())['cost_model']
+    cost = json.loads((CONFIG_DIR / 'experiment.json').read_text())['cost_model']
     return SimpleNamespace(c=c, w=world, spec=world.stages[:,3:5], capacity=world.nodes[:,1:3], N=32, cost=cost)
 
 

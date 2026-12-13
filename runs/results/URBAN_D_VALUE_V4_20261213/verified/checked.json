@@ -1,8 +1,0 @@
-{
-  "commit": "c58ef9320ba5c49bdea04e1b8910ebc40ed8069c",
-  "replayed_steps": 4,
-  "local": true,
-  "frozen_paths": 36,
-  "train_gs": 32,
-  "physical_gs_added": 0
-}

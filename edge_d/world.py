@@ -13,7 +13,8 @@ from scipy.optimize import linprog
 from ._engine.edge_rl.config import Config
 from ._engine.environment import Env
 
-CONFIG_DIR=Path(__file__).resolve().parents[1]/"configs"
+# The independent Python simulator reads the frozen P9 inputs only.
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "native7200" / "p9"
 SPLITS=("train","fixed","holdout")
 
 def stable_seed(*tokens):

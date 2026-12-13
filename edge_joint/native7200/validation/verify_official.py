@@ -52,5 +52,5 @@ def verify(first,second):
     return receipt
 
 if __name__=='__main__':
-    if len(sys.argv)!=3:raise SystemExit('Usage: python scripts/verify_official.py <168_dir> <336_dir>')
+    if len(sys.argv)!=3:raise SystemExit('Usage: python -m edge_joint.native7200.validation.verify_official <168_dir> <336_dir>')
     print(json.dumps(verify(*sys.argv[1:]),indent=2,ensure_ascii=False))

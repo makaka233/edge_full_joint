@@ -303,6 +303,210 @@ def trace_study(out):
 
 
 
+def load_windows(folder, seed):
+    meta = json.loads((folder/'manifest.json').read_text())
+    reports = [json.loads((folder/f'stats-{s}.json').read_text()) for s in SEEDS]
+    for report in reports:
+        err = report['error']
+        if err['calendar'] <= min(err['last'], err['recent']):
+            raise ValueError('Calendar forecast sufficient, stop')
+    if meta['sources'] != validate_configuration()['source_sha256']:
+        raise ValueError('Demand or physics changed since trace generation')
+    path = folder/f'trace-{seed}.npz'
+    digest = sha256(path.read_bytes()).hexdigest()
+    if digest != reports[SEEDS.index(seed)]['sha256']:
+        raise ValueError('Trace changed')
+    windows = []
+    with np.load(path, allow_pickle=False) as f:
+        for day in DAYS:
+            p = 12*day+1
+            pilot = np.zeros(400, PLAN)
+            prior = f[f'pilot{p}']
+            for key in PLAN.names:
+                pilot[key] = prior[key]
+            pilot['t'] -= (p-1)*H
+            a, tail = f[f'window{p}'], f[f'tail{p}']
+            merged = np.concatenate((a,tail))
+            rows = np.zeros(len(merged), ARR)
+            for key in merged.dtype.names:
+                rows[key] = merged[key]
+            rows['t'] -= p*H
+            rows['id'] = np.arange(len(rows))
+            windows.append((pilot, rows, len(a), f['counts'][p-1].sum(0)/H))
+    return windows, digest
+
+
+def forecast_layouts(lib, windows):
+    pilots = [w[0] for w in windows]
+    pooled = np.concatenate(pilots)
+
+    def score(x, data, whole=False, steps=0, seed=0):
+        value = lib.improve(x.ctypes.data, BUDGET.ctypes.data, data.ctypes.data,
+                            len(data), seed, whole, steps)
+        validate(x, whole)
+        return value
+
+    def search(data, whole, starts):
+        candidates = []
+        for i,start in enumerate(starts):
+            x = start.copy()
+            score(x, data, whole, 3000, 310+i)
+            candidates.append(x)
+        return min(candidates, key=lambda x:score(x, data, whole))
+
+    starts = [initial(41), initial(42)]
+    fixed = search(pooled, False, starts)
+    full, staged = [], []
+    for pilot in pilots:
+        fd = search(pilot, True, starts)
+        sd = search(pilot, False, [fd, fixed])
+        full.append(fd)
+        staged.append(sd)
+    return fixed, full, staged
+
+
+def replay_window(lib, window, x):
+    _, rows, count, _ = window
+    engine = lib.fast_create(0)
+    if not engine:
+        raise MemoryError()
+    try:
+        check(lib.fast_set_layout(engine, x.ctypes.data))
+        check(lib.fast_add_arrivals(engine, rows.ctypes.data, len(rows)))
+        check(lib.fast_advance(engine,H))
+        check(lib.fast_advance(engine,H + E['scoring_tail_seconds']))
+        data = np.empty((count,6))
+        check(lib.diagnostic_rows(engine,0,count,data.ctypes.data))
+        detail, err = np.empty(3), np.empty(2)
+        check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+        check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+        g = stats(data, rows['svc'][:count])
+        if not np.allclose(detail, [count,0,g['mean']*g['completed']/1000], rtol=1e-10,atol=1e-7):
+            raise ValueError('Misassigned window or unsettled request')
+        return dict(**g, conservation=err[0], capacity=err[1])
+    finally:
+        lib.fast_destroy(engine)
+
+
+def aggregate(groups):
+    n = sum(g['arrivals'] for g in groups)
+    done = sum(g['completed'] for g in groups)
+    ms = sum(g['completed']*g['mean'] for g in groups)
+    return dict(mean=ms/done, timeout=(n-done)/n, arrivals=n,
+                capped=(ms+1500*(n-done))/n,
+                share=sum(g['completed']*g['between'] for g in groups)/ms)
+
+
+def window_study(lib, folder, out):
+    for seed in SEEDS:
+        windows, digest = load_windows(folder, seed)
+        fixed, full, staged = forecast_layouts(lib, windows)
+        np.savez(out/f'layouts-{seed}.npz', SS=fixed, FD=full, SD=staged)
+        arms = {'SS':[fixed]*len(DAYS), 'FD':full}
+        arms.update({f'keep{d}':[x]*len(DAYS) for d,x in zip(DAYS,staged)})
+        scores = {}
+        for name, masks in arms.items():
+            scores[name] = [replay_window(lib, w, x) for w,x in zip(windows,masks)]
+        totals = {k:aggregate(v) for k,v in scores.items()}
+        static = min((k for k in totals if k!='FD'), key=lambda k:totals[k]['capped'])
+        scores['SD'] = [scores[f'keep{d}'][j] for j,d in enumerate(DAYS)]
+        scores['offline'] = [min(g, key=lambda z:z['capped']) for g in zip(*scores.values())]
+        totals.update({k:aggregate(scores[k]) for k in ('SD','offline')})
+        result = dict(seed=seed, trace=digest, scores=scores, totals=totals, strongest_fixed=static)
+        (out/f'windows-{seed}.json').write_text(json.dumps(result,indent=2))
+        print(seed, static, {k:round(totals[k]['capped'],2) for k in (static,'FD','SD','offline')},flush=True)
+
+
+def scheduling_study(folder, out, layouts):
+    """Locked layout. One original StrictS update/GS, then no test-time updates."""
+    import torch
+    from copy import deepcopy
+    from agents.scheduling.policy import StrictS
+    from simulation.demand import EvolvingDemand
+    from simulation.environment import Runner, LIB, Arrival
+    from simulation.topology import STAGE_SERVICE, WORK
+    from training.trainer import original_p6_s_epsilon
+
+    def admit(runner, a):
+        if a.dtype != ARR or not a.flags.c_contiguous or C.sizeof(Arrival) != ARR.itemsize:
+            raise ValueError('Invalid native arrival layout')
+        check(LIB.fast_add_arrivals(runner.handle, a.ctypes.data_as(C.POINTER(Arrival)), len(a)))
+        runner.allocated_arrivals += len(a)
+
+    def verify(runner):
+        if runner.verify()['code']:
+            raise RuntimeError('Physical conservation failure')
+
+    torch.set_num_threads(1)
+    windows = {s:load_windows(folder,s) for s in SEEDS[:2]}
+    with np.load(layouts, allow_pickle=False) as f:
+        x = f['SS']
+    validate(x,False)
+    seed = 13
+    agent = StrictS(seed)
+    initial_model = deepcopy(agent.online)
+    model = EvolvingDemand(1404)
+    report = dict(model_seed=seed, demand=1404, layout_sha=sha256(x.tobytes()).hexdigest(),
+                  training=[], evaluation={})
+    path = out/'scheduler.json'
+    runner = Runner()
+    try:
+        runner.set_layout(x)
+        cursor = 0
+        for p in range(4):
+            runner.set_native_s24(agent.online, original_p6_s_epsilon(p), seed+711 if not p else 0,
+                                  resource_q_prior=True)
+            runner.set_training_clock(agent.version,p)
+            rates = model.node_demand(p*H,(p+1)*H).sum(0)
+            runner.set_stage_work_rates(rates[STAGE_SERVICE]*WORK)
+            a = model.read(p*H,(p+1)*H)
+            rows = np.zeros(len(a),ARR)
+            for key in a.dtype.names:
+                rows[key] = a[key]
+            rows['id'] = np.arange(cursor,cursor+len(rows))
+            cursor += len(rows)
+            admit(runner,rows)
+            runner.advance((p+1)*H)
+            verify(runner)
+            receipt = agent.advance_macro(runner,p)
+            report['training'].append(receipt)
+            model.advance()
+            path.write_text(json.dumps(report,indent=2))
+            print('S',p,len(rows),agent.updates,flush=True)
+    finally:
+        runner.close()
+    if agent.updates != 4:
+        raise RuntimeError('Unexpected S updates')
+    torch.save(dict(initial=initial_model.state_dict(), updated=agent.online.state_dict()),out/'S.pt')
+    for s,(data,digest) in windows.items():
+        _,rows,n,rates = data[0]
+        scores = report['evaluation'][s] = dict(trace=digest)
+        for name,network in [('deterministic',None), ('raw',initial_model),
+                             ('initial',initial_model), ('updated',agent.online)]:
+            runner = Runner()
+            try:
+                runner.set_layout(x)
+                if network is not None:
+                    runner.set_native_s24(network,0.,seed+711,resource_q_prior=name!='raw')
+                    runner.set_stage_collection(False)
+                runner.set_stage_work_rates(rates[STAGE_SERVICE]*WORK)
+                admit(runner,rows)
+                runner.advance(H)
+                runner.advance(H+E['scoring_tail_seconds'])
+                verify(runner)
+                g = runner.macro(0)
+                if g['pending'] or g['arrived'] != n:
+                    raise ValueError('Unsettled test cohort')
+                total = runner.macro_detail(0)[2]*1000
+                g.update(mean=total/g['completed'], capped=(total+1500*g['timed_out'])/n)
+                scores[name] = g
+                print('S',s,name,g['mean'],g['capped'],flush=True)
+                path.write_text(json.dumps(report,indent=2))
+            finally:
+                runner.close()
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -311,6 +515,8 @@ def main():
     parser.add_argument('--holdout-seeds',type=int,nargs=3,default=[404,505,606])
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--trace-study', action='store_true')
+    checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
+    checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
@@ -322,8 +528,18 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     if args.trace_study:
         return trace_study(out)
+    if args.scheduler_study:
+        folder, layouts = args.scheduler_study
+        meta = dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                    sources=validate_configuration()['source_sha256'], layouts=str(layouts))
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return scheduling_study(folder,out,layouts)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.window_study:
+        meta.update(seeds=SEEDS, days=DAYS, traces=str(args.window_study))
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return window_study(lib,args.window_study,out)
     meta['seeds'] = [101,202,303] + (args.holdout_seeds if args.holdout else [])
     if args.cross_check:
         meta['seeds'] = args.holdout_seeds[:1]

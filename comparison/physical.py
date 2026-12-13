@@ -249,17 +249,29 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--holdout',action='store_true')
-    parser.add_argument('--capacity-check',type=Path)
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--capacity-check',type=Path)
+    checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout through all four states on seed 404')
     args = parser.parse_args()
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     meta['seeds'] = [101,202,303] + ([404,505,606] if args.holdout else [])
+    if args.cross_check:
+        meta['seeds'] = [404]
+    source = args.cross_check or args.capacity_check
+    if source:
+        meta['mask_source_sha256'] = sha256(source.read_bytes()).hexdigest()
     meta['numpy'] = np.__version__
     meta['python'] = sys.version
     (out/'manifest.json').write_text(json.dumps(meta,indent=2))
-    if args.capacity_check:
+    if args.cross_check:
+        with np.load(args.cross_check,allow_pickle=False) as f:
+            layouts = {f'fixed{j}':np.stack([x]*4) for j,x in enumerate(f['SD'])}
+        for x in layouts.values():
+            validate(x[0],False)
+    elif args.capacity_check:
         layouts = capacity_check(args.capacity_check)
         np.savez_compressed(out/'masks.npz',**layouts)
     else:

@@ -821,6 +821,48 @@ def deployment_report(old, paired):
 
 
 
+def communication_study(lib, reference, out):
+    """Paired volume sensitivity on discovery data only. No layout search."""
+    original = subprocess.check_output(['git','show','c5704b12:configs/services.yaml'])
+    original = json.loads(original)
+    first = [c[0] for c in CHAINS]
+    ratio = np.array(S['input'])/original['input']
+    scale = float(ratio[1])
+    expected = np.full(28,scale)
+    expected[first] = 1.
+    if (dict(original,input=S['input'])!=S or scale not in (.5,1.,2.)
+            or not np.allclose(ratio,expected,rtol=0,atol=1e-12)):
+        raise ValueError('Only the intermediate payload may differ')
+    scores = {'planned':[], 'shifted':[]}
+    sources = {}
+    for seed in SEEDS:
+        windows,digest,_ = joint_windows(seed,120)
+        ref = json.loads((reference/f'windows-{seed}.json').read_text())
+        if digest!=ref['trace']:
+            raise ValueError('Development requests changed')
+        masks = reference/f'layouts-{seed}.npz'
+        sources[seed] = dict(trace=digest, layouts=sha256(masks.read_bytes()).hexdigest())
+        with np.load(masks,allow_pickle=False) as f:
+            for j,(x,w) in enumerate(zip(f['SD'],windows,strict=True)):
+                validate(x,False)
+                for name,layout in [('planned',x),('shifted',rotate_equivalent_sites(x))]:
+                    g = replay_window(lib,w,layout,120)
+                    if scale==1 and name=='planned' and abs(g['capped']-ref['scores']['SD'][j]['capped'])>1e-7:
+                        raise ValueError('Control replay differs from C')
+                    scores[name].append(g)
+    metrics = {k:aggregate(v) for k,v in scores.items()}
+    for k,v in scores.items():
+        n = sum(g['completed'] for g in v)
+        crossed = sum(g['crossed'] for g in v)
+        ms = sum(g['completed']*g['between'] for g in v)
+        metrics[k].update(between=ms/n,crossed=crossed/n,
+                          conditional_ms=ms/crossed if crossed else None)
+    result = dict(scale=scale, sources=sources, metrics=metrics, scores=scores)
+    (out/'volume.json').write_text(json.dumps(result,indent=2))
+    print(json.dumps(metrics))
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -833,6 +875,7 @@ def main():
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
+    checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     parser.add_argument('--frozen-scheduler', type=Path)
@@ -862,6 +905,9 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.communication:
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return communication_study(lib,args.communication,out)
     if args.joint_capacity:
         meta.update(study=args.joint_capacity,days=DAYS,seeds=(
             [2401,2402,2403] if args.joint_capacity=='holdout' else SEEDS),

@@ -1,6 +1,6 @@
 {
-  "version": "shift-v1",
-  "nominal_rps": 20,
+  "version": "balance-v1",
+  "nominal_rps": 6,
   "knot_seconds": 900,
   "clock_hours": [0, 5, 8, 12, 16, 19, 22, 24],
   "rps_profile": [16, 14, 21, 24, 22, 26, 19, 16],

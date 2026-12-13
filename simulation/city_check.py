@@ -18,8 +18,8 @@ from .native.inputs import CITY_KEY, ENVIRONMENT, SERVICES
 from .reward import holding_cost, switch_cost, system_reward
 
 TAIL = ENVIRONMENT['scoring_tail_seconds']
-START_HOUR = 4
-STEPS = 10
+START_HOUR = 0
+STEPS = 12
 MORNING, EVENING = (8-START_HOUR)//2, (18-START_HOUR)//2
 MAX_TIMEOUT = 0.001
 
@@ -152,7 +152,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
         return summary, windows, timeline, saved
 
 
-def replay(folder, demand, matrices):
+def replay(folder, demand, matrices, calibration=False):
     start, steps = START_HOUR*3600, STEPS
     tables, cursor, inputs, intervals = [], 0, [], []
     for p in range(steps+1):
@@ -183,13 +183,16 @@ def replay(folder, demand, matrices):
     def run(arm, plan, **kw):
         results[arm], _, minutes[arm], saved = play(folder, arm, plan, tables, tail, matrices, **kw)
         return saved
+    home = None
     for name in matrices:
+        if calibration and name in ('split_home', 'split_office'):
+            continue
         checkpoints = run(name, [name]*steps, save_at=[MORNING] if name=='split_home' else [])
         if checkpoints:
             home = checkpoints[MORNING]
     schedule = ['split_office' if MORNING <= p < EVENING else 'split_home' for p in range(steps)]
     run('calendar', schedule, prefix=home)
-    require(sum(v['physical_gs'] for v in results.values()) == 48, 'physical budget')
+    require(sum(v['physical_gs'] for v in results.values()) == (36 if calibration else 56), 'physical budget')
     require(all(digest(t) == entry['sha256'] for t,entry in zip(tables+[tail],inputs)), 'modified trace')
     write(folder / 'summary.json', results)
     write(folder / 'minute_rates.json', intervals)
@@ -203,6 +206,8 @@ def replay(folder, demand, matrices):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', required=True, type=int)
+    parser.add_argument('--calibration', action='store_true',
+                        help='Run only whole, mixed split, and scheduled placement for 36 GS')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
@@ -212,10 +217,10 @@ def main():
     matrices = layouts()
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY, start_hour=START_HOUR,
-          plan=demand.plan.identity, profile=ENVIRONMENT, services=SERVICES,
+          plan=demand.plan.identity, calibration=args.calibration, profile=ENVIRONMENT, services=SERVICES,
           fixtures={k: x.astype(int).tolist() for k,x in matrices.items()}, feasibility=feasibility(),
           runtime=RUNTIME_IDENTITY, dispatch='native P3, no updates'))
-    replay(out, demand, matrices)
+    replay(out, demand, matrices, args.calibration)
 
 
 if __name__ == '__main__':

@@ -30,8 +30,10 @@ def test_paired_stream_survives_partition_resume_and_tail():
 
 def test_mobile_identity_changes_access_while_fixed_devices_stay_put():
     demand = CityDemand(42)
-    morning = demand.table(0, 1800)
-    office = demand.table(5 * H, 5 * H + 1800)
+    # Keep the observation effort comparable as the reference arrival rate changes.
+    duration = min(H, 1800 * 20 / demand.plan.config['nominal_rps'])
+    morning = demand.table(0, duration)
+    office = demand.table(5 * H, 5 * H + duration)
 
     def users_by_ap(rows, fixed):
         selected = rows[(rows['user'] >= FIXED_USER) == fixed]

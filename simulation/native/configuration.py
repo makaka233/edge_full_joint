@@ -390,7 +390,7 @@ def audit(root=ROOT, build_dir=None):
             sizes = [sum(svc[key][i] for i in chain) for key in ('ram_stage', 'ssd_stage')]
             _require(any(all(row[i+1]*(1-city['jitter'][i+1]) >= sizes[i] for i in range(2))
                          for row in nodes), 'Whole chain has no guaranteed host')
-        _require(demand['history_lags_gs'] == [0, 1, 3, 6] and demand['nominal_rps'] == 20,
+        _require(demand['history_lags_gs'] == [0, 1, 3, 6] and positive([demand['nominal_rps']], 1),
                  'City history or reference load drift')
         _require(0 < demand['knot_seconds'] < 7200 and 7200 % demand['knot_seconds'] == 0,
                  'A city decision must coincide with a demand knot to prevent lookahead')

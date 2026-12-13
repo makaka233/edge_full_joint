@@ -17,13 +17,13 @@ GENERAL = {
     18:(0,), 19:(3,7), 22:(8,), 23:(5,), 26:(6,), 27:(4,7), 30:(6,), 31:(3,7)
 }
 # Keyed by fast site. Stage IDs, not service IDs. Capacity is checked below.
-# Mixed prioritizes the three largest all-day inference workloads on the design
-# day. Serve OCR end-to-end on C whenever selected. Small stages use spare space.
+# The mixed layout keeps video, search and AR on C across both shifts.
+# Full AR, speech and OCR now fit on C, including in the whole-chain control.
 FAST = {
-    "whole_mixed": {0: (*CHAINS[3], *CHAINS[7]), 8: CHAINS[9], 24: (*CHAINS[4], *CHAINS[7])},
-    "split_home": {0: (7,21,23), 8: (25,9), 24: (16,15,22)},
-    "split_office": {0: (26,27), 8: (4,21,23), 24: (19,9)},
-    "split_mixed": {0: (7,21,23), 8: (4,22), 24: (26,27)},
+    "whole_mixed": {0: CHAINS[8], 8: CHAINS[9], 24: CHAINS[5]},
+    "split_home": {0: (7,21,22,23), 8: CHAINS[8], 24: CHAINS[5]},
+    "split_office": {0: CHAINS[9], 8: (4,21,22,23), 24: (19,9,11)},
+    "split_mixed": {0: (7,21,22,23), 8: (4,21,22,23), 24: CHAINS[8]},
 }
 
 

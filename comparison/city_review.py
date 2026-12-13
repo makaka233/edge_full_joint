@@ -5,6 +5,7 @@ import hashlib
 import json
 from math import ceil, isclose
 from pathlib import Path
+from statistics import mean
 
 
 def read(path):
@@ -101,16 +102,51 @@ def shift_result(identity, summary, ledgers, traces, bound):
                 timing=latency('calendar', static, 'split'))
 
 
-def group(folder, periods, shift=False):
+def balance_result(identity, summary, ledgers, traces, bound):
+    """Compare two deployment granularities under the same switching schedule."""
+    counts = [sum(w['by_service'][j]['n'] for w in ledgers['calendar']) for j in range(10)]
+    check_bounds(identity, counts, bound)
+    a = summary['calendar']
+    static = min((n for n in summary if n.startswith('split_')),
+                 key=lambda n: summary[n]['completed_ms'])
+    def contrast(name, high):
+        b = summary[name]
+        gain = b['completed_ms'] - a['completed_ms']
+        pct = 100 * gain / b['completed_ms']
+        return dict(base=name, base_ms=b['completed_ms'], base_p99_ms=b['p99_ms'],
+                    base_timeouts=b['timeout'], gain_ms=gain, gain_pct=pct,
+                    p99_change_ms=a['p99_ms']-b['p99_ms'], in_range=10 <= pct <= high)
+    delays = {name: [w['handover_wait_s'] for w in ledgers[name] if w['changed']]
+              for name in ('calendar', 'whole_calendar')}
+    return dict(commit=identity['commit'], demand=identity['seed'], resource=int(identity['city_key']),
+                distinct_scored=sum(counts), fixed=sum(t['fixed'] for t in traces[:-1]),
+                physical_gs=sum(v['physical_gs'] for v in summary.values()),
+                dynamic_ms=a['completed_ms'], p99_ms=a['p99_ms'], timeouts=a['timeout'],
+                handover_wait_s=delays, static_split=contrast(static, 30),
+                dynamic_whole=contrast('whole_calendar', 20),
+                static_lower_bound_ms=bound['split_ms'],
+                below_static_bound=a['timeout']*1000 <= a['n'] and a['completed_ms'] < bound['split_ms'])
+
+
+def group(folder, periods, shift=False, balance=False):
     summary = read(folder/'summary.json')
     identity = read(folder/'identity.json')
     traces = read(folder/'input.json')
     matrices = identity['fixtures']
     names = [kind+'_'+part for kind in ('whole','split') for part in ('home','office','mixed')]
-    if shift:
+    if shift or balance:
         names = ['whole_mixed', 'split_home', 'split_office', 'split_mixed']
     steps, morning, evening = (10, 2, 7) if shift else (12, 4, 9)
-    extra = ['calendar'] if shift else ['calendar', 'once']
+    extra = ['calendar'] if shift else ['calendar', 'whole_calendar' if balance else 'once']
+    if balance:
+        check(not identity['calibration'] and identity['start_hour'] == 0, 'formal 24h trace')
+        for name, matrix in matrices.items():
+            if name.startswith('whole_'):
+                for chain in identity['services']['services']:
+                    check(all(matrix[i] == matrix[chain[0]] for i in chain), 'whole-chain co-location')
+        check(all(t['start_s'] == i*7200 and t['end_s'] == (i+1)*7200
+                  for i, t in enumerate(traces[:-1])), 'GS times')
+        same(traces[-1]['end_s']-traces[-1]['start_s'], 1.50001, 'tail')
     check(set(summary)==set(names+extra) and len(traces)==steps+1, folder)
     arrivals = []
     ledgers, minutes = {}, {}
@@ -124,6 +160,8 @@ def group(folder, periods, shift=False):
         expected = [name]*steps if name in names else ['split_home']*morning + ['split_office']*(steps-morning)
         if name=='calendar':
             expected[evening:] = ['split_home']*(steps-evening)
+        if name=='whole_calendar':
+            expected = ['whole_office' if morning <= i < evening else 'whole_home' for i in range(steps)]
         check([w['layout'] for w in windows]==expected, name)
         for i, w in enumerate(windows):
             layout = matrices[w['layout']]
@@ -133,7 +171,13 @@ def group(folder, periods, shift=False):
             check(w['code']==0 and w['gs']==i+1 and w['n']==traces[i]['count'], name)
             check(w['n']==w['completed']+w['timeout']==sum(s['n'] for s in w['by_service']), name)
             same(w['done_s'], sum(s['done_s'] for s in w['by_service']), name)
-            if shift:
+            if balance:
+                wait = w['handover_wait_s']
+                check(0 <= wait < 60 and (w['changed'] or wait == 0), 'handover')
+                same(wait/.05, round(wait/.05), 'handover sampling')
+                if name.startswith('whole_'):
+                    check(w['inter_s'] == 0, 'whole-chain transfer')
+            if shift or balance:
                 counts = [s['n'] for s in w['by_service']]
                 if len(arrivals) == i:
                     arrivals.append(counts)
@@ -148,16 +192,18 @@ def group(folder, periods, shift=False):
             same(row[k], sum(w[k] for w in windows), k)
         same(row['penalized_ms'], 1000*(row['done_s']+11.5*row['timeout'])/row['n'], name)
         same(row['inter_pct'], 100*row['inter_s']/row['done_s'], name)
-        if shift:
+        if shift or balance:
             same(row['completed_ms'], 1000*row['done_s']/row['completed'], name)
             same(row['completed_ms'], sum(row[k+'_ms'] for k in ('radio','first','inter','cpu')), name)
-            check(row['physical_gs'] == (steps if name in names else steps-morning), name)
+            check(row['physical_gs'] == (steps-morning if name=='calendar' else steps), name)
     forks = [(morning,'calendar','split_home')]
-    if not shift:
+    if not shift and not balance:
         forks.append((evening,'once','calendar'))
     for p,a,b in forks:
         check(minutes[a][:120*p]==minutes[b][:120*p], 'initial queues')
         check(ledgers[a][:p-1]==ledgers[b][:p-1], 'settled prefix')
+    if balance:
+        return balance_result(identity, summary, ledgers, traces, read(folder/'static_bound.json'))
     if shift:
         return shift_result(identity, summary, ledgers, traces, read(folder/'static_bound.json'))
     def cumulative(arm, n):
@@ -192,11 +238,19 @@ def main():
     args = parser.parse_args()
     groups, periods, hashes = [], [], {}
     shift = (args.input / 'd7311_r0').is_dir()
-    pairs = [(7311,0),(7312,8127)] if shift else [(s,k) for s in (5101,5102) for k in (0,6201)]
+    balance = (args.input / 'd8211_r0').is_dir()
+    check(not (shift and balance), 'multiple protocols in one input folder')
+    if balance:
+        pairs = [(s,k) for s in (8211,8212) for k in (0,8317)]
+        budget = 68
+    elif shift:
+        pairs, budget = [(7311,0),(7312,8127)], 48
+    else:
+        pairs, budget = [(s,k) for s in (5101,5102) for k in (0,6201)], 83
     for seed, key in pairs:
         folder = args.input / f'd{seed}_r{key}'
-        result = group(folder, periods, shift)
-        check((result['demand'],result['resource'],result['physical_gs'])==(seed,key,48 if shift else 83), folder)
+        result = group(folder, periods, shift, balance)
+        check((result['demand'],result['resource'],result['physical_gs'])==(seed,key,budget), folder)
         if not shift:
             check(read(folder/'input.json')==read(args.input/f'd{seed}_r0/input.json'), 'hardware pairing')
         groups.append(result)
@@ -204,8 +258,17 @@ def main():
             hashes[path.relative_to(args.input).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     check(len({r['commit'] for r in groups})==1, 'mixed versions')
     decisions = {}
-    for test in ('split','timing'):
+    if balance:
+        decisions['mean_of_group_means_ms'] = mean(g['dynamic_ms'] for g in groups)
+        decisions['formal_gs'] = sum(g['physical_gs'] for g in groups)
+        decisions['distinct_arrivals'] = sum(g['distinct_scored'] for g in groups if not g['resource'])
+    for test in (('static_split','dynamic_whole') if balance else ('split','timing')):
         rows = [g[test] for g in groups]
+        if balance:
+            decisions[test] = dict(in_range=sum(r['in_range'] for r in rows),
+                                   mean_gain_pct=mean(r['gain_pct'] for r in rows),
+                                   lower_p99=sum(r['p99_change_ms'] < 0 for r in rows))
+            continue
         if shift:
             decisions[test] = dict(passed=all(r['passed'] for r in rows),
                                    below_both_bounds=all(r['below_both_bounds'] for r in rows))

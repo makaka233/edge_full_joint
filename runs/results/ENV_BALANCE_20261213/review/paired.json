@@ -1,0 +1,241 @@
+{
+  "decisions": {
+    "mean_of_group_means_ms": 347.3030102377405,
+    "formal_gs": 272,
+    "distinct_arrivals": 1050689,
+    "static_split": {
+      "in_range": 4,
+      "mean_gain_pct": 14.10899147880752,
+      "lower_p99": 2
+    },
+    "dynamic_whole": {
+      "in_range": 4,
+      "mean_gain_pct": 15.045240630782622,
+      "lower_p99": 3
+    }
+  },
+  "groups": [
+    {
+      "commit": "d35a22f408ab00e779fdee3216015a05402777c9",
+      "demand": 8211,
+      "resource": 0,
+      "distinct_scored": 504883,
+      "fixed": 195640,
+      "physical_gs": 68,
+      "dynamic_ms": 340.7137767642477,
+      "p99_ms": 725.4823065717937,
+      "timeouts": 0,
+      "handover_wait_s": {
+        "calendar": [
+          0.05,
+          1.05
+        ],
+        "whole_calendar": [
+          9.55,
+          1.3
+        ]
+      },
+      "static_split": {
+        "base": "split_home",
+        "base_ms": 398.8521918682362,
+        "base_p99_ms": 695.2923453079347,
+        "base_timeouts": 3,
+        "gain_ms": 58.13841510398851,
+        "gain_pct": 14.576431141487864,
+        "p99_change_ms": 30.189961263859004,
+        "in_range": true
+      },
+      "dynamic_whole": {
+        "base": "whole_calendar",
+        "base_ms": 404.488242765569,
+        "base_p99_ms": 744.416649278719,
+        "base_timeouts": 25,
+        "gain_ms": 63.77446600132129,
+        "gain_pct": 15.766704506732308,
+        "p99_change_ms": -18.934342706925236,
+        "in_range": true
+      },
+      "static_lower_bound_ms": 344.075059104,
+      "below_static_bound": true
+    },
+    {
+      "commit": "d35a22f408ab00e779fdee3216015a05402777c9",
+      "demand": 8211,
+      "resource": 8317,
+      "distinct_scored": 504883,
+      "fixed": 195640,
+      "physical_gs": 68,
+      "dynamic_ms": 346.76574610517247,
+      "p99_ms": 723.7968905587331,
+      "timeouts": 0,
+      "handover_wait_s": {
+        "calendar": [
+          0.0,
+          1.05
+        ],
+        "whole_calendar": [
+          9.600000000000001,
+          1.3
+        ]
+      },
+      "static_split": {
+        "base": "split_home",
+        "base_ms": 405.743403014268,
+        "base_p99_ms": 766.5948374103749,
+        "base_timeouts": 30,
+        "gain_ms": 58.977656909095515,
+        "gain_pct": 14.535703223010026,
+        "p99_change_ms": -42.79794685164177,
+        "in_range": true
+      },
+      "dynamic_whole": {
+        "base": "whole_calendar",
+        "base_ms": 410.25113010404976,
+        "base_p99_ms": 748.4769151415094,
+        "base_timeouts": 28,
+        "gain_ms": 63.485383998877296,
+        "gain_pct": 15.474761515654045,
+        "p99_change_ms": -24.68002458277624,
+        "in_range": true
+      },
+      "static_lower_bound_ms": 332.126964527,
+      "below_static_bound": false
+    },
+    {
+      "commit": "d35a22f408ab00e779fdee3216015a05402777c9",
+      "demand": 8212,
+      "resource": 0,
+      "distinct_scored": 545806,
+      "fixed": 211927,
+      "physical_gs": 68,
+      "dynamic_ms": 347.9298805789999,
+      "p99_ms": 748.8578323655926,
+      "timeouts": 0,
+      "handover_wait_s": {
+        "calendar": [
+          4.65,
+          5.25
+        ],
+        "whole_calendar": [
+          8.6,
+          5.25
+        ]
+      },
+      "static_split": {
+        "base": "split_home",
+        "base_ms": 402.7192678740841,
+        "base_p99_ms": 721.7144877104145,
+        "base_timeouts": 0,
+        "gain_ms": 54.78938729508417,
+        "gain_pct": 13.604858685881116,
+        "p99_change_ms": 27.14334465517811,
+        "in_range": true
+      },
+      "dynamic_whole": {
+        "base": "whole_calendar",
+        "base_ms": 407.41443682074964,
+        "base_p99_ms": 744.416649278719,
+        "base_timeouts": 40,
+        "gain_ms": 59.484556241749715,
+        "gain_pct": 14.600502796596079,
+        "p99_change_ms": 4.441183086873593,
+        "in_range": true
+      },
+      "static_lower_bound_ms": 344.853967629,
+      "below_static_bound": false
+    },
+    {
+      "commit": "d35a22f408ab00e779fdee3216015a05402777c9",
+      "demand": 8212,
+      "resource": 8317,
+      "distinct_scored": 545806,
+      "fixed": 211927,
+      "physical_gs": 68,
+      "dynamic_ms": 353.8026375025419,
+      "p99_ms": 742.6749644051596,
+      "timeouts": 0,
+      "handover_wait_s": {
+        "calendar": [
+          4.65,
+          5.300000000000001
+        ],
+        "whole_calendar": [
+          4.65,
+          5.300000000000001
+        ]
+      },
+      "static_split": {
+        "base": "split_home",
+        "base_ms": 410.05844419115726,
+        "base_p99_ms": 789.4346390150534,
+        "base_timeouts": 20,
+        "gain_ms": 56.25580668861534,
+        "gain_pct": 13.718972864851072,
+        "p99_change_ms": -46.759674609893864,
+        "in_range": true
+      },
+      "dynamic_whole": {
+        "base": "whole_calendar",
+        "base_ms": 413.026478209461,
+        "base_p99_ms": 748.4769151415094,
+        "base_timeouts": 67,
+        "gain_ms": 59.22384070691908,
+        "gain_pct": 14.33899370414806,
+        "p99_change_ms": -5.801950736349795,
+        "in_range": true
+      },
+      "static_lower_bound_ms": 332.939874223,
+      "below_static_bound": false
+    }
+  ],
+  "source_sha256": {
+    "d8211_r0/budgets.json": "8e2d1599d6fd69548c54449a45debcbcf004a82efc56c51f93fecc137f447f9f",
+    "d8211_r0/calendar.json": "66ed5be54c095d62a4822a7f44ec6deaa94778f45c4fec93bf0797c3c65b5640",
+    "d8211_r0/identity.json": "e5269143e001b4c56a30bdc55fc86fcdbfe53c204754ef56fb99481cd9081266",
+    "d8211_r0/input.json": "0d8faaf9b705da3df9e7db17162053457b0c9fc44acbb784ab34ca6c9fc61d5b",
+    "d8211_r0/minute_rates.json": "5b61dbf8a64aa63e29f0fbd4175e99008ad6d6f651d892cece66a38d61aa9b3c",
+    "d8211_r0/split_home.json": "2757773142470b271d6c26aee4d498c2e83f89ea8327e944cf2ed7c4ae09f151",
+    "d8211_r0/split_mixed.json": "a839594a855787bdf6b83c275f227e4ac7d18707d2a2e99b5ea54bf0c8deac1a",
+    "d8211_r0/split_office.json": "de3ade317210147b73387169c6b89a177c42298e7d9dd72f1f2ea8876447c624",
+    "d8211_r0/static_bound.json": "4c0cbfa156c49f7af0f5eb488260373dc3d0cae0cc8a797eb203982ebab2786c",
+    "d8211_r0/summary.json": "e0d61a3e4e0d4725b80e7380a891721f68aa23bfbfe95e06e8ddc3d35a56b028",
+    "d8211_r0/whole_calendar.json": "a186fb2d38a46cbc4671d82bda64ff8729d88f37eb92ddc00d0fed32523fc8d6",
+    "d8211_r0/whole_mixed.json": "c49de7fd6d18198e5198ee871b1ac31e420d7852519f5e1b7e2530bad24892f4",
+    "d8211_r8317/budgets.json": "9d9bfc7ede2eb4dd71e369fd9e74aeb106b7dce6c260b53ad19f80ffbb388804",
+    "d8211_r8317/calendar.json": "968712d755ac3a295d5881f1acae64d095172fab928386531e25eed3367afd92",
+    "d8211_r8317/identity.json": "a7c40e38fa53ea9f20fa24e4acd414998ad8418901d744f72c1480782c1b2f53",
+    "d8211_r8317/input.json": "0d8faaf9b705da3df9e7db17162053457b0c9fc44acbb784ab34ca6c9fc61d5b",
+    "d8211_r8317/minute_rates.json": "5b61dbf8a64aa63e29f0fbd4175e99008ad6d6f651d892cece66a38d61aa9b3c",
+    "d8211_r8317/split_home.json": "e8647018496343aefd357dd67d68d45e3ab40f4f64c6b6ccc521d8ba7c715fce",
+    "d8211_r8317/split_mixed.json": "ed057f7efe256406b249d5fedf85965abf2201c906866fe0164b748383469bf1",
+    "d8211_r8317/split_office.json": "3cf4ac06e0173b6fbbf70eb105ea962b78140291615b26bc00cae6c880fc2f5e",
+    "d8211_r8317/static_bound.json": "6b984cece16ec500378a7387d1d4cbdc36a8aaa2eafa3e36c7b6ad0a457b46d6",
+    "d8211_r8317/summary.json": "7ced3aac4a46112e7277e974a3666565333fd4520c56f8b8a25482fe3a206c50",
+    "d8211_r8317/whole_calendar.json": "df6bfc439452755ad5d1d9eafefc7a7615a83f445235bc8381d05669b0e4963c",
+    "d8211_r8317/whole_mixed.json": "14714a2aa5ccc195e2d9703334fc4170ba60689f8703e2590c14429a93da3001",
+    "d8212_r0/budgets.json": "c7e06b81c64346b229dfd77da41ff340ca2dd69c4d4e1c0838d3d6c03a5fe3c6",
+    "d8212_r0/calendar.json": "a6c843dab42f83a52e886d3311e3266a018f12d3f96df3f1f0dd03672a0edd4a",
+    "d8212_r0/identity.json": "cbf0811aae21fa26dfe82e1de289d302a8202ce1056d37373588d33f1bc9413d",
+    "d8212_r0/input.json": "aacfd776ea0a69e7ee37422009f2e7b94e07d6bd13db910eae90a2620bc165f4",
+    "d8212_r0/minute_rates.json": "ab705a1273a6d337ef68df709347a14202a5433a797fc13cc2505010182059a7",
+    "d8212_r0/split_home.json": "3ae9c0242e1cd206b91c10bcbad43284acf8301dcda631ac395149eb9d57712a",
+    "d8212_r0/split_mixed.json": "911455cc5d6251142711f2575e15464d1b258af521f0fb499bc37b7faa79286d",
+    "d8212_r0/split_office.json": "3273002dd5ad9044fd927f0e4cdc28e6ff73f9838f4eb080684e74786b2f004a",
+    "d8212_r0/static_bound.json": "6e802099a39bb0e1525942bdee7486a0928c1903531787eb97e6868e35938211",
+    "d8212_r0/summary.json": "58222d3138501290cfad4b3e954d28bc5a082f3a1fefb8512ef600dfdcd31710",
+    "d8212_r0/whole_calendar.json": "4e4bf8fb9218ee8bf4f1d5c28f5aeb282fa1d43d15714fd576bec77b3f86ab22",
+    "d8212_r0/whole_mixed.json": "6a65c74d49904fc421f946a80dd30d7a90b1247d89e8cda9e47171cedc075016",
+    "d8212_r8317/budgets.json": "747e6d5d5c1d855c6329b3b789ff22e609332df553deb2eb9fb0ed0953b20c09",
+    "d8212_r8317/calendar.json": "d3ef17dbc1149e54405e10fded88f758504ec2f472982c9efc5d895cd0f8cf49",
+    "d8212_r8317/identity.json": "7ea85f1643a6de22547a02461c47a359faa8f19b80c904d87dfa69e748419cc9",
+    "d8212_r8317/input.json": "aacfd776ea0a69e7ee37422009f2e7b94e07d6bd13db910eae90a2620bc165f4",
+    "d8212_r8317/minute_rates.json": "ab705a1273a6d337ef68df709347a14202a5433a797fc13cc2505010182059a7",
+    "d8212_r8317/split_home.json": "eda429a221bdfb35320a8ccc2d49b36f906ff79cd16cb88623e394d3080aeb85",
+    "d8212_r8317/split_mixed.json": "adba2fb36800771b76d1a3df47e06b9ac250aeeaa74bed214d01980daad1f29e",
+    "d8212_r8317/split_office.json": "4e9d489ff7d818b1082fea695c72935fc6c23104283c4f2fcce4914436f85066",
+    "d8212_r8317/static_bound.json": "9c4f29597e05a4564b3a0600db6bb0f0df239070ec2e5f95ff6b8c17f9d55748",
+    "d8212_r8317/summary.json": "b99eb4e8eafa19ccc0ec67d92044d66586eb0de52a6a655e1e06736413307192",
+    "d8212_r8317/whole_calendar.json": "5a5ba9732957bc9dff6f2d31e2660246136d19934cc2fc53f4c7e21c01c7ab30",
+    "d8212_r8317/whole_mixed.json": "5d768aae8e90cd78b63d15a05663da5621f39fba2aad2baf1a541e2ad6e52912"
+  }
+}

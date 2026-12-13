@@ -1,0 +1,93 @@
+[
+  {
+    "start_s": 0.0,
+    "end_s": 7200.0,
+    "count": 33348,
+    "sha256": "98d8c82a0392b627817ebc0250c76e72104d520fcbde50b798e34188fd2d16b1",
+    "fixed": 16186
+  },
+  {
+    "start_s": 7200.0,
+    "end_s": 14400.0,
+    "count": 31519,
+    "sha256": "f28a590f8da5c9efe901894c6bcaa16f77798a590d13c0d8c619720173b961f6",
+    "fixed": 15965
+  },
+  {
+    "start_s": 14400.0,
+    "end_s": 21600.0,
+    "count": 31524,
+    "sha256": "3a0240944643b7815da48957b402559f82062f72b0003e34ca8318e012a3de65",
+    "fixed": 15945
+  },
+  {
+    "start_s": 21600.0,
+    "end_s": 28800.0,
+    "count": 39830,
+    "sha256": "6d86dc615763a7e60f07f0eb77a34cad3fe813949fb1bb45b1a2f643f9ebd47a",
+    "fixed": 17835
+  },
+  {
+    "start_s": 28800.0,
+    "end_s": 36000.0,
+    "count": 45949,
+    "sha256": "80f0a31027b3e2f06f081e4d13447033f50caf58da7a344c630e70a44051d424",
+    "fixed": 18522
+  },
+  {
+    "start_s": 36000.0,
+    "end_s": 43200.0,
+    "count": 49457,
+    "sha256": "a263ece2e53286ffe062c38cd0fe2b8a383fc05a0d6e693abbde0ac508710400",
+    "fixed": 19918
+  },
+  {
+    "start_s": 43200.0,
+    "end_s": 50400.0,
+    "count": 50589,
+    "sha256": "e1bc2a3363cc3854318c3054d69db90bb20d534d9606bd9662ba46ce31cc44ba",
+    "fixed": 20404
+  },
+  {
+    "start_s": 50400.0,
+    "end_s": 57600.0,
+    "count": 47944,
+    "sha256": "2f84f4608a2c93daaa3f64d3e13a9ddd5f51ddf3bd3f54805aaa1c9c5b5baf16",
+    "fixed": 19303
+  },
+  {
+    "start_s": 57600.0,
+    "end_s": 64800.0,
+    "count": 48737,
+    "sha256": "42261dcfe730358f0f0d0d58fb8c3d231bf5d456841189872d4b51936caaf996",
+    "fixed": 16979
+  },
+  {
+    "start_s": 64800.0,
+    "end_s": 72000.0,
+    "count": 54148,
+    "sha256": "eac74ec28820d0454b052c294a6ce3152db5370d9ff51239666be0f459c97007",
+    "fixed": 14246
+  },
+  {
+    "start_s": 72000.0,
+    "end_s": 79200.0,
+    "count": 44736,
+    "sha256": "d59aee90730a7b74391a882ea770021614ab56836c22618e481514e4e772c4df",
+    "fixed": 11408
+  },
+  {
+    "start_s": 79200.0,
+    "end_s": 86400.0,
+    "count": 37903,
+    "sha256": "d416b0ae7a826ee510a524a91fc08a309773b70050aa1380fec7da4ebc0af49f",
+    "fixed": 13989
+  },
+  {
+    "start_s": 86400.0,
+    "end_s": 86401.50001,
+    "count": 12,
+    "sha256": "cc6ac0c54e5336799357b9c4ae702f42ff2936e59aa30cdd9111fed7d6fac3dc",
+    "fixed": 4
+  }
+]

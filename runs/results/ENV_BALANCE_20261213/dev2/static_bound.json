@@ -1,0 +1,86 @@
+{
+  "counts": [
+    27266,
+    69009,
+    90572,
+    18523,
+    22719,
+    71046,
+    58509,
+    21898,
+    69832,
+    66310
+  ],
+  "timeout_rate": 0.001,
+  "n": 515684,
+  "timeout_allowance": 516,
+  "baseline_ms": 496.09939244600514,
+  "max_request_ms": 613.9818666666666,
+  "c_nodes": [
+    0,
+    8,
+    24
+  ],
+  "fastest_cpu": 17.5,
+  "fastest_non_c_cpu": 7.0,
+  "split_ms": 343.857689462,
+  "split": {
+    "selected": [
+      4,
+      7,
+      10,
+      13,
+      15,
+      21,
+      22,
+      25
+    ],
+    "heavy_ram": [
+      1,
+      4,
+      7,
+      19,
+      25,
+      27
+    ],
+    "heavy_ssd": [
+      1,
+      4,
+      5,
+      7,
+      16,
+      19,
+      25,
+      27
+    ],
+    "heavy_limit": 3,
+    "pooled_ram_gib": 12.751,
+    "pooled_ssd_gib": 25.501,
+    "cpu_saving_ms_per_request": 151.97141327967182
+  },
+  "whole_ms": 369.316027602,
+  "whole": {
+    "selected": [
+      5,
+      7,
+      8,
+      9
+    ],
+    "heavy_ram": [
+      4,
+      5,
+      8,
+      9
+    ],
+    "heavy_ssd": [
+      4,
+      5,
+      8,
+      9
+    ],
+    "heavy_limit": 3,
+    "pooled_ram_gib": 12.751,
+    "pooled_ssd_gib": 25.501,
+    "cpu_saving_ms_per_request": 126.53854907822841
+  }
+}

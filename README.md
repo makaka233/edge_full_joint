@@ -2,7 +2,7 @@
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 
-**城市边缘环境 ENV_SHIFT_20261213**　[参数设计与物理验证](research/ENV_SHIFT_20261213/AI_RESEARCH_REVIEW.md) · [节点与阶段](configs/city.yaml) · [需求生成](configs/city_demand.yaml) · [复核命令](research/ENV_SHIFT_20261213/REPRODUCE.md)。主程序通过 `--city-key 0` 选择标称配置，正整数选择扰动配置。训练与评价省略该参数时仍使用原环境。
+**城市边缘环境 ENV_BALANCE_20261213**　[参数设计与动态整链对照](research/ENV_BALANCE_20261213/AI_RESEARCH_REVIEW.md) · [节点与阶段](configs/city.yaml) · [需求生成](configs/city_demand.yaml) · [复核命令](research/ENV_BALANCE_20261213/REPRODUCE.md)。主程序通过 `--city-key 0` 选择标称配置，正整数选择扰动配置。训练与评价省略该参数时仍使用原环境。[上一版本](https://github.com/makaka233/edge_full_joint/tree/19cf13d99b0362e191bfcd37b6869e518648e8dc)保留原参数与验证记录。
 
 | 目录 | 职责 |
 |---|---|

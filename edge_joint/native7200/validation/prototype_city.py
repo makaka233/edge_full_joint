@@ -241,12 +241,17 @@ def main():
     for label in ("preflight","probe","run"):
         group.add_argument("--"+label,dest="mode",action="store_const",const=label)
     group.add_argument("--review",type=Path)
-    parser.add_argument("--urban-d-learning", action="store_true")
+    urban=parser.add_mutually_exclusive_group()
+    urban.add_argument("--urban-d-learning", action="store_true")
+    urban.add_argument("--urban-d-holdout", action="store_true")
     args=parser.parse_args()
-    if args.urban_d_learning:
+    if args.urban_d_learning or args.urban_d_holdout:
         if args.mode != "run":
-            parser.error("--urban-d-learning requires --run")
-        from .urban_value import run
+            parser.error("Urban D runs require --run")
+        if args.urban_d_holdout:
+            from .urban_value_holdout import run
+        else:
+            from .urban_value import run
         run(args.output.resolve())
     elif args.review is not None:
         from .prototype_report import review

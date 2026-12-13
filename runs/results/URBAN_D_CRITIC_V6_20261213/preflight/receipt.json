@@ -1,0 +1,40 @@
+{
+  "physical_gs": 0,
+  "archived_gs": 256,
+  "forecast_rows": 96,
+  "lock": "18cd2ed640a629c3cf0df395f8223777894a8c9686ccabee57041d46d52c7e49",
+  "critic_steps": 608,
+  "commit": "0aeab1d02ac60bfcebe110664d06625d880e6bc1",
+  "seconds": 7.9965366999967955,
+  "updates": {
+    "D": 0,
+    "S": 0,
+    "T": 0
+  },
+  "hashes": {
+    "blind.pt": "f01ff7c466e8c4487480bb56e6a9ed40268d0c5de76104a65a23e1c70e6d4607",
+    "frequency.csv": "a672fb96aadb4939d5d1189410c81b5a701b1f28fef58dbd99d4180b4c5e91df",
+    "frequency.json": "78efde8ed8af2405bef5e45d99956b8689b6473a8362d7d7027e7565229f306b",
+    "identity.json": "7ec0c721723342b3adf96f211d3597b25d7448501112e9fb6f41a3b754da4726",
+    "lock.json": "18cd2ed640a629c3cf0df395f8223777894a8c9686ccabee57041d46d52c7e49",
+    "predictions.csv": "a5e5807bb3ee7d644ddd829015768e18f82281e6f9c58003f5bd2b960662f08c",
+    "q128.pt": "87cea6e57139f60a57bfccae14c1775689c352c8bc82ec4c269a1e1d8cdda86b",
+    "q256.pt": "6459a001a5f29a612e6702afca95da08c6c573d4077ec99d5feca4d494329fdf",
+    "q32.pt": "48d2c59726a506295cd4a846bbd016fb50f7b308508ab1187ddf03ad13d0283a",
+    "q64.pt": "9fd88a77ef80edf2994187ac32062bf2180b89f62614de86c0d182a176e08ea1",
+    "s17_a0_cert.json": "15cc50058f135b082186e9da2d3c9cefd7e3eee14ac1f05414d1f0ff15656aa3",
+    "s17_a1_cert.json": "89a34757c9f7f48d4747fd2de37c4d0d2f8ca339640f02c3a4cd9f167fc4d626",
+    "s17_a2_cert.json": "7afdc6095c265dfb450fb50c15d3d312fc153a7471d77191b959dcdb60a5b21c",
+    "s17_b0_cert.json": "a27214e44e69834c4983396872ed71aa435d86afa4c51da14ccfbe205d62aaaf",
+    "s17_b1_cert.json": "58411d1f7e78e7d750534a4ac916cc4ac4c4db7715bfb5fa78cef9e67587aeff",
+    "s17_mean_cert.json": "9a94a5698c544c5caf8de171ca44ad5e668abe4cb1cb2e8ffa6ca9fe5e123b21",
+    "s18_a0_cert.json": "e240cb0c7b8614fa3a564ee59b9d7f889aace99fa530df8cc8aae2d5a1130765",
+    "s18_a1_cert.json": "2b306e68e252465c2893d48fbbfc018768aabc5fbab52c529f3c3c7966e39c74",
+    "s18_a2_cert.json": "755e798e0cda6b8953d35b82bbccbf478b111888f66371df8bba2d2e6754943e",
+    "s18_b0_cert.json": "01561a17445e85e5808a3512a2d72a3321cd9efa69340c028dc12b7fc6894e80",
+    "s18_b1_cert.json": "29cc4cbdf5bc78ba43535369b5511fc6c2ef78b1451d88140357f7af59b3011f",
+    "s18_mean_cert.json": "230a186df9f8cad043a0bfdf09ec58bd7f6da1a7e2c14cd3419897047766fd24",
+    "training_labels.csv": "6aa7cfd6900b3a623ebe371c5490c814366bbadc85f2ff8bc20e86374a716280",
+    "updates.csv": "130ff3b5b7078224107bc60690dd459e56825513dcdfc42226136a1d1e61635b"
+  }
+}

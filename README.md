@@ -1,5 +1,7 @@
 # 协同边缘计算
 
+**环境状态**　保留 ENV_FAIR_20261213 作为公平基线，暂缓正式训练。[结构核查](research/ENV_STRUCTURE_20261213/AI_RESEARCH_REVIEW.md)分开评估业务比例、接入位置、区域链路竞争和静态覆盖能力。[离线复核](research/ENV_STRUCTURE_20261213/REPRODUCE.md)不消耗物理 GS。
+
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 
 **城市边缘环境 ENV_FAIR_20261213**　[评分修正、独立验证与反例](research/ENV_FAIR_20261213/AI_RESEARCH_REVIEW.md) · [运行前约定](research/ENV_FAIR_20261213/PROTOCOL.md) · [节点与阶段](configs/city.yaml) · [复核命令](research/ENV_FAIR_20261213/REPRODUCE.md)。本轮用 `--city-key 15033 --city-profile compact` 或 `--city-key 15033 --city-profile dense`。省略 `--city-profile` 会沿用上版需求权重。整链评分已经修正，旧版物理账本应在[原提交](https://github.com/makaka233/edge_full_joint/tree/0301768000a8bbe7e669dc85d294700e05b4afae)复现。

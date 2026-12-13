@@ -1,0 +1,9 @@
+{
+  "index": 1,
+  "latent_sha256": "120008420e8d4ba6d077548417cc77a27e4d6bfaecadd13952c7b1235def0c5c",
+  "matrix_sha256": "04f6d12cb5e99935a31160e6c844f7edf79ac5ae2819b031c18ef6c63cf8afa2",
+  "objective": 72581364,
+  "bound": 72581364.00000006,
+  "seconds": 13.541700200003106,
+  "elapsed": 13.541935600005672
+}

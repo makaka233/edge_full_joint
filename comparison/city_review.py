@@ -381,15 +381,253 @@ def fair_diagnostics(folder, groups):
                 mean_observed_gain_pct=mean(gains) if None not in gains else None, groups=rows)
 
 
+def restore_counts(path, ident):
+    """Recover exactly the recorded AP/service marks without starting the engine."""
+    import numpy as np
+    from simulation.demand import CityDemand
+    demand = CityDemand(ident['seed'])
+    check(demand.plan.identity == ident['plan'], 'population mismatch')
+    traces = read(path/'input.json')
+    counts, cursor = [], 0
+    for t in traces:
+        rows = demand.table(t['start_s'], t['end_s'], cursor)
+        rows['t'] -= traces[0]['start_s']
+        check(len(rows) == t['count'] and hashlib.sha256(rows).hexdigest() == t['sha256'],
+              'recorded request fingerprint')
+        cursor += len(rows)
+        counts.append(np.bincount(rows['access']*10 + rows['service'], minlength=320).reshape(32,10))
+    return np.array(counts[:-1])  # settlement arrivals are not scored
+
+
+def placement_families(ident):
+    """Two ordinary-node controls, crossed with the six observed fast bundles."""
+    import itertools
+    import numpy as np
+    from simulation.reward import legal
+    svc, profile = ident['services'], ident['profile']
+    chains = svc['services']
+    fast = [0, 8, 24]
+    ordinary = [i for i in range(32) if i not in fast]
+    fixtures = {k: np.array(x, bool) for k,x in ident['fixtures'].items()}
+    home, office = fixtures['split_home'], fixtures['split_office']
+    base = home.copy()
+    base[:,fast] = False
+    check(all(np.array_equal(x[:,ordinary], base[:,ordinary]) for x in fixtures.values()),
+          'ordinary layout changed')
+    # (service, origin, destination), a capacity witness, not a deployment policy.
+    moves = [(0,16,9),(1,9,5),(2,1,28),(3,19,1),(3,31,11),(4,25,17),
+             (4,28,5),(5,13,25),(6,29,12),(7,27,11),(8,20,29),(9,11,4)]
+    covered = base.copy()
+    for service, a, b in moves:
+        stages = chains[service]
+        check(a in ordinary and b in ordinary and covered[stages,a].all()
+              and not covered[stages,b].any(), 'invalid transfer')
+        covered[stages,a], covered[stages,b] = False, True
+    check(np.array_equal(base.sum(1), covered.sum(1)), 'replica count changed')
+
+    def coverage(x):
+        whole = np.array([x[chain].all(0) for chain in chains])
+        check(whole[:,ordinary].any(0).all() and legal(x), 'ordinary sites')
+        return whole.reshape(10,4,8).any(2).sum(0).tolist()
+
+    bundles = sorted({tuple(np.flatnonzero(x[:,i]).tolist())
+                      for x in (home, office) for i in fast})
+    check(len(bundles) == 6, 'bundle count')
+    choices = list(itertools.product(range(6), repeat=3))
+    families = {}
+    for name, ordinary_layout in [('original', base), ('covered', covered)]:
+        mats = np.repeat(ordinary_layout[None,:,:], len(choices), axis=0)
+        for m, choice in zip(mats, choices):
+            for node, k in zip(fast, choice):
+                m[list(bundles[k]),node] = True
+            check(legal(m), 'infeasible candidate')
+        families[name] = mats
+    probes = {}
+    for name in ('split_home','split_office','split_mixed'):
+        hits = np.flatnonzero((families['original'] == fixtures[name]).all((1,2)))
+        check(len(hits) == 1, 'missing control')
+        probes[name] = int(hits[0])
+    union = (home | office)[:,fast]
+    def storage(key):
+        cost = np.asarray(svc[key+'_stage'])
+        return dict(capacity=[profile[key+'_node'][i] for i in fast],
+                    per_site=(union.T @ cost).tolist(), unique=float(cost @ union.any(1)))
+    evidence = dict(fast=fast, ordinary_stages=int(base.sum()), moves=moves,
+                    original_coverage=coverage(base), covered_coverage=coverage(covered),
+                    bundles=bundles, legal_per_family=len(choices),
+                    union_ram_gib=storage('ram'), union_ssd_gib=storage('ssd'))
+    return evidence, choices, families, probes
+
+
+def isolated_costs(ident, mats, path_time):
+    """Minimum serial path time by legal layout, AP and service, no load or policy."""
+    import numpy as np
+    s, p = ident['services'], ident['profile']
+    cpu = np.asarray(p['cpu'])
+    costs = []
+    for chain in s['services']:
+        remaining = 0.
+        for k in reversed(chain):
+            work = np.where(mats[:,k,:], s['work'][k] / cpu + remaining, np.inf)
+            remaining = (path_time * s['input'][k] + work[:,None,:]).min(2)
+        costs.append(1000 * (remaining + s['input'][chain[0]] / p['ap_mbps']))
+    return np.stack(costs, axis=2)
+
+
+def window_comparison(counts, choices, costs):
+    """All windows use the same physical costs. Only request weights change."""
+    import numpy as np
+    total = counts.sum((1,2))
+    mass = counts.reshape(len(total), -1) @ costs.reshape(len(costs), -1).T
+    fixed = mass.sum(0).argmin()
+    best = mass.argmin(1)
+    sets = {}
+    for i, choice in enumerate(choices):
+        sets.setdefault(tuple(sorted(choice)), []).append(i)
+    by_mix = np.stack([mass[:,idx].min(1) for idx in sets.values()], axis=1)
+    permuted = by_mix.sum(0).min()
+    top_two = np.sort(by_mix, axis=1)[:,:2]
+    static = mass[:,fixed].sum()/total.sum()
+    varying = mass.min(1).sum()/total.sum()
+    check(varying <= permuted/total.sum()+1e-9 <= static+2e-9, 'nested layout families')
+    return dict(fixed=choices[fixed], fixed_ms=float(static), varying_ms=float(varying),
+                all_changes_ms=float(static-varying), relocation_only_ms=float(static-permuted/total.sum()),
+                window_best=[choices[i] for i in best],
+                next_composition_gap_ms=((top_two[:,1]-top_two[:,0])/total).tolist(),
+                per_window_saving_ms=((mass[:,fixed]-mass.min(1))/total).tolist())
+
+
+def isolate_demand(counts, choices, costs):
+    import numpy as np
+    volumes = counts.sum(1)
+    check((volumes > 0).all(), 'missing conditional AP distribution')
+    location_fixed = volumes[:,None,:] * (counts.sum(0) / volumes.sum(0))
+    mix_fixed = counts / volumes[:,None,:] * (volumes.sum(0) / volumes.sum()) * volumes.sum(1)[:,None,None]
+    for alternative in (location_fixed, mix_fixed):
+        check(np.allclose(alternative.sum((1,2)), volumes.sum(1)), 'window volume')
+    return {k: window_comparison(n, choices, costs) for k,n in (
+        ('observed', counts), ('fixed_location', location_fixed), ('fixed_mix', mix_fixed))}
+
+
+def network_evidence(path, ident, header):
+    """Measured directed cuts and conservative bounds for the recorded traffic."""
+    import numpy as np
+    from simulation.native.configuration import _cpp_array
+    p, s = ident['profile'], ident['services']
+    links = [pair for u,v,_ in p['edges'] for pair in ((u,v),(v,u))]
+    bw = np.array(p['directed_bandwidth_mbps'])
+    cuts = [[i for i,(a,b) in enumerate(links) if a//8 == r and b//8 != r] for r in range(4)]
+    cross = sum(cuts, [])
+    local = sorted(set(range(len(links))) - set(cross))
+    check(len(cross) == 8 and len(local) == 96, 'region cuts')
+    # A request cannot use a directed link for two consecutive transmissions
+    # if no destination reached via the link is an origin using the same link.
+    routes, length = (_cpp_array(header,k) for k in ('ROUTE','ROUTE_L'))
+    src, dst = [[set() for _ in links] for _ in range(2)]
+    for a in range(32):
+        for b in range(32):
+            hops = routes[a][b][:length[a][b]]
+            check(len(set(hops)) == len(hops) <= 6, 'repeated route hop')
+            for i in hops:
+                src[i].add(a)
+                dst[i].add(b)
+    check(all(x.isdisjoint(y) for x,y in zip(src,dst)), 'consecutive link use')
+    check(max(map(len,s['services'])) == 3 and p['deadline_seconds'] <= 60, 'link bound domain')
+    sizes = np.array(s['input'])
+    per_service = [max(sizes[chain[::2]].sum(), sizes[chain[1]]) for chain in s['services']]
+    # Include the entire previous minute for traffic in flight at each boundary.
+    offered = np.array(read(path/'minute_rates.json')) @ per_service
+    demand = offered.reshape(12,120).sum(1) + np.r_[0., offered[119:-1:120]]
+    arms = {}
+    for name,summary in read(path/'summary.json').items():
+        windows = read(path/(name+'.json'))['windows']
+        u = np.array([w['utilization'][32:136] for w in windows])
+        def peak(indices):
+            t, j = np.unravel_index(u[:,indices].argmax(), (12,len(indices)))
+            i = indices[j]
+            return dict(link=links[i], gs=int(t+1), pct=float(100*u[t,i]), mbps=float(u[t,i]*bw[i]))
+        outbound = np.stack([(u[:,idx] @ bw[idx]) / bw[idx].sum() for idx in cuts], axis=1)
+        sharing = sharing_estimates(summary, windows, 1000*p['deadline_seconds'])
+        # Estimated integral of excess simultaneous flows bounds wall time with
+        # any shared link. Include the kernel completion tolerance per hop.
+        excess_s = sharing['wired']['high_ms']*summary['completed']/1000 + summary['n']*18e-8
+        arms[name] = dict(cross=peak(cross), local=peak(local), egress_peak_pct=float(100*outbound.max()),
+                          any_shared_time_upper_pct=100*excess_s/86400)
+    return dict(cross_links=[links[i] for i in cross], egress_mbps=[int(bw[x].sum()) for x in cuts],
+                arbitrary_layout_link_upper_pct=float(100*demand.max()/120/bw.min()), arms=arms)
+
+
+def cross_day_mix(path, other, volumes):
+    """Weight opposite-day per-service means by target service shares alone."""
+    import numpy as np
+    measured, estimate = [], []
+    for name in ('split_home','split_office','split_mixed'):
+        train = read(other/(name+'.json'))['windows']
+        times = [1000*sum(w['by_service'][s]['done_s'] for w in train) /
+                 sum(w['by_service'][s]['completed'] for w in train) for s in range(10)]
+        estimate.append((volumes @ times)/volumes.sum(1))
+        measured.append([w['completed_ms'] for w in read(path/(name+'.json'))['windows']])
+    correct = np.argmin(measured, axis=0) == np.argmin(estimate, axis=0)
+    gap = np.subtract(measured[0], measured[1])
+    return dict(winners_matched=int(correct.sum()),
+                home_office_gap_mae_ms=float(np.abs(gap - (estimate[0]-estimate[1])).mean()))
+
+
+def structure_review(folder, result):
+    import subprocess
+    import numpy as np
+    from simulation.native.configuration import _cpp_array
+    from simulation.native.inputs import ENVIRONMENT
+    from simulation.native.paths import NATIVE, PROJECT
+    # JSON records integer node IDs as strings in the isolated position map.
+    check(json.loads(json.dumps(result)) == read(folder/'review/paired.json'), 'frozen ledger mismatch')
+    header = (NATIVE/'scenario.hpp').read_text(encoding='utf-8')
+    path_time = np.asarray(_cpp_array(header, 'PATH_TIME'))
+    rows = result['groups']
+    first = read(folder/rows[0]['folder']/'identity.json')
+    check(first['profile'] == ENVIRONMENT, 'hardware mismatch')
+    evidence, choices, families, probes = placement_families(first)
+    data, counts, costs = {}, {}, {}
+    for g in rows:
+        name, key, seed = g['folder'], g['payload'], g['demand']
+        path = folder/name
+        identity = read(path/'identity.json')
+        if seed not in counts:
+            counts[seed] = restore_counts(path, identity)
+        if key not in costs:
+            costs[key] = {k: isolated_costs(identity, mats, path_time) for k,mats in families.items()}
+        other, = [r['folder'] for r in rows if r['payload']==key and r['demand']!=seed]
+        n = counts[seed]
+        rate = np.array(read(path/'minute_rates.json')).reshape(12,120,10).sum(1)*60
+        check(np.allclose(n.sum(1), rate, rtol=0, atol=1e-6), 'arrival rates')
+        reference = {arm: float((costs[key]['original'][i]*n.sum(0)).sum()/n.sum())
+                     for arm,i in probes.items()}
+        data[name] = dict(cross_day=cross_day_mix(path, folder/other, n.sum(1)),
+                          isolated_original_probes_ms=reference,
+                          network=network_evidence(path, identity, header),
+                          isolated={k: isolate_demand(n, choices, c) for k,c in costs[key].items()})
+    all_counts = np.concatenate(list(counts.values()))
+    both = {k: {name: window_comparison(all_counts, choices, c) for name,c in v.items()}
+            for k,v in costs.items()}
+    return dict(review_commit=subprocess.check_output(['git','rev-parse','HEAD'], cwd=PROJECT,
+                                                       text=True).strip(),
+                physical_commit=first['commit'], additional_gs=0, arrival_fingerprints=13*len(counts),
+                distinct_arrivals=int(all_counts.sum()), placements=evidence, groups=data,
+                isolated_two_days=both)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--structure', action='store_true', help='Offline structural review of frozen FAIR ledgers')
     args = parser.parse_args()
     groups, periods, hashes = [], [], {}
     shift = (args.input / 'd7311_r0').is_dir()
     balance = (args.input / 'd8211_r0').is_dir()
     fair = any(args.input.glob('d*_r15033_*'))
+    if args.structure and not fair:
+        parser.error('--structure needs the paired FAIR ledgers')
     check(sum((shift,balance,fair)) <= 1, 'multiple protocols in one input folder')
     if fair:
         balance = True
@@ -444,6 +682,13 @@ def main():
         result['pair_checks'] = fair_pairs(args.input,groups)
         decisions['interstage_share_hits'] = sum(g['reference_share_met'] for g in groups)
         decisions['dynamic_faster_than_static'] = sum(g['static_split']['gain_ms']>0 for g in groups)
+        if args.structure:
+            audit = structure_review(args.input, result)
+            args.output.mkdir(parents=True, exist_ok=False)
+            (args.output/'structure.json').write_text(
+                json.dumps(audit, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+            print(json.dumps({k:v for k,v in audit.items() if not isinstance(v,dict)}, indent=2))
+            return
         diagnostics = fair_diagnostics(args.input, groups)
     args.output.mkdir(parents=True, exist_ok=False)
     with (args.output/'periods.csv').open('x', newline='', encoding='utf-8') as f:

@@ -1,12 +1,14 @@
 """Offline controls on the four preregistered city ledgers."""
 import hashlib
 import json
+import os
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
-from comparison.city_review import sharing_estimates
+from comparison.city_review import isolated_costs, sharing_estimates, window_comparison
 from simulation.native.paths import PROJECT, RESULTS
 
 ROOT = RESULTS/'ENV_FAIR_20261213'
@@ -70,3 +72,46 @@ def test_sharing_distinguishes_day_boundary_from_expired_work():
     assert result['cpu']['high_ms'] == pytest.approx(7)
     assert result['wired']['low_ms'] == pytest.approx(1)
     assert result['wired']['high_ms'] == pytest.approx(4)
+
+
+def test_serial_costs_include_radio_and_every_directed_input_once():
+    identity = dict(profile=dict(cpu=[1, 2], ap_mbps=100),
+                    services=dict(services=[[0, 1]], input=[1, 2], work=[.1, .4]))
+    mats = np.array([[[1,0],[0,1]], [[0,1],[0,1]]], bool)
+    paths = np.array([[0., .03], [.04, 0.]])
+    costs = isolated_costs(identity, mats, paths)
+    np.testing.assert_allclose(costs[:,:,0], [[370, 410], [290, 260]])
+
+
+def test_position_only_and_changed_bundle_are_separate():
+    n = np.array([[[2],[0]], [[0],[1]]])
+    costs = np.array([[[1.],[6.]], [[6.],[2.]], [[4.],[1.]]])
+    row = window_comparison(n, [(0,1), (1,0), (0,0)], costs)
+    assert row['fixed_ms'] == pytest.approx(8/3)
+    assert row['relocation_only_ms'] == pytest.approx(4/3)
+    assert row['all_changes_ms'] == pytest.approx(5/3)
+    assert row['next_composition_gap_ms'] == [3.,1.]
+
+
+def test_frozen_structure_diagnosis(tmp_path):
+    out = tmp_path/'structure'
+    subprocess.run([sys.executable, '-B', '-m', 'comparison.city_review', '--structure',
+                    '--input', str(ROOT), '--output', str(out)], cwd=PROJECT, check=True,
+                   env=dict(os.environ, EDGE_CITY_RESOURCE='15033', EDGE_CITY_PROFILE='compact'))
+    data = json.loads((out/'structure.json').read_bytes())
+    assert data['additional_gs'] == 0 and data['arrival_fingerprints'] == 26
+    assert data['distinct_arrivals'] == 1024530
+    coverage = data['placements']
+    assert sum(coverage['original_coverage']) == 28
+    assert coverage['covered_coverage'] == [10]*4
+    assert coverage['legal_per_family'] == 216
+    assert len(data['groups']) == 4
+    for g in data['groups'].values():
+        assert g['network']['egress_mbps'] == [400]*4
+        assert g['cross_day']['winners_matched'] == 12
+        z = g['isolated']['original']
+        assert z['observed']['fixed_ms'] <= min(g['isolated_original_probes_ms'].values())+1e-8
+        assert z['fixed_mix']['all_changes_ms'] < .25
+        for a in g['network']['arms'].values():
+            assert a['cross']['pct'] <= g['network']['arbitrary_layout_link_upper_pct']
+            assert 0 <= a['any_shared_time_upper_pct'] < .4

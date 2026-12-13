@@ -1,12 +1,11 @@
 """Integration guards with no native advance or learning budget."""
-from pathlib import Path
-
 import numpy as np
 import pytest
 import torch
 
 from edge_joint.native7200.validation.urban_dst_native import enable_collection, weights
 from edge_joint.native7200.validation.urban_dst_policy import Policy
+from edge_joint.native7200.validation.urban_dst_evidence import _timeout_resources
 from edge_joint.native7200.validation.urban_profile import city_profile
 from scripts.native_7200s import command_for
 
@@ -40,3 +39,11 @@ def test_single_realization():
         p.update(hw)
     assert not p.dopt.state and not p.topt.state
     assert torch.equal(next(p.target.parameters()), next(p.timing.parameters()))
+
+
+def test_where_expiry_occurred():
+    nodes = np.array([[0, 0, 0], [5, 2, 0], [7, 0, 0], [9, 0, 0]])
+    ticks = np.zeros((4, 3, 2))
+    ticks[1:, 0, 1] = 1.
+    assert _timeout_resources(nodes, ticks, np.array([-1.5, -1.5, -1.5, 1.1])) == dict(
+        expired_wireless=1, expired_wired=1, expired_cpu=1)

@@ -200,6 +200,8 @@ def execute(out, mode, review=None):
             require(check == json.loads((root/"primary.json").read_text())
                     and _same(root, root/"resumed") == json.loads((root/"replay.json").read_text()),
                     "Inconsistent sealed results")
+            from .urban_dst_evidence import evidence
+            evidence(root, out)
             dump(out/"verified.json", check)
             print("REVIEW PASS", check["arrived"], check["reward"])
             return

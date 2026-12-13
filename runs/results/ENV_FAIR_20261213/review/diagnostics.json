@@ -1,0 +1,472 @@
+{
+  "physical_commit": "c200c7fcc3f96b43799e6705812e36e300f0f1f2",
+  "additional_gs": 0,
+  "post_hoc": true,
+  "mean_observed_gain_pct": 2.9525806847279403,
+  "groups": [
+    {
+      "folder": "d15031_r15033_compact",
+      "best_static_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "penalized_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "observed_plan": "calendar",
+      "observed_ms": 370.2240306345118,
+      "observed_gain_pct": 6.227987512693822,
+      "sharing": {
+        "split_home": {
+          "cpu": {
+            "elapsed_ms": 382.195255976162,
+            "normalized_work_ms": 343.65923375510073,
+            "low_ms": 38.53320135719992,
+            "high_ms": 38.56140999581341
+          },
+          "wired": {
+            "elapsed_ms": 7.559914932076263,
+            "normalized_work_ms": 7.537515713450381,
+            "low_ms": 0.019578354764533002,
+            "high_ms": 0.047786993378021995
+          },
+          "tail_allowance_ms": 0.0028208638613488996,
+          "timeout_allowance_ms": 0.025387774752140095
+        },
+        "split_office": {
+          "cpu": {
+            "elapsed_ms": 409.46704489121436,
+            "normalized_work_ms": 386.21324377178547,
+            "low_ms": 23.250980255567537,
+            "high_ms": 23.279188894181026
+          },
+          "wired": {
+            "elapsed_ms": 7.570530595669053,
+            "normalized_work_ms": 7.547444180314632,
+            "low_ms": 0.020265551493072343,
+            "high_ms": 0.048474190106561336
+          },
+          "tail_allowance_ms": 0.0028208638613488996,
+          "timeout_allowance_ms": 0.025387774752140095
+        },
+        "split_mixed": {
+          "cpu": {
+            "elapsed_ms": 384.3381863892787,
+            "normalized_work_ms": 343.46079426701806,
+            "low_ms": 40.87457130614211,
+            "high_ms": 40.87739212226063
+          },
+          "wired": {
+            "elapsed_ms": 7.639678267445063,
+            "normalized_work_ms": 7.6191580832241055,
+            "low_ms": 0.017699368102438506,
+            "high_ms": 0.020520184220957915
+          },
+          "tail_allowance_ms": 0.00282081611851941,
+          "timeout_allowance_ms": 0.0
+        },
+        "whole_calendar": {
+          "cpu": {
+            "elapsed_ms": 412.7989676399157,
+            "normalized_work_ms": 398.2572586661564,
+            "low_ms": 14.538887244942472,
+            "high_ms": 15.02704633025086
+          },
+          "wired": {
+            "elapsed_ms": 7.271970477249637,
+            "normalized_work_ms": 7.256923392029055,
+            "low_ms": 0.012225356403770251,
+            "high_ms": 0.500384441712157
+          },
+          "tail_allowance_ms": 0.0028217288168114842,
+          "timeout_allowance_ms": 0.4853373564915753
+        },
+        "calendar": {
+          "cpu": {
+            "elapsed_ms": 357.4041283822961,
+            "normalized_work_ms": 307.10170294226197,
+            "low_ms": 50.29960462391562,
+            "high_ms": 50.30242544003414
+          },
+          "wired": {
+            "elapsed_ms": 7.762096253006365,
+            "normalized_work_ms": 7.735109851851991,
+            "low_ms": 0.024165585035854264,
+            "high_ms": 0.026986401154373674
+          },
+          "tail_allowance_ms": 0.00282081611851941,
+          "timeout_allowance_ms": 0.0
+        }
+      }
+    },
+    {
+      "folder": "d15031_r15033_dense",
+      "best_static_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "penalized_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_office",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "observed_plan": "calendar",
+      "observed_ms": 383.78621645346163,
+      "observed_gain_pct": 5.582335226217938,
+      "sharing": {
+        "split_home": {
+          "cpu": {
+            "elapsed_ms": 381.47920406469063,
+            "normalized_work_ms": 344.8843555081412,
+            "low_ms": 36.59202762372337,
+            "high_ms": 36.65690907872291
+          },
+          "wired": {
+            "elapsed_ms": 19.94026828073362,
+            "normalized_work_ms": 19.5296096556644,
+            "low_ms": 0.40783769224315053,
+            "high_ms": 0.4727191472426898
+          },
+          "tail_allowance_ms": 0.002820932826066924,
+          "timeout_allowance_ms": 0.06206052217347233
+        },
+        "split_office": {
+          "cpu": {
+            "elapsed_ms": 409.2217634974835,
+            "normalized_work_ms": 389.3923584215902,
+            "low_ms": 19.826584121846647,
+            "high_ms": 19.902749881106427
+          },
+          "wired": {
+            "elapsed_ms": 17.251959266488655,
+            "normalized_work_ms": 17.021925939018494,
+            "low_ms": 0.22721237342350145,
+            "high_ms": 0.3033781326832831
+          },
+          "tail_allowance_ms": 0.00282095404665858,
+          "timeout_allowance_ms": 0.07334480521312307
+        },
+        "split_mixed": {
+          "cpu": {
+            "elapsed_ms": 384.14964009588385,
+            "normalized_work_ms": 344.77985157014405,
+            "low_ms": 39.36696760352392,
+            "high_ms": 39.42620697005762
+          },
+          "wired": {
+            "elapsed_ms": 22.51844341958391,
+            "normalized_work_ms": 22.079612589577753,
+            "low_ms": 0.4360099077902666,
+            "high_ms": 0.4952492743239738
+          },
+          "tail_allowance_ms": 0.002820922215890819,
+          "timeout_allowance_ms": 0.05641844431781638
+        },
+        "whole_calendar": {
+          "cpu": {
+            "elapsed_ms": 412.7989676399157,
+            "normalized_work_ms": 398.2572586661564,
+            "low_ms": 14.538887244942472,
+            "high_ms": 15.02704633025086
+          },
+          "wired": {
+            "elapsed_ms": 7.271970477249637,
+            "normalized_work_ms": 7.256923392029055,
+            "low_ms": 0.012225356403770251,
+            "high_ms": 0.500384441712157
+          },
+          "tail_allowance_ms": 0.0028217288168114842,
+          "timeout_allowance_ms": 0.4853373564915753
+        },
+        "calendar": {
+          "cpu": {
+            "elapsed_ms": 354.7486033094084,
+            "normalized_work_ms": 308.2856590523445,
+            "low_ms": 46.460123366678054,
+            "high_ms": 46.502436722465674
+          },
+          "wired": {
+            "elapsed_ms": 23.97985805205358,
+            "normalized_work_ms": 23.446326421229138,
+            "low_ms": 0.5307107404386001,
+            "high_ms": 0.573024096226221
+          },
+          "tail_allowance_ms": 0.002820890385841387,
+          "timeout_allowance_ms": 0.03949246540177942
+        }
+      }
+    },
+    {
+      "folder": "d15032_r15033_compact",
+      "best_static_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "penalized_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "observed_plan": "split_home",
+      "observed_ms": 368.4734859916248,
+      "observed_gain_pct": 0.0,
+      "sharing": {
+        "split_home": {
+          "cpu": {
+            "elapsed_ms": 355.5007957586306,
+            "normalized_work_ms": 301.5621391722392,
+            "low_ms": 53.93256854108011,
+            "high_ms": 53.9386565863914
+          },
+          "wired": {
+            "elapsed_ms": 7.943333460173675,
+            "normalized_work_ms": 7.917791676408217,
+            "low_ms": 0.019453738454166446,
+            "high_ms": 0.025541783765458348
+          },
+          "tail_allowance_ms": 0.006088045311291903,
+          "timeout_allowance_ms": 0.0
+        },
+        "split_office": {
+          "cpu": {
+            "elapsed_ms": 442.9689786581321,
+            "normalized_work_ms": 432.8794946059622,
+            "low_ms": 10.080351483807545,
+            "high_ms": 10.171677167431024
+          },
+          "wired": {
+            "elapsed_ms": 7.5333444870599084,
+            "normalized_work_ms": 7.512858161693815,
+            "low_ms": 0.011353757003745342,
+            "high_ms": 0.10267944062722376
+          },
+          "tail_allowance_ms": 0.009132568362347842,
+          "timeout_allowance_ms": 0.08219311526113057
+        },
+        "split_mixed": {
+          "cpu": {
+            "elapsed_ms": 376.07435799432886,
+            "normalized_work_ms": 327.4679542721581,
+            "low_ms": 48.600315676859445,
+            "high_ms": 48.60640372217074
+          },
+          "wired": {
+            "elapsed_ms": 7.940505553334416,
+            "normalized_work_ms": 7.918379038897875,
+            "low_ms": 0.016038469125249553,
+            "high_ms": 0.022126514436541456
+          },
+          "tail_allowance_ms": 0.006088045311291903,
+          "timeout_allowance_ms": 0.0
+        },
+        "whole_calendar": {
+          "cpu": {
+            "elapsed_ms": 439.90201903597193,
+            "normalized_work_ms": 424.1830310073998,
+            "low_ms": 15.71289756076331,
+            "high_ms": 16.315853873837717
+          },
+          "wired": {
+            "elapsed_ms": 7.302596270881118,
+            "normalized_work_ms": 7.2902570281900685,
+            "low_ms": 0.00624877488221696,
+            "high_ms": 0.6092050879566242
+          },
+          "tail_allowance_ms": 0.0060904678088323965,
+          "timeout_allowance_ms": 0.5968658452655748
+        },
+        "calendar": {
+          "cpu": {
+            "elapsed_ms": 386.8030390418765,
+            "normalized_work_ms": 351.00660390709646,
+            "low_ms": 35.79034701533926,
+            "high_ms": 35.814699493102395
+          },
+          "wired": {
+            "elapsed_ms": 7.812486135800636,
+            "normalized_work_ms": 7.788314399904216,
+            "low_ms": 0.018083616455634253,
+            "high_ms": 0.042436094218777996
+          },
+          "tail_allowance_ms": 0.006088119440785936,
+          "timeout_allowance_ms": 0.01826435832235781
+        }
+      }
+    },
+    {
+      "folder": "d15032_r15033_dense",
+      "best_static_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "penalized_by_window": [
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home",
+        "split_home"
+      ],
+      "observed_plan": "split_home",
+      "observed_ms": 383.24437040514204,
+      "observed_gain_pct": 0.0,
+      "sharing": {
+        "split_home": {
+          "cpu": {
+            "elapsed_ms": 353.51141642212565,
+            "normalized_work_ms": 302.47478849715526,
+            "low_ms": 51.030539681976435,
+            "high_ms": 51.08533386892202
+          },
+          "wired": {
+            "elapsed_ms": 24.70366091767533,
+            "normalized_work_ms": 24.078048588346153,
+            "low_ms": 0.6195240863352214,
+            "high_ms": 0.6743182732808107
+          },
+          "tail_allowance_ms": 0.006088242993954374,
+          "timeout_allowance_ms": 0.048705943951634995
+        },
+        "split_office": {
+          "cpu": {
+            "elapsed_ms": 444.35908277852764,
+            "normalized_work_ms": 436.62043280743785,
+            "low_ms": 7.729517791928607,
+            "high_ms": 7.756914329412143
+          },
+          "wired": {
+            "elapsed_ms": 13.118675052473193,
+            "normalized_work_ms": 13.035340873823726,
+            "low_ms": 0.07420199948828855,
+            "high_ms": 0.10159853697182528
+          },
+          "tail_allowance_ms": 0.009132179161178904,
+          "timeout_allowance_ms": 0.01826435832235781
+        },
+        "split_mixed": {
+          "cpu": {
+            "elapsed_ms": 374.51911551588984,
+            "normalized_work_ms": 328.42623213390914,
+            "low_ms": 46.086795138986744,
+            "high_ms": 46.14158932593233
+          },
+          "wired": {
+            "elapsed_ms": 26.0124085324359,
+            "normalized_work_ms": 25.38773270773254,
+            "low_ms": 0.6185875817094053,
+            "high_ms": 0.6733817686549947
+          },
+          "tail_allowance_ms": 0.006088242993954374,
+          "timeout_allowance_ms": 0.048705943951634995
+        },
+        "whole_calendar": {
+          "cpu": {
+            "elapsed_ms": 439.90201903597193,
+            "normalized_work_ms": 424.1830310073998,
+            "low_ms": 15.71289756076331,
+            "high_ms": 16.315853873837717
+          },
+          "wired": {
+            "elapsed_ms": 7.302596270881118,
+            "normalized_work_ms": 7.2902570281900685,
+            "low_ms": 0.00624877488221696,
+            "high_ms": 0.6092050879566242
+          },
+          "tail_allowance_ms": 0.0060904678088323965,
+          "timeout_allowance_ms": 0.5968658452655748
+        },
+        "calendar": {
+          "cpu": {
+            "elapsed_ms": 385.7770043526845,
+            "normalized_work_ms": 352.9223911771508,
+            "low_ms": 32.84852501902749,
+            "high_ms": 32.88200987981165
+          },
+          "wired": {
+            "elapsed_ms": 20.306773361312402,
+            "normalized_work_ms": 19.921828124490624,
+            "low_ms": 0.37885708031556836,
+            "high_ms": 0.41234194109972294
+          },
+          "tail_allowance_ms": 0.006088156506209919,
+          "timeout_allowance_ms": 0.027396704277944637
+        }
+      }
+    }
+  ]
+}

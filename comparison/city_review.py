@@ -334,6 +334,53 @@ def fair_pairs(folder, groups):
                 isolated_positions=positions)
 
 
+def sharing_estimates(summary, windows, deadline_ms):
+    """Excess elapsed time over full-rate service on the routes actually taken."""
+    n = summary['completed']
+    check(n > 0 and len(windows) == 12 and all(len(w['utilization']) == 168 for w in windows),
+          'full day resource ledger')
+    # Served work covers [0,24h), including work on timeouts. Completed elapsed
+    # time includes the settlement tail. Each serial request has one deadline.
+    tail = deadline_ms * windows[-1]['active'] / n
+    expired = deadline_ms * summary['timeout'] / n
+
+    def excess(first, stop, elapsed):
+        normalized = sum(sum(w['utilization'][first:stop]) for w in windows) * 7200000 / n
+        residual = elapsed - normalized
+        check(residual + expired >= -1e-3, 'service exceeds elapsed time')
+        return dict(elapsed_ms=elapsed, normalized_work_ms=normalized,
+                    low_ms=max(0., residual - tail), high_ms=max(0., residual + expired))
+
+    return dict(cpu=excess(0, 32, summary['cpu_ms']),
+                wired=excess(32, 136, summary['first_ms'] + summary['inter_ms']),
+                tail_allowance_ms=tail, timeout_allowance_ms=expired)
+
+
+def fair_diagnostics(folder, groups):
+    """Post hoc only. Never splice cohorts or assume an unobserved handover."""
+    rows = []
+    for g in groups:
+        path = folder/g['folder']
+        arms = read(path/'summary.json')
+        windows = {name: read(path/(name+'.json'))['windows'] for name in arms}
+        deadline = read(path/'identity.json')['profile']['deadline_seconds'] * 1000
+        fixed = [name for name in arms if name.startswith('split_')]
+        def winners(metric):
+            return [min(fixed, key=lambda name: windows[name][i][metric]) for i in range(12)]
+        plan = winners('completed_ms')
+        match = next((name for name in fixed + ['calendar']
+                      if [w['layout'] for w in windows[name]] == plan), None)
+        base = g['static_split']['base_ms']
+        rows.append(dict(folder=g['folder'], best_static_by_window=plan,
+                         penalized_by_window=winners('penalized_ms'), observed_plan=match,
+                         observed_ms=arms[match]['completed_ms'] if match else None,
+                         observed_gain_pct=100*(1-arms[match]['completed_ms']/base) if match else None,
+                         sharing={k: sharing_estimates(s, windows[k], deadline) for k,s in arms.items()}))
+    gains = [row['observed_gain_pct'] for row in rows]
+    return dict(physical_commit=groups[0]['commit'], additional_gs=0, post_hoc=True,
+                mean_observed_gain_pct=mean(gains) if None not in gains else None, groups=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, required=True)
@@ -397,12 +444,16 @@ def main():
         result['pair_checks'] = fair_pairs(args.input,groups)
         decisions['interstage_share_hits'] = sum(g['reference_share_met'] for g in groups)
         decisions['dynamic_faster_than_static'] = sum(g['static_split']['gain_ms']>0 for g in groups)
+        diagnostics = fair_diagnostics(args.input, groups)
     args.output.mkdir(parents=True, exist_ok=False)
     with (args.output/'periods.csv').open('x', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=list(periods[0]))
         writer.writeheader()
         writer.writerows(periods)
     (args.output/'paired.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+    if fair:
+        (args.output/'diagnostics.json').write_text(
+            json.dumps(diagnostics, indent=2, allow_nan=False)+'\n', encoding='utf-8')
     print(json.dumps(decisions,indent=2))
 
 

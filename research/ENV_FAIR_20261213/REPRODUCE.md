@@ -15,6 +15,8 @@ python -B -m pytest -p no:cacheprovider -q tests/test_city_fair.py tests/test_ci
 
 本轮 50 项离线测试通过。[汇总程序](../../comparison/city_review.py)核对固定版本、硬件、配置、到达、整链逐窗不变性、守恒、容量与时延分解。`tests/test_city_fair.py` 另对 44 份组内 JSON 校验 SHA-256。`review/periods.csv` 含 4 组 × 5 方案 × 12 个窗口，前 4 窗的快照复用只在物理预算中扣除。`review/paired.json` 中 `decisions` 为四组汇总，`groups` 保存分组数据，`pair_checks` 保存位置核对。对账时按 `done_s / completed` 汇总时延，按 `inter_s / done_s` 汇总阶段间占比，不直接平均各窗口的比例。
 
+同一条 `city-review` 命令还会生成事后分析 `diagnostics.json`。原先两份汇总文件的字节保持不变。可对比 `Get-FileHash -Algorithm SHA256 "$r/review/diagnostics.json","$r/recheck/diagnostics.json"`。新增一项边界与超时校正测试后共 51 项离线测试通过。若某个逐窗优胜布局序列没有对应的全天实测，程序将其收益留空，也不报告跨组平均值。事后复核没有使用新轨迹或推进仿真。
+
 ## 原生评分回归，0 GS
 
 ```powershell

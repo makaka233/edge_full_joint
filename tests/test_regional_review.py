@@ -89,6 +89,12 @@ def test_regional_configuration_reconstructs_both_days(tmp_path):
                     '--output', str(output), '--structure'], cwd=PROJECT, check=True,
                    env=dict(os.environ, EDGE_CITY_RESOURCE='16043', EDGE_CITY_PROFILE='regional'))
     actual = json.loads((output/'structure.json').read_bytes())
+    dispatch = review.read(output/'calendar_dispatch.json')
+    assert dispatch['additional_gs'] == 0 and dispatch['groups'].keys() == actual['groups'].keys()
+    for v in dispatch['groups'].values():
+        assert v['arrivals'] in (543280, 501900)
+        assert 0 <= v['other_best_unavailable'] <= v['first_candidates_differ'] <= v['arrivals']
+        assert 0 <= v['other_best_legal_but_slower'] <= v['arrivals'] - v['other_best_unavailable']
     expected = review.read(src/'structure'/'structure.json')
     assert actual['legal_per_hardware'] == 1296 and actual['additional_gs'] == 0
     for name,row in actual['groups'].items():
@@ -96,3 +102,20 @@ def test_regional_configuration_reconstructs_both_days(tmp_path):
         assert row['video_requests_by_region'] == expected['groups'][name]['video_requests_by_region']
         for kind in ('observed', 'fixed_location', 'fixed_mix'):
             assert row[kind]['all_changes_ms'] == pytest.approx(expected['groups'][name][kind]['all_changes_ms'])
+
+
+def test_normal_calendar_downstream_and_tie_cases():
+    import numpy as np
+    ident = dict(profile=dict(cpu=[1, 1]),
+                 services=dict(services=[[0, 1]], input=[.1, 1.], work=[1, 1]),
+                 fixtures=dict(split_home=[[1, 1], [1, 0]], split_office=[[1, 1], [0, 1]]))
+    counts = np.zeros((12, 2, 1), int)
+    counts[:,0] = 1
+    paths = np.array([[0., 1.], [1., 0.]])
+    row = review.calendar_dispatch(ident, counts, paths)
+    assert row['first_candidates_differ'] == row['other_best_unavailable'] == 0
+    assert row['other_best_legal_but_slower'] == 12
+    assert row['immediate_only_slower'] == 5 and row['immediate_only_loss_ms'] == pytest.approx(375)
+    ident['services']['input'][1] = .1
+    row = review.calendar_dispatch(ident, counts, paths)
+    assert row['other_best_legal_but_slower'] == row['immediate_only_slower'] == 0

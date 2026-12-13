@@ -28,7 +28,7 @@ from simulation.environment import Runner, NATIVE_LIBRARY_PATH, SAMPLE_DTYPE
 from simulation.native.paths import PROJECT, build_directory
 
 from agents.scheduling.replay import replay_from_storage
-from simulation.native.inputs import CITY_KEY, TRAINING
+from simulation.native.inputs import CITY_KEY, CITY_PROFILE, TRAINING
 
 
 ROOT = PROJECT
@@ -54,6 +54,7 @@ def write_run_identity(folder, seed, steps, mode, traffic_scale, arrival_mode,
     core = dict(
         schema='native7200-run-v1', checkpoint_schema=SCHEMA,
         configuration=dict(seed=seed, steps=steps, lifecycle_mode=mode, city_resource=CITY_KEY,
+                           city_profile=CITY_PROFILE,
                            traffic_scale=traffic_scale, arrival_mode=arrival_mode,
                            advance_chunk_seconds=advance_chunk_seconds),
         code_sha256=code_identity(),
@@ -94,6 +95,8 @@ def code_identity():
     out = {name: digest(ROOT / name) for name in SOURCES}
     if CITY_KEY is not None:
         out['profile/city_resource'] = hashlib.sha256(CITY_KEY.encode()).hexdigest()
+    if CITY_PROFILE is not None:
+        out['profile/city_profile'] = hashlib.sha256(CITY_PROFILE.encode()).hexdigest()
     out['artifacts/' + NATIVE_LIBRARY_PATH.name] = digest(NATIVE_LIBRARY_PATH)
     return out
 
@@ -135,6 +138,7 @@ def save_cp(folder, seed, next_period, steps, mode, runstate, runner, *, keep=2)
         save_learner(runstate, tmp / 'learner.pt')
         manifest = dict(
             schema=SCHEMA, seed=seed, next_period=next_period, total_periods=steps,
+            city_resource=CITY_KEY, city_profile=CITY_PROFILE,
             lifecycle_mode=mode, arrival_mode=runstate['arrival_mode'],
             advance_chunk_seconds=runstate['advance_chunk_seconds'],
             code_sha256=code_identity(), physical_time=runner.time,
@@ -217,12 +221,14 @@ def verified_result(args, seed, out):
     done = json.loads(summary.read_text())
     if done.get('status') != 'DONE' or done.get('gs') != args.steps:
         raise RuntimeError('Terminal physical/reward summary not DONE')
-    if (done.get('arrival_mode') != args.arrival_mode
+    if (done.get('city_resource') != CITY_KEY or done.get('city_profile') != CITY_PROFILE
+        or done.get('arrival_mode') != args.arrival_mode
         or done.get('advance_chunk_seconds') != args.advance_chunk_seconds
         or done.get('traffic_scale') != args.traffic_scale):
         raise RuntimeError('Final training identity disagrees with current request')
     ck, man = checkpoint_at(out, seed, args.steps)
-    if (man['arrival_mode'] != args.arrival_mode
+    if (man.get('code_sha256') != code_identity()
+        or man['arrival_mode'] != args.arrival_mode
         or man['advance_chunk_seconds'] != args.advance_chunk_seconds):
         raise RuntimeError('Final checkpoint does not match registered physical process')
     if (done['final_physics_verify']['code'] != 0

@@ -667,7 +667,50 @@ def structure_review(folder, result):
                 isolated_two_days=both)
 
 
-def regional_structure(folder, result):
+def calendar_dispatch(ident, counts, paths):
+    """Isolated first-stage choices on the original two calendar layouts, all arrivals."""
+    import numpy as np
+    profile, services = ident['profile'], ident['services']
+    cpu = np.asarray(profile['cpu'])
+    mats = [np.asarray(ident['fixtures']['split_' + k], bool) for k in ('home', 'office')]
+    check(counts.shape == (12, len(cpu), len(services['services'])), 'calendar dimensions')
+    day = counts[4:9].sum(0)  # nominal 08-18 windows, no wait for quiescence
+    weights = [counts.sum(0) - day, day]
+    total = int(counts.sum())
+    changed_mask = unavailable = changed_best = misses = 0
+    loss = 0.
+    for j, chain in enumerate(services['services']):
+        first = chain[0]
+        if not np.array_equal(mats[0][first], mats[1][first]):
+            changed_mask += int(counts[:,:,j].sum())
+        full, immediate = [], []
+        for mat in mats:
+            suffix = 0.
+            for k in reversed(chain):
+                local = paths * services['input'][k] + np.where(mat[k], services['work'][k] / cpu, np.inf)
+                cost = local + suffix
+                suffix = cost.min(1)
+            full.append(cost)
+            immediate.append(local)
+        for i, n in enumerate(weights):
+            # Give ties to the old/local rule whenever any of its minimizers works.
+            w = n[:,j]
+            optimum = full[i].min(1)
+            def excess(other):
+                best = other <= other.min(1, keepdims=True) + 1e-12
+                return np.where(best, full[i], np.inf).min(1) - optimum
+            old = excess(full[1-i])
+            myopic = excess(immediate[i])
+            unavailable += int(w[np.isinf(old)].sum())
+            changed_best += int(w[np.isfinite(old) & (old > 1e-12)].sum())
+            misses += int(w[myopic > 1e-12].sum())
+            loss += float(w @ myopic)
+    return dict(arrivals=total, first_candidates_differ=changed_mask,
+                other_best_unavailable=unavailable, other_best_legal_but_slower=changed_best,
+                immediate_only_slower=misses, immediate_only_loss_ms=1000*loss/total)
+
+
+def regional_structure(folder, result, dispatch=None):
     """Fixed ordinary tiers, all permutations and repetitions of the preset fast bundles."""
     import itertools
     import numpy as np
@@ -705,6 +748,8 @@ def regional_structure(folder, result):
                 check((used <= np.asarray(p[kind+'_node'])+tol).all(), 'candidate capacity')
             costs[key] = isolated_costs(ident, mats, path_time(p))
         n = traces[seed]
+        if dispatch is not None:
+            dispatch[name] = calendar_dispatch(ident, n, path_time(p))
         regional = n.reshape((12,4,8,10)).sum(2)
         row = isolate_demand(n, choices, costs[key])
         row['video_requests_by_region'] = regional[:,:,2].tolist()
@@ -935,8 +980,15 @@ def main():
         decisions['interstage_share_hits'] = sum(g['reference_share_met'] for g in groups)
         decisions['dynamic_faster_than_static'] = sum(g['static_split']['gain_ms']>0 for g in groups)
         if args.structure:
-            audit = (regional_structure if regional else structure_review)(args.input, result)
+            dispatch = {}
+            audit = (regional_structure(args.input, result, dispatch) if regional
+                     else structure_review(args.input, result))
             args.output.mkdir(parents=True, exist_ok=False)
+            if regional:
+                evidence = dict(physical_commit=groups[0]['commit'], additional_gs=0,
+                                scope='isolated nominal calendar windows, all services', groups=dispatch)
+                (args.output/'calendar_dispatch.json').write_text(
+                    json.dumps(evidence, indent=2, allow_nan=False)+'\n', encoding='utf-8')
             (args.output/'structure.json').write_text(
                 json.dumps(audit, indent=2, allow_nan=False)+'\n', encoding='utf-8')
             print(json.dumps({k:v for k,v in audit.items() if not isinstance(v,dict)}, indent=2))

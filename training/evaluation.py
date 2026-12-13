@@ -17,7 +17,7 @@ from agents.scheduling.policy import DuelingS24
 from simulation.demand import CityDemand, FormalDemand, H, make_plan
 from simulation.environment import Runner
 from simulation.reward import holding_cost, legal, system_reward
-from simulation.native.inputs import CITY_KEY, TRAINING
+from simulation.native.inputs import CITY_KEY, CITY_PROFILE, TRAINING
 from simulation.topology import STAGE_SERVICE, WORK
 
 
@@ -31,7 +31,10 @@ def evaluate(
         raise ValueError('Rate scale must be in (0,1]')
     # Only self-generated known checkpoints; Torch pickle is not safe for foreign content.
     weights = torch.load(checkpoint, map_location='cpu', weights_only=False)
-    if (weights.get('city_resource') is None) != (CITY_KEY is None):
+    if CITY_KEY is not None and 'city_profile' not in weights:
+        raise ValueError('Missing city profile in legacy model. Use the original experiment revision.')
+    if ((weights.get('city_resource') is None) != (CITY_KEY is None)
+            or weights.get('city_profile') != CITY_PROFILE):
         raise ValueError('Model and environment profiles differ')
     x = np.asarray(weights[d_arm + '_layout'], dtype=bool)
     if not legal(x):
@@ -72,6 +75,7 @@ def evaluate(
         reward = system_reward(score['mean_penalized_s'], holding_cost(x))
         return dict(
             eval_plan_seed=seed, original_plan_identity=demand.plan.identity, city_resource=CITY_KEY,
+            city_profile=CITY_PROFILE, source_city_resource=weights.get('city_resource'),
             d=d_arm, s=s_arm, traffic_scale=rate,
             arrived=score['arrived'], completed=score['completed'], timed_out=score['timed_out'],
             e2e_penalized_ms=score['mean_penalized_s'] * 1000, raw_reward=reward,

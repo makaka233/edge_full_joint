@@ -33,6 +33,20 @@ def test_city_dry_run_selects_resources_without_advancing(capsys):
     assert p['physical_execution_possible']
 
 
+def test_city_ready_is_an_explicit_zero_event_preset(capsys, tmp_path, monkeypatch):
+    entry.main(['city-ready','--dry-run'])
+    p = json.loads(capsys.readouterr().out)
+    assert p['city_resource'] == '16043' and p['city_profile'] == 'regional'
+    assert p['command'][-1] == '--ready' and not p['physical_execution_possible']
+    monkeypatch.setattr(entry, 'RESULTS', tmp_path)
+    saved = tmp_path/'existing.json'
+    saved.write_text('{}')
+    for flags in (['--city-profile','compact'], ['--city-key','0'], ['--output',str(saved)]):
+        with pytest.raises(SystemExit, match='2'):
+            entry.main(['city-ready', *flags])
+    assert saved.read_text() == '{}'
+
+
 @pytest.mark.parametrize('action', ['train', 'prepare', 'check', 'resume', 'evaluate', 'audit-config'])
 def test_help_never_imports_or_executes_simulator(action):
     before = set(sys.modules)

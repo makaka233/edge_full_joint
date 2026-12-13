@@ -29,7 +29,7 @@ from simulation.demand import CityDemand, FormalDemand, H, make_plan
 from simulation.environment import Runner, NATIVE_LIBRARY_PATH
 from simulation.native.paths import RESULTS
 from simulation.reward import legal, holding_cost, switch_cost, system_reward
-from simulation.native.inputs import CITY_KEY, TRAINING
+from simulation.native.inputs import CITY_KEY, CITY_PROFILE, TRAINING
 from simulation.topology import placement_features, timing_observation, STAGE_SERVICE, WORK
 
 from .checkpoint import code_identity, save_cp, load_cp, write_run_identity
@@ -373,7 +373,7 @@ def training(
 
     write_reward_history(out, seed, history, steps)
     torch.save(dict(
-        city_resource=CITY_KEY,
+        city_resource=CITY_KEY, city_profile=CITY_PROFILE,
         early_S=initial_s, late_S=deepcopy(s.online.state_dict()),
         early_D=initial_d, late_D=deepcopy(d.d.state_dict()),
         early_layout=initial, late_layout=layout,
@@ -381,6 +381,7 @@ def training(
     np.save(out / f'seed{seed}_final_layout.npy', layout)
     result = dict(
         status='DONE', seed=seed, gs=steps, traffic_scale=traffic_scale,
+        city_resource=CITY_KEY, city_profile=CITY_PROFILE,
         arrival_mode=arrival_mode, advance_chunk_seconds=advance_chunk_seconds,
         model='P7/P8_source_timing_native',
         userplan_identity=dem.plan.identity, plan_periods=dem.plan.horizon,

@@ -14,7 +14,7 @@ from .city_bound import static_bound
 from .city_layouts import layouts, downstream_swap
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
-from .native.inputs import CITY_KEY, CITY_PROFILE, ENVIRONMENT, SERVICES
+from .native.inputs import CITY, CITY_KEY, CITY_PROFILE, ENVIRONMENT, SERVICES
 from .native.paths import RESULTS
 from .reward import holding_cost, switch_cost, system_reward
 
@@ -351,11 +351,64 @@ def check_mix_window(out, demand, matrices):
     write(out/'day_comparison.json', result)
 
 
+def regional_ready(output):
+    """Exercise the live configuration and observations without submitting any arrivals."""
+    from .topology import LINK_BW, PATHS, placement_features, timing_observation
+
+    fields = ('cpu', 'ram_node', 'ssd_node', 'edges', 'directed_bandwidth_mbps',
+              'ap_mbps', 'deadline_seconds', 'scoring_tail_seconds', 'day_seconds')
+    cases = []
+    with closing(Runner()) as engine:
+        verify_tables(engine)
+        paths, rates = engine.effective_paths()
+        np.testing.assert_array_equal(rates, LINK_BW)
+        np.testing.assert_allclose(paths, PATHS, rtol=1e-13, atol=0.)
+        for seed, day in ((16041, 0), (16042, 5)):
+            demand = CityDemand(seed)
+            matrices = layouts(day)
+            home = matrices['split_home']
+            matrices['split_swap'] = downstream_swap(home)
+            for name, matrix in matrices.items():
+                engine.set_whole_chain(False)
+                engine.set_layout(matrix)
+                engine.set_whole_chain(name.startswith('whole_'))
+            engine.set_whole_chain(False)
+            engine.set_layout(home)
+            for _ in range(int(day * 86400 / H)):
+                demand.advance()
+            node = demand.node_demand(demand.macro_time, demand.macro_time + H)
+            require(node.shape == (32, 10) and np.isfinite(node).all() and
+                    (node >= 0).all() and node.sum() > 0, 'invalid regional demand')
+            placement = placement_features(home, demand)
+            timing = timing_observation(engine, home, matrices['split_office'], demand, None, None, 1, 1)
+            cases.append(dict(seed=seed, start_day=day, plan=demand.plan.identity,
+                              placement_shape=list(placement.shape), timing_shape=list(timing.shape),
+                              hosts_by_stage={k: [np.flatnonzero(row).tolist() for row in m]
+                                              for k, m in matrices.items()}))
+        events = engine.statistics()['events']
+        require(engine.verify()['code'] == 0 and engine.time == 0 and events == 0, 'initial state')
+    config = dict(city_profile=CITY_PROFILE, city_resource=CITY_KEY, decision_seconds=H,
+                  node_types=CITY['node_types'], regions=CITY['regions'], service_names=CITY['service_names'],
+                  profile={k: ENVIRONMENT[k] for k in fields}, services=SERVICES,
+                  demand_config=demand.plan.config, cases=cases)
+    encoded = json.dumps(config, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    report = dict(status='READY', city_profile=CITY_PROFILE, city_resource=CITY_KEY,
+                  decision_seconds=H, events=events, physical_gs=0, config_sha256=sha256(encoded).hexdigest())
+    if output is not None:
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        write(output, dict(**report, commit=head, config=config,
+                           registry_sha256=RUNTIME_IDENTITY['configuration_registry_sha256'],
+                           native_artifacts=RUNTIME_IDENTITY['native']['artifacts']))
+    print(json.dumps(report))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--seed', required=True, type=int)
+    parser.add_argument('--seed', type=int)
     parser.add_argument('--start-day', type=int, default=0, help='City day, Monday=0. Start from empty queues.')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--ready', action='store_true', help='Validate regional inputs without running events')
     mode.add_argument('--calibration', action='store_true',
                       help='Run mixed split and both scheduled deployments for 36 GS')
     mode.add_argument('--paired', action='store_true',
@@ -363,9 +416,16 @@ def main():
     mode.add_argument('--coupling', action='store_true', help='Regional downstream exchange only, 12 GS')
     mode.add_argument('--mix-window', action='store_true',
                       help='Check prior split-home vs dynamic whole with 16 GS and unchanged outer cohorts')
-    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
+    if args.ready:
+        if (CITY_PROFILE != 'regional' or CITY_KEY not in ('16043', '16044')
+                or args.seed is not None or args.start_day):
+            parser.error('city-ready checks both reference days on regional hardware 16043 or 16044')
+        return regional_ready(args.output)
+    if args.seed is None or args.output is None:
+        parser.error('city-check requires --seed and --output')
     if not 0 <= args.start_day <= 350:
         parser.error('--start-day must be between 0 and 350')
     if args.mix_window and (args.start_day or CITY_PROFILE):

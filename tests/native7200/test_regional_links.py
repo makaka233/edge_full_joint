@@ -33,6 +33,53 @@ def test_invalid_link_table_rejected(bad):
         path_time({'directed_bandwidth_mbps': bad})
 
 
+@pytest.mark.parametrize('key', ['16043', '16044'])
+def test_ready_export_matches_frozen_inputs(tmp_path, key):
+    import hashlib
+    import subprocess
+    import sys
+    from simulation.native.paths import PROJECT, RESULTS
+    out = tmp_path/'snapshot.json'
+    if not out.resolve().is_relative_to(RESULTS.resolve()):
+        pytest.skip('Use a --basetemp below runs/results for the launcher export test')
+    subprocess.run([sys.executable, '-B', 'main.py', 'city-ready', '--city-key', key,
+                    '--output', str(out)], cwd=PROJECT, check=True)
+    report = json.loads(out.read_bytes())
+    config = report['config']
+    data = json.dumps(config, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    assert hashlib.sha256(data).hexdigest() == report['config_sha256']
+    assert report['physical_gs'] == report['events'] == 0 and report['status'] == 'READY'
+    assert config['city_resource'] == key and config['decision_seconds'] == 7200
+    assert [c['seed'] for c in config['cases']] == [16041, 16042]
+    for case in config['cases']:
+        assert case['placement_shape'] == [28, 32, 39] and case['timing_shape'] == [74]
+        for source in ('ENV_REGIONAL_20261213', 'ENV_COUPLING_20261213'):
+            ref = RESULTS/source/f"d{case['seed']}_r{key}"/'identity.json'
+            recorded = json.loads(ref.read_bytes())
+            for field in ('demand_config', 'services', 'city_profile'):
+                assert config[field] == recorded[field]
+            for field, value in config['profile'].items():
+                assert value == recorded['profile'][field]
+            assert (case['plan'], case['start_day']) == (recorded['plan'], recorded['start_day'])
+            for name, x in recorded['fixtures'].items():
+                assert case['hosts_by_stage'][name] == [np.flatnonzero(row).tolist() for row in x]
+
+
+def test_model_identity_separates_profiles_on_same_hardware(monkeypatch):
+    from training import checkpoint, evaluation
+    for mod in (checkpoint, evaluation):
+        monkeypatch.setattr(mod, 'CITY_KEY', '16043')
+        monkeypatch.setattr(mod, 'CITY_PROFILE', 'regional')
+    before = checkpoint.code_identity()
+    monkeypatch.setattr(checkpoint, 'CITY_PROFILE', 'compact')
+    assert checkpoint.code_identity() != before
+    for attrs in ({'city_profile': 'compact'}, {}):
+        weights = dict(city_resource='16043', **attrs)
+        monkeypatch.setattr(evaluation.torch, 'load', lambda *args, **kw: weights)
+        with pytest.raises(ValueError, match='profile'):
+            evaluation.evaluate('unused')
+
+
 def test_native_link_isolation_and_snapshot_at_zero_clock(tmp_path):
     from simulation.environment import LIB, Runner
     from simulation.native.inputs import ENVIRONMENT

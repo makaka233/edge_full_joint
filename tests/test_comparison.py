@@ -302,3 +302,21 @@ def test_forecast_keeps_past_windows_separate():
     for bad in [[],[np.full(10,np.nan)],[np.ones(9)],[np.full(10,-1)]]:
         with pytest.raises(ValueError):
             rate_forecast(bad)
+
+def test_joint_fluid_bound_counts_shared_host_and_path_once_per_transfer():
+    from comparison.physical import initial, flow_bound, E, S, CHAINS, validate_configuration
+    from copy import deepcopy
+    x = initial(41)
+    k = CHAINS[0][0]
+    host, = np.flatnonzero(x[k])
+    tables = deepcopy(validate_configuration()['effective_configuration']['compiled_tables'])
+    rates = np.zeros((32,10))
+    rates[host,0] = 10
+    cpu = 10*sum(S['work'][i] for i in CHAINS[0])/E['cpu'][host]
+    assert flow_bound(x,rates,tables)==pytest.approx(max(cpu,10*S['input'][k]/E['ap_mbps']))
+    src = (host+1)%32
+    rates[host,0] = 0
+    rates[src,0] = 10
+    e = tables['ROUTE'][src][host][0]
+    tables['BANDWIDTH'][e] = 1.
+    assert flow_bound(x,rates,tables)==pytest.approx(10*S['input'][k])

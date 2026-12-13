@@ -593,6 +593,7 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, 
     for seed in seeds:
         if prepared is not None:
             windows,digest,plan = prepared[seed]
+            plan = [dict(p) for p in plan]
         elif joint:
             windows,digest,plan = joint_windows(seed,seconds)
         elif stratified:
@@ -1041,8 +1042,83 @@ def unavoidable_timeouts(x, intervals, owner, work, cpu, seconds):
     return dict(intervals=overloaded,minimum_timeouts=misses)
 
 
+def flow_bound(x,rates,tables):
+    """Offline fluid lower bound at fixed placement. No feedback to a policy."""
+    from scipy.optimize import linprog
+    from scipy.sparse import coo_matrix
+    # Row 0..319 represents source + service. Later rows are (stage, host).
+    # An edge routes part of a service to one host of the next stage.
+    validate(x,False)
+    rhs = np.zeros(320+28*32)
+    rhs[:320] = rates.ravel()
+    balance,resources = [],[]
+    columns = 0
+    for s,chain in enumerate(CHAINS):
+        for j,k in enumerate(chain):
+            origins = range(32) if not j else np.flatnonzero(x[chain[j-1]])
+            hosts = np.flatnonzero(x[k])
+            for a in origins:
+                row = 10*a+s if not j else 320+32*chain[j-1]+a
+                for b in hosts:
+                    balance.append((row,columns,1.))
+                    if j+1<len(chain):
+                        balance.append((320+32*k+b,columns,-1.))
+                    resources.append((b,columns,S['work'][k]/E['cpu'][b]))
+                    if not j:
+                        resources.append((136+a,columns,S['input'][k]/E['ap_mbps']))
+                    length = tables['ROUTE_L'][a][b]
+                    for e in tables['ROUTE'][a][b][:length]:
+                        resources.append((32+e,columns,S['input'][k]/tables['BANDWIDTH'][e]))
+                    columns += 1
+    resources.extend((i,columns,-1.) for i in range(168))
+
+    def matrix(entries,rows):
+        r,c,v = zip(*entries)
+        return coo_matrix((v,(r,c)),shape=(rows,columns+1)).tocsr()
+
+    peak = np.zeros(columns+1)
+    peak[-1] = 1.
+    result = linprog(peak,A_ub=matrix(resources,168),b_ub=np.zeros(168),
+                     A_eq=matrix(balance,len(rhs)),b_eq=rhs,method='highs')
+    if not result.success:
+        raise ValueError(result.message)
+    return float(result.fun)
+
+
+def paired_resource_report(folder,prior):
+    """Replay arrival generation only. Compare the same 15 cohorts on both layouts."""
+    tables = validate_configuration()['effective_configuration']['compiled_tables']
+    records = []
+    for seed in BALANCED_SEEDS:
+        old = json.loads((prior/f'windows-{seed}.json').read_text())
+        new = json.loads((folder/f'recheck-{seed}.json').read_text())
+        windows,digest,_ = joint_windows(seed,H)
+        if digest!=old['trace'] or digest!=new['trace']:
+            raise ValueError('Unmatched cohorts')
+        for name,path,groups in [('prior',prior/f'layouts-{seed}.npz',old['scores']['SD']),
+                                 ('current',folder/f'recheck-{seed}.npz',new['scores'])]:
+            with np.load(path) as f:
+                layouts = f['SD']
+            for day,x,g,(_,rows,count,_) in zip(DAYS,layouts,groups,windows,strict=True):
+                cells = rows['src'][:count]*10+rows['svc'][:count]
+                rates = np.bincount(cells,minlength=320).reshape(32,10)/H
+                used = x.T@STAGE
+                colocated = sum(bool((x[k]&x[h]).any()) for chain in CHAINS
+                                for k,h in zip(chain,chain[1:]))
+                s5 = g['services'][5]
+                records.append(dict(seed=seed,day=day,arm=name,arrivals=count,missed=g['timeout'],
+                    s5_missed=s5['timeout'],s5_count=s5['n'],s5_supply=float(x[15]@E['cpu']),
+                    s5_required=rates[:,5].sum()*S['work'][15],
+                    joint_peak=flow_bound(x,rates,tables),replicas=int(x.sum()),
+                    ram=used[:,0].sum(),ssd=used[:,1].sum(),colocated=colocated,
+                    completed=g['completed'],between_ms=g['between'],first_ms=g['first'],
+                    crossed=g['crossed'],cpu_ms=g['cpu'],max_link=max(g['offered'][32:136])))
+    return records
+
+
 def regional_report(folder,seeds=REGIONAL_SEEDS):
     """Post hoc capacity bounds. No changes to the layouts or dispatch."""
+    tables = validate_configuration()['effective_configuration']['compiled_tables']
     cpu,work = np.asarray(E['cpu']),np.asarray(S['work'])
     owner = np.empty(len(work),int)
     for s,chain in enumerate(CHAINS):
@@ -1053,8 +1129,10 @@ def regional_report(folder,seeds=REGIONAL_SEEDS):
         windows,digest,_ = joint_windows(seed,H)
         if digest!=src['trace']:
             raise ValueError('Analysis did not recover physical arrivals')
-        intervals = []
+        intervals,access = [],[]
         for _,rows,count,_ in windows:
+            cells = rows['src'][:count]*10+rows['svc'][:count]
+            access.append(np.bincount(cells,minlength=320).reshape(32,10)/H)
             bins = (rows['t'][:count]//120).astype(int)
             intervals.append(np.bincount(bins*10+rows['svc'][:count],
                                          minlength=H//120*10).reshape(-1,10))
@@ -1078,11 +1156,15 @@ def regional_report(folder,seeds=REGIONAL_SEEDS):
                 # bit 0 = RAM shortage, bit 1 = SSD shortage. Exclude existing copies.
                 blocked = (nodes-used+1e-7<STAGE[:,None,:]) @ np.array([1,2])
                 reasons = np.stack([((blocked==b)&(x==0)).sum(1) for b in range(4)],axis=1)
+                bound = cpu_bound(x,required,cpu)
+                joint_peak = flow_bound(x,access[DAYS.index(day)],tables)
+                if joint_peak+1.e-6<bound['ratio']:
+                    raise ValueError('Joint load below CPU lower bound')
                 records.append(dict(seed=seed,day=day,arm=arm,capped=g['capped'],
                     n=g['arrivals'],short=short,missed=g['timeout'],
                     timeout=g['timeout']/g['arrivals'],requested=required.sum()/cpu.sum(),
                     submitted=load[:32]@cpu/cpu.sum(),delivered=delivered.sum()/cpu.sum(),
-                    bound=cpu_bound(x,required,cpu),used_fraction=(used.sum(0)/nodes.sum(0)).tolist(),
+                    bound=bound,joint_peak=joint_peak,used_fraction=(used.sum(0)/nodes.sum(0)).tolist(),
                     replicas=x.sum(1).tolist(),absent=reasons.tolist(),max_cpu=load[:32].max(),
                     max_link=load[32:136].max()))
     return records
@@ -1413,6 +1495,8 @@ def main():
                       persistence=[persistence_report(args.regional_report,s) for s in prior['seeds']])
         if tuple(prior['seeds']) in (BALANCED_SEEDS,MATCH_SEEDS):
             report['audit'] = balanced_audit(args.regional_report,prior['seeds'])
+        if tuple(prior['seeds'])==MATCH_SEEDS and prior.get('reference'):
+            report['paired'] = paired_resource_report(args.regional_report,Path(prior['reference']))
         (out/'capacity.json').write_text(json.dumps(report,indent=2))
         return
     if args.value_report:

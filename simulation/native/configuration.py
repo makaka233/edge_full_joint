@@ -234,10 +234,8 @@ def audit(root=ROOT, build_dir=None):
         compiled = header("OUTPUT")
         _require(len(compiled) == 28, "C++ OUTPUT dimensions changed")
         differences = {str(i): (float(a)-float(b)).hex() for i, (a, b) in enumerate(zip(compiled, derived)) if a != b}
-        expected = {"8": "0x1.0000000000000p-62", "23": "0x1.0000000000000p-63", "25": "0x1.0000000000000p-62"}
-        _require(differences == expected, "OUTPUT no longer has the exact recorded rounding differences")
-        return {"unit": "Mbit", "comparison": "exact differences; no tolerance", "cpp_minus_python_hex": differences,
-                "note": "Preserve both original representations; do not regenerate either table."}
+        _require(not differences, "Compiled output differs from successor input or terminal bytes")
+        return {"unit": "Mbit", "comparison": "exact", "cpp_minus_python_hex": differences}
     check("output_known_rounding", outputs)
 
     def times():
@@ -314,7 +312,7 @@ def audit(root=ROOT, build_dir=None):
         _require(len(frozen_scores) == 1 and _same_expression(frozen_scores[0], ast.parse(frozen_expression, mode='eval').body), 'Frozen fixed-layout evaluation Reward changed')
         penalty = re.findall(r'periods\[p\]\.delay_sum\s*\+=\s*([\d.]+);', source['simulation/native/native_exact.cpp'])
         _require(penalty == ['11.5'], 'Original timeout penalty changed')
-        effective['storage'] = dict(values=values, unit='GiB', precision='Original six-decimal transcription retained')
+        effective['storage'] = dict(values=values, unit='RAM GiB, SSD MB', precision='as configured')
         effective['costs_and_reward'] = dict(
             footprint_resource_normalizer=2, node_normalizer=32,
             **weights,
@@ -323,7 +321,7 @@ def audit(root=ROOT, build_dir=None):
             frozen_fixed_layout_reward_expression=frozen_expression,
             costs_unit='dimensionless normalized resource cost per macro period',
         )
-        return dict(storage_unit='GiB', fixed_formula_AST_equal=True, timeout_penalty_seconds=11.5)
+        return dict(storage_unit='RAM GiB, SSD MB', fixed_formula_AST_equal=True, timeout_penalty_seconds=11.5)
     check('storage_cost_and_reward', storage_and_costs)
 
     def demand_parameters():

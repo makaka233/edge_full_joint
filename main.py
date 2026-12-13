@@ -159,6 +159,11 @@ def command_for(action, options, build_dir=None):
             command += ['--build-dir', env['FAST_NATIVE_BUILD_DIR']]
         if option_value(options, '--output') is not None:
             output = output_path(options)
+    elif action == 'physical':
+        output = output_path(options)
+        command = python + ['-m', 'comparison.physical']
+        env['ZIG_GLOBAL_CACHE_DIR'] = str(output / 'cache/global')
+        env['ZIG_LOCAL_CACHE_DIR'] = str(output / 'cache/local')
     elif action == 'compare':
         command = python + ['-m', 'comparison.run']
         if options:
@@ -194,10 +199,11 @@ smoke --output DIR                            Two windows at 2.5% traffic
 train / train-safe / resume --output DIR      Training, restartable training, restore with --resume PATH
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
+physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'physical', 'acceptance', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
@@ -217,16 +223,16 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
-            'physical_execution_possible': args.action in {'check', 'smoke', 'acceptance', *COMMANDS},
+            'physical_execution_possible': args.action in {'physical', 'check', 'smoke', 'acceptance', *COMMANDS},
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
+        if output and args.action in {'physical', 'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
             raise ValueError('Use a fresh output or --continue-run')
-        if preview['physical_execution_possible']:
+        if preview['physical_execution_possible'] and args.action != 'physical':
             library = Path(env['FAST_NATIVE_BUILD_DIR']) / ('fast_exact.dll' if WINDOWS else 'libfast_exact.so')
             if not library.is_file():
                 raise ValueError(f'Native library missing: {library}. Run prepare first.')

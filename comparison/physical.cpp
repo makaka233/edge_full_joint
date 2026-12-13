@@ -1,0 +1,109 @@
+// Experiment-only bridge. Evaluation uses the original Engine, scheduler and deadline.
+#define PLACEMENT_DIAGNOSTICS
+#include "../simulation/native/native_api.cpp"
+
+extern "C" FAST_API int diagnostic_rows(void *handle, int start, int end, double *rows) {
+    auto &e=*static_cast<Engine*>(handle);
+    if(start<0 || end>int(e.requests.size())) return -1;
+    for(int i=start;i<end;i++,rows+=6) {
+        const auto &q=e.requests[i];
+        rows[0]=q.state;
+        rows[1]=q.finish-q.at;
+        copy(q.elapsed,q.elapsed+4,rows+2);
+    }
+    return 0;
+}
+
+namespace placement {
+using Mask=array<array<unsigned char,32>,28>;
+struct Demand {double t; int src,svc;};
+struct Budget {
+    double ram[32],ssd[32],m[28],s[28];
+};
+
+// Cheap ranking only: project CPU busy times and idle path times on independent
+// planning draws. Never used for validation, for dispatch, or to estimate gains.
+double cost(const Mask &x,const Demand *data,int count) {
+    int ids[28][32], sizes[28]{};
+    double next[28][32]{};
+    for(int k=0;k<28;k++)
+        for(int n=0;n<32;n++) if(x[k][n]) ids[k][sizes[k]++]=n;
+    for(int s=0;s<10;s++) {
+        int last=START[s]+LEN[s]-1;
+        for(int k=last-1;k>=START[s];--k)
+            for(int a=0;a<sizes[k];a++) {
+                int n=ids[k][a]; double v=1e10;
+                for(int b=0;b<sizes[k+1];b++) {
+                    int m=ids[k+1][b];
+                    v=min(v,INPUT[k+1]*PATH_TIME[n][m]+WORK[k+1]/CPU[m]);
+                }
+                next[k][n]=.45*v;
+            }
+    }
+    double busy[32]{},total=0;
+    for(int i=0;i<count;i++) {
+        auto [at,src,s]=data[i];
+        if(i==0 || at<data[i-1].t) fill(busy,busy+32,0.);
+        double t=at;
+        for(int k=START[s];k<START[s]+LEN[s];k++) {
+            double best=1e20,end=0;
+            int pick=-1;
+            for(int j=0;j<sizes[k];j++) {
+                int n=ids[k][j];
+                double finish=max(t+INPUT[k]*PATH_TIME[src][n],busy[n])+WORK[k]/CPU[n];
+                double val=finish+next[k][n];
+                if(val<best) {best=val;pick=n;end=finish;}
+            }
+            busy[pick]=t=end;
+            src=pick;
+        }
+        total+=t-at;
+    }
+    return total/count;
+}
+
+bool mutate(Mask &x,const Budget &b,mt19937 &g,bool whole) {
+    int svc=int(g()%10),lo=START[svc],hi=lo+LEN[svc];
+    if(!whole && g()%5) {lo+=g()%LEN[svc]; hi=lo+1;}
+    int a=g()%32,d=g()%32,mode=g()%4;
+    if(mode==0 || mode==1) {
+        int h[32],cnt=0;
+        for(int n=0;n<32;n++) if(x[lo][n]) h[cnt++]=n;
+        a=h[g()%cnt];
+    }
+    bool changed=false;
+    for(int k=lo;k<hi;k++) {
+        if(mode<=1 && x[k][a]) {x[k][a]=0;changed=true;}
+        if(mode!=0 && !x[k][d]) {x[k][d]=1;changed=true;}
+        if(!accumulate(x[k].begin(),x[k].end(),0)) return false;
+    }
+    if(!changed || (mode==1 && a==d)) return false;
+    double m=0,s=0;
+    for(int k=0;k<28;k++) if(x[k][d]) {m+=b.m[k];s+=b.s[k];}
+    return m<=b.ram[d]+1e-8 && s<=b.ssd[d]+1e-8;
+}
+}
+
+extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *b,
+        const placement::Demand *data,int count,int seed,int whole,int steps) {
+    using namespace placement;
+    mt19937 g(seed);
+    Mask x;
+    memcpy(&x,mask,sizeof(x));
+    double score=cost(x,data,count),best=score;
+    for(int i=0;i<steps;i++) {
+        Mask y=x;
+        for(int j=0;j<40;j++) {
+            y=x;
+            if(mutate(y,*b,g,whole)) break;
+            if(j==39) return best;
+        }
+        double val=cost(y,data,count);
+        double temp=.0015*exp(-6.*i/steps);
+        if(val<score || generate_canonical<double,32>(g)<exp((score-val)/temp)) {
+            x=y;score=val;
+            if(val<best) {best=val;memcpy(mask,&x,sizeof(x));}
+        }
+    }
+    return best;
+}

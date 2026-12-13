@@ -43,6 +43,9 @@ struct Later {
  }
 };
 struct Req {
+#ifdef PLACEMENT_DIAGNOSTICS
+ double last_completion=0, elapsed[4]{};
+#endif
  double at=0,finish=-1;
  int32_t id=-1,access=-1,service=-1; int64_t user=-1;
  int stage=0,src=0,dest=-1,active_res=-1,active_job=-1,state=0;
@@ -344,6 +347,11 @@ public:
   allocate(idx);
   for(const Job&j:done){
     Req&req=R(j.owner);
+#ifdef PLACEMENT_DIAGNOSTICS
+    const int component=idx>=136?0:(idx<32?3:(req.stage==0?1:2));
+    req.elapsed[component]+=now-(idx>=136?req.at:req.last_completion);
+    req.last_completion=now;
+#endif
     req.active_res=-1;req.active_job=-1;
     if(idx>=136){ready(j.owner);}
     else if(idx<32){finish_stage(j.owner);}

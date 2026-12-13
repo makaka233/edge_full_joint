@@ -317,10 +317,16 @@ class Runner:
         return dict(observed=int(LIB.fast_total_stage_observed(self.handle)),
           terminal=int(LIB.fast_total_stage_terminal(self.handle)),
           timed_out=int(LIB.fast_total_stage_timeout(self.handle)))
-    def drain_samples24(self):
+    def drain_stage_records(self):
+        """Raw native records. P3 logs 16 features per host in the first 512 floats."""
         memory=np.empty((4096,),dtype=SAMPLE_DTYPE)
         n=LIB.fast_drain_samples(self.handle,C.c_void_p(memory.ctypes.data),memory.nbytes)
         if n<0:raise RuntimeError('P7 C++ stage reservoir overflow')
+        return memory[:n]
+
+    def drain_samples24(self):
+        memory=self.drain_stage_records()
+        n=len(memory)
         result=[]
         for s in memory[:n]:
             result.append(dict(obs=s['obs'].reshape(32,24).copy(),

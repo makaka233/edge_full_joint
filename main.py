@@ -201,7 +201,8 @@ evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 city-check --city-key N --output DIR          Continuous physical validation with fixed layouts
 city-review --input DIR --output DIR          Audit recorded city results without running physics
-            [--structure --city-key N --city-profile compact]  Inspect recorded FAIR demand and resources
+            [--structure --city-key N --city-profile compact]  Inspect recorded demand and resources
+            [--coupling --city-key N --city-profile regional] Check placement effects on feasible choices
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
@@ -213,9 +214,9 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
     args, options = parser.parse_known_args(argv)
-    structure = args.action == 'city-review' and '--structure' in options
+    structure = args.action == 'city-review' and any(k in options for k in ('--structure','--coupling'))
     if structure and (args.city_key is None or args.city_profile is None):
-        parser.error('--structure needs --city-key and --city-profile to reconstruct the recorded inputs')
+        parser.error('Structural analysis needs --city-key and --city-profile to reconstruct the recorded inputs')
     if args.city_key is not None and (args.city_key < 0 or
             (not structure and args.action not in {'city-check', *COMMANDS})):
         parser.error('--city-key is for city-check, structure review or explicit training/evaluation commands')

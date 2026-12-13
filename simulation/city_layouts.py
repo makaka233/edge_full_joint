@@ -80,6 +80,21 @@ def regional_layouts(day):
     return out
 
 
+def downstream_swap(home):
+    """Exchange just the equal-size video and AR inference replicas on C0/C8."""
+    x = home.copy()
+    if not (x[7,0] and x[25,8] and not x[7,8] and not x[25,0]):
+        raise ValueError('Expected regional home inference hosts')
+    x[np.ix_([7,25],[0,8])] = home[np.ix_([25,7],[0,8])]
+    for key in ('ram_stage', 'ssd_stage'):
+        cost = np.asarray(SERVICES[key])
+        if not np.array_equal(home.T @ cost, x.T @ cost):
+            raise ValueError('Swap changed per-node storage')
+    if not legal(x) or not np.array_equal(home.sum(1), x.sum(1)):
+        raise ValueError('Invalid downstream exchange')
+    return x
+
+
 def layouts(start_day=0):
     if CITY_PROFILE == 'regional':
         return regional_layouts(start_day)

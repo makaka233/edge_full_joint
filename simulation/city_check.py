@@ -11,7 +11,7 @@ import numpy as np
 
 from .city_budget import budget, feasibility
 from .city_bound import static_bound
-from .city_layouts import layouts
+from .city_layouts import layouts, downstream_swap
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
 from .native.inputs import CITY_KEY, CITY_PROFILE, ENVIRONMENT, SERVICES
@@ -66,7 +66,40 @@ def digest(rows):
     return sha256(memoryview(rows).cast('B')).hexdigest()
 
 
-def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
+class DispatchTrace:
+    """Record the unchanged P3 scorer's inputs, without supplying decisions."""
+    def __init__(self, matrix, total):
+        self.matrix, self.total = matrix, total
+        self.drained = 0
+        self.batches = {6: [], 24: []}
+        self.next_host = {k: np.full(total, -1, dtype=np.int8) for k in self.batches}
+
+    def drain(self, runner):
+        records = runner.drain_stage_records()
+        self.drained += len(records)
+        scored = records['owner'] < self.total
+        for k, batches in self.batches.items():
+            ids = np.flatnonzero(scored & (records['stage'] == k))
+            if len(ids):
+                hosts = self.matrix[k]
+                require((records['mask'][ids] == hosts).all(), 'unexpected first-stage mask')
+                obs = records['obs'][ids,:512].reshape(-1,32,16)[:,hosts,:]
+                batches.append((records['owner'][ids], records['action'][ids],
+                                obs[:,:,[0,2,4,5,8,14]]))
+            follow = scored & (records['stage'] == k+1)
+            self.next_host[k][records['owner'][follow]] = records['action'][follow]
+
+    def save(self, runner, folder):
+        require(self.drained == runner.stage_counters()['observed'], 'incomplete stage records')
+        arrays = {}
+        for k, batches in self.batches.items():
+            ids, actions, features = (np.concatenate(values) for values in zip(*batches))
+            arrays.update({f'ids_{k}':ids, f'actions_{k}':actions, f'features_{k}':features,
+                           f'next_{k}':self.next_host[k][ids]})
+        np.savez_compressed(folder/'choices.npz', **arrays)
+
+
+def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), trace=None):
     """A fork inherits only terminal rows already observed at its checkpoint."""
     started = time.perf_counter()
     whole = arm.startswith('whole_')
@@ -78,6 +111,8 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
             r.enable_metrics()
             r.set_layout(matrices[plan[0]])
             r.set_whole_chain(whole)
+            if trace is not None:
+                r.set_stage_collection(True)
         else:
             path, parts, windows, timeline = prefix
             parts, windows, timeline = parts.copy(), windows.copy(), timeline.copy()
@@ -104,6 +139,8 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
                 r.set_layout(matrix)
             for minute in range(p*120, (p+1)*120):
                 r.advance((minute+1)*60.)
+                if trace is not None:
+                    trace.drain(r)
                 timeline.append(r.active())
             check = r.verify()
             require(check['code'] == 0, f'conservation {check}')
@@ -129,6 +166,9 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
         r.arrivals_array(tail)
         end = len(plan)*H
         r.advance(end + TAIL)
+        if trace is not None:
+            trace.drain(r)
+            trace.save(r, folder)
         require(r.verify()['code'] == 0, 'tail conservation')
         last = r.drain_metrics()
         parts.append(last[last['arrival'] < end])
@@ -171,7 +211,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
         return summary, windows, timeline, saved
 
 
-def replay(folder, demand, matrices, calibration=False, paired=False, start_day=0):
+def replay(folder, demand, matrices, calibration=False, paired=False, start_day=0, coupling=False):
     start, steps = (24*start_day+START_HOUR)*3600, STEPS
     tables, cursor, inputs, intervals = [], 0, [], []
     for p in range(steps+1):
@@ -190,6 +230,19 @@ def replay(folder, demand, matrices, calibration=False, paired=False, start_day=
             a, b = table['t'].searchsorted([left+i*60, left+(i+1)*60])
             intervals.append((np.bincount(table['service'][a:b], minlength=10)/60).tolist())
     write(folder / 'input.json', inputs)
+    if coupling:
+        prior = RESULTS/'ENV_REGIONAL_20261213'/f'd{demand.seed}_r{CITY_KEY}'
+        ref = json.loads((prior/'identity.json').read_bytes())
+        require(inputs == json.loads((prior/'input.json').read_bytes()) and
+                ref['profile'] == ENVIRONMENT and ref['services'] == SERVICES and
+                ref['plan'] == demand.plan.identity and ref['start_day'] == start_day and
+                ref['runtime']['native']['artifacts'] == RUNTIME_IDENTITY['native']['artifacts'] and
+                np.array_equal(matrices['split_home'], ref['fixtures']['split_home']),
+                'coupling control mismatch')
+        name = 'split_swap'
+        trace = DispatchTrace(matrices[name], cursor)
+        play(folder, name, [name]*steps, tables, tail, matrices, trace=trace)
+        return
     counts = sum(np.bincount(t['service'], minlength=10) for t in tables)
     write(folder / 'static_bound.json', dict(counts=counts.tolist(), timeout_rate=MAX_TIMEOUT,
                                             **static_bound(counts, MAX_TIMEOUT)))
@@ -307,6 +360,7 @@ def main():
                       help='Run mixed split and both scheduled deployments for 36 GS')
     mode.add_argument('--paired', action='store_true',
                       help='Run all three static split controls and both dynamic deployments for 56 GS')
+    mode.add_argument('--coupling', action='store_true', help='Regional downstream exchange only, 12 GS')
     mode.add_argument('--mix-window', action='store_true',
                       help='Check prior split-home vs dynamic whole with 16 GS and unchanged outer cohorts')
     parser.add_argument('--output', required=True, type=Path)
@@ -316,10 +370,15 @@ def main():
         parser.error('--start-day must be between 0 and 350')
     if args.mix_window and (args.start_day or CITY_PROFILE):
         parser.error('--mix-window is restricted to the original mix and day')
+    if args.coupling and (CITY_PROFILE != 'regional' or int(CITY_KEY) not in (16043,16044)
+                          or (args.seed,args.start_day) not in ((16041,0),(16042,5))):
+        parser.error('Coupling requires a recorded regional demand and hardware pair')
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     demand = CityDemand(args.seed)
     matrices = layouts(args.start_day)
+    if args.coupling:
+        matrices = dict(split_home=matrices['split_home'], split_swap=downstream_swap(matrices['split_home']))
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY,
           start_day=args.start_day, city_profile=CITY_PROFILE, demand_config=demand.plan.config,
@@ -332,7 +391,7 @@ def main():
     if args.mix_window:
         check_mix_window(out, demand, matrices)
     else:
-        replay(out, demand, matrices, args.calibration, args.paired, args.start_day)
+        replay(out, demand, matrices, args.calibration, args.paired, args.start_day, args.coupling)
 
 
 if __name__ == '__main__':

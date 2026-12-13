@@ -711,12 +711,136 @@ def regional_structure(folder, result):
                 legal_per_hardware=len(choices), groups=rows)
 
 
+def compare_first_dispatch(records, stage, original, changed, ident, counts):
+    """Use the same recorded queues twice. Only the downstream placement changes."""
+    import numpy as np
+    from simulation.city_budget import path_time
+    p, s = ident['profile'], ident['services']
+    cpu, paths = np.asarray(p['cpu']), path_time(p)
+    h = np.flatnonzero(changed[stage])
+    check(np.array_equal(original[stage], changed[stage]), 'first-stage eligibility')
+    f = records[f'features_{stage}']
+    action = records[f'actions_{stage}']
+    ids, downstream = records[f'ids_{stage}'], records[f'next_{stage}']
+    check(len(action) == counts.sum() == len(np.unique(ids)) and len(action) > 0, 'first-stage count')
+    check(np.all(f[:,:,0] == (cpu[h]/20).astype('f4')) and
+          np.all(f[:,:,4] == np.float32(s['work'][stage]/2)), 'first-stage compute')
+    # Match the native float feature round trip before combining in float64.
+    scale = lambda i,n: (f[:,:,i] * np.float32(n)).astype('f8')
+    immediate = (scale(1,20)+scale(4,2))/scale(0,20) + scale(3,1)*(1 + .06*scale(2,20))
+    def future(matrix):
+        v = np.flatnonzero(matrix[stage+1])
+        return (paths[np.ix_(h,v)] * s['input'][stage+1]
+                + s['work'][stage+1]/cpu[v]).min(axis=1).astype('f4').astype('f8')
+    old, new = future(original), future(changed)
+    check((f[:,:,5] == new).all(), 'recorded continuation')
+    actual = h[np.argmin(immediate + .45*new, axis=1)]
+    previous = h[np.argmin(immediate + .45*old, axis=1)]
+    check(np.array_equal(actual, action), 'native P3 reconstruction')
+    changed_action = action != previous
+    active = downstream >= 0
+    check(changed[stage+1,downstream[active]].all(), 'next-stage eligibility')
+    # An independent empty-system calculation with full suffix costs. The
+    # shared first decision may use the AP and service, but not the layout.
+    chain, = [c for c in s['services'] if c[0] == stage]
+    def costs(matrix, communication):
+        rest = 0.
+        for k in reversed(chain):
+            compute = np.where(matrix[k], s['work'][k]/cpu + rest, np.inf)
+            q = paths*s['input'][k]*(1 if k == stage else communication) + compute
+            rest = q.min(1)
+        return q[:,h]
+    def opportunity(communication):
+        a, b = costs(original, communication), costs(changed, communication)
+        fixed = ((a+b)/2).min(1)
+        informed = (a.min(1)+b.min(1))/2
+        gap = 1000*(fixed-informed)
+        return dict(equal_prior_loss_ms=float(np.average(gap,weights=counts)),
+                    no_common_minimum_pct=float(np.average(gap > 1e-8,weights=counts)*100))
+    return dict(n=len(action), changed=int(changed_action.sum()), change_pct=float(100*changed_action.mean()),
+                immediate_only_diff_pct=float(100*(action!=h[immediate.argmin(1)]).mean()),
+                downstream_decisions=int(active.sum()),
+                downstream_local_region_pct=float(100*(action[active]//8==downstream[active]//8).mean()),
+                downstream_same_host_pct=float(100*(action[active]==downstream[active]).mean()),
+                isolated=opportunity(1), free_interstage=opportunity(0))
+
+
+def coupling_review(folder):
+    import numpy as np
+    from simulation.native.paths import RESULTS
+    from simulation.native.inputs import CITY_PROFILE
+    from simulation.city_layouts import downstream_swap
+    check(CITY_PROFILE == 'regional', 'select regional demand')
+    baseline = RESULTS/'ENV_REGIONAL_20261213'
+    frozen = read(baseline/'review/paired.json')['source_sha256']
+    evidence, traces, groups = {}, {}, []
+    def load_record(path, control=False):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if control:
+            check(frozen[path.relative_to(baseline).as_posix()] == digest, 'original evidence')
+        else:
+            evidence[path.relative_to(folder).as_posix()] = digest
+        return read(path)
+    for seed, day in REGIONAL_DAYS.items():
+        for key in REGIONAL_KEYS:
+            name = f'd{seed}_r{key}'
+            before, after = baseline/name, folder/name
+            base = load_record(before/'identity.json', True)
+            ident = load_record(after/'identity.json')
+            check(all(base[k] == ident[k] for k in ('seed','city_key','start_day','plan','profile','services',
+                  'demand_config','dispatch','city_profile')), 'paired inputs and hardware')
+            check(ident['runtime']['native']['artifacts'] == base['runtime']['native']['artifacts']
+                  and ident['start_day']==day, 'same physical engine')
+            check(load_record(before/'input.json',True)==load_record(after/'input.json'), 'request fingerprints')
+            home = np.array(base['fixtures']['split_home'], bool)
+            swap = np.array(ident['fixtures']['split_swap'], bool)
+            check(np.array_equal(home, ident['fixtures']['split_home']) and
+                  np.array_equal(downstream_swap(home), swap), 'only exchange downstream replicas')
+            if seed not in traces:
+                traces[seed] = restore_counts(before, base)
+            n = traces[seed]
+            ledgers = [load_record(before/'split_home.json',True), load_record(after/'split_swap.json')]
+            for ledger, arm in zip(ledgers, ('split_home','split_swap')):
+                a, windows = ledger['summary'], ledger['windows']
+                check(a['physical_gs'] == len(windows) == 12 and a['pending_scored'] == 0
+                      and a['n'] == a['completed']+a['timeout'] == n.sum(), 'scored day')
+                for i,w in enumerate(windows):
+                    check(w['layout']==arm and not w['changed'] and not w['code'] and
+                          w['n'] == n[i].sum() and w['n']==w['timeout']+w['completed'], 'cohort')
+                same(a['completed_ms'], 1000*sum(w['done_s'] for w in windows)/a['completed'], 'day mean')
+                same(a['completed_ms'], sum(a[k+'_ms'] for k in ('radio','first','inter','cpu')), 'parts')
+            path = after/'choices.npz'
+            evidence[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+            with np.load(path, allow_pickle=False) as records:
+                rows = {kind: compare_first_dispatch(records, stage, home, swap, ident, n[:,:,service].sum(0))
+                        for kind,stage,service in (('video',6,2), ('ar',24,8))}
+            outcomes = [{k:l['summary'][k] for k in ('n','completed_ms','p99_ms','timeout','inter_ms',
+                         'inter_pct','cpu_ms','first_ms','colocated_pct')} for l in ledgers]
+            groups.append(dict(folder=name, base_commit=base['commit'], commit=ident['commit'],
+                               original=outcomes[0], swapped=outcomes[1], dispatch=rows))
+    check(len({g['commit'] for g in groups})==1, 'mixed probe versions')
+    rows = [r for g in groups for r in g['dispatch'].values()]
+    total = sum(r['n'] for r in rows)
+    return dict(physical_gs=12*len(groups), reused_control_gs=12*len(groups),
+                traced=total, changed=sum(r['changed'] for r in rows), groups=groups,
+                source_sha256=evidence)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--structure', action='store_true', help='Offline structural review of frozen FAIR ledgers')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--structure', action='store_true', help='Offline structural review of frozen ledgers')
+    mode.add_argument('--coupling', action='store_true', help='Audit controlled downstream placement')
     args = parser.parse_args()
+    if args.coupling:
+        report = coupling_review(args.input)
+        args.output.mkdir(parents=True, exist_ok=False)
+        (args.output/'coupling.json').write_text(
+            json.dumps(report, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+        print(json.dumps({k:v for k,v in report.items() if isinstance(v,int)}))
+        return
     groups, periods, hashes = [], [], {}
     shift = (args.input / 'd7311_r0').is_dir()
     balance = (args.input / 'd8211_r0').is_dir()

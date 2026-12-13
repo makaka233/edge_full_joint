@@ -91,10 +91,34 @@ bool mutate(Mask &x,const Budget &b,mt19937 &g,bool whole) {
     for(int k=0;k<28;k++) if(x[k][d]) {m+=b.m[k];s+=b.s[k];}
     return m<=b.ram[d]+1e-8 && s<=b.ssd[d]+1e-8;
 }
+
+// When both hosts are full, a legal exchange need not admit either move
+// separately. Exchange a stage or a complete chain under the same two budgets.
+bool exchange_hosts(Mask &x,const Budget &b,mt19937 &g,bool whole) {
+    int a=g()%32, d=g()%32;
+    if(a==d) return false;
+    int left[28],right[28],n=0,m=0;
+    for(int i=0;i<(whole?10:28);i++) {
+        int k=whole?START[i]:i;
+        if(x[k][a]&&!x[k][d]) left[n++]=i;
+        if(x[k][d]&&!x[k][a]) right[m++]=i;
+    }
+    if(!n||!m) return false;
+    for(int i:{left[g()%n],right[g()%m]}) {
+        int start=whole?START[i]:i, count=whole?LEN[i]:1;
+        for(int k=start;k<start+count;k++) swap(x[k][a],x[k][d]);
+    }
+    for(int j:{a,d}) {
+        double ram=0.,ssd=0.;
+        for(int k=0;k<28;k++) if(x[k][j]) {ram+=b.m[k];ssd+=b.s[k];}
+        if(ram>b.ram[j]+1e-8 || ssd>b.ssd[j]+1e-8) return false;
+    }
+    return true;
+}
 }
 
-extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *b,
-        const placement::Demand *data,int count,int seed,int whole,int steps) {
+static double search_layout(unsigned char *mask,const placement::Budget *b,
+        const placement::Demand *data,int count,int seed,int whole,int steps,bool exchanges) {
     using namespace placement;
     mt19937 g(seed);
     Mask x;
@@ -104,7 +128,7 @@ extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *
         Mask y=x;
         for(int j=0;j<40;j++) {
             y=x;
-            if(mutate(y,*b,g,whole)) break;
+            if(exchanges && g()%3==0 ? exchange_hosts(y,*b,g,whole) : mutate(y,*b,g,whole)) break;
             if(j==39) return best;
         }
         double val=cost(y,data,count);
@@ -115,4 +139,13 @@ extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *
         }
     }
     return best;
+}
+
+extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *b,
+        const placement::Demand *data,int count,int seed,int whole,int steps) {
+    return search_layout(mask,b,data,count,seed,whole,steps,false);
+}
+extern "C" FAST_API double joint_search(unsigned char *mask,const placement::Budget *b,
+        const placement::Demand *data,int count,int seed,int whole,int steps) {
+    return search_layout(mask,b,data,count,seed,whole,steps,true);
 }

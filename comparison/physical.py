@@ -57,6 +57,7 @@ def build(out):
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
         ('diagnostic_load', None, [v,v]),
+        ('joint_search', d, [v,v,v,i,i,i,i]),
         ('fast_score_detail', i, [v,i,v]), ('improve',d,[v,v,v,i,i,i,i])]:
         fn = getattr(lib, name)
         fn.argtypes, fn.restype = args, ret
@@ -348,13 +349,14 @@ def load_windows(folder, seed, *, verify_replay=False):
     return windows, digest
 
 
-def forecast_layouts(lib, windows, nodes=NODE):
+def forecast_layouts(lib, windows, nodes=NODE, *, joint=False):
     pilots = [w[0] for w in windows]
     pooled = np.concatenate(pilots)
     budget = np.ascontiguousarray(np.concatenate((nodes.T.ravel(), STAGE.T.ravel())), dtype='d')
 
     def score(x, data, whole=False, steps=0, seed=0):
-        value = lib.improve(x.ctypes.data, budget.ctypes.data, data.ctypes.data,
+        solver = lib.joint_search if joint else lib.improve
+        value = solver(x.ctypes.data, budget.ctypes.data, data.ctypes.data,
                             len(data), seed, whole, steps)
         validate(x, whole, nodes)
         return value
@@ -363,22 +365,24 @@ def forecast_layouts(lib, windows, nodes=NODE):
         candidates = []
         for i,start in enumerate(starts):
             x = start.copy()
-            score(x, data, whole, 3000, 310+i)
+            score(x, data, whole, 4500 if joint else 3000, 310+i)
             candidates.append(x)
         return min(candidates, key=lambda x:score(x, data, whole))
 
     starts = [initial(41,nodes), initial(42,nodes)]
+    if joint:
+        starts.append(initial(43,nodes))
     fixed = search(pooled, False, starts)
     full, staged = [], []
     for pilot in pilots:
         fd = search(pilot, True, starts)
-        sd = search(pilot, False, [fd, fixed])
+        sd = search(pilot, False, [fd, *starts[:2]] if joint else [fd, fixed])
         full.append(fd)
         staged.append(sd)
     return fixed, full, staged
 
 
-def replay_window(lib, window, x):
+def replay_window(lib, window, x, seconds=H):
     _, rows, count, _ = window
     engine = lib.fast_create(0)
     if not engine:
@@ -389,6 +393,7 @@ def replay_window(lib, window, x):
         check(lib.fast_advance(engine,H))
         load = np.empty(168)
         lib.diagnostic_load(engine,load.ctypes.data)
+        load *= H/seconds
         check(lib.fast_advance(engine,H + E['scoring_tail_seconds']))
         data = np.empty((count,6))
         check(lib.diagnostic_rows(engine,0,count,data.ctypes.data))
@@ -424,20 +429,20 @@ def swap_ssd():
     return nodes
 
 
-def stratified_pilot(a, rng):
+def stratified_pilot(a, rng, block=20):
     # Uniform circular block per equal-count stratum. Preserve observed gaps
     # except when the circular block wraps, or another block begins.
-    if len(a) < 400:
+    if len(a) < 20*block:
         raise ValueError('Insufficient planning history')
     edges = np.linspace(0,len(a),21,dtype=int)
-    indices = np.concatenate([lo+(rng.integers(hi-lo)+np.arange(20))%(hi-lo)
+    indices = np.concatenate([lo+(rng.integers(hi-lo)+np.arange(block))%(hi-lo)
                               for lo,hi in zip(edges[:-1],edges[1:])])
     sub = a[indices]
-    pilot = np.empty(400, PLAN)
+    pilot = np.empty(len(indices), PLAN)
     pilot['src'], pilot['svc'] = sub['src'], sub['svc']
     gaps = np.diff(sub['t'])
     gaps[np.diff(indices)!=1] = H/len(a)
-    gaps[19::20] = H/len(a)
+    gaps[block-1::block] = H/len(a)
     pilot['t'] = np.r_[0.,gaps.cumsum()]
     return pilot
 
@@ -478,15 +483,57 @@ def history_windows(folder, seed):
 
 
 
-def window_study(lib, folder, out, *, nodes=NODE, stratified=False):
+def joint_windows(seed, seconds):
+    """Planning uses only the previous GS. Test dates are fixed before sampling."""
+    from simulation.demand import EvolvingDemand
+    model = EvolvingDemand(seed)
+    rng = np.random.default_rng(8000+seed)
+    digest = sha256()
+    windows, plan = [], []
+    work = np.array([sum(S['work'][i] for i in chain) for chain in CHAINS])
+    for p in range(12*max(DAYS)+3):
+        a = model.read(p*H,(p+1)*H)
+        model.advance()
+        if p//12 not in DAYS:
+            continue
+        if p%12==0:
+            pilot = stratified_pilot(a,rng,block=40)
+            prev = np.bincount(a['svc'],minlength=10)/H
+        elif p%12==1:
+            # Screening takes a suffix so the same next-GS traffic settles it.
+            test = a[a['t']>=(p+1)*H-seconds]
+        elif p%12==2:
+            tail = a[:a['t'].searchsorted(p*H+E['scoring_tail_seconds'])]
+            joined = np.concatenate((test,tail))
+            rows = np.zeros(len(joined),ARR)
+            for key in joined.dtype.names:
+                rows[key] = joined[key]
+            rows['t'] -= (p-1)*H
+            rows['id'] = np.arange(len(rows))
+            rates = np.bincount(test['svc'],minlength=10)/seconds
+            plan.append(dict(day=p//12, seconds=seconds, n=len(test),
+                             requested=float(rates@work/sum(E['cpu'])),
+                             prior_rps=prev.tolist(), observed_rps=rates.tolist(),
+                             pilot_sha=sha256(pilot.tobytes()).hexdigest()))
+            digest.update(rows.tobytes())
+            windows.append((pilot, rows, len(test), prev))
+    return windows,digest.hexdigest(),plan
+
+
+
+def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None):
     out.mkdir(exist_ok=True)
-    for seed in SEEDS:
-        if stratified:
+    seconds = 120 if joint=='screen' else H
+    seeds = (2401,2402,2403) if joint=='holdout' else SEEDS
+    for seed in seeds:
+        if joint:
+            windows,digest,plan = joint_windows(seed,seconds)
+        elif stratified:
             windows, digest, plan = history_windows(folder,seed)
         else:
             windows, digest = load_windows(folder, seed)
             plan = []
-        fixed, full, staged = forecast_layouts(lib, windows, nodes)
+        fixed, full, staged = forecast_layouts(lib, windows, nodes, joint=bool(joint))
         np.savez(out/f'layouts-{seed}.npz', SS=fixed, FD=full, SD=staged)
         arms = {'SS':[fixed]*len(DAYS), 'FD':full}
         arms.update({f'keep{d}':[x]*len(DAYS) for d,x in zip(DAYS,staged)})
@@ -494,7 +541,7 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False):
         for name, masks in arms.items():
             for x in masks:
                 validate(x, name=='FD', nodes)
-            scores[name] = [replay_window(lib, w, x) for w,x in zip(windows,masks)]
+            scores[name] = [replay_window(lib, w, x,seconds) for w,x in zip(windows,masks)]
         totals = {k:aggregate(v) for k,v in scores.items()}
         static = min((k for k in totals if k!='FD'), key=lambda k:totals[k]['capped'])
         scores['SD'] = [scores[f'keep{d}'][j] for j,d in enumerate(DAYS)]
@@ -504,6 +551,18 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False):
                       node_capacity=nodes.tolist(), planning=plan)
         (out/f'windows-{seed}.json').write_text(json.dumps(result,indent=2))
         print(seed, static, {k:round(totals[k]['capped'],2) for k in (static,'FD','SD','offline')},flush=True)
+    if joint:
+        cohorts, by_seed = {}, {}
+        for seed in seeds:
+            record = json.loads((out/f'windows-{seed}.json').read_text())
+            info, arms = value_summary(record['scores'])
+            by_seed[seed] = info
+            for arm,rows in arms.items():
+                cohorts.setdefault(arm,[]).extend(rows)
+        metrics = {k:aggregate(v) for k,v in cohorts.items()}
+        (out/'aggregate.json').write_text(json.dumps(dict(seconds=seconds,
+                         seeds=by_seed,metrics=metrics),indent=2))
+        print(json.dumps(metrics),flush=True)
 
 
 def scheduling_study(folder, out, layouts, frozen=None):
@@ -743,6 +802,7 @@ def main():
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
+    checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     parser.add_argument('--frozen-scheduler', type=Path)
@@ -772,6 +832,12 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.joint_capacity:
+        meta.update(study=args.joint_capacity,days=DAYS,seeds=(
+            [2401,2402,2403] if args.joint_capacity=='holdout' else SEEDS),
+            numpy=np.__version__,physical_config=E,services=S)
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return window_study(lib,None,out,joint=args.joint_capacity)
     if args.work_study:
         meta.update(seeds=SEEDS,days=DAYS,traces=str(args.work_study),work=S['work'])
         (out/'manifest.json').write_text(json.dumps(meta,indent=2))

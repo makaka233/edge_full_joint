@@ -1,6 +1,6 @@
 # 协同边缘计算
 
-**多日区域任务 ENV_MULTIDAY_20261213**　[环境交接与 28 天核查](research/ENV_MULTIDAY_20261213/AI_RESEARCH_REVIEW.md) · [复现方法](research/ENV_MULTIDAY_20261213/REPRODUCE.md)。执行 `python -B main.py city-ready --city-profile regional_multiday` 加载多日需求配置。用 `city-days` 比较相同总强度下的原版和新版。保留原版物理结果作为独立对照。
+**多日区域任务**　[连续八天实测与结论](research/ENV_MULTIDAY_PHYSICS_20261213/AI_RESEARCH_REVIEW.md) · [离线核对及复现](research/ENV_MULTIDAY_PHYSICS_20261213/REPRODUCE.md) · [28 天需求设计](research/ENV_MULTIDAY_20261213/AI_RESEARCH_REVIEW.md)。`python -B main.py city-ready --city-profile regional_multiday` 加载研究配置。实测存在跨夜回本机会，跨需求与超时验收未通过。保留原默认配置，未启动训练。
 
 **推荐仿真环境 ENV_FINAL_20261213**　[单文件交接书](research/ENV_FINAL_20261213/AI_RESEARCH_REVIEW.md) · [复核命令](research/ENV_FINAL_20261213/REPRODUCE.md) · [实际生效参数与布局](runs/results/ENV_FINAL_20261213/regional_16043.json)。在已构建的仓库根目录执行 `python -B main.py city-ready`，加载 `regional` 和硬件 16043，核对两种日型并退出，消耗 0 GS。硬件 16044 可用 `--city-key 16044` 选择。其他入口仍须显式指定 `--city-profile regional --city-key 16043`。以下保留历次实验和旧环境使用说明。
 

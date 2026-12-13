@@ -1,0 +1,9 @@
+day,seed,mode,unique_layouts,max_differences,moved_C,moved_N,moved_J,moved_U,rank,columns,nullity,touched
+23,13,mean,4,3,6,11,6,10,3,896,893,49
+23,13,sample,4,3,8,5,8,9,3,896,893,34
+23,14,mean,5,4,2,12,2,2,4,896,892,34
+23,14,sample,5,4,6,5,6,7,4,896,892,36
+26,13,mean,4,3,6,11,6,10,3,896,893,48
+26,13,sample,5,4,8,5,8,4,4,896,892,39
+26,14,mean,5,4,2,12,2,2,4,896,892,34
+26,14,sample,5,4,7,7,10,11,4,896,892,57

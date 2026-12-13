@@ -1,0 +1,30 @@
+{
+  "commit": "b3a6029751deb06c00d96652db37a3fdc9ed2286",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.7",
+  "numpy": "2.4.6",
+  "torch": "2.11.0+cpu",
+  "scipy": "1.17.1",
+  "torch_threads": 1,
+  "source_sha256": {
+    "edge_d/graph_action.py": "5eebacf8440922a970a655e63d2453702f5d2c9fe63a1ba6523cedee95e22801",
+    "edge_d/urban_graph.py": "56465bd2629d69a22067d37994349682b82a5c3bdb35db07e7c37b20212c8152",
+    "edge_joint/native7200/validation/urban_graph_audit.py": "5737a9d85bb2f3ef5413a65fd37dd9575d072f199054bbe4fa6db7ca126f0021",
+    "edge_joint/native7200/validation/urban_graph_history.py": "aebd0d363bdcebec8c940edaa64b16a9eedcc6806b99261b9cc464c231c4e35c",
+    "edge_joint/native7200/validation/urban_graph_math.py": "8f20dd909d23f03924b597916783a3d706721b0ec06363be072ae2d715ca2ce5",
+    "research/URBAN_D_GRAPH_20261213/PROTOCOL.md": "d25f7d8fb67de21d13379f7ff30816687818f0d0c9a1d8f6aa7bb820eabb6de8",
+    "scripts/native_7200s.py": "6945eb11e6ab0b2e840470f76361bacfc5c04924d1ccffc403d81064b42dd346",
+    "edge_joint/native7200/validation/urban_credit.py": "16e2d740677ecd452cdd720ef1373710d9d19d1ea142d572a4f9afe9c3fcbae9",
+    "edge_joint/native7200/validation/urban_credit_archive.py": "927445b217f1b06c5f2cd5030bbcc3045d264a96ca3c890dbb425a6b9aa13925",
+    "edge_joint/native7200/validation/urban_credit_blocks.py": "e96cd688d855d51864f0eb071a6949bd5a82a423f25be0fabcff7f1190252191",
+    "edge_joint/native7200/validation/urban_credit_math.py": "a673bedb13b01d351f5547729a66b9baeddcb68bf105e54e1a4870a7c4ec8f4a",
+    "edge_joint/native7200/validation/parameter_study.py": "2dbc1b661ba30dba5cc8444d1cee09966444dc05a5e22e6f6cb5e1356c30c101",
+    "research/URBAN_D_CREDIT_V1_20261213/PROTOCOL.md": "1a35d2065ef58aef45e7a378d407074318217a9a963bbc0ea207ccfee1a9de7e",
+    "edge_joint/native7200/validation/urban_score_audit.py": "2a219e14f28b43de9b72fbc556585505242494aeebe658a09296a7153dbb5450",
+    "edge_d/density_head.py": "5133a55c9e37995db5990b06e0fa7d45cbf7d4a854f1cfd34e413d211e44a5bd",
+    "edge_d/credit.py": "7893e233a13a12763b510778a27e9d36f557faf662bab562acd1f9b266c0b8c2",
+    "edge_d/score_calibration.py": "10cf934729850035cb30bde096a9b5332c33913ac56e731c6347a4ab5a28550f"
+  },
+  "new_physical_gs": 0,
+  "optimizer_steps": 0
+}

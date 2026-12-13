@@ -204,7 +204,14 @@ def test_original_receipt_mismatch(tmp_path):
     with pytest.raises(ValueError, match="Scheme mismatch"):
         run.verify_receipt(tmp_path, plan, job, row["seed"], "P1", {"requests": 81})
 
-def test_regional_factorial_conserves_each_resource_and_allows_whole_chains():
+def test_regional_factorial_conserves_each_resource_and_allows_whole_chains(monkeypatch):
+    from comparison import physical
+    # Preserve the original high-speed vs storage-rich pair for the prior experiment.
+    fixture = physical.balanced_nodes()['A']
+    cpu = np.array(physical.E['cpu'])
+    fixture[cpu==13,1] = 8960
+    fixture[(cpu==6)&(fixture[:,0]==64),1] = 11520
+    monkeypatch.setattr(physical,'NODE',fixture)
     from comparison.physical import E, NODE, STAGE, initial, regional_nodes
     cpu = np.array(E['cpu'])
     for ram,ssd in product(range(2),repeat=2):
@@ -219,6 +226,29 @@ def test_regional_factorial_conserves_each_resource_and_allows_whole_chains():
 def test_regional_persistence_separates_ties():
     from comparison.physical import signed_runs
     assert signed_runs([1.,4.,0.,1.,-1.,-2.,3.])==[2,1,-2,1]
+
+
+def test_balanced_service_footprints_and_regional_budgets():
+    from comparison.physical import balanced_nodes, STAGE, E, CHAINS, initial
+    speed = np.array(E['cpu'])
+    for key,n in balanced_nodes().items():
+        np.testing.assert_array_equal(n.reshape(4,8,2).sum(1),np.tile([400,55040],(4,1)))
+        large = (speed==6)&(n[:,0]==64)
+        for s in (1,4):
+            assert np.all((n[large]>=STAGE[CHAINS[s]].sum(0)).all(1)==(key!='A'))
+        assert np.all(n[speed==10,0]==(80 if key=='C' else 64))
+        initial(41,n)
+
+
+def test_balanced_expected_arrival_work():
+    from comparison.physical import E, S, CHAINS
+    c = E['evolving']
+    rates = (np.asarray(c['active_fraction'])*c['population_by_primary_service']
+             *c['registered_fraction']/c['mean_interval_s'])
+    pref = np.asarray(c['preference_alpha'])
+    rates[c['personal_services']] = rates[0]*pref/pref.sum()
+    work = np.array([sum(S['work'][k] for k in chain) for chain in CHAINS])
+    assert .51 < rates@work/sum(E['cpu']) < .53
 
 def test_cpu_bound_competing_stages_and_exhaustive_subsets():
     from comparison.physical import cpu_bound

@@ -54,6 +54,7 @@ def build(out):
     v, i, d = C.c_void_p, C.c_int, C.c_double
     for name, ret, args in [
         ('fast_create', v, [i]), ('fast_destroy', None, [v]), ('fast_set_layout', i, [v,v]),
+        ('fast_use_bounded',i,[v]), ('fast_score',i,[v,i,v]),
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
         ('diagnostic_load', None, [v,v]),
@@ -262,6 +263,7 @@ def select(lib, out, reference=None):
 DAYS = (0, 1, 3, 5, 7)
 SEEDS = (1401, 1402, 1403)
 REGIONAL_SEEDS = (3401, 3402, 3403)
+BALANCED_SEEDS = (4401, 4402, 4403)
 
 
 def trace_study(out):
@@ -555,12 +557,13 @@ def rotate_equivalent_sites(x):
     return y
 
 
-def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, prepared=None):
+def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, prepared=None,
+                 regional_seeds=REGIONAL_SEEDS):
     out.mkdir(exist_ok=True)
     seconds = 120 if joint=='screen' else H
     seeds = (2401,2402,2403) if joint=='holdout' else SEEDS
     if joint=='regional':
-        seeds = REGIONAL_SEEDS
+        seeds = regional_seeds
     for seed in seeds:
         if prepared is not None:
             windows,digest,plan = prepared[seed]
@@ -920,9 +923,9 @@ def signed_runs(delta):
     return [int(sign)*sum(1 for _ in g) for sign,g in groupby(np.sign(delta)) if sign]
 
 
-def regional_persistence(lib, out):
+def regional_persistence(lib, out, seeds=REGIONAL_SEEDS):
     from simulation.demand import EvolvingDemand
-    for seed in REGIONAL_SEEDS:
+    for seed in seeds:
         model = EvolvingDemand(seed)
         with np.load(out/f'layouts-{seed}.npz') as f:
             layouts = f['SD'][[0,DAYS.index(3)]]
@@ -1008,14 +1011,14 @@ def unavoidable_timeouts(x, intervals, owner, work, cpu, seconds):
     return dict(intervals=overloaded,minimum_timeouts=misses)
 
 
-def regional_report(folder):
+def regional_report(folder,seeds=REGIONAL_SEEDS):
     """Post hoc capacity bounds. No changes to the layouts or dispatch."""
     cpu,work = np.asarray(E['cpu']),np.asarray(S['work'])
     owner = np.empty(len(work),int)
     for s,chain in enumerate(CHAINS):
         owner[chain] = s
     records = []
-    for seed in REGIONAL_SEEDS:
+    for seed in seeds:
         src = json.loads((folder/f'windows-{seed}.json').read_text())
         windows,digest,_ = joint_windows(seed,H)
         if digest!=src['trace']:
@@ -1088,6 +1091,87 @@ def persistence_report(folder,seed):
                 peak=regional_cpu.sum(1).max()/sum(E['cpu']))
 
 
+def continuous_check(lib,out):
+    """Two live engines share the same source. No drain between decisions."""
+    from simulation.demand import EvolvingDemand
+    seed = BALANCED_SEEDS[0]
+    model = EvolvingDemand(seed)
+    with np.load(out/f'layouts-{seed}.npz') as f:
+        first = f['SD'][0].copy()
+    rng = np.random.default_rng(8000+seed)
+    warm = model.read(0,H)
+    model.advance()
+    pilot = stratified_pilot(warm,rng,block=40)
+    src = json.loads((out/f'windows-{seed}.json').read_text())
+    if sha256(pilot.tobytes()).hexdigest()!=src['planning'][0]['pilot_sha']:
+        raise ValueError('First decision history mismatch')
+    del warm
+    digest = sha256()
+    engines = {name:lib.fast_create(0) for name in ('keep','change')}
+    counts = []
+    report = {name:dict(pending=[],cohorts=[]) for name in engines}
+    dtype = np.dtype([('arrived','i4'),('completed','i4'),('missed','i4'),
+                      ('pending','i4'),('penalty','d')],align=True)
+
+    def read(engine,j):
+        row = np.zeros(1,dtype=dtype)
+        check(lib.fast_score(engine,j,row.ctypes.data))
+        return row[0]
+
+    try:
+        for engine in engines.values():
+            if not engine:
+                raise MemoryError()
+            check(lib.fast_use_bounded(engine))
+            check(lib.fast_set_layout(engine,first.ctypes.data))
+        for p in range(1,6):
+            end = (p+1)*H if p<5 else p*H+E['scoring_tail_seconds']
+            a = model.read(p*H,end)
+            if p<5:
+                model.advance()
+            rows = np.zeros(len(a),ARR)
+            for key in a.dtype.names:
+                rows[key] = a[key]
+            rows['t'] -= H
+            rows['id'] = sum(counts)+np.arange(len(a))
+            digest.update(rows.tobytes())
+            counts.append(len(a))
+            for name,engine in engines.items():
+                check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
+                check(lib.fast_advance(engine,end-H))
+                if p<5:
+                    row = read(engine,p-1)
+                    if row['arrived']!=len(rows):
+                        raise ValueError('Unassigned boundary arrivals')
+                    report[name]['pending'].append(int(row['pending']))
+            if p==2:
+                history = stratified_pilot(a,rng,block=40)
+                _,_,staged = forecast_layouts(lib,[(history,None,0,None)],joint=True)
+                check(lib.fast_set_layout(engines['change'],staged[0].ctypes.data))
+                np.savez(out/f'continuous-{seed}.npz',first=first,later=staged[0])
+        for name,engine in engines.items():
+            err = np.empty(2)
+            check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+            report[name]['errors'] = err.tolist()
+            for j,n in enumerate(counts[:4]):
+                row = read(engine,j)
+                detail = np.empty(3)
+                check(lib.fast_score_detail(engine,j,detail.ctypes.data))
+                missed = int(row['missed'])
+                if row['pending'] or row['completed']+missed!=n or tuple(detail[:2])!=(n,0):
+                    raise ValueError('Unsettled continuous cohort')
+                report[name]['cohorts'].append(dict(n=n,missed=missed,
+                    mean=1000*detail[2]/(n-missed),capped=(1000*detail[2]+1500*missed)/n))
+        if report['keep']['cohorts'][0]!=report['change']['cohorts'][0]:
+            raise ValueError('Identical prefix diverged')
+        (out/'continuous.json').write_text(json.dumps(dict(seed=seed,trace=digest.hexdigest(),
+            arms=report,tail_count=counts[-1]),indent=2))
+    finally:
+        for engine in engines.values():
+            if engine:
+                lib.fast_destroy(engine)
+
+
 def balanced_nodes():
     """Reconstruct the three registered hardware alternatives per region."""
     cpu = np.array(E['cpu'])
@@ -1139,6 +1223,7 @@ def main():
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--regional-load', choices=['screen','holdout'])
     checks.add_argument('--balanced-screen', action='store_true')
+    checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--regional-report',type=Path,metavar='HOLDOUT_DIR')
     parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
@@ -1161,8 +1246,8 @@ def main():
         if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':
             raise ValueError('Holdout configuration mismatch')
         report = dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-                      physical_sha=prior['sha'],records=regional_report(args.regional_report),
-                      persistence=[persistence_report(args.regional_report,s) for s in REGIONAL_SEEDS])
+                      physical_sha=prior['sha'],records=regional_report(args.regional_report,prior['seeds']),
+                      persistence=[persistence_report(args.regional_report,s) for s in prior['seeds']])
         (out/'capacity.json').write_text(json.dumps(report,indent=2))
         return
     if args.value_report:
@@ -1182,6 +1267,20 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.balanced_holdout:
+        prior = json.loads((args.balanced_holdout/'manifest.json').read_text())
+        selected = json.loads((args.balanced_holdout/'selection.json').read_text())['selected']
+        keys = set(E)-{'ram_node','ssd_node'}
+        if (prior['study']!='balanced-screen' or prior['services']!=S or
+                any(prior['physical_config'][k]!=E[k] for k in keys) or
+                not np.array_equal(NODE,balanced_nodes()[selected])):
+            raise ValueError('Active configuration differs from the frozen design')
+        meta.update(study='holdout',days=DAYS,seeds=BALANCED_SEEDS,screen_sha=prior['sha'],
+                    profile=selected,numpy=np.__version__,physical_config=E,services=S)
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        window_study(lib,None,out,joint='regional',regional_seeds=BALANCED_SEEDS)
+        regional_persistence(lib,out,BALANCED_SEEDS)
+        return continuous_check(lib,out)
     if args.balanced_screen:
         meta.update(study='balanced-screen',days=DAYS,seeds=SEEDS,
                     numpy=np.__version__,physical_config=E,services=S)

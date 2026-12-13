@@ -1,6 +1,6 @@
 {
   "schema": "native7200-config-contract-v2",
-  "profile_id": "JOINT_CAPACITY_20261214_C",
+  "profile_id": "JOINT_CAPACITY_20261214_half",
   "source_reference_commit": "670b13ebb45742d0fb8e3c7f212260a6ec84b9d1",
   "base_commit": "774633d9",
   "registered_by_round": "JOINT_CAPACITY_20261214",
@@ -34,7 +34,7 @@
       "sha256": "e44f03989c5665fd12c4a0d0bd5caa4a639fbc4319cb422b90c7d84434c28ac2"
     },
     "configs/services.yaml": {
-      "sha256": "490a34eea37bd394768bf8c9811f9078e57f71ce99bc7f13a8707a51f80e31f4"
+      "sha256": "7f7a26d8cf52eb327c68b1b4e0083f0d231ab10c1b3532077817a5ebfdf1fb24"
     },
     "configs/training.yaml": {
       "sha256": "4c5081c6028dbe2a49d8aaadb03a2360dde279748f82f04944edc3ffd1a7222b"
@@ -73,7 +73,7 @@
       "sha256": "9f4c8594b46a884cc15947f3b3cc072440693daa44e6f454b8a21cfd588f8c8f"
     },
     "simulation/native/scenario.hpp": {
-      "sha256": "ca6d019d93f2eb6471714189edf0cfc5911f8027be2a7dac248326830546e6f1"
+      "sha256": "960c8b4353d7f13dcaea232f9450be05a9ad0cec042d7a61e89fdeb2438239ae"
     },
     "simulation/reward.py": {
       "sha256": "144b53e9f196afacaf9a64108ec5b4d7fb57d8bdc525079e33d974af04c6732b"

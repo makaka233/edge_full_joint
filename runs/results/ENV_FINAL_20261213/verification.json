@@ -1,0 +1,56 @@
+{
+  "round": "ENV_FINAL_20261213",
+  "commit": "b496d2bd5b3bf178bf46a149db196ed104a3e452",
+  "additional_gs": 0,
+  "training": false,
+  "config_audit": "PASS",
+  "regression": "72 passed in 32.76s",
+  "original_source_files_verified": {
+    "ENV_REGIONAL_20261213": 44,
+    "ENV_COUPLING_20261213": 16
+  },
+  "recomputed_identical_sha256": {
+    "ENV_REGIONAL_20261213/review/paired.json": "96d07ecf9f67f4e0f4831decfb5733155b034739f570ecc8bcf4eabc1e59a11b",
+    "ENV_REGIONAL_20261213/review/periods.csv": "da3e2dac6aaabd92794e95b9efe8e9214de1057dc396ebff8d4ff076d1e67998",
+    "ENV_REGIONAL_20261213/review/diagnostics.json": "c355004935e9d2e867142dc1814aa597aba12b2746d8cdd98bb24a940f7570c3",
+    "ENV_REGIONAL_20261213/structure/structure.json": "b22f4e89dff6186446c6a43ff1dcee7fae3b3a531eea689d3b623bdb8af41d5c",
+    "ENV_COUPLING_20261213/verified/coupling.json": "c9baee71764a04ce2b306c4beb15f7669f09174a4b1dd0688cca470432bebc88"
+  },
+  "matched_profiles_services_plans_fixtures_and_native_artifacts": [
+    {
+      "status": "READY",
+      "city_profile": "regional",
+      "city_resource": "16043",
+      "decision_seconds": 7200.0,
+      "events": 0,
+      "physical_gs": 0,
+      "config_sha256": "14f99a3b897249c784ec4b9937436c1216b5df3e7542e9af7c7594697ca0ac1a",
+      "registry_sha256": "808eb2779a1795657b6ea5a2ee4cc1dfb7dc0b44b4e2223b13e96854ef3a744b",
+      "native_artifacts": {
+        "fast_exact.dll": "6285fddbb9597f3abac265976a5b3bc285d16304ce1cc5e06f18da06c059443e",
+        "native_exact.exe": "a504ad4948e0c41a2ff6a9ea284da68057e6ea09ee12d7c84e188a5e91679083"
+      }
+    },
+    {
+      "status": "READY",
+      "city_profile": "regional",
+      "city_resource": "16044",
+      "decision_seconds": 7200.0,
+      "events": 0,
+      "physical_gs": 0,
+      "config_sha256": "e2a8d906a33b05b75b32e83fa22feb07abbb0d1f6f5d824d8629a41ee84dae48",
+      "registry_sha256": "808eb2779a1795657b6ea5a2ee4cc1dfb7dc0b44b4e2223b13e96854ef3a744b",
+      "native_artifacts": {
+        "fast_exact.dll": "6285fddbb9597f3abac265976a5b3bc285d16304ce1cc5e06f18da06c059443e",
+        "native_exact.exe": "a504ad4948e0c41a2ff6a9ea284da68057e6ea09ee12d7c84e188a5e91679083"
+      }
+    }
+  ],
+  "delivery_files_sha256": {
+    "audit.json": "d648b475a994f39de696e42c2ad29e3015aa56fea9712e34216abfc9bd03cc5c",
+    "regional_16043.json": "92d4640d421924b08b84e06e5feab59e7fea77a40458e12842f985e60013642e",
+    "regional_16044.json": "f4422a6151b009903c4a9928c9e6aa55998f34bddd6248214d2a763e940887ef",
+    "structure/calendar_dispatch.json": "93bb72fa76fd22448d638d53b63945bf9e98d7142de063220dab0678c2d5cdda",
+    "tests.txt": "406e010ddc2bb78fac7637ef1ddb0042095edd78921c65e77d094eee1d3c1c91"
+  }
+}

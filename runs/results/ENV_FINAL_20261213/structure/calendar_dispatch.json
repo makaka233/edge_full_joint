@@ -1,0 +1,39 @@
+{
+  "physical_commit": "cc6977b602b165f2b11a9d7b273ad093b3a3cb8c",
+  "additional_gs": 0,
+  "scope": "isolated nominal calendar windows, all services",
+  "groups": {
+    "d16041_r16043": {
+      "arrivals": 543280,
+      "first_candidates_differ": 454131,
+      "other_best_unavailable": 277926,
+      "other_best_legal_but_slower": 172894,
+      "immediate_only_slower": 326265,
+      "immediate_only_loss_ms": 93.1209957727915
+    },
+    "d16041_r16044": {
+      "arrivals": 543280,
+      "first_candidates_differ": 454131,
+      "other_best_unavailable": 279050,
+      "other_best_legal_but_slower": 173594,
+      "immediate_only_slower": 327101,
+      "immediate_only_loss_ms": 86.85429977423492
+    },
+    "d16042_r16043": {
+      "arrivals": 501900,
+      "first_candidates_differ": 239080,
+      "other_best_unavailable": 185980,
+      "other_best_legal_but_slower": 53100,
+      "immediate_only_slower": 293881,
+      "immediate_only_loss_ms": 81.0154652330065
+    },
+    "d16042_r16044": {
+      "arrivals": 501900,
+      "first_candidates_differ": 239080,
+      "other_best_unavailable": 185980,
+      "other_best_legal_but_slower": 53100,
+      "immediate_only_slower": 293881,
+      "immediate_only_loss_ms": 75.66379285665329
+    }
+  }
+}

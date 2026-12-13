@@ -1,5 +1,7 @@
 # 协同边缘计算
 
+**推荐仿真环境 ENV_FINAL_20261213**　[单文件交接书](research/ENV_FINAL_20261213/AI_RESEARCH_REVIEW.md) · [复核命令](research/ENV_FINAL_20261213/REPRODUCE.md) · [实际生效参数与布局](runs/results/ENV_FINAL_20261213/regional_16043.json)。在已构建的仓库根目录执行 `python -B main.py city-ready`，加载 `regional` 和硬件 16043，核对两种日型并退出，消耗 0 GS。硬件 16044 可用 `--city-key 16044` 选择。其他入口仍须显式指定 `--city-profile regional --city-key 16043`。以下保留历次实验和旧环境使用说明。
+
 **部署与调度约束核查**　[同资源、同首段候选的下游副本交换](research/ENV_COUPLING_20261213/AI_RESEARCH_REVIEW.md) · [零 GS 复核](research/ENV_COUPLING_20261213/REPRODUCE.md)。该对照通过 `--coupling` 单独启用，原五方案保持不变。
 
 **区域移动与共享链路 ENV_REGIONAL_20261213**　[交接与四组实测](research/ENV_REGIONAL_20261213/AI_RESEARCH_REVIEW.md) · [配置](configs/city_regional.yaml) · [离线复核](research/ENV_REGIONAL_20261213/REPRODUCE.md)。使用 `--city-key 16043 --city-profile regional` 或硬件键 16044 显式选择。保留公平基线及[结构核查](research/ENV_STRUCTURE_20261213/AI_RESEARCH_REVIEW.md)，正式训练暂停。
@@ -24,12 +26,11 @@
 
 ```powershell
 python -B main.py status
-python -B main.py audit-config --build-dir runs/results/NATIVE7200_BUILD
-python -B main.py check
-python -B main.py compare
+python -B main.py audit-config --build-dir runs/results/ENV_REGIONAL_20261213/build
+python -B main.py city-ready
 ```
 
-## 最小运行
+## 旧环境最小训练示例（会推进物理时间）
 
 每次使用新的输出目录。下例跑两期、2.5% 负载，随后在同一用户计划上对比四个 D/S 组合。
 

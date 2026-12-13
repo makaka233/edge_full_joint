@@ -53,7 +53,29 @@ struct Budget {
 
 // Cheap ranking only: project CPU busy times and idle path times on independent
 // planning draws. Never used for validation, for dispatch, or to estimate gains.
-double cost(const Mask &x,const Demand *data,int count) {
+double capacity_shortfall(const Mask &x,const double *rates,double *bounds=nullptr) {
+    double lost=0., total=0.;
+    for(int s=0;s<10;s++) {
+        double limit=numeric_limits<double>::infinity();
+        for(int subset=1;subset<(1<<LEN[s]);subset++) {
+            unsigned char hosts[32]{};
+            double work=0.,supply=0.;
+            for(int j=0;j<LEN[s];j++) if(subset&(1<<j)) {
+                const int k=STAGES[START[s]+j];
+                work+=WORK[k];
+                for(int n=0;n<32;n++) hosts[n]|=x[k][n];
+            }
+            for(int n=0;n<32;n++) supply+=hosts[n]*CPU[n];
+            limit=min(limit,supply/work);
+        }
+        if(bounds) bounds[s]=limit;
+        lost+=max(0.,rates[s]-limit);
+        total+=rates[s];
+    }
+    return total>0 ? DEADLINE*lost/total : 0.;
+}
+
+double cost(const Mask &x,const Demand *data,int count,const double *rates) {
     int ids[28][32], sizes[28]{};
     double next[28][32]{};
     for(int k=0;k<28;k++)
@@ -89,7 +111,7 @@ double cost(const Mask &x,const Demand *data,int count) {
         }
         total+=t-at;
     }
-    return total/count;
+    return total/count+(rates ? capacity_shortfall(x,rates) : 0.);
 }
 
 bool mutate(Mask &x,const Budget &b,mt19937 &g,bool whole) {
@@ -139,12 +161,13 @@ bool exchange_hosts(Mask &x,const Budget &b,mt19937 &g,bool whole) {
 }
 
 static double search_layout(unsigned char *mask,const placement::Budget *b,
-        const placement::Demand *data,int count,int seed,int whole,int steps,bool exchanges) {
+        const placement::Demand *data,int count,int seed,int whole,int steps,bool exchanges,
+        const double *rates=nullptr) {
     using namespace placement;
     mt19937 g(seed);
     Mask x;
     memcpy(&x,mask,sizeof(x));
-    double score=cost(x,data,count),best=score;
+    double score=cost(x,data,count,rates),best=score;
     for(int i=0;i<steps;i++) {
         Mask y=x;
         for(int j=0;j<40;j++) {
@@ -152,7 +175,7 @@ static double search_layout(unsigned char *mask,const placement::Budget *b,
             if(exchanges && g()%3==0 ? exchange_hosts(y,*b,g,whole) : mutate(y,*b,g,whole)) break;
             if(j==39) return best;
         }
-        double val=cost(y,data,count);
+        double val=cost(y,data,count,rates);
         double temp=.0015*exp(-6.*i/steps);
         if(val<score || generate_canonical<double,32>(g)<exp((score-val)/temp)) {
             x=y;score=val;
@@ -169,4 +192,15 @@ extern "C" FAST_API double improve(unsigned char *mask,const placement::Budget *
 extern "C" FAST_API double joint_search(unsigned char *mask,const placement::Budget *b,
         const placement::Demand *data,int count,int seed,int whole,int steps) {
     return search_layout(mask,b,data,count,seed,whole,steps,true);
+}
+
+extern "C" FAST_API double capacity_search(unsigned char *mask,const placement::Budget *b,
+        const placement::Demand *data,int count,int seed,int whole,int steps,const double *rates) {
+    return search_layout(mask,b,data,count,seed,whole,steps,true,rates);
+}
+
+extern "C" FAST_API double service_bounds(const unsigned char *mask,const double *rates,double *out) {
+    placement::Mask x;
+    memcpy(&x,mask,sizeof(x));
+    return placement::capacity_shortfall(x,rates,out);
 }

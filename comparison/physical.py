@@ -60,6 +60,8 @@ def build(out):
         ('diagnostic_load', None, [v,v]),
         ('diagnostic_stages', i, [v,i,v]),
         ('joint_search', d, [v,v,v,i,i,i,i]),
+        ('capacity_search', d, [v,v,v,i,i,i,i,v]),
+        ('service_bounds', d, [v,v,v]),
         ('fast_score_detail', i, [v,i,v]), ('improve',d,[v,v,v,i,i,i,i])]:
         fn = getattr(lib, name)
         fn.argtypes, fn.restype = args, ret
@@ -264,6 +266,7 @@ DAYS = (0, 1, 3, 5, 7)
 SEEDS = (1401, 1402, 1403)
 REGIONAL_SEEDS = (3401, 3402, 3403)
 BALANCED_SEEDS = (4401, 4402, 4403)
+MATCH_SEEDS = (5401, 5402, 5403)
 
 
 def trace_study(out):
@@ -354,15 +357,22 @@ def load_windows(folder, seed, *, verify_replay=False):
     return windows, digest
 
 
-def forecast_layouts(lib, windows, nodes=NODE, *, joint=False):
+def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None):
     pilots = [w[0] for w in windows]
     pooled = np.concatenate(pilots)
+    limits = {}
+    if pressure is not None:
+        limits = {id(p):np.ascontiguousarray(b,dtype='d') for p,b in zip(pilots,pressure,strict=True)}
+        limits[id(pooled)] = np.max(pressure,axis=0)
+        if any(b.shape!=(10,) or not np.isfinite(b).all() or (b<=0).any() for b in limits.values()):
+            raise ValueError('Expected ten finite positive service rates')
     budget = np.ascontiguousarray(np.concatenate((nodes.T.ravel(), STAGE.T.ravel())), dtype='d')
 
     def score(x, data, whole=False, steps=0, seed=0):
         solver = lib.joint_search if joint else lib.improve
-        value = solver(x.ctypes.data, budget.ctypes.data, data.ctypes.data,
-                            len(data), seed, whole, steps)
+        args = (x.ctypes.data,budget.ctypes.data,data.ctypes.data,len(data),seed,whole,steps)
+        value = (lib.capacity_search(*args,limits[id(data)].ctypes.data) if limits
+                 else solver(*args))
         validate(x, whole, nodes)
         return value
 
@@ -503,6 +513,20 @@ def history_windows(folder, seed):
 
 
 
+def service_pressure(history):
+    """Use only completed GS. Independent lognormal factors, four equal regions."""
+    c = E['evolving']
+    nominal = (np.asarray(c['active_fraction'])*c['population_by_primary_service']
+               * c['registered_fraction']/c['mean_interval_s'])
+    pref = np.array(c['preference_alpha'])
+    nominal[c['personal_services']] = nominal[0]*pref/pref.sum()
+    local = c['regional_log_sd']**2+c['local_log_sd']**2
+    variance = c['service_log_sd']**2+np.log1p(np.expm1(local)/4)
+    upper = nominal*np.exp(1.6448536269514722*np.sqrt(variance)-variance/2)
+    observed = np.asarray(history[-24:]).sum(axis=1)/H
+    return np.maximum(upper,observed.max(axis=0))/.8
+
+
 def joint_windows(seed, seconds):
     """Planning uses only the previous GS. Test dates are fixed before sampling."""
     from simulation.demand import EvolvingDemand
@@ -518,6 +542,7 @@ def joint_windows(seed, seconds):
             continue
         if p%12==0:
             pilot = stratified_pilot(a,rng,block=40)
+            pressure = service_pressure(model.history)
             prev = np.bincount(a['svc'],minlength=10)/H
         elif p%12==1:
             # Screening takes a suffix so the same next-GS traffic settles it.
@@ -533,7 +558,8 @@ def joint_windows(seed, seconds):
             rates = np.bincount(test['svc'],minlength=10)/seconds
             plan.append(dict(day=p//12, seconds=seconds, n=len(test),
                              requested=float(rates@work/sum(E['cpu'])),
-                             prior_rps=prev.tolist(), observed_rps=rates.tolist(),
+                             prior_rps=prev.tolist(), pressure_rps=pressure.tolist(),
+                             observed_rps=rates.tolist(),
                              pilot_sha=sha256(pilot.tobytes()).hexdigest()))
             digest.update(rows.tobytes())
             windows.append((pilot, rows, len(test), prev))
@@ -558,7 +584,7 @@ def rotate_equivalent_sites(x):
 
 
 def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, prepared=None,
-                 regional_seeds=REGIONAL_SEEDS):
+                 regional_seeds=REGIONAL_SEEDS,match=False):
     out.mkdir(exist_ok=True)
     seconds = 120 if joint=='screen' else H
     seeds = (2401,2402,2403) if joint=='holdout' else SEEDS
@@ -574,7 +600,11 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None, 
         else:
             windows, digest = load_windows(folder, seed)
             plan = []
-        fixed, full, staged = forecast_layouts(lib, windows, nodes, joint=bool(joint))
+        pressure = [v['pressure_rps'] for v in plan] if match else None
+        fixed, full, staged = forecast_layouts(lib, windows, nodes, joint=bool(joint),pressure=pressure)
+        if match:
+            for x,p in zip(staged,plan):
+                p.update(service_capacity(lib,x,p))
         np.savez(out/f'layouts-{seed}.npz', SS=fixed, FD=full, SD=staged)
         arms = {'SS':[fixed]*len(DAYS), 'FD':full}
         arms.update({f'keep{d}':[x]*len(DAYS) for d,x in zip(DAYS,staged)})
@@ -1172,9 +1202,9 @@ def continuous_check(lib,out):
                 lib.fast_destroy(engine)
 
 
-def balanced_audit(folder):
+def balanced_audit(folder,seeds=BALANCED_SEEDS):
     """Summarize failure concentration and history value without any new simulation."""
-    raw = [json.loads((folder/f'windows-{s}.json').read_text()) for s in BALANCED_SEEDS]
+    raw = [json.loads((folder/f'windows-{s}.json').read_text()) for s in seeds]
     groups = [g for r in raw for g in r['scores']['SD']]
     stages = sum(np.array(g['stage']) for g in groups).sum(0)
     arms = json.loads((folder/'aggregate.json').read_text())['metrics']
@@ -1195,7 +1225,7 @@ def balanced_audit(folder):
             cpu_ms=times[:,0].tolist(),wired_ms=times[:,1].tolist(),
             remote=times[:,2].tolist(),idle_ms=times[:,3].tolist()))
     counts = []
-    for seed in BALANCED_SEEDS:
+    for seed in seeds:
         with np.load(folder/f'regions-{seed}.npz') as f:
             counts.append(f['counts'])
     history = demand_history_audit(np.stack(counts))
@@ -1255,6 +1285,45 @@ def balanced_screen(lib,out):
         eligible=eligible,scores=scores),indent=2))
 
 
+def service_capacity(lib,x,p):
+    rates = np.array(p['pressure_rps'],dtype='d')
+    out = np.empty(10)
+    cost = lib.service_bounds(x.ctypes.data,rates.ctypes.data,out.ctypes.data)
+    return dict(upper_rps=out.tolist(),shortfall_s=cost)
+
+
+def match_nodes():
+    """The two profiles differ only in where regional RAM and SSD are held."""
+    cpu = np.array(E['cpu'])
+    old = NODE.copy()
+    old[np.isin(cpu,[5.5,6.5])|((cpu==6)&(NODE[:,0]<48))] = 32,1280
+    old[(cpu==6)&(NODE[:,0]>=48)] = 64,10944
+    old[cpu==8] = 64,11520
+    old[cpu==10] = 80,12096
+    old[cpu==7.5] = 48,5120
+    new = old.copy()
+    new[old[:,0]==32] = 40,1024
+    new[old[:,0]>=64,0] -= 8
+    new[cpu==10,1] -= 256
+    new[cpu==7.5,1] += 1024
+    return dict(original=old,distributed=new)
+
+
+def match_screen(lib,out):
+    samples = {s:joint_windows(s,120) for s in SEEDS}
+    results = {}
+    for mode in (True,False):
+        for label,nodes in match_nodes().items():
+            key = label if mode else label+'-control'
+            window_study(lib,None,out/key,nodes=nodes,joint='screen',prepared=samples,match=mode)
+            results[key] = json.loads((out/key/'aggregate.json').read_text())['metrics']['planned']
+    eligible = [k for k in match_nodes() if results[k]['mean']<=400 and
+                results[k]['timeout']<.01 and .1<=results[k]['share']<=.3]
+    selected = min(eligible or match_nodes(),key=lambda k:(results[k]['timeout'],results[k]['capped']))
+    (out/'selection.json').write_text(json.dumps(dict(selected=selected,
+        eligible=eligible,scores=results),indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1269,6 +1338,7 @@ def main():
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--regional-load', choices=['screen','holdout'])
     checks.add_argument('--balanced-screen', action='store_true')
+    checks.add_argument('--match-screen',action='store_true')
     checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--regional-report',type=Path,metavar='HOLDOUT_DIR')
     parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
@@ -1294,8 +1364,8 @@ def main():
         report = dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                       physical_sha=prior['sha'],records=regional_report(args.regional_report,prior['seeds']),
                       persistence=[persistence_report(args.regional_report,s) for s in prior['seeds']])
-        if tuple(prior['seeds'])==BALANCED_SEEDS:
-            report['audit'] = balanced_audit(args.regional_report)
+        if tuple(prior['seeds']) in (BALANCED_SEEDS,MATCH_SEEDS):
+            report['audit'] = balanced_audit(args.regional_report,prior['seeds'])
         (out/'capacity.json').write_text(json.dumps(report,indent=2))
         return
     if args.value_report:
@@ -1329,6 +1399,11 @@ def main():
         window_study(lib,None,out,joint='regional',regional_seeds=BALANCED_SEEDS)
         regional_persistence(lib,out,BALANCED_SEEDS)
         return continuous_check(lib,out)
+    if args.match_screen:
+        meta.update(study='match-screen',days=DAYS,seeds=SEEDS,
+                    numpy=np.__version__,physical_config=E,services=S)
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return match_screen(lib,out)
     if args.balanced_screen:
         meta.update(study='balanced-screen',days=DAYS,seeds=SEEDS,
                     numpy=np.__version__,physical_config=E,services=S)

@@ -974,18 +974,21 @@ def cpu_bound(x, demand, cpu):
     import networkx as nx
     graph = nx.DiGraph()
     n = len(demand)
-    for k,r in enumerate(demand):
-        graph.add_edge('s',k,capacity=float(r))
+    # Integer residual capacities avoid floating-point ties in minimum_cut.
+    units = [int(round(v*1e9)) for v in demand]
+    total = sum(units)
+    for k,r in enumerate(units):
+        graph.add_edge('s',k,capacity=r)
         for j in np.flatnonzero(x[k]):
-            graph.add_edge(k,n+int(j),capacity=1.+sum(demand))
+            graph.add_edge(k,n+int(j),capacity=total+1)
     subset = np.arange(n)
     while True:
         mask = x[subset].any(0)
         ratio = demand[subset].sum()/cpu[mask].sum()
         for j,f in enumerate(cpu):
-            graph.add_edge(n+j,'t',capacity=float(ratio*f))
+            graph.add_edge(n+j,'t',capacity=int(round(ratio*f*1e9)))
         cut,(side,_) = nx.minimum_cut(graph,'s','t')
-        if cut>=sum(demand)-1e-8:
+        if total-cut<=n+len(cpu):
             return dict(ratio=float(ratio),stages=subset.tolist(),hosts=np.flatnonzero(mask).tolist())
         subset = np.array([k for k in range(n) if k in side])
 

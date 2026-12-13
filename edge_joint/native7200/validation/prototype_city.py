@@ -249,12 +249,15 @@ def main():
     urban.add_argument("--urban-d-v4", action="store_true")
     urban.add_argument("--urban-d-v5", action="store_true")
     urban.add_argument("--urban-d-v6", action="store_true")
+    parser.add_argument("--forecast", type=Path)
     args=parser.parse_args()
+    if args.forecast and not args.urban_d_v6:
+        parser.error("--forecast requires --urban-d-v6")
     if args.urban_d_v6:
-        if args.mode == "probe" or (args.mode == "run") != bool(args.review):
-            parser.error("Urban D V6 needs --preflight or --run --review <locked preflight>")
+        if args.mode not in ("preflight", "run") or (args.mode == "run") != bool(args.forecast):
+            parser.error("Urban D V6 needs --preflight or --run --forecast <locked preflight>")
         from .urban_v6 import run
-        return run(args.output.resolve(), args.review.resolve() if args.review else None)
+        return run(args.output.resolve(), args.forecast.resolve() if args.forecast else None)
     if args.urban_d_v5:
         if args.mode == "probe":
             parser.error("Urban D V5 supports --preflight or --run")

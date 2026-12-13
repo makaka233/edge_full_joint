@@ -2,12 +2,24 @@
 from collections import Counter
 import numpy as np
 import pytest
+import sys
 import torch
 
 from edge_d.relative_critic import fit, relative_loss
 from edge_joint.native7200.validation.urban_v6 import CASES, join
 from edge_joint.native7200.validation.urban_v6_data import ARCHIVE, archive, features, layout, read
 from edge_joint.native7200.validation.urban_profile import city_profile
+
+
+def test_frozen_forecast_cli(monkeypatch, tmp_path):
+    from edge_joint.native7200.validation import prototype_city, urban_v6
+    argv = ['env-d', '--urban-d-v6', '--run', '--output', str(tmp_path/'run')]
+    monkeypatch.setattr(sys, 'argv', argv)
+    with pytest.raises(SystemExit):
+        prototype_city.main()
+    monkeypatch.setattr(urban_v6, 'run', lambda out, prep: (out,prep))
+    argv.extend(['--forecast',str(tmp_path/'lock')])
+    assert prototype_city.main()==(tmp_path/'run',tmp_path/'lock')
 
 
 @pytest.fixture(scope='module')

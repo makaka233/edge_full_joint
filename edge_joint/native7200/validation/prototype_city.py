@@ -247,7 +247,13 @@ def main():
     urban.add_argument("--urban-d-v3", action="store_true")
     urban.add_argument("--urban-d-v3-locked", action="store_true")
     urban.add_argument("--urban-d-v4", action="store_true")
+    urban.add_argument("--urban-d-v5", action="store_true")
     args=parser.parse_args()
+    if args.urban_d_v5:
+        if args.mode == "probe":
+            parser.error("Urban D V5 supports --preflight or --run")
+        from .urban_v5 import run
+        return run(args.output.resolve(), preflight=args.mode == "preflight")
     if args.urban_d_v4:
         if args.mode == "probe":
             parser.error("Urban D V4 supports --preflight or --run")

@@ -269,3 +269,11 @@ def test_deadline_bound_counts_only_unavoidable_failures():
     m = unavoidable_timeouts(np.eye(2),np.array([[122,8],[121,1]]),
                              np.arange(2),np.ones(2),np.array([1.,8.]),120)
     assert m==dict(intervals=1,minimum_timeouts=1)
+
+def test_demand_history_audit_uses_same_target_hours():
+    from comparison.physical import demand_history_audit
+    a = np.arange(1,97).reshape(1,96,1,1)*np.ones((3,1,4,10))
+    rising = demand_history_audit(a)
+    assert rising['previous']*12==pytest.approx(rising['daily'])
+    repeating = demand_history_audit(np.tile(a[:,:12],(1,8,1,1)))
+    assert repeating['daily']==0 and repeating['previous']>0

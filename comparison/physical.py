@@ -1172,6 +1172,52 @@ def continuous_check(lib,out):
                 lib.fast_destroy(engine)
 
 
+def balanced_audit(folder):
+    """Summarize failure concentration and history value without any new simulation."""
+    raw = [json.loads((folder/f'windows-{s}.json').read_text()) for s in BALANCED_SEEDS]
+    groups = [g for r in raw for g in r['scores']['SD']]
+    stages = sum(np.array(g['stage']) for g in groups).sum(0)
+    arms = json.loads((folder/'aggregate.json').read_text())['metrics']
+    sd = arms['planned']
+    vs_full,vs_static = (1-sd['capped']/arms[k]['capped'] for k in ('whole','static'))
+    checks = dict(completion=sd['mean']<=400,timeout=sd['timeout']<.01,
+                  communication=.1<=sd['share']<=.3,
+                  whole=.1<=vs_full<=.2,static=.15<=vs_static<=.25)
+    services = []
+    for i,chain in enumerate(CHAINS):
+        n = sum(g['services'][i]['n'] for g in groups)
+        missed = sum(g['services'][i]['timeout'] for g in groups)
+        if not np.all(stages[chain,0]==n-missed):
+            raise ValueError('Stage totals do not match the arrival cohort')
+        times = np.divide(stages[chain,1:],stages[chain,:1],
+                          out=np.zeros((len(chain),4)),where=stages[chain,:1]>0)
+        services.append(dict(service=i,n=n,missed=missed,stages=chain,
+            cpu_ms=times[:,0].tolist(),wired_ms=times[:,1].tolist(),
+            remote=times[:,2].tolist(),idle_ms=times[:,3].tolist()))
+    counts = []
+    for seed in BALANCED_SEEDS:
+        with np.load(folder/f'regions-{seed}.npz') as f:
+            counts.append(f['counts'])
+    history = demand_history_audit(np.stack(counts))
+    return dict(checks=checks,vs_full=vs_full,vs_static=vs_static,history=history,
+                windows_timeout_ge_1pct=sum(g['timeout']>=.01*g['arrivals'] for g in groups),
+                worst_timeout=max(g['timeout']/g['arrivals'] for g in groups),services=services)
+
+
+def demand_history_audit(counts):
+    """Paired errors on days 2-8: previous GS vs the same slot a day ago."""
+    work = np.array([sum(S['work'][k] for k in chain) for chain in CHAINS])
+    load = counts*work/H
+    actual = load[:,12:]
+    def error(past):
+        return float(np.abs(actual-past).sum()/actual.sum())
+    offered = load.sum((2,3))/sum(E['cpu'])
+    return dict(previous=error(load[:,11:-1]),daily=error(load[:,:-12]),
+                mean=float(offered.mean()),by_seed=offered.mean(1).tolist(),
+                maximum=float(offered.max()),minimum=float(offered.min()),
+                over_half=int((offered>=.5).sum()),over_capacity=int((offered>=1).sum()))
+
+
 def balanced_nodes():
     """Reconstruct the three registered hardware alternatives per region."""
     cpu = np.array(E['cpu'])
@@ -1248,6 +1294,8 @@ def main():
         report = dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                       physical_sha=prior['sha'],records=regional_report(args.regional_report,prior['seeds']),
                       persistence=[persistence_report(args.regional_report,s) for s in prior['seeds']])
+        if tuple(prior['seeds'])==BALANCED_SEEDS:
+            report['audit'] = balanced_audit(args.regional_report)
         (out/'capacity.json').write_text(json.dumps(report,indent=2))
         return
     if args.value_report:

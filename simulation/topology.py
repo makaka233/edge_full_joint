@@ -31,9 +31,9 @@ def placement_features(old,demand):
     rg=stage@REG_ONE
     util=x.T@RAMSSD_STAGE/RAMSSD_NODE
     cols=[]
-    for arr,div in ((WORK,2),(INPUT,4),(OUT,4),(RAM_STAGE,6),(SSD_STAGE,50)):
+    for arr,div in ((WORK,2),(INPUT,4),(OUT,4),(RAM_STAGE,60),(SSD_STAGE,500)):
         cols.append(np.broadcast_to(arr[:,None]/div,(28,32)))
-    for arr,div in ((CPU,20),(RAM_NODE,24),(SSD_NODE,160)):
+    for arr,div in ((CPU,20),(RAM_NODE,240),(SSD_NODE,1600)):
         cols.append(np.broadcast_to(arr[None,:]/div,(28,32)))
     cols.extend([stage/1.5,
       np.broadcast_to(stage.sum(1)[:,None]/8,(28,32)),

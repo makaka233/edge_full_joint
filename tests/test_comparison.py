@@ -219,3 +219,23 @@ def test_regional_factorial_conserves_each_resource_and_allows_whole_chains():
 def test_regional_persistence_separates_ties():
     from comparison.physical import signed_runs
     assert signed_runs([1.,4.,0.,1.,-1.,-2.,3.])==[2,1,-2,1]
+
+def test_cpu_bound_competing_stages_and_exhaustive_subsets():
+    from comparison.physical import cpu_bound
+    rng = np.random.default_rng(17)
+    for _ in range(10):
+        x = np.eye(6,dtype=bool) | (rng.random((6,6))<.2)
+        cpu = rng.uniform(2,13,6)
+        d = rng.uniform(.1,9,6)
+        bound = cpu_bound(x,d,cpu)
+        exact = max(d[m].sum()/cpu[x[m].any(0)].sum()
+                    for m in map(np.array,product([False,True],repeat=6)) if m.any())
+        assert bound['ratio']==pytest.approx(exact)
+    x = np.array([[1,0],[1,0],[0,1]])
+    assert cpu_bound(x,np.array([4,4,2]),np.array([6,14]))['ratio']==pytest.approx(8/6)
+
+def test_deadline_bound_counts_only_unavoidable_failures():
+    from comparison.physical import unavoidable_timeouts
+    m = unavoidable_timeouts(np.eye(2),np.array([[122,8],[121,1]]),
+                             np.arange(2),np.ones(2),np.array([1.,8.]),120)
+    assert m==dict(intervals=1,minimum_timeouts=1)

@@ -969,6 +969,122 @@ def regional_persistence(lib, out):
         print(seed,'8-day offered fraction',info['mean'],flush=True)
 
 
+def cpu_bound(x, demand, cpu):
+    """Maximize work(K)/capacity(hosts(K)) via parametric min-cut."""
+    import networkx as nx
+    graph = nx.DiGraph()
+    n = len(demand)
+    for k,r in enumerate(demand):
+        graph.add_edge('s',k,capacity=float(r))
+        for j in np.flatnonzero(x[k]):
+            graph.add_edge(k,n+int(j),capacity=1.+sum(demand))
+    subset = np.arange(n)
+    while True:
+        mask = x[subset].any(0)
+        ratio = demand[subset].sum()/cpu[mask].sum()
+        for j,f in enumerate(cpu):
+            graph.add_edge(n+j,'t',capacity=float(ratio*f))
+        cut,(side,_) = nx.minimum_cut(graph,'s','t')
+        if cut>=sum(demand)-1e-8:
+            return dict(ratio=float(ratio),stages=subset.tolist(),hosts=np.flatnonzero(mask).tolist())
+        subset = np.array([k for k in range(n) if k in side])
+
+
+def unavoidable_timeouts(x, intervals, owner, work, cpu, seconds):
+    """Each disjoint arrival cohort even gets its own entire deadline tail."""
+    misses = 0
+    overloaded = 0
+    for counts in intervals:
+        bound = cpu_bound(x,counts[owner]*work/seconds,cpu)
+        idx = bound['stages']
+        per_service = np.bincount(owner[idx],weights=work[idx],minlength=len(counts))
+        excess = counts@per_service - (seconds+1.5)*cpu[bound['hosts']].sum()
+        if excess>1.e-6:
+            misses += int(np.ceil((excess-1.e-6)/per_service.max()))
+            overloaded += 1
+    return dict(intervals=overloaded,minimum_timeouts=misses)
+
+
+def regional_report(folder):
+    """Post hoc capacity bounds. No changes to the layouts or dispatch."""
+    cpu,work = np.asarray(E['cpu']),np.asarray(S['work'])
+    owner = np.empty(len(work),int)
+    for s,chain in enumerate(CHAINS):
+        owner[chain] = s
+    records = []
+    for seed in REGIONAL_SEEDS:
+        src = json.loads((folder/f'windows-{seed}.json').read_text())
+        windows,digest,_ = joint_windows(seed,H)
+        if digest!=src['trace']:
+            raise ValueError('Analysis did not recover physical arrivals')
+        intervals = []
+        for _,rows,count,_ in windows:
+            bins = (rows['t'][:count]//120).astype(int)
+            intervals.append(np.bincount(bins*10+rows['svc'][:count],
+                                         minlength=H//120*10).reshape(-1,10))
+        del windows
+        with np.load(folder/f'layouts-{seed}.npz') as f:
+            name = src['strongest_fixed']
+            fixed = f['SS'] if name=='SS' else f['SD'][DAYS.index(int(name[4:]))]
+            arms = dict(FD=f['FD'],SD=f['SD'],static=[fixed]*len(DAYS))
+        nodes = np.array(src['node_capacity'])
+        for arm,layouts in arms.items():
+            for day,x,g in zip(DAYS,layouts,src['scores'][name if arm=='static' else arm]):
+                cohort = np.array(g['cohort'])
+                totals = cohort.sum(0)
+                required = totals[owner,0]*work/H
+                delivered = (totals[owner,0]-totals[owner,1])*work/H
+                short = unavoidable_timeouts(x,intervals[DAYS.index(day)],owner,work,cpu,120)
+                if short['minimum_timeouts']>g['timeout']:
+                    raise ValueError('Inconsistent deadline or load accounting')
+                load = np.array(g['offered'])
+                used = x.T@STAGE
+                # bit 0 = RAM shortage, bit 1 = SSD shortage. Exclude existing copies.
+                blocked = (nodes-used+1e-7<STAGE[:,None,:]) @ np.array([1,2])
+                reasons = np.stack([((blocked==b)&(x==0)).sum(1) for b in range(4)],axis=1)
+                records.append(dict(seed=seed,day=day,arm=arm,capped=g['capped'],
+                    n=g['arrivals'],short=short,missed=g['timeout'],
+                    timeout=g['timeout']/g['arrivals'],requested=required.sum()/cpu.sum(),
+                    submitted=load[:32]@cpu/cpu.sum(),delivered=delivered.sum()/cpu.sum(),
+                    bound=cpu_bound(x,required,cpu),used_fraction=(used.sum(0)/nodes.sum(0)).tolist(),
+                    replicas=x.sum(1).tolist(),absent=reasons.tolist(),max_cpu=load[:32].max(),
+                    max_link=load[32:136].max()))
+    return records
+
+
+def persistence_report(folder,seed):
+    """Positive milliseconds mean the day-3 layout helped."""
+    with np.load(folder/f'regions-{seed}.npz') as f:
+        c = f['cohorts']
+        stage = f['stages']
+        regional_cpu = f['requested_cu_s']
+        delta = f['old_minus_later_ms']
+    info = json.loads((folder/f'regions-{seed}.json').read_text())
+    periods = {}
+    for name,start,end in [('early',1,12),('late',84,95),('available',37,95)]:
+        sl = slice(start-1,end)
+        groups = c[sl].sum(0)
+        times = stage[sl].sum(0)
+        rows = []
+        for r in range(5):
+            a = groups[:,r] if r<4 else groups.sum(1)
+            b = times[:,r] if r<4 else times.sum(1)
+            n = a[0,:,0].sum()
+            gain = (a[0,:,2]-a[1,:,2])/n
+            contributions = (b[0]-b[1])/n
+            runs = signed_runs(delta[sl,r])
+            rows.append(dict(ms=gain.sum(),per_service=gain.tolist(),
+                cpu_ms=contributions[:,1].tolist(),wired_ms=contributions[:,2].tolist(),
+                timeout_ms=1500*(a[0,:,1]-a[1,:,1]).sum()/n,
+                remote=(b[:,:,3].sum(1)/b[:,:,0].sum(1)).tolist(),
+                positive=int((delta[sl,r]>0).sum()),runs=runs,
+                requested_cu_s=regional_cpu[start:end+1].mean(0)[r] if r<4
+                              else regional_cpu[start:end+1].sum(1).mean()))
+        periods[name] = rows
+    return dict(seed=seed,mean=info['mean'],periods=periods,
+                peak=regional_cpu.sum(1).max()/sum(E['cpu']))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -982,6 +1098,7 @@ def main():
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--regional-load', choices=['screen','holdout'])
+    checks.add_argument('--regional-report',type=Path,metavar='HOLDOUT_DIR')
     parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
@@ -998,6 +1115,15 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.regional_report:
+        prior = json.loads((args.regional_report/'manifest.json').read_text())
+        if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':
+            raise ValueError('Holdout configuration mismatch')
+        report = dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                      physical_sha=prior['sha'],records=regional_report(args.regional_report),
+                      persistence=[persistence_report(args.regional_report,s) for s in REGIONAL_SEEDS])
+        (out/'capacity.json').write_text(json.dumps(report,indent=2))
+        return
     if args.value_report:
         old,paired = args.value_report
         report = deployment_report(old,paired)

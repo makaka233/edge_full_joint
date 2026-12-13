@@ -1088,6 +1088,43 @@ def persistence_report(folder,seed):
                 peak=regional_cpu.sum(1).max()/sum(E['cpu']))
 
 
+def balanced_nodes():
+    """Reconstruct the three registered hardware alternatives per region."""
+    cpu = np.array(E['cpu'])
+    a = NODE.copy()
+    fast = cpu==13
+    large = (cpu==6)&(NODE[:,0]==64)
+    a[fast,1],a[large,1] = 11520,8960
+    a[cpu==5.5] = 48,2560
+    a[cpu==10] = 64,12800
+    b = a.copy()
+    b[large,1] += 1984
+    b[cpu==5.5,1] -= 1280
+    b[cpu==10,1] -= 704
+    c = b.copy()
+    c[cpu==5.5,0] -= 16
+    c[cpu==10,0] += 16
+    return dict(A=a,B=b,C=c)
+
+
+def balanced_screen(lib,out):
+    samples = {s:joint_windows(s,120) for s in SEEDS}
+    scores = {}
+    for key,nodes in balanced_nodes().items():
+        window_study(lib,None,out/key,nodes=nodes,joint='screen',prepared=samples)
+        m = json.loads((out/key/'aggregate.json').read_text())['metrics']
+        sd = m['planned']
+        gains = [100*(1-sd['capped']/m[k]['capped']) for k in ('whole','static')]
+        gap = sum(max(0,lo-g,g-lo-10) for g,lo in zip(gains,(10,15)))
+        scores[key] = dict(**sd,gains=gains,gap=gap)
+    eligible = [k for k,v in scores.items() if v['mean']<=400 and v['timeout']<.01
+                and .1<=v['share']<=.3]
+    selected = min(eligible or scores,key=lambda k:(
+        scores[k]['gap' if eligible else 'timeout'],scores[k]['capped']))
+    (out/'selection.json').write_text(json.dumps(dict(selected=selected,
+        eligible=eligible,scores=scores),indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1101,6 +1138,7 @@ def main():
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--joint-capacity', choices=['screen','holdout'])
     checks.add_argument('--regional-load', choices=['screen','holdout'])
+    checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--regional-report',type=Path,metavar='HOLDOUT_DIR')
     parser.add_argument('--regional-screen',type=Path,metavar='SCREEN_DIR')
     checks.add_argument('--communication', type=Path, metavar='C_SCREEN_DIR')
@@ -1144,6 +1182,11 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.balanced_screen:
+        meta.update(study='balanced-screen',days=DAYS,seeds=SEEDS,
+                    numpy=np.__version__,physical_config=E,services=S)
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return balanced_screen(lib,out)
     if args.regional_load:
         screen = args.regional_load=='screen'
         if not screen:

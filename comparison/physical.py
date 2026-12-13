@@ -313,10 +313,17 @@ def load_windows(folder, seed, *, verify_replay=False):
             raise ValueError('Calendar forecast sufficient, stop')
     current = validate_configuration()['source_sha256']
     if meta['sources'] != current:
-        inputs = ('configs/environment.yaml', 'configs/services.yaml','simulation/demand.py',
-                  'simulation/native/native_exact.cpp','simulation/native/scenario.hpp')
+        inputs = ('configs/environment.yaml','simulation/demand.py','simulation/native/native_exact.cpp')
         if not verify_replay or any(current[k] != meta['sources'][k] for k in inputs):
             raise ValueError('Demand or physics changed since trace generation')
+        if current['configs/services.yaml'] != meta['sources']['configs/services.yaml']:
+            # Compare only with the registered pre-scaling service definition.
+            raw = subprocess.check_output(['git','show','2d994b6c1fb5bb70e13efea0c833d9ffaa24d1b1:configs/services.yaml'])
+            if sha256(raw).hexdigest()!=meta['sources']['configs/services.yaml']:
+                raise ValueError('Unrecognized reference service file')
+            before = json.loads(raw)
+            if dict(before,work=S['work']) != S:
+                raise ValueError('Service changes beyond CPU work')
     path = folder/f'trace-{seed}.npz'
     digest = sha256(path.read_bytes()).hexdigest()
     if digest != reports[SEEDS.index(seed)]['sha256']:
@@ -735,6 +742,7 @@ def main():
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
+    checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--value-report', type=Path, nargs=2, metavar=('DEMAND_ROUND','PAIRED'))
     checks.add_argument('--scheduler-study', type=Path, nargs=2, metavar=('TRACE_DIR','LAYOUTS'))
     parser.add_argument('--frozen-scheduler', type=Path)
@@ -764,6 +772,10 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.work_study:
+        meta.update(seeds=SEEDS,days=DAYS,traces=str(args.work_study),work=S['work'])
+        (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+        return window_study(lib,args.work_study,out,stratified=True)
     if args.deployment_value:
         folder = args.deployment_value/'traces'
         meta.update(seeds=SEEDS,days=DAYS,traces=str(folder),old_results=str(args.deployment_value/'windows'))

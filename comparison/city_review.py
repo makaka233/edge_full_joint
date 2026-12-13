@@ -418,14 +418,14 @@ def regional_pairs(folder, groups):
                 paired_inputs=True, paired_hardware=True)
 
 
-def restore_counts(path, ident):
+def restore_counts(path, ident, *, include_marks=False):
     """Recover exactly the recorded AP/service marks without starting the engine."""
     import numpy as np
     from simulation.demand import CityDemand
     demand = CityDemand(ident['seed'])
     check(demand.plan.identity == ident['plan'], 'population mismatch')
     traces = read(path/'input.json')
-    counts, cursor = [], 0
+    counts, cursor, marks = [], 0, []
     for t in traces:
         rows = demand.table(t['start_s'], t['end_s'], cursor)
         rows['t'] -= traces[0]['start_s']
@@ -433,6 +433,10 @@ def restore_counts(path, ident):
               'recorded request fingerprint')
         cursor += len(rows)
         counts.append(np.bincount(rows['access']*10 + rows['service'], minlength=320).reshape(32,10))
+        if include_marks and t['end_s']-t['start_s'] == 7200:
+            marks.append(np.column_stack((rows['access'], rows['service'])))
+    if include_marks:
+        return np.array(counts[:-1]), np.concatenate(marks)
     return np.array(counts[:-1])  # settlement arrivals are not scored
 
 
@@ -773,7 +777,7 @@ def coupling_review(folder):
     check(CITY_PROFILE == 'regional', 'select regional demand')
     baseline = RESULTS/'ENV_REGIONAL_20261213'
     frozen = read(baseline/'review/paired.json')['source_sha256']
-    evidence, traces, groups = {}, {}, []
+    evidence, traces, groups, by_ap = {}, {}, [], {}
     def load_record(path, control=False):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if control:
@@ -797,8 +801,8 @@ def coupling_review(folder):
             check(np.array_equal(home, ident['fixtures']['split_home']) and
                   np.array_equal(downstream_swap(home), swap), 'only exchange downstream replicas')
             if seed not in traces:
-                traces[seed] = restore_counts(before, base)
-            n = traces[seed]
+                traces[seed] = restore_counts(before, base, include_marks=True)
+            n, marks = traces[seed]
             ledgers = [load_record(before/'split_home.json',True), load_record(after/'split_swap.json')]
             for ledger, arm in zip(ledgers, ('split_home','split_swap')):
                 a, windows = ledger['summary'], ledger['windows']
@@ -814,11 +818,30 @@ def coupling_review(folder):
             with np.load(path, allow_pickle=False) as records:
                 rows = {kind: compare_first_dispatch(records, stage, home, swap, ident, n[:,:,service].sum(0))
                         for kind,stage,service in (('video',6,2), ('ar',24,8))}
+                for kind,k,service in (('video',6,2), ('ar',24,8)):
+                    ids = records[f'ids_{k}']
+                    check(np.array_equal(np.sort(ids), np.flatnonzero(marks[:,1] == service)),
+                          'request coverage by service')
+                    hist = np.zeros((32,32), dtype=np.int64)
+                    np.add.at(hist, (marks[ids,0], records[f'actions_{k}']), 1)
+                    by_ap[seed,key,kind] = hist
             outcomes = [{k:l['summary'][k] for k in ('n','completed_ms','p99_ms','timeout','inter_ms',
                          'inter_pct','cpu_ms','first_ms','colocated_pct')} for l in ledgers]
             groups.append(dict(folder=name, base_commit=base['commit'], commit=ident['commit'],
                                original=outcomes[0], swapped=outcomes[1], dispatch=rows))
     check(len({g['commit'] for g in groups})==1, 'mixed probe versions')
+    # Exploratory check of simple repetition on one fixed deployment. Use
+    # only the other day's modal host for this service, AP, and hardware.
+    for group in groups:
+        ident = read(folder/group['folder']/'identity.json')
+        seed, key = ident['seed'], int(ident['city_key'])
+        other, = [s for s in REGIONAL_DAYS if s != seed]
+        for kind,row in group['dispatch'].items():
+            target, reference = by_ap[seed,key,kind], by_ap[other,key,kind]
+            check((reference.sum(1)>0).all(), 'missing AP reference')
+            matches = target[np.arange(32),reference.argmax(1)].sum()
+            row['other_day_modal_matches'] = int(matches)
+            row['other_day_modal_pct'] = float(100*matches/row['n'])
     rows = [r for g in groups for r in g['dispatch'].values()]
     total = sum(r['n'] for r in rows)
     return dict(physical_gs=12*len(groups), reused_control_gs=12*len(groups),

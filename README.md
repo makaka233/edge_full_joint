@@ -1,5 +1,7 @@
 # 协同边缘计算
 
+**部署与调度约束核查**　[同资源、同首段候选的下游副本交换](research/ENV_COUPLING_20261213/AI_RESEARCH_REVIEW.md) · [零 GS 复核](research/ENV_COUPLING_20261213/REPRODUCE.md)。该对照通过 `--coupling` 单独启用，原五方案保持不变。
+
 **区域移动与共享链路 ENV_REGIONAL_20261213**　[交接与四组实测](research/ENV_REGIONAL_20261213/AI_RESEARCH_REVIEW.md) · [配置](configs/city_regional.yaml) · [离线复核](research/ENV_REGIONAL_20261213/REPRODUCE.md)。使用 `--city-key 16043 --city-profile regional` 或硬件键 16044 显式选择。保留公平基线及[结构核查](research/ENV_STRUCTURE_20261213/AI_RESEARCH_REVIEW.md)，正式训练暂停。
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。

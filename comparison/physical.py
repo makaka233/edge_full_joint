@@ -22,7 +22,7 @@ STAGE = np.array([S['ram_stage'], S['ssd_stage']]).T.copy()
 BUDGET = np.ascontiguousarray(np.concatenate((NODE.T.ravel(), STAGE.T.ravel())), dtype='d')
 ARR = np.dtype([('t', 'd'), ('id', 'i4'), ('user', 'i8'), ('src', 'i4'), ('svc', 'i4')], align=True)
 PLAN = np.dtype([('t', 'd'), ('src', 'i4'), ('svc', 'i4')])
-ARMS = ['FS', 'FD', 'SS', 'SD']
+ARMS = ['FD', 'SS', 'SD']
 
 
 def build(out):
@@ -113,7 +113,7 @@ def solve(lib, arm, iteration, incumbents):
     for j in range(4 if dynamic else 1):
         pilot = draws[j] if dynamic else np.concatenate(draws)
         seed = 800+iteration*11+j
-        starts = {'FS':(), 'FD':('FS',), 'SS':('FS',), 'SD':('FD','SS')}[arm]
+        starts = {'FD':(), 'SS':(), 'SD':('FD','SS')}[arm]
         x = incumbents[starts[iteration%len(starts)]][j].copy() if starts else initial(seed)
         lib.improve(x.ctypes.data,BUDGET.ctypes.data,pilot.ctypes.data,len(pilot),seed,whole,3000)
         validate(x,whole)
@@ -195,7 +195,7 @@ def select(lib, out):
     for arm in ARMS:
         for trial in range(3):
             pilot(arm+str(trial),solve(lib,arm,trial,chosen))
-        allowed = {'FS':['FS'],'FD':['FS','FD'],'SS':['FS','SS'],'SD':ARMS}[arm]
+        allowed = {'FD':['FD'],'SS':['SS'],'SD':ARMS}[arm]
         names = [n for n in pool if n[:2] in allowed]
         if arm[1]=='S':
             winner = min(names,key=lambda n:key(history[n]['overall']))
@@ -204,14 +204,14 @@ def select(lib, out):
             winners = [min(names,key=lambda n:key(history[n]['gs'][j])) for j in range(4)]
             chosen[arm] = np.stack([pool[n][j] for j,n in enumerate(winners)])
     # Challenge each static incumbent with every state-specialized optimum.
-    for a,b in [('FS','FD'),('SS','SD')]:
+    for a,b in [('SS','SD'),('SS','FD')]:
         for j,x in enumerate(chosen[b]):
-            pilot(a+'-challenge'+str(j),np.stack([x]*4))
-        names = [n for n in pool if n[:2] in (['FS'] if a=='FS' else ['SS','FS'])]
+            pilot(a+'-challenge-'+b+str(j),np.stack([x]*4))
+        names = [n for n in pool if n[:2]=='SS']
         chosen[a] = pool[min(names,key=lambda n:key(history[n]['overall']))]
-    # Include both final static winners in the dynamic candidate sets.
-    for a in ['FD','SD']:
-        names = [n for n in pool if a=='SD' or n[0]=='F']
+    # Include the final static challenger for each state.
+    for a in ['SD']:
+        names = list(pool)
         chosen[a] = np.stack([pool[min(names,key=lambda n:key(history[n]['gs'][j]))][j]
                               for j in range(4)])
     (out/'pilot.json').write_text(json.dumps(history))

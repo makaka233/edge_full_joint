@@ -1,8 +1,6 @@
 """Comparator regression only; fixtures do NOT represent real P9 source evidence."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from pathlib import Path
 import json,pytest
-from edge_joint.native7200.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
+from tests.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
 
 def _tapes(tmp_path,field='end_s',alter=0):
     base=dict(kind='manifest',source_commit=SOURCE_P9_COMMIT,physics_sha256='a',

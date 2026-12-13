@@ -3,13 +3,12 @@
 This is a functional trace contract. Source-P9 event equivalence requires
 running the original Python hook on a separate genuine reference checkout.
 """
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
+from simulation.native.paths import NATIVE, FIXTURES, CONTRACT
 from pathlib import Path
-import gzip,hashlib,json,sys
+import gzip, hashlib, json
 import numpy as np
-ROOT=PROJECT
-from edge_joint.native7200.native_bridge import Runner
-from edge_s.native7200 import StrictS
+from simulation.environment import Runner
+from agents.scheduling.policy import StrictS
 
 
 def test_learned_s_native_event_trace_does_not_change_physical_outcome(tmp_path):
@@ -22,7 +21,7 @@ def test_learned_s_native_event_trace_does_not_change_physical_outcome(tmp_path)
     assert len(arrivals)>20
     sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
     manifest=dict(kind='manifest',source_commit='733dbbc77d8e392e33808456efd1ed0297ab64df',
-      physics_sha256=sha(CONFIG_DIR/'physical_inputs.json'),traffic_sha256=sha(archive),
+      physics_sha256=sha(CONTRACT),traffic_sha256=sha(archive),
       policy_sha256='frozen_original_s_policy_seed13',layout_sha256=sha(NATIVE/'scenario.hpp'),seed=13)
     manifest_path=tmp_path/'manifest.jsonl'
     manifest_path.write_text(json.dumps(manifest,separators=(',',':'))+'\n')

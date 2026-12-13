@@ -1,9 +1,8 @@
 """Deployment-change trace at 7200s, without altering in-flight jobs."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import hashlib,json,struct,subprocess,sys
+from simulation.native.paths import CONTRACT
+import hashlib, json, struct, subprocess
 from pathlib import Path
-ROOT=PROJECT
-from edge_joint.native7200.native_paths import executable_path
+from simulation.native.paths import executable_path
 INPUT=struct.Struct('<di4xqii')
 
 def test_cli_trace_reports_actual_macro_deployment_boundary(tmp_path):
@@ -12,7 +11,7 @@ def test_cli_trace_reports_actual_macro_deployment_boundary(tmp_path):
     sha=lambda x:hashlib.sha256(Path(x).read_bytes()).hexdigest()
     manifest=tmp_path/'manifest.jsonl'
     manifest.write_text(json.dumps(dict(kind='manifest',source_commit='733dbbc77d8e392e33808456efd1ed0297ab64df',
-      physics_sha256=sha(CONFIG_DIR/'physical_inputs.json'),traffic_sha256=sha(inp),
+      physics_sha256=sha(CONTRACT),traffic_sha256=sha(inp),
       policy_sha256='heuristic_frozen',layout_sha256='A_to_B_at_7200',seed=13),separators=(',',':'))+'\n')
     baseline=tmp_path/'base.bin';native=tmp_path/'with_trace.bin';trace=tmp_path/'events.jsonl'
     common=[str(executable_path()),'--in',str(inp),'--layout','A',

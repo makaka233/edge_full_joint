@@ -4,16 +4,14 @@ Two C++ runs are only a *self-consistency* control. This does NOT certify the
 seven source Python-vs-C++ physical cases: source provenance is deliberately
 required separately by the strict release gate.
 """
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from pathlib import Path
-import gzip,hashlib,json,subprocess,sys
+from simulation.native.paths import PROJECT, NATIVE, FIXTURES, CONTRACT
+import gzip, hashlib, json, subprocess
 import pytest
 
-ROOT=PROJECT
-from edge_joint.native7200.native_paths import executable_path
-from edge_joint.native7200.validation.replay_archived_p9_reference import STRUCT
-from edge_joint.native7200.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
-from edge_joint.native7200.validation.acceptance_source_integrity import verify
+from simulation.native.paths import executable_path
+from tests.validation.replay_archived_p9_reference import STRUCT
+from tests.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
+from tests.validation.acceptance_source_integrity import verify
 
 
 def test_native_p9_trace_self_consistency_and_no_perturbation(tmp_path):
@@ -29,7 +27,7 @@ def test_native_p9_trace_self_consistency_and_no_perturbation(tmp_path):
             fd.write(STRUCT.pack(r['arrival'],r['id'],r['user'],r['access'],r['service']))
     sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     manifest=dict(kind='manifest',source_commit=SOURCE_P9_COMMIT,
-        physics_sha256=sha(CONFIG_DIR/'physical_inputs.json'),traffic_sha256=sha(source),
+        physics_sha256=sha(CONTRACT),traffic_sha256=sha(source),
         policy_sha256=sha(FIXTURES/'source_reference/agents.py'),
         layout_sha256=sha(NATIVE/'scenario.hpp'),seed=13)
     mp=tmp_path/'manifest.jsonl';mp.write_text(json.dumps(manifest,separators=(',',':'))+'\n')
@@ -59,6 +57,6 @@ def test_native_p9_trace_self_consistency_and_no_perturbation(tmp_path):
 
 def test_original_p9_trace_hook_compiles():
     import ast
-    src=(PACKAGE/'validation/p9_original_trace_hook.py').read_text()
+    src=(PROJECT/'tests/validation/p9_original_trace_hook.py').read_text()
     ast.parse(src)
     assert 'CancellablePeriodSimulator' in src

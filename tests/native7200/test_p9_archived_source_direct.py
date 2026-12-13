@@ -4,13 +4,11 @@ Upstream source provenance and regeneration: GitHub Actions run 48554894538,
 artifact 16409664166, original SHA256 in the fixture identity JSON.
 Does NOT claim parity of every internal event or unseen input state.
 """
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import hashlib,json,sys
-from pathlib import Path
+from simulation.native.paths import FIXTURES
+import hashlib, json
 import pytest
-ROOT=PROJECT
-from edge_joint.native7200.native_paths import executable_path
-from edge_joint.native7200.validation.replay_archived_p9_reference import replay
+from simulation.native.paths import executable_path
+from tests.validation.replay_archived_p9_reference import replay
 FIXTURE=FIXTURES/'p9_original_v1_normal20'
 
 @pytest.mark.parametrize('arm',['A','B'])

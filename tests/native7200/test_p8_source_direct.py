@@ -5,18 +5,16 @@ frozen reference commit. The mock learner only bridges model method names; the
 P8 implementation itself is imported intact, not transcribed algebra.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from pathlib import Path
+from simulation.native.paths import FIXTURES
 from types import SimpleNamespace
-import copy,hashlib,subprocess,sys
+import copy, subprocess
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
-ROOT=PROJECT
 HERE=FIXTURES
-from edge_joint.native7200.timing import StrictP8, DSample
+from agents.timing.policy import StrictP8, DSample
 from source_reference.p8_learning import OnlineDTCredit,DeploymentExperience,TimingExperience
 
 EXPECTED='64f7209d45dc162057b592b30498c513ffa0e765'

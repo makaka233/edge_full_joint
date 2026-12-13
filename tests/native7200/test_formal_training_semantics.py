@@ -4,20 +4,18 @@ These are unit tests of semantic contracts. Artificial rewards below are
 TEST FIXTURES and must not be presented as physical training outcomes.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import pathlib,sys,math
+import math
 import numpy as np
 import pytest
 import torch
-ROOT=PROJECT
-from edge_joint.native7200.formal_userplan import make_plan
-from edge_joint.native7200.formal_demand import FormalDemand
-from edge_joint.native7200.formal_observation import placement_features, timing_observation
-from edge_joint.native7200.timing import StrictP8
-from edge_s.native7200 import StrictS
-from edge_d.native7200 import decode_scores_original
-from edge_joint.native7200.native_bridge import Runner
-from edge_joint.native7200.deployment_resources import legal
+from simulation.demand import make_plan
+from simulation.demand import FormalDemand
+from simulation.topology import placement_features, timing_observation
+from agents.timing.policy import StrictP8
+from agents.scheduling.policy import StrictS
+from agents.deployment.policy import decode_scores_original
+from simulation.environment import Runner
+from simulation.reward import legal
 
 @pytest.fixture(scope='module')
 def two_plans():
@@ -201,7 +199,7 @@ def test_native_s24_resource_prior_toggle_matches_source_without_physical_events
 
 
 def test_source_p6_s_epsilon_contract():
-    from edge_joint.native7200.run_formal import original_p6_s_epsilon
+    from training.trainer import original_p6_s_epsilon
     assert original_p6_s_epsilon(0)==.25
     assert math.isclose(original_p6_s_epsilon(2520),.15)
     assert math.isclose(original_p6_s_epsilon(5040),.05)
@@ -211,7 +209,7 @@ def test_source_p6_s_epsilon_contract():
 def test_long_demand_source_regime_has_no_second_within_gs_daily_sine(two_plans):
     # Source: LongDemandWorld._reveal_long -> DynamicWorld.reveal with
     # regime=True (amplitude=0), then DynamicWorld.rates/expected_counts.
-    from edge_joint.native7200.formal_demand import REGIONS, H
+    from simulation.demand import REGIONS, H
     for seed, plan in zip((13,14),two_plans):
         demand=FormalDemand(plan,seed)
         for p in (0,1,2):
@@ -228,7 +226,7 @@ def test_long_demand_source_regime_has_no_second_within_gs_daily_sine(two_plans)
 def test_regime_demand_first_requests_match_source_dynamicworld_thinning(two_plans):
     # Independent transcription of the original DynamicWorld.arrivals source
     # with the LifecycleDemandWorld 64-bit UID conversion.
-    from edge_joint.native7200.formal_demand import REGIONS
+    from simulation.demand import REGIONS
     for seed, plan in zip((13,14),two_plans):
         demand=FormalDemand(plan,seed)
         rng_source=np.random.default_rng(seed+9202)

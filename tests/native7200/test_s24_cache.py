@@ -1,8 +1,8 @@
 """Packed inference weights must follow both live installs and physical restore."""
 import numpy as np
 
-from edge_joint.native7200.native_bridge import Runner
-from edge_s.native7200 import StrictS
+from simulation.environment import Runner
+from agents.scheduling.policy import StrictS
 
 
 def test_s24_reinstall_and_restore(tmp_path):

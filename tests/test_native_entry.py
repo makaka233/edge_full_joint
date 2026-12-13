@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location('native_entry_under_test', ROOT / 'scripts/native_7200s.py')
+SPEC = importlib.util.spec_from_file_location('native_entry_under_test', ROOT / 'main.py')
 entry = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(entry)
 
@@ -23,7 +23,7 @@ def test_help_never_imports_or_executes_simulator(action):
         with pytest.raises(SystemExit) as stopped:
             entry.main([action, '--help'])
     assert stopped.value.code == 0
-    assert not ({'native_bridge', 'torch', 'numpy', 'run_formal'} & (set(sys.modules) - before))
+    assert not ({'simulation.environment', 'torch', 'numpy', 'training.trainer'} & (set(sys.modules) - before))
 
 
 def test_status_never_dispatches_and_retains_blocked_identity():
@@ -46,7 +46,7 @@ def test_dry_run_has_no_output_or_environment_side_effects(tmp_path, monkeypatch
         with contextlib.redirect_stdout(stream):
             assert entry.main(['--dry-run', 'train', '--seeds', '13', '--steps', '2', '--output', str(output)]) == 0
     preview = json.loads(stream.getvalue())
-    assert preview['command'][4:6] == ['-m', 'edge_joint.native7200.run_formal']
+    assert preview['command'][4:6] == ['-m', 'training.trainer']
     assert preview['cwd'] == str(ROOT)
     assert preview['output'] == str(output)
     assert not output.exists()
@@ -92,7 +92,7 @@ def test_windows_preflight_delegates_to_resource_entry_without_native_load(monke
     monkeypatch.setattr(entry, 'WINDOWS', True)
     with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', return_value=0) as child:
         assert entry.main(['preflight']) == 0
-    assert 'edge_joint.native7200.preflight_official' in child.call_args.args[0]
+    assert 'simulation.native.preflight' in child.call_args.args[0]
 
 
 def test_evaluation_d_flag_is_not_abbreviated_dry_run():
@@ -120,7 +120,7 @@ def test_explicit_build_directory_only_changes_child_environment(tmp_path):
 def test_config_audit_needs_no_native_binary_and_defaults_to_stdout(tmp_path):
     with patch.object(entry, 'git', return_value='test-sha'), patch.object(entry.subprocess, 'call', return_value=0) as child:
         assert entry.main(['--build-dir', str(tmp_path / 'no_binary'), 'audit-config']) == 0
-    assert 'edge_joint.native7200.configuration' in child.call_args.args[0]
+    assert 'simulation.native.configuration' in child.call_args.args[0]
     assert '--output' not in child.call_args.args[0]
     assert not (tmp_path / 'no_binary').exists()
 

@@ -5,20 +5,12 @@ fake world supplying only initial network/user metadata. Does not import or
 execute unrelated legacy physical simulator. Compares real marked arrivals.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import ast,hashlib,json,subprocess,sys
-from dataclasses import make_dataclass
-from pathlib import Path
-from types import SimpleNamespace
-from copy import deepcopy
+import subprocess
 import numpy as np
 import pytest
-ROOT=PROJECT
-HERE=FIXTURES
-from edge_joint.native7200.formal_userplan import make_plan, REGIONS
-from edge_joint.native7200.formal_demand import FormalDemand, H, DAY, PREF, LONG
+from simulation.demand import H
 
-from edge_joint.native7200.validation.reference_demand import SOURCE, ref_world_and_plan
+from tests.validation.reference_demand import SOURCE, ref_world_and_plan
 
 
 def test_original_demand_files_all_git_blob_exact():

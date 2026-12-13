@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 import re
 
-from edge_joint.native7200.paths import RESULTS
+from simulation.native.paths import RESULTS
 
 PACKAGE = Path(__file__).parent / "exp116_frozen"
 SCHEMES = {

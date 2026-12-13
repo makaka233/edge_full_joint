@@ -4,9 +4,9 @@ import json
 import numpy as np
 import pytest
 
-from edge_joint.native7200.native_bridge import LIB, Runner
-from edge_joint.native7200.formal_observation import CPU, INPUT, PATHS, SERVICES, WORK
-from edge_joint.native7200.deployment_resources import legal, project_legal
+from simulation.environment import LIB, Runner
+from simulation.topology import CPU, INPUT, PATHS, SERVICES, WORK
+from simulation.reward import legal, project_legal
 
 
 def observe(dims):

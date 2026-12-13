@@ -1,13 +1,9 @@
 """Exact-law acceleration tests; no claim of identical RNG trajectories."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import sys
-from pathlib import Path
 import numpy as np
 import pytest
-ROOT=PROJECT
-from edge_joint.native7200.formal_userplan import make_plan
-from edge_joint.native7200.formal_demand import FormalDemand, H
-from edge_joint.native7200.run_formal import create_rows
+from simulation.demand import make_plan
+from simulation.demand import FormalDemand, H
+from training.trainer import create_rows
 
 
 def test_batched_full_gs_is_reproducible_and_has_correct_conditional_law():
@@ -71,7 +67,7 @@ def test_batched_rejects_time_varying_or_nonphysical_intensity(monkeypatch):
 
 def test_checkpoint_arrival_law_is_refused_on_resume(tmp_path):
     import json
-    from edge_joint.native7200.run_formal import load_cp
+    from training.trainer import load_cp
     p=tmp_path/'fake';p.mkdir()
     (p/'manifest.json').write_text(json.dumps(dict(schema='EXP112-P7-P8-native-formal-flow-v4-registered-arrival-law',
         seed=13,total_periods=8,lifecycle_mode='variable',arrival_mode='poisson-batched')))

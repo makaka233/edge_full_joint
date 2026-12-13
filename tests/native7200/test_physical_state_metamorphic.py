@@ -3,16 +3,12 @@
 These are physical metamorphic/invariant checks, not direct Python P9 simulator
 source pairing. They deliberately keep all timeouts in their accounting.
 """
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import sys
-from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT=PROJECT
-from edge_joint.native7200.native_bridge import Runner
-from edge_d.native7200 import decode_scores_original
-from edge_joint.native7200.deployment_resources import legal
+from simulation.environment import Runner
+from agents.deployment.policy import decode_scores_original
+from simulation.reward import legal
 
 
 def _arrivals(seed,stress):

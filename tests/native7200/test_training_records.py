@@ -1,15 +1,11 @@
 """Synthetic accounting contracts, never reported as physical experiment data."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from pathlib import Path
-import sys
 
 import numpy as np
 import pytest
 
-ROOT=PROJECT
 
-from edge_joint.native7200.deployment_resources import holding_cost, switch_cost
-from edge_joint.native7200.training_records import ENGINEERING_COLUMNS, settle_period, settled_record, write_engineering, write_reward_history
+from simulation.reward import holding_cost, switch_cost
+from training.trainer import ENGINEERING_COLUMNS, settle_period, settled_record, write_engineering, write_reward_history
 
 
 @pytest.fixture

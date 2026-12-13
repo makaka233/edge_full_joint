@@ -1,14 +1,10 @@
 """Prevent an incomplete run from passing a behavioral-equality audit."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
 import csv
 import json
-from pathlib import Path
-import sys
 
 import pytest
 
-ROOT=PROJECT
-from edge_joint.native7200.validation.compare_resume import complete_run
+from tests.validation.compare_resume import complete_run
 
 
 def make_run(folder, *, gs=(0, 1), status='DONE', requests=2,

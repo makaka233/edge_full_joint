@@ -7,14 +7,13 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 
 import pytest
 
-from edge_joint.native7200 import configuration as cfg
+from simulation.native import configuration as cfg
 
 
 @pytest.fixture
@@ -35,7 +34,7 @@ def fake_build(tmp_path):
     for name in names:
         (folder / name).write_bytes(b'NOT_A_BINARY: synthetic integrity fixture')
     manifest = dict(status='BUILT_AND_ZERO_ARRIVAL_CHECKED', compiler_version_returncode=0, scalar_inference=True,
-                    sources={name: cfg.digest(cfg.PROJECT / 'edge_joint/native7200/native' / name) for name in cfg.CPP_SOURCES},
+                    sources={name: cfg.digest(cfg.PROJECT / 'simulation/native' / name) for name in cfg.CPP_SOURCES},
                     artifacts={name: cfg.digest(folder / name) for name in names})
     (folder / 'build_manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
     return folder
@@ -43,11 +42,11 @@ def fake_build(tmp_path):
 
 def test_configuration_is_standard_library_only_and_complete():
     code = (
-        "import sys; from edge_joint.native7200.configuration import validate_configuration; "
+        "import sys; from simulation.native.configuration import validate_configuration; "
         "r=validate_configuration(); "
         "assert r['status']=='PASS'; "
         "assert not any(n in sys.modules for n in ('numpy','torch')); "
-        "assert not any(n.endswith('native_bridge') for n in sys.modules); "
+        "assert 'simulation.environment' not in sys.modules; "
         "print(len(r['source_sha256']))"
     )
     result = subprocess.run([sys.executable, '-B', '-S', '-c', code], cwd=cfg.PROJECT,
@@ -71,14 +70,18 @@ def test_effective_values_and_units_are_exported_without_recalculation():
     assert len(effective['storage']['values']['RAM_STAGE']) == 28
     assert len(effective['storage']['values']['SSD_NODE']) == 32
     assert len(effective['compiled_tables']['ROUTE']) == 32
-    assert effective['runtime_CLI_controls']['edge_joint/native7200/run_formal.py']
+    assert effective['runtime_CLI_controls']['training/trainer.py']
+    for filename, key in [('environment', 'configured_environment'),
+                          ('services', 'configured_services'), ('training', 'training_defaults')]:
+        path = cfg.PROJECT / 'configs' / f'{filename}.yaml'
+        assert effective[key] == json.loads(path.read_bytes())
 
 
 @pytest.mark.parametrize('relative,before,after', [
-    ('edge_joint/native7200/deployment_resources.py', '.08*footprint(X)', '.09*footprint(X)'),
-    ('edge_joint/native7200/deployment_resources.py', '.759473', '.759474'),
-    ('edge_joint/native7200/formal_demand.py', 'hot_region_gain=1.65', 'hot_region_gain=1.66'),
-    ('configs/native7200/exp112_lifecycle.json', '"initial": 3500', '"initial": 3501'),
+    ('configs/training.yaml', '"holding_weight": 0.08', '"holding_weight": 0.09'),
+    ('configs/services.yaml', '0.759473', '0.759474'),
+    ('configs/environment.yaml', '"hot_region_gain": 1.65', '"hot_region_gain": 1.66'),
+    ('configs/environment.yaml', '"initial": 3500', '"initial": 3501'),
 ])
 def test_registered_parameter_drift_is_rejected_without_resealing(source_copy, relative, before, after):
     path = source_copy / relative
@@ -164,7 +167,7 @@ def test_blas_receipt_requires_the_recorded_dependency_bytes(fake_build):
 
 
 def test_runtime_gate_checks_configuration_before_binary(source_copy, fake_build):
-    path = source_copy / 'configs/native7200/exp112_lifecycle.json'
+    path = source_copy / 'configs/environment.yaml'
     path.write_text(path.read_text().replace('"initial": 3500', '"initial": 3501'), encoding='utf-8')
     with pytest.raises(ValueError, match='configuration verification failed'):
         cfg.validate_runtime(fake_build, source_copy)

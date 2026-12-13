@@ -1,13 +1,13 @@
 """Exact original UserPlan.generate/identity/summary against 182 and 350 GS port."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import ast,copy,hashlib,json,subprocess,sys
+from simulation.native.paths import FIXTURES
+import ast, copy, hashlib, json, subprocess
 from pathlib import Path
 import numpy as np
 import pytest
 
-ROOT=PROJECT
 HERE=FIXTURES
-from edge_joint.native7200.formal_userplan import UserPlan as MigratedUserPlan, make_plan, REGIONS, CONFIG
+from simulation.demand import make_plan, REGIONS
+from simulation.native.inputs import LIFECYCLE
 
 FILE=HERE/'source_reference'/'user_lifecycle.py'
 SOURCE_SHA='5dd7fa5dfe1337335148990fac16e791384683b8'
@@ -26,7 +26,7 @@ def test_original_userplan_source_sha():
 
 @pytest.mark.parametrize('seed,mode,n',[(13,'variable',168),(14,'variable',168),(13,'variable',336),(14,'variable',336),(13,'stable',168)])
 def test_original_userplan_exact_182_350_prefix_and_identity(seed,mode,n):
-    base=json.loads(CONFIG.read_text())
+    base=copy.deepcopy(LIFECYCLE)
     base['plan_periods']=max(182,n+14)
     reference=OriginalUserPlan.generate(base,seed,mode,REGIONS)
     migrated=make_plan(seed,mode,training_steps=n)

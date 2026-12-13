@@ -1,6 +1,6 @@
 """No native simulation or checkpoint required."""
 import pytest
-from edge_joint.native7200.validation.analyze_stability import classify, signals, dist
+from tests.validation.analyze_stability import classify, signals, dist
 
 
 def test_slow_threshold_uses_strict_inequality_and_keeps_maximum():

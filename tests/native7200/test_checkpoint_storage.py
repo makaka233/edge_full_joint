@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 import torch
 
-from edge_joint.native7200.native_bridge import SAMPLE_DTYPE
-from edge_joint.native7200.training_checkpoint import save_learner
-from edge_joint.native7200.training_records import replay_from_storage
+from simulation.environment import SAMPLE_DTYPE
+from training.checkpoint import save_learner
+from agents.scheduling.replay import replay_from_storage
 
 
 @pytest.mark.parametrize('count',[0,1,4096])

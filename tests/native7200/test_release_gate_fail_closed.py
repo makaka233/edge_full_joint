@@ -1,7 +1,6 @@
 """Negative release-gate controls: no real P9/168+336 evidence -> never PASS."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
 import json
-from edge_joint.native7200.validation.release_gate import SOURCE_BLOBS, verify_blob, check
+from tests.validation.release_gate import SOURCE_BLOBS, verify_blob, check
 
 def test_release_gate_source_git_blobs_intact():
     assert all(verify_blob(k,v) for k,v in SOURCE_BLOBS.items())

@@ -4,22 +4,17 @@ Original modules: makaka233/edge_full_joint@733dbbc77d8e392e33808456efd1ed0297ab
 This test does not use a rewritten expression as its DDQN oracle.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from dataclasses import dataclass
-from pathlib import Path
+from simulation.native.paths import FIXTURES
 from types import SimpleNamespace, MethodType
 import copy
 import subprocess
-import sys
 
 import numpy as np
 import torch
-from torch.nn import functional as F
 import pytest
 
 HERE=FIXTURES
-ROOT=PROJECT
-from edge_s.native7200 import StrictS
+from agents.scheduling.policy import StrictS
 from source_reference.agents import SchedulingAgent as OriginalSchedulingAgent
 import ast
 

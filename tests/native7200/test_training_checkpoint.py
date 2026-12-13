@@ -4,25 +4,23 @@ No Runner is constructed and no physical GS is advanced by these tests.
 The tiny Torch states are generated here, not historical model evidence.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
+from simulation.native.paths import PROJECT
 
 import json
 from pathlib import Path
 import random
-import sys
 
 import numpy as np
 import pytest
 import torch
 
-ROOT=PROJECT
-from edge_joint.native7200 import training_checkpoint as checkpoint
+from training import checkpoint
 
 
 TEST_IDENTITY = {
-    'run_formal.py': 'test-only-original-entry-hash',
-    'training_checkpoint.py': 'test-only-checkpoint-helper-hash',
-    'training_records.py': 'test-only-record-helper-hash',
+    'trainer.py': 'test-only-original-entry-hash',
+    'checkpoint.py': 'test-only-checkpoint-helper-hash',
+    'records.py': 'test-only-record-helper-hash',
 }
 
 
@@ -80,10 +78,13 @@ def fail_if_deserialized(*args, **kwargs):
 
 def test_source_identity_includes_extracted_runtime_modules():
     identity = checkpoint.code_identity()
-    for filename in ('run_formal.py', 'training_checkpoint.py', 'training_records.py'):
-        relative = 'edge_joint/native7200/' + filename
+    for relative in (
+        'training/trainer.py', 'training/checkpoint.py', 'agents/scheduling/replay.py',
+        'configs/environment.yaml', 'configs/services.yaml', 'configs/training.yaml',
+        'simulation/native/contract.json',
+    ):
         assert relative in checkpoint.SOURCES
-        assert identity[relative] == checkpoint.digest(PACKAGE / filename)
+        assert identity[relative] == checkpoint.digest(PROJECT / relative)
     assert identity['artifacts/' + checkpoint.NATIVE_LIBRARY_PATH.name] == checkpoint.digest(checkpoint.NATIVE_LIBRARY_PATH)
 
 
@@ -116,7 +117,7 @@ def test_atomic_checkpoint_restores_state_and_all_process_rngs(saved_checkpoint)
     ('lifecycle_mode', 'stable', 'Checkpoint identity mismatch'),
     ('arrival_mode', 'poisson-batched', 'arrival-law identity mismatch'),
     ('advance_chunk_seconds', 0, 'physical-call partition mismatch'),
-    ('code_sha256', {'run_formal.py': 'different'}, 'Code/physical input changed'),
+    ('code_sha256', {'trainer.py': 'different'}, 'Code/physical input changed'),
 ])
 def test_identity_guard_precedes_model_loading(saved_checkpoint, monkeypatch, field, value, message):
     folder, _ = saved_checkpoint
@@ -144,7 +145,7 @@ def test_pre_extraction_identity_is_neither_rewritten_nor_accepted(saved_checkpo
     folder, _ = saved_checkpoint
     manifest = json.loads((folder / 'manifest.json').read_text())
     # A synthetic old manifest lacks the newly executing source modules.
-    manifest['code_sha256'] = {'run_formal.py': TEST_IDENTITY['run_formal.py']}
+    manifest['code_sha256'] = {'trainer.py': TEST_IDENTITY['trainer.py']}
     write_manifest(folder, manifest)
     before = {path.name: path.read_bytes() for path in folder.iterdir()}
     monkeypatch.setattr(checkpoint.torch, 'load', fail_if_deserialized)

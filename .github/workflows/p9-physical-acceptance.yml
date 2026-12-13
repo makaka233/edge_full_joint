@@ -24,7 +24,7 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Verify native binaries, regression suite and comparison catalog
         run: |
-          python -B -m scripts.native_7200s prepare
-          python -B -m scripts.native_7200s audit-config --build-dir runs/results/NATIVE7200_BUILD
-          python -B -m scripts.native_7200s check
-          python -B -m scripts.native_7200s compare
+          python -B main.py prepare
+          python -B main.py audit-config --build-dir runs/results/NATIVE7200_BUILD
+          python -B main.py check
+          python -B main.py compare

@@ -1,13 +1,11 @@
 """Zero-GS resource preflight regressions; never import the native engine."""
-from importlib.util import module_from_spec, spec_from_file_location
-from pathlib import Path
 import ctypes
 from types import SimpleNamespace
 import sys
 
 import pytest
 
-from edge_joint.native7200 import preflight_official as preflight
+from simulation.native import preflight
 GIB=1<<30
 
 

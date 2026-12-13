@@ -1,10 +1,8 @@
 """A forged JSON receipt must never authorize a verified GitHub release."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
 import json
 import pytest
-from pathlib import Path
-from edge_joint.native7200.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
-from edge_joint.native7200.validation.acceptance_source_integrity import verify
+from tests.validation.compare_p9_tapes import compare, SOURCE_P9_COMMIT
+from tests.validation.acceptance_source_integrity import verify
 
 def tape(tmp_path,number=1010):
     x=tmp_path/'source.jsonl'; y=tmp_path/'native.jsonl'

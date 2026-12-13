@@ -1,13 +1,11 @@
 """Physical-C++ CLI boundary vs production library, and cgroup-aware preflight."""
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-from pathlib import Path
-import json,re,struct,subprocess,sys
+from simulation.native.paths import NATIVE
+import re, struct, subprocess
 import numpy as np
 
-ROOT=PROJECT
-from edge_joint.native7200.native_bridge import Runner
-from edge_joint.native7200.native_paths import executable_path
-from edge_joint.native7200 import preflight_official
+from simulation.environment import Runner
+from simulation.native.paths import executable_path
+from simulation.native import preflight as preflight_official
 
 
 def test_official_preflight_uses_actual_cgroup_quota(monkeypatch,tmp_path):

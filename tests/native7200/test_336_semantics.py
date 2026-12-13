@@ -5,21 +5,16 @@ performance may be inferred. Source formulas: P7 SchedulingAgent.update
 and P8 OnlineDTCredit._update_t/_update_d_block @ Git commit 733dbbc7.
 """
 from __future__ import annotations
-from edge_joint.native7200.paths import PROJECT, PACKAGE, NATIVE, FIXTURES, CONFIG as CONFIG_DIR, TESTS, RESULTS
-import sys
-from pathlib import Path
 from copy import deepcopy
 import math
 import numpy as np
-import pytest
 import torch
 from torch.nn import functional as F
 
-ROOT=PROJECT
-from edge_joint.native7200.formal_userplan import make_plan
-from edge_joint.native7200.formal_demand import FormalDemand, H
-from edge_s.native7200 import StrictS
-from edge_joint.native7200.timing import StrictP8, DSample
+from simulation.demand import make_plan
+from simulation.demand import FormalDemand, H
+from agents.scheduling.policy import StrictS
+from agents.timing.policy import StrictP8, DSample
 
 
 def _source_q(net, inputs):
@@ -229,9 +224,9 @@ def test_p8_t_168_boundary_is_true_terminal_without_d_clock_reset():
 
 def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_path):
     """Actual 7200-s boundary; 120 real deadline cancellations, no proxy Reward."""
-    from edge_joint.native7200.native_bridge import Runner
-    from edge_d.native7200 import decode_scores_original
-    from edge_joint.native7200.deployment_resources import legal
+    from simulation.environment import Runner
+    from agents.deployment.policy import decode_scores_original
+    from simulation.reward import legal
     minimal=decode_scores_original(np.full((28,32),-10,dtype=float))
     alternative=decode_scores_original(np.random.default_rng(44).normal(0,.5,(28,32)))
     assert legal(minimal) and legal(alternative)

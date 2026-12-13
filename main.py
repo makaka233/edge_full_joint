@@ -199,7 +199,7 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 city-check --city-key N --output DIR          Continuous physical validation with fixed layouts
-city-review --input DIR --output DIR          Audit four existing city groups without running physics
+city-review --input DIR --output DIR          Audit recorded city results without running physics
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[

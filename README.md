@@ -2,6 +2,8 @@
 
 **从 [main.py](main.py) 启动。** 每个 GS 连续仿真 7,200 秒。D 提出部署，T 控制部署时机，S 在生效布局上逐阶段派发。C++ 推进请求、队列和资源竞争。
 
+**城市边缘环境 ENV_SHIFT_20261213**　[参数设计与物理验证](research/ENV_SHIFT_20261213/AI_RESEARCH_REVIEW.md) · [节点与阶段](configs/city.yaml) · [需求生成](configs/city_demand.yaml) · [复核命令](research/ENV_SHIFT_20261213/REPRODUCE.md)。主程序通过 `--city-key 0` 选择标称配置，正整数选择扰动配置。训练与评价省略该参数时仍使用原环境。
+
 | 目录 | 职责 |
 |---|---|
 | [configs](configs) | [环境和需求](configs/environment.yaml)、[服务和阶段](configs/services.yaml)、[训练和费用](configs/training.yaml) |
@@ -36,4 +38,4 @@ python -B main.py compare --input "$r/eval.json" --output "$r/paired.json"
 
 原生单窗评价仅覆盖 D/S。历史 EXP116 的 `comparison.csv` 也可交给 `compare` 核对，两个协议分开统计。[完整历史执行版](https://github.com/makaka233/edge_full_joint/tree/493770b9d46f59b79c4936014965fc7beec61e88/comparison) 使用当时的物理环境。
 
-三份 YAML 采用 JSON 兼容语法，方便无第三方库时审计。C++ 表与参数由 `audit-config` 校验，运行时拒绝未经登记的更改。训练、恢复和旧版索引见[交接](research/CORE_REFACTOR_20261213/AI_RESEARCH_REVIEW.md)。
+配置文件采用 JSON 兼容的 YAML 语法，方便无第三方库时审计。C++ 表与参数由 `audit-config` 校验，运行时拒绝未经登记的更改。训练、恢复和旧版索引见[交接](research/CORE_REFACTOR_20261213/AI_RESEARCH_REVIEW.md)。

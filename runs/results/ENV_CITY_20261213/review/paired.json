@@ -1,0 +1,494 @@
+{
+  "decisions": {
+    "split": {
+      "hits": 4,
+      "mean_net_ms_gs": 51.323955907663866,
+      "passed": true
+    },
+    "timing": {
+      "hits": 0,
+      "mean_net_ms_gs": 0.28625062982999455,
+      "passed": false
+    }
+  },
+  "groups": [
+    {
+      "commit": "bf3e451969b86224e1f718b57dee50ab64d18366",
+      "demand": 5101,
+      "resource": 0,
+      "distinct_scored": 1842767,
+      "fixed": 757122,
+      "physical_gs": 83,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_mixed",
+        "reward_gain": 5.468431918266489,
+        "net_ms_gs": 45.57026598555408,
+        "delay_gain_ms": 46.007918504722284,
+        "completed_gain_ms": 17.633137667558856,
+        "p99_change_pct": -24.884504848333798,
+        "timeout_change_pp": -0.2531519177410926,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 45.57026598555408,
+          "1": 45.57026598555408,
+          "5": 45.57026598555408,
+          "10": 45.57026598555408
+        }
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "reward_gain": 0.26322212310731885,
+        "net_ms_gs": 2.1935176925609903,
+        "delay_gain_ms": 2.3624491878691174,
+        "completed_gain_ms": 2.0336779515984063,
+        "p99_change_pct": -2.3706935210192404,
+        "timeout_change_pp": -0.0029303758966814576,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 2.4631936184869163,
+          "1": 2.1935176925609903,
+          "5": 1.114813988857287,
+          "10": -0.23356564077234254
+        }
+      },
+      "once_keep": {
+        "arm": "once",
+        "base": "split_home",
+        "reward_gain": 2.47032673483195,
+        "net_ms_gs": 20.586056123599583,
+        "delay_gain_ms": 24.017927377359854,
+        "completed_gain_ms": 23.736478215312843,
+        "p99_change_pct": -5.033966194325446,
+        "timeout_change_pp": -0.0025505123545190465,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 20.719678808784767,
+          "1": 20.586056123599583,
+          "5": 20.051565382858843,
+          "10": 19.38345195693292
+        }
+      },
+      "once_early": {
+        "arm": "once",
+        "base": "split_office",
+        "reward_gain": 0.5033399282248041,
+        "net_ms_gs": 4.194499401873368,
+        "delay_gain_ms": 3.308481007278658,
+        "completed_gain_ms": 2.7669805319783904,
+        "p99_change_pct": -2.8984812757468004,
+        "timeout_change_pp": -0.004829693607493514,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 4.328122087058553,
+          "1": 4.194499401873368,
+          "5": 3.6600086611326272,
+          "10": 2.991895235206701
+        }
+      },
+      "switch_08": {
+        "at_gs": 4,
+        "active": 4,
+        "prefix_delta": 0.0,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.5124171592756177,
+          1.2341129878400174,
+          1.9769591769591095,
+          2.6472362020658267,
+          3.0467829920574268,
+          2.8544678086226725,
+          2.632232901402922,
+          2.47032673483195
+        ]
+      },
+      "return_18": {
+        "at_gs": 9,
+        "active": 5,
+        "prefix_delta": -7.1591123784742194e-06,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.17598164178742692,
+          0.3982165490071736,
+          0.5601227155781459
+        ]
+      },
+      "retrospective_per_period_best_no_switch_ms_gs": 4.42598513722506
+    },
+    {
+      "commit": "bf3e451969b86224e1f718b57dee50ab64d18366",
+      "demand": 5101,
+      "resource": 6201,
+      "distinct_scored": 1842767,
+      "fixed": 757122,
+      "physical_gs": 83,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_mixed",
+        "reward_gain": 5.943548070213865,
+        "net_ms_gs": 49.529567251782204,
+        "delay_gain_ms": 50.322652676111375,
+        "completed_gain_ms": 20.61782350003773,
+        "p99_change_pct": -27.281512165689016,
+        "timeout_change_pp": -0.26498195376843625,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 49.529567251782204,
+          "1": 49.529567251782204,
+          "5": 49.529567251782204,
+          "10": 49.529567251782204
+        }
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "reward_gain": -0.01781511265266289,
+        "net_ms_gs": -0.1484592721055241,
+        "delay_gain_ms": 0.1731991520832139,
+        "completed_gain_ms": 0.1549271223440769,
+        "p99_change_pct": -1.1358788647470974,
+        "timeout_change_pp": -0.00016279866092674765,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 0.12164355808780153,
+          "1": -0.1484592721055241,
+          "5": -1.2288705928788266,
+          "10": -2.5793847438454542
+        }
+      },
+      "once_keep": {
+        "arm": "once",
+        "base": "split_home",
+        "reward_gain": 2.849426801000199,
+        "net_ms_gs": 23.74522334166832,
+        "delay_gain_ms": 27.53733615632973,
+        "completed_gain_ms": 26.391389611827094,
+        "p99_change_pct": -7.970035616086568,
+        "timeout_change_pp": -0.010256315638385102,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 23.879083833479232,
+          "1": 23.74522334166832,
+          "5": 23.20978137442468,
+          "10": 22.540478915370127
+        }
+      },
+      "once_early": {
+        "arm": "once",
+        "base": "split_office",
+        "reward_gain": 0.33600355645405955,
+        "net_ms_gs": 2.800029637117163,
+        "delay_gain_ms": 2.2106316583447096,
+        "completed_gain_ms": 1.9488855484800638,
+        "p99_change_pct": -2.5802924969062224,
+        "timeout_change_pp": -0.002333447473283383,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 2.933890128928074,
+          "1": 2.800029637117163,
+          "5": 2.264587669873518,
+          "10": 1.5952852108189626
+        }
+      },
+      "switch_08": {
+        "at_gs": 4,
+        "active": 4,
+        "prefix_delta": 0.0,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.5478856321420587,
+          1.317254284604303,
+          2.0894646412918583,
+          2.796186645754947,
+          3.2353467108610623,
+          3.1183408360776923,
+          2.9629805850332644,
+          2.849426801000199
+        ]
+      },
+      "return_18": {
+        "at_gs": 9,
+        "active": 5,
+        "prefix_delta": -6.740472457522628e-06,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.10064989106556155,
+          0.25601014210999296,
+          0.36956392614305855
+        ]
+      },
+      "retrospective_per_period_best_no_switch_ms_gs": 3.302350474848955
+    },
+    {
+      "commit": "bf3e451969b86224e1f718b57dee50ab64d18366",
+      "demand": 5102,
+      "resource": 0,
+      "distinct_scored": 1768400,
+      "fixed": 736075,
+      "physical_gs": 83,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_home",
+        "reward_gain": 6.3779064222367765,
+        "net_ms_gs": 53.14922018530647,
+        "delay_gain_ms": 59.096339143012244,
+        "completed_gain_ms": 21.537502005273723,
+        "p99_change_pct": -24.926618824418988,
+        "timeout_change_pp": -0.33521827640805246,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 53.14922018530647,
+          "1": 53.14922018530647,
+          "5": 53.14922018530647,
+          "10": 53.14922018530647
+        }
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "reward_gain": 0.056135155559829286,
+        "net_ms_gs": 0.46779296299857737,
+        "delay_gain_ms": 0.49333005415178377,
+        "completed_gain_ms": 0.766419262062584,
+        "p99_change_pct": -0.6327583460597697,
+        "timeout_change_pp": 0.002431576566387695,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 0.7374688889245032,
+          "1": 0.46779296299857737,
+          "5": -0.6109107407051261,
+          "10": -1.9592903703347557
+        }
+      },
+      "once_keep": {
+        "arm": "once",
+        "base": "split_home",
+        "reward_gain": 2.211645919351625,
+        "net_ms_gs": 18.43038266126354,
+        "delay_gain_ms": 21.939803252899537,
+        "completed_gain_ms": 22.74904001384857,
+        "p99_change_pct": -2.517836869950829,
+        "timeout_change_pp": 0.007181633114679936,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 18.564005346448727,
+          "1": 18.43038266126354,
+          "5": 17.8958919205228,
+          "10": 17.227778494596876
+        }
+      },
+      "once_early": {
+        "arm": "once",
+        "base": "split_office",
+        "reward_gain": 0.41938922290039926,
+        "net_ms_gs": 3.4949101908366607,
+        "delay_gain_ms": 2.739028187140434,
+        "completed_gain_ms": 2.314377647283152,
+        "p99_change_pct": -2.4424818192846587,
+        "timeout_change_pp": -0.0037887355801854783,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 3.6285328760218456,
+          "1": 3.4949101908366607,
+          "5": 2.96041945009592,
+          "10": 2.2923060241699944
+        }
+      },
+      "switch_08": {
+        "at_gs": 4,
+        "active": 4,
+        "prefix_delta": 0.0,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.4777811891622257,
+          1.0449950842240412,
+          1.6670933710334062,
+          2.3343540741508164,
+          2.7418845905639806,
+          2.583893863765411,
+          2.38584446825503,
+          2.211645919351625
+        ]
+      },
+      "return_18": {
+        "at_gs": 9,
+        "active": 9,
+        "prefix_delta": -1.4837859684035948e-05,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.14163773424256476,
+          0.3396871297529458,
+          0.5138856786563508
+        ]
+      },
+      "retrospective_per_period_best_no_switch_ms_gs": 2.6494098539775615
+    },
+    {
+      "commit": "bf3e451969b86224e1f718b57dee50ab64d18366",
+      "demand": 5102,
+      "resource": 6201,
+      "distinct_scored": 1768400,
+      "fixed": 736075,
+      "physical_gs": 83,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_mixed",
+        "reward_gain": 6.845612424961523,
+        "net_ms_gs": 57.046770208012695,
+        "delay_gain_ms": 60.317185977261204,
+        "completed_gain_ms": 25.63479787842482,
+        "p99_change_pct": -27.724064406435588,
+        "timeout_change_pp": -0.3095453517303777,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 57.046770208012695,
+          "1": 57.046770208012695,
+          "5": 57.046770208012695,
+          "10": 57.046770208012695
+        }
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "reward_gain": -0.16414186369608785,
+        "net_ms_gs": -1.3678488641340654,
+        "delay_gain_ms": -1.1276873430654746,
+        "completed_gain_ms": -0.9626674165796771,
+        "p99_change_pct": 0.3060040248685114,
+        "timeout_change_pp": 0.001470255598280932,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": -1.0977460339407399,
+          "1": -1.3678488641340654,
+          "5": -2.448260184907368,
+          "10": -3.7987743358739956
+        }
+      },
+      "once_keep": {
+        "arm": "once",
+        "base": "split_home",
+        "reward_gain": 2.6185305252233917,
+        "net_ms_gs": 21.82108771019493,
+        "delay_gain_ms": 25.737676367824633,
+        "completed_gain_ms": 25.291619574634183,
+        "p99_change_pct": -5.142139012687497,
+        "timeout_change_pp": -0.004014928749151775,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 21.95494820200584,
+          "1": 21.82108771019493,
+          "5": 21.285645742951285,
+          "10": 20.616343283896732
+        }
+      },
+      "once_early": {
+        "arm": "once",
+        "base": "split_office",
+        "reward_gain": 0.2590006342965978,
+        "net_ms_gs": 2.158338619138315,
+        "delay_gain_ms": 1.702948763989525,
+        "completed_gain_ms": 1.4746384721239565,
+        "p99_change_pct": -1.9651190307967026,
+        "timeout_change_pp": -0.002035738520696675,
+        "reliable": true,
+        "net_ms_gs_switch_multiplier": {
+          "0": 2.2921991109492263,
+          "1": 2.158338619138315,
+          "5": 1.6228966518946706,
+          "10": 0.9535941928401147
+        }
+      },
+      "switch_08": {
+        "at_gs": 4,
+        "active": 4,
+        "prefix_delta": 0.0,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.5087059841351316,
+          1.1278026206990646,
+          1.8024771695306825,
+          2.5111004225717366,
+          2.9695247677551784,
+          2.8811066531475333,
+          2.738378437929029,
+          2.6185305252233917
+        ]
+      },
+      "return_18": {
+        "at_gs": 9,
+        "active": 8,
+        "prefix_delta": -1.2220786487660007e-05,
+        "first_positive_gs": 1,
+        "reversed": false,
+        "cumulative_reward_gain": [
+          0.07203439112123178,
+          0.21476260633973254,
+          0.33461051904536987
+        ]
+      },
+      "retrospective_per_period_best_no_switch_ms_gs": 2.0530396503728454
+    }
+  ],
+  "source_sha256": {
+    "d5101_r0/budgets.json": "3acca51695dea21791737b414b5c1cb5967c16a6a2c2987cf830f16704efa634",
+    "d5101_r0/calendar.json": "8a2fae9a5b305e1028671c5b69023508bda7be1a09099b171ef70e3bf785962d",
+    "d5101_r0/identity.json": "421d89c0b076adb2d3e105253cb7867a45def65d34e6783b5a9cd14e406e8b5e",
+    "d5101_r0/input.json": "496ffd2fddfa5413dc49821dfbfe3fc28ce3f757dec761334f3054809129624f",
+    "d5101_r0/minute_rates.json": "f6e957abc3e1e9111b6b43f8ab26b7bbca35f243d1064baa7c147bbb7f9df939",
+    "d5101_r0/once.json": "e5d45f0e7f80df6f923b9136a41064753607491d77de4b475171c2ba1d8a439e",
+    "d5101_r0/split_home.json": "a5df3f2e3ba96d01f5fd7a660b0641cb2088b59adcf0280faa2304c5a3028b09",
+    "d5101_r0/split_mixed.json": "7988a34ca26f3c53323babb2bd74852214895474c7c5a17c5717e05eb6fb1686",
+    "d5101_r0/split_office.json": "7f12244aa1104a42b11acc3fd683512a2f5aaeccec2de108f86a55fdf25859a8",
+    "d5101_r0/summary.json": "b315e7e7cc85fbe3347c2e7d16712940b5828de497732cf982b465c823a07231",
+    "d5101_r0/whole_home.json": "3e363a47921baf76781a41339fbbd8d014bf71807a953ba1bb215b10fe653995",
+    "d5101_r0/whole_mixed.json": "a4f4c3d48d24ad87f5c910e22a1c6e445846497581f5b28bfc50af8e6e036653",
+    "d5101_r0/whole_office.json": "b68fdf9d9cf730cb28e764ba0e231a9525d8dfcc8a72f31e904ec2cc7cfb501f",
+    "d5101_r6201/budgets.json": "09ee6fe8c38db535759aeac3e5e7226a453927e43ce67e594975c827b833d035",
+    "d5101_r6201/calendar.json": "342d7e38f395b21932849a52394924e913b99c8b03a1aa82c98cc232245b8158",
+    "d5101_r6201/identity.json": "36bb235692933900df95d23b64d730c74b1aea0b2b6bdd2143d1867dac730277",
+    "d5101_r6201/input.json": "496ffd2fddfa5413dc49821dfbfe3fc28ce3f757dec761334f3054809129624f",
+    "d5101_r6201/minute_rates.json": "f6e957abc3e1e9111b6b43f8ab26b7bbca35f243d1064baa7c147bbb7f9df939",
+    "d5101_r6201/once.json": "f5eb6272a381c64962c0d4b70516cc19f0638760d1496883423da019fa09783b",
+    "d5101_r6201/split_home.json": "c3a2c1d3214a195935540af39182617476aa51c9492a5d955cba5f0d667c936a",
+    "d5101_r6201/split_mixed.json": "f9678998041a65738dade3acba0bdc273012081c140062af174ec888b3c71d5a",
+    "d5101_r6201/split_office.json": "bec7851f22ee30dfbe94ae40252a13272598e105f1bf752bcbb4fda3bddcd230",
+    "d5101_r6201/summary.json": "7bff283be7b507d9f38f528ac99a5111fbb7864de9021e1f2fadc5256fb8040e",
+    "d5101_r6201/whole_home.json": "73be557429e75fe53d13c0f78dcb1b30f0ccf6db2c06f54cfcee1bdd29b7e201",
+    "d5101_r6201/whole_mixed.json": "33e0533044d28627e1913646d9b5d58d30bf7af8d2baafc73b64aded8ec72255",
+    "d5101_r6201/whole_office.json": "2e2338b3bced7f7c08ceea5ac602eb8846aac2dcc7a2c1e5e85aad614c06716d",
+    "d5102_r0/budgets.json": "9d33269d51528f3dbf17c1f890018468f1150041aea7e5a0d6bd7a6dc8e6571b",
+    "d5102_r0/calendar.json": "7034ffb205101d7046d4244ef3195bf2768311854b4b049b17e48d61339a2a04",
+    "d5102_r0/identity.json": "c01e641df62794d73f16cc83b609dcf37fbd87325b082c4b2626fd70a11b845e",
+    "d5102_r0/input.json": "edb1c20d3c0ead43b373d08e16b6c4059be6f1f1764f6325e6413194024a8d26",
+    "d5102_r0/minute_rates.json": "8231c3395c7e5131baa0f38a7535dc5de23640279591960229fa9bbef027f2b3",
+    "d5102_r0/once.json": "aa44635192259ab07d37239492c6c9c5936f13bcafc397ae2dcb841b500db4bb",
+    "d5102_r0/split_home.json": "126d9d83ef816008c3b675fc0bc737a84282930ac03e1d226141f80662ed278d",
+    "d5102_r0/split_mixed.json": "cbf5b6a9ae240d4814cb1eee85b791d45c7105d3160de41b85691e37075b9eea",
+    "d5102_r0/split_office.json": "32d93ae5fef94c616f39aadc846379ef4ccc6d35c51131a594ad1aecab278dbf",
+    "d5102_r0/summary.json": "4933f3d6d239979f52f98f3993b1895f745933784045c154de9360a6848f2032",
+    "d5102_r0/whole_home.json": "fb847cc1d6e41a365e8556eec4e171c10e951cb768b2d7274ec8302f48555909",
+    "d5102_r0/whole_mixed.json": "0ac13d6a0af57e0c94a4f1d4a695b8f973b86bc5fefbdc561f551252c8f725d5",
+    "d5102_r0/whole_office.json": "462d4a4c030af0028796ee0dbde3ba7027a47d5a7691e7533f297a57aa0936bb",
+    "d5102_r6201/budgets.json": "a8e19a55376ee86c893070071ca4ee04f42dee06cf6b6f38241009c9c578db03",
+    "d5102_r6201/calendar.json": "8eeed53befe390aaf57b5483462f7ba9a80b431c9f44f98eba32783350cb654f",
+    "d5102_r6201/identity.json": "9a071d19c5ee7505192697af81df59336beb1a7257797ee3adca60ea4cbc30a3",
+    "d5102_r6201/input.json": "edb1c20d3c0ead43b373d08e16b6c4059be6f1f1764f6325e6413194024a8d26",
+    "d5102_r6201/minute_rates.json": "8231c3395c7e5131baa0f38a7535dc5de23640279591960229fa9bbef027f2b3",
+    "d5102_r6201/once.json": "f6514dd69deef88e758d1805cc958410187e8676f43f307919f27cc37d95264a",
+    "d5102_r6201/split_home.json": "747c98471bccbf5c000d0af824540e8158e95b20c9277e37ca36ca3cf3557189",
+    "d5102_r6201/split_mixed.json": "5f83c74d8cdedaa1bfc567d6888fd7942d7c3749d64866d725e3f953270b822a",
+    "d5102_r6201/split_office.json": "d25fea3fab94d3e5fd9af6f80a9b8812d24b6e9b7825478ee5cdc69a7d4f3e17",
+    "d5102_r6201/summary.json": "6ae6baf356ec876f85ab19c8c945138b6461373e808c9929bdb95e6755bc09a2",
+    "d5102_r6201/whole_home.json": "19ca1587ec1adbfe6e10d46838961914a080861f6123c8a1f26127b1c7ad093c",
+    "d5102_r6201/whole_mixed.json": "79f5153ddb6a68992fa7e08b474a0993ac9b8828abdd6019eaf5b2ee7c4b8065",
+    "d5102_r6201/whole_office.json": "6f6749a45f5727b34911127b9a7f7e57f9eed5f683dfa9c36d384099af12d404"
+  }
+}

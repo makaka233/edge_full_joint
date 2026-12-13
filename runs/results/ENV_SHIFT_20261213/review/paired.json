@@ -1,0 +1,102 @@
+{
+  "decisions": {
+    "split": {
+      "passed": true,
+      "below_both_bounds": true
+    },
+    "timing": {
+      "passed": true,
+      "below_both_bounds": true
+    }
+  },
+  "groups": [
+    {
+      "commit": "6d46c6c4098d58eee246ff9c63bbfd054d58f34c",
+      "demand": 7311,
+      "resource": 0,
+      "distinct_scored": 1553662,
+      "fixed": 579424,
+      "physical_gs": 48,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_mixed",
+        "completed_gain_ms": 125.09523992618057,
+        "gain_pct": 36.87075950169353,
+        "p99_gain_ms": 508.41184488756016,
+        "timeouts_avoided": 1461,
+        "passed": true,
+        "bound_ms": 279.217805908,
+        "independent_bound_ms": 279.21780590816763,
+        "below_both_bounds": true
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "completed_gain_ms": 71.21701997255772,
+        "gain_pct": 33.25022066869571,
+        "p99_gain_ms": 107.776042015357,
+        "timeouts_avoided": 4,
+        "passed": true,
+        "bound_ms": 185.348789958,
+        "independent_bound_ms": 163.78162777785957,
+        "below_both_bounds": true
+      }
+    },
+    {
+      "commit": "6d46c6c4098d58eee246ff9c63bbfd054d58f34c",
+      "demand": 7312,
+      "resource": 8127,
+      "distinct_scored": 1581609,
+      "fixed": 580883,
+      "physical_gs": 48,
+      "split": {
+        "arm": "split_mixed",
+        "base": "whole_mixed",
+        "completed_gain_ms": 123.80884379366273,
+        "gain_pct": 37.011610700097634,
+        "p99_gain_ms": 481.9973550938811,
+        "timeouts_avoided": 1297,
+        "passed": true,
+        "bound_ms": 262.238936921,
+        "independent_bound_ms": 262.2389369210144,
+        "below_both_bounds": true
+      },
+      "timing": {
+        "arm": "calendar",
+        "base": "split_mixed",
+        "completed_gain_ms": 68.92553399901354,
+        "gain_pct": 32.71191387110739,
+        "p99_gain_ms": 141.7013915051574,
+        "timeouts_avoided": 7,
+        "passed": true,
+        "bound_ms": 174.779339659,
+        "independent_bound_ms": 154.58351041252723,
+        "below_both_bounds": true
+      }
+    }
+  ],
+  "source_sha256": {
+    "d7311_r0/budgets.json": "bddb8ce6b9b61943cd460ea64faa4b5dfb8b74aeb38470e0af600384c902e5f5",
+    "d7311_r0/calendar.json": "9b4d8b77928bf295ae7fb2cbbd88fc2ae37d477a4839dbbe1b74f711d3f01f2d",
+    "d7311_r0/identity.json": "fbd89d3835ef1f43bb5387222fe9105658f88b955b481ba7f584f71f9813f0a1",
+    "d7311_r0/input.json": "42b14d5307bdab73167c67355810983be6aeef8c2ec33814839253d0fe449c0c",
+    "d7311_r0/minute_rates.json": "c69f3a9027772268fa3fedac8f49c024375ca35ee9d6764cd25d674ff4315239",
+    "d7311_r0/split_home.json": "d9a1a5c62bf96148d51c97bb9b8b33eb1226576ea31cc409d9215a42729481f1",
+    "d7311_r0/split_mixed.json": "1a1c3f5e8c64f4f92dd6893db9c92de42d6232b2b3921fc9a6b72a4cc008d601",
+    "d7311_r0/split_office.json": "82b5f988241650e0dcb9a4787afebfe64bcda3b8b7594505583fffbddde97895",
+    "d7311_r0/static_bound.json": "c4be73660ed3f7af39b3566be6302930c0e6492b13cbc6ae863cdc8428faaec7",
+    "d7311_r0/summary.json": "33cd81a3d830d9f75982d9b88894b6ab0359af67c264779cfe39127d830aff0a",
+    "d7311_r0/whole_mixed.json": "1373047550426baa73df901b10bf426c4808fd674f5c4f7fe5a93b1d46200414",
+    "d7312_r8127/budgets.json": "89844fe607c627ffda678070e87d2cebbf1bd9bfbcaec314a1e1ef38ea331fc7",
+    "d7312_r8127/calendar.json": "d9d537a41ed9be752cab9e61f52df823e95bc6ee2887d61fd6b8d8967825f00e",
+    "d7312_r8127/identity.json": "eeba2f75044f813a28eec7ef245048be8ff84016212342c4feedd6cc5db2292d",
+    "d7312_r8127/input.json": "9070452602ed6cc98172bc92eceb7175f5d97c66475fe14d4714f2e63927b442",
+    "d7312_r8127/minute_rates.json": "4e713ece7e28cbb5d06d6c7058bc04bc3fca4ab5da7922e315f2539e97c11fc9",
+    "d7312_r8127/split_home.json": "6ed68534069fd7fe6e9e08e3185ba8c2bc6c3c96a2f92daabdda16034f3c93b6",
+    "d7312_r8127/split_mixed.json": "12a4be30a607d46ea8ba9f1f0656a9b945f6cb618719e017ffc9898e26ae0384",
+    "d7312_r8127/split_office.json": "e1154a818e5195400bcd6ea6549da14c6afcbe663bb0866c17081fda3b400031",
+    "d7312_r8127/static_bound.json": "29d044d95c0989c14829bddf999101a1532fb4b026eb8537a1119efb55083f2d",
+    "d7312_r8127/summary.json": "38ebc5f46f12309e0c87467461ce2f745196d68bbf84ff9ea563de66b72b6729",
+    "d7312_r8127/whole_mixed.json": "1b5d9cc5bed536f524080cc38649d4476366894af468c913f35aa8d8b0b241e8"
+  }
+}

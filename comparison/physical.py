@@ -357,7 +357,8 @@ def load_windows(folder, seed, *, verify_replay=False):
     return windows, digest
 
 
-def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None):
+def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None,
+                     staged_candidates=None):
     pilots = [w[0] for w in windows]
     pooled = np.concatenate(pilots)
     limits = {}
@@ -374,13 +375,16 @@ def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None):
         validate(x, whole, nodes)
         return value
 
-    def search(data, whole, starts):
+    def search(data, whole, starts, record=None):
         candidates = []
         for i,start in enumerate(starts):
             x = start.copy()
             score(x, data, whole, 4500 if joint else 3000, 310+i)
             candidates.append(x)
-        return min(candidates, key=lambda x:score(x, data, whole))
+        ordered = sorted(candidates,key=lambda x:score(x,data,whole))
+        if record is not None:
+            record.append(ordered)
+        return ordered[0]
 
     starts = [initial(41,nodes), initial(42,nodes)]
     if joint:
@@ -389,7 +393,7 @@ def forecast_layouts(lib, windows, nodes=NODE, *, joint=False, pressure=None):
     full, staged = [], []
     for pilot in pilots:
         fd = search(pilot, True, starts)
-        sd = search(pilot, False, [fd, *starts[:2]] if joint else [fd, fixed])
+        sd = search(pilot, False, [fd, *starts[:2]] if joint else [fd, fixed],staged_candidates)
         full.append(fd)
         staged.append(sd)
     return fixed, full, staged
@@ -528,7 +532,7 @@ def rate_forecast(observed):
     return np.r_[p,np.sqrt(variance),len(observed),nominal,observed.ravel()]
 
 
-def joint_windows(seed, seconds):
+def joint_windows(seed, seconds, *, days=DAYS, access=None):
     """Planning uses only the previous GS. Test dates are fixed before sampling."""
     from simulation.demand import EvolvingDemand
     model = EvolvingDemand(seed)
@@ -536,12 +540,14 @@ def joint_windows(seed, seconds):
     digest = sha256()
     windows, plan = [], []
     work = np.array([sum(S['work'][i] for i in chain) for chain in CHAINS])
-    for p in range(12*max(DAYS)+3):
+    for p in range(12*max(days)+3):
         a = model.read(p*H,(p+1)*H)
         model.advance()
-        if p//12 not in DAYS:
+        if p//12 not in days:
             continue
         if p%12==0:
+            if access is not None:
+                access.append(model.history[-1]/H)
             pilot = stratified_pilot(a,rng,block=40)
             prev = np.bincount(a['svc'],minlength=10)/H
         elif p%12==1:
@@ -1449,6 +1455,79 @@ def match_holdout(lib,out,screen,prior,meta):
     regional_persistence(lib,out,MATCH_SEEDS)
 
 
+def capacity_choice(peaks):
+    """Candidates are already sorted by planning cost. Preserve all feasible ties."""
+    if not peaks or not np.isfinite(peaks).all():
+        raise ValueError('Missing or nonfinite capacity estimate')
+    return min(range(len(peaks)),key=lambda j:max(1.+1.e-7,peaks[j]))
+
+
+def final_check(lib,out,prior,meta):
+    ref = json.loads((prior/'manifest.json').read_text())
+    if (ref['sha']!='d0e827f9d9d1a4990b3e3709976ff6fe1a0b3548' or ref['sources']!=meta['sources']
+            or ref['physical_config']!=E or ref['services']!=S or tuple(ref['seeds'])!=MATCH_SEEDS):
+        raise ValueError('Previous physics or planning version differs')
+    tables = validate_configuration()['effective_configuration']['compiled_tables']
+    fresh = (6401,6402,6403)
+    meta.update(reference=ref['sha'],seeds=MATCH_SEEDS+fresh,physical_config=E,services=S)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    totals = {}
+    new_gs = 0
+    for seed in MATCH_SEEDS+fresh:
+        reuse = seed in MATCH_SEEDS
+        access = []
+        windows,digest,plan = joint_windows(seed,H,days=DAYS if reuse else (0,),access=access)
+        if reuse:
+            old = json.loads((prior/f'windows-{seed}.json').read_text())
+            with np.load(prior/f'layouts-{seed}.npz') as f:
+                layouts = f['SD']
+            if digest!=old['trace'] or any(
+                    p['pilot_sha']!=q['pilot_sha'] or p['prior_rps']!=q['prior_rps']
+                    for p,q in zip(plan,old['planning'],strict=True)):
+                raise ValueError('Different traffic or decision history')
+        decisions,selected = [],[]
+        for j,(w,p,rates) in enumerate(zip(windows,plan,access,strict=True)):
+            choices,peaks = [],[]
+            if not np.allclose(rates.sum(0),p['prior_rps']):
+                raise ValueError('History mismatch')
+            if reuse:
+                before = layouts[j]
+                validate(before,False)
+                peaks = [flow_bound(before,rates,tables)]
+            if not peaks or peaks[0]>1.+1.e-7:
+                candidates = []
+                forecast_layouts(lib,[w],joint=True,pressure=[p['prior_rps']],
+                                 staged_candidates=candidates)
+                choices = candidates[0]
+                if reuse and not np.array_equal(choices[0],before):
+                    raise ValueError('Search failed to reproduce prior placement')
+                before = choices[0]
+                peaks = [flow_bound(x,rates,tables) for x in choices]
+            index = capacity_choice(peaks)
+            after = choices[index] if index else before
+            a = old['scores']['SD'][j] if reuse else replay_window(lib,w,before,regional=True)
+            b = replay_window(lib,w,after,regional=True) if index else a
+            new_gs += int(not reuse)+int(index!=0)
+            if a['arrivals']!=w[2] or b['arrivals']!=w[2]:
+                raise ValueError('Different arrival cohorts')
+            arms = {'old':a,'new':b}
+            if reuse:
+                arms.update(whole=old['scores']['FD'][j],static=old['scores'][old['strongest_fixed']][j])
+            for name,g in arms.items():
+                key = ('prior_' if reuse else 'fresh_')+name
+                totals.setdefault(key,[]).append(g)
+            decisions.append(dict(day=p['day'],prior_peaks=peaks,choice=index,
+                                  reused=bool(reuse and not index),old=a,new=b))
+            selected.append(after)
+        np.savez(out/f'layouts-{seed}.npz',SD=selected)
+        result = dict(seed=seed,trace=digest,planning=plan,decisions=decisions)
+        (out/f'check-{seed}.json').write_text(json.dumps(result,indent=2))
+        print(seed,[g['choice'] for g in decisions],new_gs,flush=True)
+        del windows
+    report = dict(new_gs=new_gs,metrics={k:aggregate(v) for k,v in totals.items()})
+    (out/'summary.json').write_text(json.dumps(report,indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1464,6 +1543,7 @@ def main():
     checks.add_argument('--regional-load', choices=['screen','holdout'])
     checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--match-screen',action='store_true')
+    checks.add_argument('--final-check',type=Path,metavar='PRIOR_HOLDOUT')
     checks.add_argument('--match-holdout',type=Path,metavar='SCREEN_DIR')
     parser.add_argument('--recheck',type=Path,metavar='BALANCED_HOLDOUT')
     checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
@@ -1530,6 +1610,8 @@ def main():
         window_study(lib,None,out,joint='regional',regional_seeds=BALANCED_SEEDS)
         regional_persistence(lib,out,BALANCED_SEEDS)
         return continuous_check(lib,out)
+    if args.final_check:
+        return final_check(lib,out,args.final_check,meta)
     if args.match_holdout:
         return match_holdout(lib,out,args.match_holdout,args.recheck,meta)
     if args.match_screen:

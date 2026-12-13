@@ -320,3 +320,12 @@ def test_joint_fluid_bound_counts_shared_host_and_path_once_per_transfer():
     e = tables['ROUTE'][src][host][0]
     tables['BANDWIDTH'][e] = 1.
     assert flow_bound(x,rates,tables)==pytest.approx(10*S['input'][k])
+
+def test_capacity_choice_prefers_cover_then_unchanged_planning_order():
+    from comparison.physical import capacity_choice
+    assert capacity_choice([.98,.52,.74])==0
+    assert capacity_choice([1.071,.96,.92])==1
+    assert capacity_choice([1.2,1.14,1.06])==2
+    assert capacity_choice([1.+1.e-9,.89])==0
+    with pytest.raises(ValueError):
+        capacity_choice([float('nan')])

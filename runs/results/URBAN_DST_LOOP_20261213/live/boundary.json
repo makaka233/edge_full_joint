@@ -1,0 +1,120 @@
+{
+  "wireless_expiry": {
+    "requests": 72,
+    "timeouts": 72,
+    "nominal_upload_s": 1.5100108799999998,
+    "stage_counters": {
+      "observed": 0,
+      "terminal": 0,
+      "timed_out": 0
+    },
+    "conservation": [
+      2.1316282072803006e-14,
+      3.410605131648481e-13
+    ]
+  },
+  "cross_window": {
+    "requests": 2,
+    "pending_actions_at_cut": 1,
+    "fixed_weights": true,
+    "samples": [
+      {
+        "owner": 0,
+        "stage": 12,
+        "action": 12,
+        "dispatch_period": 0,
+        "policy_version": 0,
+        "terminal": 0,
+        "reward": -0.0772092342376709
+      },
+      {
+        "owner": 0,
+        "stage": 13,
+        "action": 14,
+        "dispatch_period": 1,
+        "policy_version": 1,
+        "terminal": 0,
+        "reward": -0.09622997790575027
+      },
+      {
+        "owner": 0,
+        "stage": 14,
+        "action": 15,
+        "dispatch_period": 1,
+        "policy_version": 1,
+        "terminal": 1,
+        "reward": -0.17752347886562347
+      },
+      {
+        "owner": 1,
+        "stage": 12,
+        "action": 13,
+        "dispatch_period": 1,
+        "policy_version": 1,
+        "terminal": 0,
+        "reward": -0.05833333358168602
+      },
+      {
+        "owner": 1,
+        "stage": 13,
+        "action": 14,
+        "dispatch_period": 1,
+        "policy_version": 1,
+        "terminal": 0,
+        "reward": -0.10188943147659302
+      },
+      {
+        "owner": 1,
+        "stage": 14,
+        "action": 15,
+        "dispatch_period": 1,
+        "policy_version": 1,
+        "terminal": 1,
+        "reward": -0.17887543141841888
+      }
+    ],
+    "ticks_s": [
+      [
+        [
+          7199.99999,
+          7200.018865904
+        ],
+        [
+          7200.077199237334,
+          7200.108666757334
+        ],
+        [
+          7200.1734292186675,
+          7200.173677538668
+        ]
+      ],
+      [
+        [
+          7200.0104816133335,
+          7200.0104816133335
+        ],
+        [
+          7200.068814946667,
+          7200.103429218668
+        ],
+        [
+          7200.170704381668,
+          7200.170952701668
+        ]
+      ]
+    ],
+    "end_s": [
+      7200.350952701669,
+      7200.349579811911
+    ],
+    "stage_counters": {
+      "observed": 6,
+      "terminal": 2,
+      "timed_out": 0
+    },
+    "conservation": [
+      0.0,
+      0.0
+    ]
+  }
+}

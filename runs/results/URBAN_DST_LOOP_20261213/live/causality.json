@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "prefix_sha": "09cfd44ffc65e1637d479118cd280e28e723a4c277cf4ea02d621ac9ee6cdafb",
+  "alternate_futures": [
+    "d5469f7a52041da8ebe4fc473524664dd88c5c8933adb7bf1bb28aabded53cfa",
+    "475f7b5275ea2168f89e6f0aceadd33eaca47bb9cbc5467aa07ffee35564b565"
+  ],
+  "synthetic_utilization": true,
+  "common_decision": {
+    "t": 1,
+    "step": 277,
+    "command": "REDEPLOY",
+    "p_redeploy": 0.9,
+    "q": [
+      0.041552700102329254,
+      0.07689931243658066
+    ],
+    "age": 1,
+    "changed_bits": 334,
+    "replicas": 272,
+    "proposed": 272,
+    "d_version": 0,
+    "t_version": 0,
+    "s_version": 0,
+    "d_sha256": "d9db58d2c0cde8c86eacfb3b223742e9b2c3fcefe5eea97e35738b4375ae1a59",
+    "t_sha256": "88762878cb4489872521a56f5d9fe363863962698d56c197fec3efb245b34385",
+    "s_sha256": "273ae23485414cb7c53f1c71e2446c013f4ffdf6a5774b6ffd37b5f6ec73c3de",
+    "holding": 0.2680515196608947,
+    "switch": 0.10902474803841994,
+    "mean_sha256": "b599d4e37683985f1768341d5ae514a002948914a802c3e8ad1df60d3e4b0a5b",
+    "latent_sha256": "480720fb9e6a7abbc0920b567d82cc7fb2eb3b2c45daa18192e3a73b34b693a6",
+    "log_density": -650.4510357392417,
+    "integer_score": 152619178,
+    "integer_bound": 152619178.0,
+    "candidate_sha256": "ebf0547455f54e0aaf4db1ed53e1465293ce311a0bb8f2f8eccbee26c2a67757",
+    "installed_sha256": "ebf0547455f54e0aaf4db1ed53e1465293ce311a0bb8f2f8eccbee26c2a67757",
+    "history_sha256": [
+      "513c20cf63305c289d060fc71066ed2cd8aab07932d5c203a6b1cc396462708a",
+      "d457efc0edd106bb2ab6c7b0630f50618de6e1d29c67937e15368e6d5c9df205"
+    ]
+  }
+}

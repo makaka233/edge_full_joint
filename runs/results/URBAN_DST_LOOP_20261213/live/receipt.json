@@ -1,0 +1,121 @@
+{
+  "primary": {
+    "status": "PASS",
+    "gs": 10,
+    "demand": 20272101,
+    "request_sha256": "da68e4c7dd3631f3f34c77de48db1a942837884b1de7c72235b66e1e21a98b8d",
+    "terminal_sha256": "51cd6994b8532e5def97f76ee77b36fe88cb9e6fa377a609bee201bcc710a7e4",
+    "installed_sha256": "d23665bf89f913be274b8b258b768450307e95ad98a7af72c69efa8b53549ea8",
+    "candidate_sha256": "3e0bdf2945756eece176547a203009003d69cbdb15d0d3749db16ab26d55ee14",
+    "nodes_sha256": "4cd0ab3269e2b273c6f6e23822b3dcd1848acfe19bba631cdd4ddba19574657c",
+    "ticks_sha256": "13716d4802e1b89cdb374f436568a9f615fb2e384fc647a7fd907329db7c5739",
+    "arrived": 1455815,
+    "completed": 1053404,
+    "timeouts": 402411,
+    "completed_ms": 639.8513684469216,
+    "p99_completed_ms": 1455.5165903587474,
+    "penalized_ms": 3641.7735020778478,
+    "keep": 3,
+    "redeploy": 6,
+    "changes": 6,
+    "changed_bits": [
+      0,
+      334,
+      0,
+      332,
+      0,
+      341,
+      315,
+      298,
+      309,
+      0
+    ],
+    "replicas": [
+      280,
+      272,
+      272,
+      264,
+      264,
+      233,
+      214,
+      212,
+      215,
+      215
+    ],
+    "holding": 2.678482774170274,
+    "switch": 0.7224687979121572,
+    "total_cost": 3.4009515720824313,
+    "reward": -355.8601663374742,
+    "paid_reward": -355.86016633747414,
+    "dispatches": 3715588,
+    "no_dispatch_timeouts": 0,
+    "carried": 198,
+    "crossings": [
+      {
+        "active": 8,
+        "in_flight": 8,
+        "withdrawn": 7,
+        "subsequent_dispatches": 3
+      },
+      {
+        "active": 4,
+        "in_flight": 4,
+        "withdrawn": 0,
+        "subsequent_dispatches": 2
+      },
+      {
+        "active": 7,
+        "in_flight": 7,
+        "withdrawn": 5,
+        "subsequent_dispatches": 7
+      },
+      {
+        "active": 19,
+        "in_flight": 19,
+        "withdrawn": 0,
+        "subsequent_dispatches": 1
+      },
+      {
+        "active": 41,
+        "in_flight": 40,
+        "withdrawn": 10,
+        "subsequent_dispatches": 11
+      },
+      {
+        "active": 40,
+        "in_flight": 40,
+        "withdrawn": 28,
+        "subsequent_dispatches": 9
+      },
+      {
+        "active": 23,
+        "in_flight": 22,
+        "withdrawn": 19,
+        "subsequent_dispatches": 9
+      },
+      {
+        "active": 18,
+        "in_flight": 17,
+        "withdrawn": 16,
+        "subsequent_dispatches": 9
+      },
+      {
+        "active": 38,
+        "in_flight": 37,
+        "withdrawn": 0,
+        "subsequent_dispatches": 20
+      }
+    ],
+    "through_withdrawal": 85,
+    "late_target_dispatches": 14,
+    "tail_arrived": 33,
+    "tail_pending": 19,
+    "pending_target": 0
+  },
+  "replay": "PASS",
+  "physical_gs": 12,
+  "replay_target_requests": 387128,
+  "replay_inputs_including_tail": 387161,
+  "replay_active_at_cut": 18,
+  "seconds": 78.97323239999241
+}

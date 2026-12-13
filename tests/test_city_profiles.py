@@ -43,3 +43,29 @@ def test_profile_switch_is_process_local(monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out)['city_profile'] == 'compact'
     with pytest.raises(ValueError):
         apply_city_profile(load('city'), load('city_demand'), 'unknown')
+
+
+def test_multiday_preserves_resource_service_and_base_population_tables(monkeypatch):
+    from simulation import demand
+    city, base = load('city'), load('city_demand')
+    multi, revised = load('city'), load('city_demand')
+    apply_city_profile(city, base, 'regional')
+    apply_city_profile(multi, revised, 'regional_multiday')
+    assert city.pop('profile') != multi.pop('profile') and city == multi
+    monkeypatch.setattr(demand, 'CITY_DEMAND', revised)
+    control = demand.CityDemand(91, regional_control=True)
+    assert control.plan.config == base
+    assert control.plan.identity != demand.CityDemand(91).plan.identity
+    monkeypatch.setattr(demand, 'CITY_DEMAND', base)
+    assert control.plan.identity == demand.CityDemand(91).plan.identity
+
+
+def test_multiday_entry_is_explicit_and_clock_free(capsys):
+    import main
+    for cmd in (['city-days', '--output', 'runs/results/EXAMPLE/days'],
+                ['city-ready', '--city-profile', 'regional_multiday']):
+        assert main.main(cmd + ['--dry-run']) == 0
+        view = json.loads(capsys.readouterr().out)
+        assert view['city_profile'] == 'regional_multiday' and not view['physical_execution_possible']
+    with pytest.raises(SystemExit):
+        main.main(['city-days', '--city-profile', 'regional', '--dry-run'])

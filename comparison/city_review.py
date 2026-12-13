@@ -710,19 +710,11 @@ def calendar_dispatch(ident, counts, paths):
                 immediate_only_slower=misses, immediate_only_loss_ms=1000*loss/total)
 
 
-def regional_structure(folder, result, dispatch=None):
-    """Fixed ordinary tiers, all permutations and repetitions of the preset fast bundles."""
+def _regional_matrices(candidates):
+    """Keep ordinary tiers fixed and enumerate every fast bundle at each gateway."""
     import itertools
     import numpy as np
-    from simulation.city_budget import path_time
-    from simulation.native.inputs import CITY_PROFILE
-    check(CITY_PROFILE == 'regional', 'select --city-profile regional')
-    check(json.loads(json.dumps(result)) == read(folder/'review/paired.json'), 'regional ledger mismatch')
     fast = [0,8,16,24]
-    groups = result['groups']
-    ids = {g['folder']: read(folder/g['folder']/'identity.json') for g in groups}
-    candidates = [np.array(x, bool) for ident in ids.values()
-                  for k,x in ident['fixtures'].items() if k.startswith('split_')]
     bundles = sorted({tuple(np.flatnonzero(m[:,i]).tolist()) for m in candidates for i in fast})
     choices = list(itertools.product(range(len(bundles)), repeat=4))
     fixed = candidates[0].copy()
@@ -735,6 +727,137 @@ def regional_structure(folder, result, dispatch=None):
     for m, ids_at_sites in zip(mats, choices):
         for node, j in zip(fast, ids_at_sites):
             m[list(bundles[j]),node] = True
+    return fast, bundles, choices, mats
+
+
+def _regional_costs(ident, mats):
+    import numpy as np
+    from simulation.city_budget import path_time
+    p, svc = ident['profile'], ident['services']
+    check(mats.any(2).all(), 'stage coverage')
+    for kind, tol in [('ram',1e-6),('ssd',1e-5)]:
+        used = mats.transpose(0,2,1) @ np.asarray(svc[kind+'_stage'])
+        check((used <= np.asarray(p[kind+'_node'])+tol).all(), 'candidate capacity')
+    return isolated_costs(ident, mats, path_time(p))
+
+
+def multiday_layout_costs():
+    """Use the same 6^4 legal layouts on the selected regional hardware, independent of demand."""
+    from simulation.city_layouts import regional_layouts
+    from simulation.native.inputs import CITY_PROFILE, REGIONAL_PROFILES, ENVIRONMENT, SERVICES
+    check(CITY_PROFILE in REGIONAL_PROFILES, 'select a regional profile')
+    candidates = [m for day in (0, 5) for name, m in regional_layouts(day).items()
+                  if name.startswith('split_')]
+    _, bundles, choices, mats = _regional_matrices(candidates)
+    check(len(choices) == 6**4, 'regional layout family')
+    costs = _regional_costs(dict(profile=ENVIRONMENT, services=SERVICES), mats)
+    return list(map(list, bundles)), list(map(list, choices)), costs
+
+
+def multiday_layout_metrics(rates, costs):
+    """Empty-system opportunities on 28 days. Layout IDs index the original choices, from zero."""
+    import numpy as np
+    rates, costs = np.asarray(rates, float), np.asarray(costs, float)
+    check(rates.shape == (2688, 32, 10) and np.isfinite(rates).all() and (rates >= 0).all(),
+          '28 days of quarter-hour demand')
+    check(costs.ndim == 3 and len(costs) and costs.shape[1:] == (32, 10)
+          and np.isfinite(costs).all() and (costs >= 0).all(), 'layout cost table')
+    # Weight snapshots by volume within each two-hour window, then give all windows equal weight.
+    mass = rates.reshape(336, 8, 320).sum(1)
+    total = mass.sum(1, keepdims=True)
+    check((total > 0).all(), 'empty two-hour window')
+    windows = (mass / total) @ costs.reshape(len(costs), 320).T
+    fixed = int(windows.mean(0).argmin())
+    weekly = windows.reshape(4, 84, -1).mean(0)
+    days = windows.reshape(28, 12, -1).mean(1)
+    blocks = days.reshape(14, 2, -1).mean(1)
+    saving = blocks[:,fixed] - blocks.min(1)
+    # Transfer yesterday's best layout only. Today's demand never enters its selection.
+    previous = days[:-1].argmin(1)
+    carried = days[np.arange(1, 28), previous]
+    coverage = ((blocks - blocks.min(1, keepdims=True)) <= 1. + 1e-10).sum(0)
+    return dict(static_id=fixed, static_ms=float(windows[:,fixed].mean()),
+                weekly_ms=float(weekly.min(1).mean()), window_ms=float(windows.min(1).mean()),
+                block48_best_ids=blocks.argmin(1).tolist(), block48_saving_ms=saving.tolist(),
+                static_within_1ms_blocks=int((saving <= 1. + 1e-10).sum()),
+                max_coverage_1ms_blocks=int(coverage.max()),
+                next_day_saving_ms=float((days[1:,fixed] - carried).mean()))
+
+
+def multiday_mix(rates):
+    """Total variation of joint region-service shares on the original 15 min grid."""
+    import numpy as np
+    v = rates.reshape(2688, 4, 8, 10).sum(2).reshape(2688, 40)
+    v /= v.sum(1, keepdims=True)
+    def tv(n):
+        return .5 * np.abs(v[n:] - v[:-n]).sum(1)
+    day = np.arange(27 * 96) // 96
+    change = (day % 7 >= 5) != ((day + 1) % 7 >= 5)
+    values = dict(lag12h=tv(48), lag24h_same_type=tv(96)[~change],
+                  lag24h_type_change=tv(96)[change], lag7d=tv(672))
+    return {name: dict(pairs=len(x), mean_tv=float(x.mean()), p90_tv=float(np.quantile(x, .90)))
+            for name, x in values.items()}
+
+
+def multiday_review(output):
+    """Paired demand and layout audit. Never construct a native engine or call a policy."""
+    import subprocess
+    import numpy as np
+    from simulation.demand import CityDemand
+    from simulation.native.inputs import CITY_KEY, CITY_PROFILE, CITY_DEMAND
+    from simulation.native.paths import PROJECT
+    check(CITY_PROFILE == 'regional_multiday', 'select regional_multiday')
+    check(CITY_DEMAND['knot_seconds'] == 900, 'quarter-hour demand')
+    bundles, choices, costs = multiday_layout_costs()
+    result = dict(commit=subprocess.check_output(['git','rev-parse','HEAD'], cwd=PROJECT, text=True).strip(),
+                  hardware=CITY_KEY, physical_gs=0, scope='28 days, isolated paths, no queues or prices',
+                  projects=CITY_DEMAND['multiday'], fast_nodes=[0,8,16,24], bundles=bundles,
+                  legal_layouts=len(choices), choices_order='lexicographic product of bundle IDs, repeat=4',
+                  groups={})
+    daily = []
+    for seed in (16041, 16042, 27041, 27042):
+        row = {}
+        for profile in ('regional', 'regional_multiday'):
+            d = CityDemand(seed, training_steps=336, regional_control=profile == 'regional')
+            rates = np.stack([d.rates(t) for t in range(0, 28*86400, d.dt)])
+            totals = rates.sum((1,2))
+            if profile == 'regional':
+                original = totals
+            else:
+                np.testing.assert_allclose(totals, original, rtol=0., atol=1e-10)
+                row['max_total_rps_error'] = float(np.max(np.abs(totals - original)))
+                row['projects'] = [[run for run in stream['runs'] if run[1] > 0] for stream in d._projects]
+            row[profile] = dict(plan=d.plan.identity, intensity_sha256=hashlib.sha256(rates).hexdigest(),
+                                mix=multiday_mix(rates), layouts=multiday_layout_metrics(rates, costs))
+            region = rates.reshape(28, 96, 4, 8, 10).sum(3)
+            for day, snapshots in enumerate(region):
+                for start, end in ((0,8), (8,18), (18,24)):
+                    avg = snapshots[start*4:end*4].mean(0)
+                    for index, values in enumerate(avg):
+                        daily.append([seed, profile, day, start, end, index, *values])
+        result['groups'][seed] = row
+    output.mkdir(parents=True, exist_ok=False)
+    with (output/'daily.csv').open('x', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(['seed','profile','day','start_hour','end_hour','region',
+                         *[f'rps_{i}' for i in range(10)]])
+        writer.writerows(daily)
+    (output/'days.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+    print(json.dumps(dict(hardware=CITY_KEY, physical_gs=0, seeds=list(result['groups']))))
+
+
+def regional_structure(folder, result, dispatch=None):
+    """Fixed ordinary tiers, all permutations and repetitions of the preset fast bundles."""
+    import numpy as np
+    from simulation.city_budget import path_time
+    from simulation.native.inputs import CITY_PROFILE
+    check(CITY_PROFILE == 'regional', 'select --city-profile regional')
+    check(json.loads(json.dumps(result)) == read(folder/'review/paired.json'), 'regional ledger mismatch')
+    groups = result['groups']
+    ids = {g['folder']: read(folder/g['folder']/'identity.json') for g in groups}
+    candidates = [np.array(x, bool) for ident in ids.values()
+                  for k,x in ident['fixtures'].items() if k.startswith('split_')]
+    fast, bundles, choices, mats = _regional_matrices(candidates)
     traces, costs, rows = {}, {}, {}
     for name, ident in ids.items():
         p, svc = ident['profile'], ident['services']
@@ -742,11 +865,7 @@ def regional_structure(folder, result, dispatch=None):
         if seed not in traces:
             traces[seed] = restore_counts(folder/name, ident)
         if key not in costs:
-            check(mats.any(2).all(), 'stage coverage')
-            for kind, tol in [('ram',1e-6),('ssd',1e-5)]:
-                used = mats.transpose(0,2,1) @ np.asarray(svc[kind+'_stage'])
-                check((used <= np.asarray(p[kind+'_node'])+tol).all(), 'candidate capacity')
-            costs[key] = isolated_costs(ident, mats, path_time(p))
+            costs[key] = _regional_costs(ident, mats)
         n = traces[seed]
         if dispatch is not None:
             dispatch[name] = calendar_dispatch(ident, n, path_time(p))
@@ -896,12 +1015,19 @@ def coupling_review(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, required=True)
+    parser.add_argument('--input', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--structure', action='store_true', help='Offline structural review of frozen ledgers')
     mode.add_argument('--coupling', action='store_true', help='Audit controlled downstream placement')
+    mode.add_argument('--multiday', action='store_true', help='Compare 28 days of paired intensity snapshots')
     args = parser.parse_args()
+    if args.multiday:
+        if args.input is not None:
+            parser.error('city-days generates paired inputs and does not read a prior ledger')
+        return multiday_review(args.output)
+    if args.input is None:
+        parser.error('city-review requires --input')
     if args.coupling:
         report = coupling_review(args.input)
         args.output.mkdir(parents=True, exist_ok=False)

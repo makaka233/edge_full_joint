@@ -119,3 +119,37 @@ def test_normal_calendar_downstream_and_tie_cases():
     ident['services']['input'][1] = .1
     row = review.calendar_dispatch(ident, counts, paths)
     assert row['other_best_legal_but_slower'] == row['immediate_only_slower'] == 0
+
+
+def test_multiday_transfer_uses_yesterday_and_equal_window_weight():
+    import numpy as np
+    rates = np.zeros((2688, 32, 10))
+    rates[:1344, 0, 0] = 1
+    rates[1344:, 1, 0] = 20  # More volume in weeks 3-4 must not reweight the windows.
+    costs = np.full((2, 32, 10), 10.)
+    costs[0, 1, 0] = 12
+    costs[1, 0, 0] = 13
+    row = review.multiday_layout_metrics(rates, costs)
+    assert json.loads(json.dumps(row, allow_nan=False)) == row
+    assert row['static_id'] == 0 and row['static_ms'] == row['weekly_ms'] == 11
+    assert row['window_ms'] == 10
+    assert row['block48_best_ids'] == [0]*7 + [1]*7
+    assert row['block48_saving_ms'] == [0.]*7 + [2.]*7
+    assert row['static_within_1ms_blocks'] == 7
+    assert row['next_day_saving_ms'] == pytest.approx(2*13/27)
+
+
+def test_multiday_recurring_week_and_one_ms_tolerance():
+    import numpy as np
+    rates = np.zeros((2688, 32, 10))
+    slots = np.arange(2688)
+    rates[slots, (slots//96 % 7 >= 5).astype(int), 0] = 1
+    costs = np.full((2, 32, 10), 10.)
+    costs[0, 1, 0] = costs[1, 0, 0] = 11
+    row = review.multiday_layout_metrics(rates, costs)
+    assert row['static_ms'] == pytest.approx(10 + 2/7)
+    assert row['weekly_ms'] == row['window_ms'] == 10
+    assert row['static_within_1ms_blocks'] == 14
+    rates[:8] = 0
+    with pytest.raises(ValueError, match='empty two-hour window'):
+        review.multiday_layout_metrics(rates, costs)

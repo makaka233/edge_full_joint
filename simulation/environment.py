@@ -104,7 +104,7 @@ class Runner:
         self.time=0.;self.allocated_arrivals=0
 
     def _set_city(self,environment,services):
-        from .native.inputs import CITY_PROFILE
+        from .native.inputs import CITY_PROFILE, REGIONAL_PROFILES
         inputs=services['input']
         outputs=np.full(28,np.nan)
         for s,chain in enumerate(services['services']):
@@ -117,7 +117,7 @@ class Runner:
             raise ValueError('Invalid city table dimensions')
         if LIB.fast_set_city(self.handle,*(a.ctypes.data_as(_DOUBLE_PTR) for a in tables)):
             raise ValueError('Native city scenario rejected')
-        if CITY_PROFILE == 'regional':
+        if CITY_PROFILE in REGIONAL_PROFILES:
             from .city_budget import path_time
             expected = path_time(environment)
             rates = np.ascontiguousarray(environment['directed_bandwidth_mbps'], dtype=np.float64)
@@ -303,8 +303,8 @@ class Runner:
         return cpu,flight,links
     @staticmethod
     def physical_routes():
-        from .native.inputs import CITY_PROFILE, ENVIRONMENT
-        if CITY_PROFILE == 'regional':
+        from .native.inputs import CITY_PROFILE, ENVIRONMENT, REGIONAL_PROFILES
+        if CITY_PROFILE in REGIONAL_PROFILES:
             from .city_budget import path_time
             return path_time(ENVIRONMENT),np.array(ENVIRONMENT['directed_bandwidth_mbps'],float)
         paths=np.empty((32,32),np.float64);caps=np.empty((104,),np.float64)

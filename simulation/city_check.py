@@ -14,7 +14,7 @@ from .city_bound import static_bound
 from .city_layouts import layouts, downstream_swap
 from .demand import CityDemand, H, FIXED_USER
 from .environment import Runner, RUNTIME_IDENTITY
-from .native.inputs import CITY, CITY_KEY, CITY_PROFILE, ENVIRONMENT, SERVICES
+from .native.inputs import CITY, CITY_KEY, CITY_PROFILE, ENVIRONMENT, REGIONAL_PROFILES, SERVICES
 from .native.paths import RESULTS
 from .reward import holding_cost, switch_cost, system_reward
 
@@ -123,7 +123,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
             old = matrices[plan[max(0, p-1)]]
             changed = not np.array_equal(matrix, old)
             before = r.resource_totals()
-            if CITY_PROFILE == 'regional':
+            if CITY_PROFILE in REGIONAL_PROFILES:
                 busy, shared = r.wired_busy_s(), r.wired_sharing_s()
             table = tables[p]
             r.arrivals_array(table)
@@ -154,7 +154,7 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=(), tra
                                 holding=holding_cost(matrix), switch=switch_cost(old, matrix),
                                 cpu_peak=float(utilization[:32].max()), link_peak=float(utilization[32:136].max()),
                                 ap_peak=float(utilization[136:].max()), utilization=utilization.tolist()))
-            if CITY_PROFILE == 'regional':
+            if CITY_PROFILE in REGIONAL_PROFILES:
                 busy = r.wired_busy_s() - busy
                 shared = r.wired_sharing_s() - shared
                 require((shared >= -1e-8).all() and (shared <= busy+1e-8).all()
@@ -420,7 +420,7 @@ def main():
     args = parser.parse_args()
     require(CITY_KEY is not None, 'select city-check through main.py')
     if args.ready:
-        if (CITY_PROFILE != 'regional' or CITY_KEY not in ('16043', '16044')
+        if (CITY_PROFILE not in REGIONAL_PROFILES or CITY_KEY not in ('16043', '16044')
                 or args.seed is not None or args.start_day):
             parser.error('city-ready checks both reference days on regional hardware 16043 or 16044')
         return regional_ready(args.output)

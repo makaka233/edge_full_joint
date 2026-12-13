@@ -426,6 +426,18 @@ def audit(root=ROOT, build_dir=None):
         city = json.loads(source['configs/city.yaml'])
         _require(cfg['region_nodes'] == list('CBEEBBEE'), 'Regional node order')
         _require(cfg['tensor_bytes_per_element'] == 1, 'Regional tensor format')
+        project = cfg['multiday']
+        _require(project['version'] != cfg['profile'], 'Distinct multiday version')
+        lo, hi = project['duration_days']
+        _require(type(lo) is int and type(hi) is int and 2 <= lo <= hi <= 5
+                 and 0 < project['ramp_hours'] * 2 < lo * 24, 'Project lifetime')
+        for key in ('gap_days','relative_activity'):
+            low, high = project[key]
+            _require(1 <= low <= high < float('inf'), 'Project ' + key)
+        groups = project['projects_by_region']
+        _require(len(groups) == 4 and all(groups)
+                 and all(len(pair) == len(set(pair)) == 2 and set(pair) <= set(range(10))
+                         for group in groups for pair in group), 'Regional project services')
         for kind in ('mobile','fixed'):
             roles = cfg['preferred_services'][kind]
             _require(set(roles) == set(city['fair']['preferred_services'][kind]) and

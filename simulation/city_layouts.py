@@ -1,7 +1,7 @@
 """Fixed physical probes. No learned placement or timing decisions."""
 import numpy as np
 
-from .native.inputs import CITY_PROFILE, SERVICES
+from .native.inputs import CITY_PROFILE, REGIONAL_PROFILES, SERVICES
 from .reward import legal
 
 CHAINS = SERVICES["services"]
@@ -96,7 +96,7 @@ def downstream_swap(home):
 
 
 def layouts(start_day=0):
-    if CITY_PROFILE == 'regional':
+    if CITY_PROFILE in REGIONAL_PROFILES:
         return regional_layouts(start_day)
     base = np.zeros((28, 32), bool)
     for host, services in GENERAL.items():

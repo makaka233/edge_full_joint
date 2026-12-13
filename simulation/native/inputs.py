@@ -20,15 +20,16 @@ CITY_DEMAND = _load("city_demand.yaml")
 CITY = None
 CITY_KEY = os.environ.get("EDGE_CITY_RESOURCE")
 CITY_PROFILE = os.environ.get("EDGE_CITY_PROFILE")
+REGIONAL_PROFILES = ('regional', 'regional_multiday')
 
 
 def apply_city_profile(city, demand, profile):
     """Use one role prior across payloads. Never infer weights from measured delays."""
-    if profile not in ('compact', 'dense', 'regional'):
+    if profile not in ('compact', 'dense', *REGIONAL_PROFILES):
         raise ValueError("Unknown city profile")
     cfg = city['fair']
     element_bytes = 2
-    if profile == 'regional':
+    if profile in REGIONAL_PROFILES:
         regional = _load('city_regional.yaml')
         cfg = dict(cfg, profile=regional['profile'], preferred_services=regional['preferred_services'])
         city.update(tiers=regional['tiers'], node_types=regional['region_nodes'] * 4)
@@ -37,6 +38,9 @@ def apply_city_profile(city, demand, profile):
         demand['fixed_fraction'] = regional['fixed_fraction']
         for field in ('out_probability','depart_hours','return_hours'):
             demand['mobile'][field] = regional[field]
+        if profile == 'regional_multiday':
+            demand['multiday'] = dict(regional['multiday'], base_version=regional['profile'])
+            cfg['profile'] = demand['multiday']['version']
     demand['version'] = cfg['profile']
     for kind, roles in cfg['preferred_services'].items():
         source = demand[kind]
@@ -44,7 +48,7 @@ def apply_city_profile(city, demand, profile):
             weights = [cfg['relative_activity'] if s in preferred else 1 for s in source['services']]
             source[role] = [w / sum(weights) for w in weights]
     city['profile'] = cfg['profile']
-    if profile in ('dense','regional'):
+    if profile in ('dense', *REGIONAL_PROFILES):
         for stage, shape in cfg['dense_fp16_by_receiving_stage'].items():
             size = cfg['tensor_header_bytes'] + element_bytes * math.prod(shape)
             city['services']['input'][int(stage)] = size * 8 / 1_000_000
@@ -60,7 +64,7 @@ if CITY_KEY is not None:
         spread = CITY["jitter"][column] if int(CITY_KEY) else 0
         return [round(row[column] * rng.uniform(1-spread, 1+spread), 6) for row in nodes]
     ENVIRONMENT = dict(ENVIRONMENT, cpu=capacities(0), ram_node=capacities(1), ssd_node=capacities(2))
-    if CITY_PROFILE == 'regional':
+    if CITY_PROFILE in REGIONAL_PROFILES:
         rate = CITY['service_mbps']
         ENVIRONMENT['directed_bandwidth_mbps'] = [
             rate['local' if a//8 == b//8 else 'interregion']

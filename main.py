@@ -171,6 +171,9 @@ def command_for(action, options, build_dir=None):
         if option_value(options, '--output') is not None:
             output = output_path(options)
         command = python + ['-m', 'simulation.city_check', '--ready']
+    elif action == 'city-days':
+        output = output_path(options)
+        command = python + ['-m', 'comparison.city_review', '--multiday']
     elif action in ('city-check', 'city-review'):
         output = output_path(options)
         command = python + ['-m', 'simulation.city_check' if action == 'city-check' else 'comparison.city_review']
@@ -204,6 +207,7 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 city-ready [--city-key 16043|16044] [--output FILE]  Verify/export regional inputs at time zero
+city-days [--city-key 16043|16044] --output DIR     Compare paired 28-day demand and isolated layouts
 city-check --city-key N --output DIR          Continuous physical validation with fixed layouts
 city-review --input DIR --output DIR          Audit recorded city results without running physics
             [--structure --city-key N --city-profile compact]  Inspect recorded demand and resources
@@ -211,24 +215,26 @@ city-review --input DIR --output DIR          Audit recorded city results withou
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-ready', 'city-check', 'city-review', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-ready', 'city-days', 'city-check', 'city-review', *COMMANDS])
     parser.add_argument('--city-key', type=int, help='Select city profile. 0 = nominal hardware, positive = resampled hardware')
-    parser.add_argument('--city-profile', choices=('compact','dense','regional'),
-                        help='Select compact, dense or regional city demand and resources')
+    parser.add_argument('--city-profile', choices=('compact','dense','regional','regional_multiday'),
+                        help='Select city demand and resource configuration')
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
     args, options = parser.parse_known_args(argv)
-    if args.action == 'city-ready':
-        if args.city_profile not in (None, 'regional') or args.city_key not in (None, 16043, 16044):
-            parser.error('city-ready verifies regional hardware 16043 or 16044')
-        args.city_profile = 'regional'
+    if args.action in ('city-ready', 'city-days'):
+        if args.city_profile not in (None, 'regional', 'regional_multiday') or args.city_key not in (None, 16043, 16044):
+            parser.error('Choose regional hardware 16043 or 16044')
+        if args.action == 'city-days' and args.city_profile == 'regional':
+            parser.error('city-days uses regional_multiday and generates its paired regional control')
+        args.city_profile = args.city_profile or ('regional_multiday' if args.action == 'city-days' else 'regional')
         args.city_key = args.city_key or 16043
     structure = args.action == 'city-review' and any(k in options for k in ('--structure','--coupling'))
     if structure and (args.city_key is None or args.city_profile is None):
         parser.error('Structural analysis needs --city-key and --city-profile to reconstruct the recorded inputs')
     if args.city_key is not None and (args.city_key < 0 or
-            (not structure and args.action not in {'city-ready', 'city-check', *COMMANDS})):
+            (not structure and args.action not in {'city-ready', 'city-days', 'city-check', *COMMANDS})):
         parser.error('--city-key is for city-check, structure review or explicit training/evaluation commands')
     if args.city_profile and args.action != 'city-check' and args.city_key is None:
         parser.error('--city-profile requires city-check or an explicit --city-key')
@@ -258,7 +264,7 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config', 'city-ready', 'city-check', 'city-review'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config', 'city-ready', 'city-days', 'city-check', 'city-review'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
             raise ValueError('Use a fresh output or --continue-run')

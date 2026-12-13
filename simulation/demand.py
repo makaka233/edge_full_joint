@@ -341,9 +341,13 @@ class CityPlan:
 
     mode = 'city'
 
-    def __init__(self, seed, training_steps):
+    def __init__(self, seed, training_steps, *, regional_control=False):
         self.seed = seed
         self.config = cfg = deepcopy(CITY_DEMAND)
+        if regional_control:
+            if 'multiday' not in cfg:
+                raise ValueError('Paired control requires regional_multiday')
+            cfg['version'] = cfg.pop('multiday')['base_version']
         self.horizon = max(182, training_steps + 14)
         self.identity = hashlib.sha256(json.dumps(
             [seed, self.horizon, cfg], sort_keys=True, separators=(',', ':')
@@ -419,12 +423,12 @@ class CityDemand:
     arrival times and marks. The physical runner receives only the requested slice.
     """
 
-    def __init__(self, seed, *, training_steps=168, rate_scale=1.):
+    def __init__(self, seed, *, training_steps=168, rate_scale=1., regional_control=False):
         if not 0 <= seed < 2**32 or not 0 < rate_scale <= 1 or not 1 <= training_steps <= 336:
             raise ValueError('Invalid city demand seed, scale or horizon')
         self.seed, self.rate_scale = int(seed), float(rate_scale)
         self.period = 1
-        self.plan = CityPlan(self.seed, int(training_steps))
+        self.plan = CityPlan(self.seed, int(training_steps), regional_control=regional_control)
         cfg = self.plan.config
         self.dt = cfg['knot_seconds']
         if DAY % self.dt or not 0 < self.dt < H:
@@ -440,6 +444,35 @@ class CityDemand:
         self.mix = np.array([m[k + '_mix'] for k in ('home', 'work', 'transit', 'leisure')])
         self.fixed_counts = np.bincount(self.plan.fixed_category)
         self._last_knot = None
+        self._projects = []
+        if 'multiday' in cfg:
+            for region in range(4):
+                rng = np.random.default_rng(stable_seed(self.seed, 'city-projects', region))
+                # Warm up independent renewal processes before day zero. Do not reset on Mondays.
+                self._projects.append(dict(rng=rng, next_hour=-28*24 + rng.uniform(0, 24), runs=[]))
+
+    def _project_weights(self, hour):
+        """Only the generator uses task lifetimes. The policy receives current rates."""
+        cfg = self.plan.config['multiday']
+        weights = np.ones((4, 10))
+        for region, stream in enumerate(self._projects):
+            rng, runs = stream['rng'], stream['runs']
+            choices = cfg['projects_by_region'][region]
+            while stream['next_hour'] <= hour:
+                start = stream['next_hour']
+                duration = rng.integers(*cfg['duration_days'], endpoint=True)
+                end = start + 24 * int(duration)
+                pair = choices[rng.integers(len(choices))]
+                peak = rng.uniform(*cfg['relative_activity'])
+                runs.append((start, end, pair, peak))
+                stream['next_hour'] = end + 24 * rng.uniform(*cfg['gap_days'])
+            # The caller can request a partial tail and then return to a much earlier day.
+            index = bisect_right(runs, hour, key=lambda row: row[0]) - 1
+            if index >= 0:
+                start, end, pair, peak = runs[index]
+                fraction = max(0., min(1., (hour-start)/cfg['ramp_hours'], (end-hour)/cfg['ramp_hours']))
+                weights[region, pair] += (peak - 1) * fraction
+        return weights
 
     @property
     def macro_time(self):
@@ -480,7 +513,7 @@ class CityDemand:
         total = self.factor * profile * weekly * cycle * rng.lognormal(-sigma**2 / 2, sigma)
 
         m, f = cfg['mobile'], cfg['fixed']
-        state, _ = plan.location(day, hour, plan.active[0])
+        state, access = plan.location(day, hour, plan.active[0])
         pref = plan.preference * self.mix[state]
         activity = plan.activity * np.asarray(m['activity_weights'])[state]
         mobile = pref / pref.sum(1, keepdims=True) * activity[:, None]
@@ -496,6 +529,16 @@ class CityDemand:
             gain = 1 + extra * max(0., 1 - abs(hour - center) / width)
             mobile[:, self.mobile_services == service] *= gain
             devices[self.fixed_services == service] *= gain
+        if self._projects:
+            # Reallocate the original offered load, including its short burst. Keep the
+            # exact baseline CDF endpoint for common Poisson counts, times and request IDs.
+            self._paired_total = np.cumsum(np.concatenate((mobile.ravel(), devices)))[-1]
+            weights = self._project_weights(k * self.dt / 3600)
+            mobile *= weights[access[:, None] // 8, self.mobile_services]
+            devices *= weights[plan.fixed_access // 8, self.fixed_services]
+            scale = self._paired_total / (mobile.sum() + devices.sum())
+            mobile *= scale
+            devices *= scale
         self._last_knot = k
         self._cached_rates = np.concatenate((mobile.ravel(), devices))
         return self._cached_rates
@@ -529,6 +572,8 @@ class CityDemand:
         times, marks = [], []
         for right in (0, 1):
             cdf = np.cumsum(self._knot(k + right))
+            if self._projects:
+                cdf[-1] = self._paired_total
             count = rng.poisson(cdf[-1] * self.dt / 2)
             x = np.sqrt(rng.random(count))
             times.append((k + (x if right else 1 - x)) * self.dt)

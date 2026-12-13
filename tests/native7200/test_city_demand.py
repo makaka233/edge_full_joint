@@ -8,6 +8,62 @@ import pytest
 from simulation.demand import CityDemand, FIXED_USER, H, DAY
 
 
+@pytest.fixture
+def multiday_profile(monkeypatch):
+    from simulation import demand
+    from simulation.native.inputs import _load, apply_city_profile
+    cfg = _load('city_demand.yaml')
+    apply_city_profile(_load('city.yaml'), cfg, 'regional_multiday')
+    monkeypatch.setattr(demand, 'CITY_DEMAND', cfg)
+
+
+def test_project_persists_across_night_and_is_query_order_independent(multiday_profile):
+    d = CityDemand(831)
+    d.rates(28 * DAY)
+    for reg, stream in enumerate(d._projects):
+        runs = [row for row in stream['runs'] if row[0] >= 0]
+        assert runs
+        for a, b in zip(runs, runs[1:]):
+            assert 24 <= b[0] - a[1] <= 72
+        for start, end, services, peak in runs:
+            assert any(abs(end - start - days*24) < 1e-10 for days in (2, 3, 4, 5))
+            assert 3 <= peak <= 5
+            assert d._project_weights(start)[reg, services[0]] == 1
+            assert d._project_weights(start + 3)[reg, services[0]] == pytest.approx((peak + 1)/2)
+            for h in (start + 6, start + 30, end - 6):
+                np.testing.assert_allclose(d._project_weights(h)[reg, services], peak)
+            assert d._project_weights(end)[reg, services[0]] == 1
+    fresh = CityDemand(831, training_steps=336)
+    for t in (0, DAY * 3, DAY - 1, DAY * 18 + 123, DAY * 2 + 120):
+        np.testing.assert_array_equal(d.rates(t), fresh.rates(t))
+
+
+def test_marks_change_with_identical_load_and_poisson_times(multiday_profile):
+    changed = CityDemand(833)
+    original = CityDemand(833, regional_control=True)
+    repeated = CityDemand(833, rate_scale=.25)
+    delta = []
+    for t in np.arange(0, 8*DAY, H):
+        a, b = original.rates(t), changed.rates(t)
+        assert a.sum() == pytest.approx(b.sum(), abs=1e-10)
+        np.testing.assert_allclose(repeated.rates(t), b*.25, rtol=1e-12)
+        delta.append(abs(a-b).sum())
+    assert max(delta) > 0
+    t = int(np.argmax(delta))*H
+    a, b = original.table(t, t + 900), changed.table(t, t + 900)
+    for key in ('t', 'id'):
+        np.testing.assert_array_equal(a[key], b[key])
+    assert np.any(a['service'] != b['service'])
+    x = changed.table(t, t + 197.2)
+    resumed = pickle.loads(pickle.dumps(changed))
+    y = resumed.table(t + 197.2, t + 900, len(x))
+    assert x.tobytes() + y.tobytes() == b.tobytes()
+    fixed = b[b['user'] >= FIXED_USER]
+    ids = fixed['user'] - FIXED_USER - changed.plan.user_prefix
+    np.testing.assert_array_equal(fixed['access'], changed.plan.fixed_access[ids])
+    np.testing.assert_array_equal(fixed['service'], changed.fixed_services[ids])
+
+
 def test_paired_stream_survives_partition_resume_and_tail():
     demand = CityDemand(71, training_steps=336)
     assert demand.plan.horizon == 350 and demand.plan.mode == 'city'

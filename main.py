@@ -162,8 +162,8 @@ def command_for(action, options, build_dir=None):
     elif action == 'physical':
         output = output_path(options)
         command = python + ['-m', 'comparison.physical']
-        env['ZIG_GLOBAL_CACHE_DIR'] = str(output / 'cache/global')
-        env['ZIG_LOCAL_CACHE_DIR'] = str(output / 'cache/local')
+        env['ZIG_GLOBAL_CACHE_DIR'] = str(output.parent / 'cache/global')
+        env['ZIG_LOCAL_CACHE_DIR'] = str(output.parent / 'cache/local')
     elif action == 'compare':
         command = python + ['-m', 'comparison.run']
         if options:

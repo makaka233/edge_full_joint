@@ -17,7 +17,7 @@ from simulation.native.paths import PROJECT, RESULTS
 H = 7200
 GROUPS = ((0, 1, 7), (2, 6, 8), (3, 4), (5, 9))
 CHAINS = S['services']
-NODE = np.array([E['ram_node'], E['ssd_node']]).T.copy()
+NODE = np.array([E['ram_node'], E['ssd_node']], dtype=float).T.copy()
 STAGE = np.array([S['ram_stage'], S['ssd_stage']]).T.copy()
 BUDGET = np.ascontiguousarray(np.concatenate((NODE.T.ravel(), STAGE.T.ravel())), dtype='d')
 ARR = np.dtype([('t', 'd'), ('id', 'i4'), ('user', 'i8'), ('src', 'i4'), ('svc', 'i4')], align=True)

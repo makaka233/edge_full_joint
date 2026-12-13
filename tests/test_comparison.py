@@ -43,6 +43,16 @@ def test_joint_capacity_preserves_totals_and_whole_placements():
         validate(initial(seed),True)
 
 
+def test_location_control_preserves_site_capacity_and_colocation():
+    from comparison.physical import E, NODE, initial, rotate_equivalent_sites
+    x = initial(41)
+    y = rotate_equivalent_sites(x)
+    assert not np.array_equal(x,y)
+    np.testing.assert_array_equal(x@x.T, y@y.T)
+    np.testing.assert_array_equal(x@NODE, y@NODE)
+    np.testing.assert_array_equal(x@E['cpu'],y@E['cpu'])
+
+
 def test_stratified_blocks_cover_history_and_preserve_gaps():
     from comparison.physical import PLAN, stratified_pilot
     a = np.zeros(2000, PLAN)

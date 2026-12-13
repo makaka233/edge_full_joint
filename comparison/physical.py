@@ -147,6 +147,7 @@ def stats(rows, services):
                 native=(latency.sum()+11500*missed)/len(rows),
                 wireless=parts[:,0].mean(), first=parts[:,1].mean(),
                 between=parts[:,2].mean(), cpu=parts[:,3].mean(),
+                crossed=int(np.count_nonzero(parts[:,2]>0)),
                 share=parts[:,2].mean()/mean,
                 services=[dict(n=int((services==s).sum()),timeout=int(((services==s)&~done).sum()),
                                parts_ms=parts[services[done]==s].sum(axis=0).tolist(),
@@ -521,6 +522,22 @@ def joint_windows(seed, seconds):
 
 
 
+def rotate_equivalent_sites(x):
+    """Move whole site contents to the same capacity class in the next region."""
+    spec = np.column_stack((E['cpu'],NODE))
+    destinations = []
+    for j,row in enumerate(spec):
+        region = np.arange(32)//8 == (j//8+1)%4
+        dest, = np.flatnonzero(region & (spec==row).all(1))
+        destinations.append(dest)
+    if len(set(destinations)) != 32:
+        raise ValueError('Host mapping is not a permutation')
+    y = np.empty_like(x)
+    y[:,destinations] = x
+    validate(y,False)
+    return y
+
+
 def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None):
     out.mkdir(exist_ok=True)
     seconds = 120 if joint=='screen' else H
@@ -547,6 +564,10 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None):
         scores['SD'] = [scores[f'keep{d}'][j] for j,d in enumerate(DAYS)]
         scores['offline'] = [min(g, key=lambda z:z['capped']) for g in zip(*scores.values())]
         totals.update({k:aggregate(scores[k]) for k in ('SD','offline')})
+        if joint=='holdout':
+            shifted = [rotate_equivalent_sites(x) for x in staged]
+            scores['shifted'] = [replay_window(lib,w,x) for w,x in zip(windows,shifted)]
+            totals['shifted'] = aggregate(scores['shifted'])
         result = dict(seed=seed, trace=digest, scores=scores, totals=totals, strongest_fixed=static,
                       node_capacity=nodes.tolist(), planning=plan)
         (out/f'windows-{seed}.json').write_text(json.dumps(result,indent=2))
@@ -556,10 +577,19 @@ def window_study(lib, folder, out, *, nodes=NODE, stratified=False, joint=None):
         for seed in seeds:
             record = json.loads((out/f'windows-{seed}.json').read_text())
             info, arms = value_summary(record['scores'])
+            if 'shifted' in record['scores']:
+                arms['shifted'] = record['scores']['shifted']
             by_seed[seed] = info
             for arm,rows in arms.items():
                 cohorts.setdefault(arm,[]).extend(rows)
         metrics = {k:aggregate(v) for k,v in cohorts.items()}
+        for k,v in cohorts.items():
+            crossed = sum(g['crossed'] for g in v)
+            done = sum(g['completed'] for g in v)
+            components = {p:sum(g[p]*g['completed'] for g in v)/done
+                          for p in ('wireless','first','between','cpu')}
+            metrics[k].update(components=components, crossed=crossed/done,
+                              conditional_between=components['between']*done/crossed if crossed else None)
         (out/'aggregate.json').write_text(json.dumps(dict(seconds=seconds,
                          seeds=by_seed,metrics=metrics),indent=2))
         print(json.dumps(metrics),flush=True)

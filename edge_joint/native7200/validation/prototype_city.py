@@ -1,4 +1,4 @@
-"""City D: paired day-scale engineering tests, never train or change production state."""
+"""City D engineering tests and an explicit isolated urban D learning probe."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -241,8 +241,14 @@ def main():
     for label in ("preflight","probe","run"):
         group.add_argument("--"+label,dest="mode",action="store_const",const=label)
     group.add_argument("--review",type=Path)
+    parser.add_argument("--urban-d-learning", action="store_true")
     args=parser.parse_args()
-    if args.review is not None:
+    if args.urban_d_learning:
+        if args.mode != "run":
+            parser.error("--urban-d-learning requires --run")
+        from .urban_value import run
+        run(args.output.resolve())
+    elif args.review is not None:
         from .prototype_report import review
         review(args.review.resolve(),args.output.resolve())
     else:

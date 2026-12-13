@@ -252,7 +252,8 @@ def check_mix_window(out, demand, matrices):
             a, b = old[old['t'] >= left], new[new['t'] >= left]
             a['id'] = np.arange(len(a))
             b['id'] = np.arange(len(b))
-            require(digest(a) == digest(b), 'guard traffic differs')
+            # Boolean indexing may leave the aligned dtype's padding undefined.
+            require(np.array_equal(a, b), 'guard traffic differs')
             i = int(np.argmax(np.diff(b['t'])))
             lo, hi = map(float, b['t'][i:i+2])
             require(hi-lo > TAIL, 'no common idle interval')

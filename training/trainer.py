@@ -23,7 +23,7 @@ import numpy as np
 import torch
 
 from agents.deployment.policy import decode_scores_original
-from agents.scheduling.policy import StrictS
+from agents.scheduling.policy import StrictS, SWithoutPrior
 from agents.timing.policy import StrictP8
 from simulation.demand import H, create_demand
 from simulation.environment import Runner, NATIVE_LIBRARY_PATH
@@ -127,6 +127,7 @@ def training(
     out = Path(out)
     out.mkdir(exist_ok=True, parents=True)
     demand_seed = seed if demand_seed is None else demand_seed
+    use_prior = mode != 'evolving' or TRAINING['evolving_resource_q_prior']
     if mode == 'evolving' and arrival_mode != 'source-thinning':
         raise ValueError('Constant-rate batching is invalid for evolving demand')
     if steps < 1 or (mode != 'evolving' and steps > 336):
@@ -144,6 +145,8 @@ def training(
         st, r = load_cp(resume, seed, steps, mode, arrival_mode, advance_chunk_seconds)
         p0 = st['next_period']
         s = st['s']
+        if isinstance(s,SWithoutPrior) != (not use_prior):
+            raise ValueError('Changed scheduling prior on resume')
         d = st['d']
         dem = st['demand']
         if dem.plan.seed != demand_seed:
@@ -178,7 +181,7 @@ def training(
         dem = create_demand(demand_seed, mode, traffic_scale, steps)
         plan = dem.plan
         rng = np.random.default_rng(demand_seed + 9202)
-        s = StrictS(seed)
+        s = StrictS(seed) if use_prior else SWithoutPrior(seed)
         d = StrictP8(seed)
         with torch.no_grad():
             init_mean = d.d(placement_features(np.zeros((28, 32), bool), dem))
@@ -190,7 +193,7 @@ def training(
         r.set_layout(initial)
         r.set_native_s24(
             s.online, epsilon=original_p6_s_epsilon(0), seed=seed + 711,
-            resource_q_prior=True,
+            resource_q_prior=use_prior,
         )
         layout = initial.copy()
         open_periods = {}
@@ -212,7 +215,7 @@ def training(
         )
 
     write_run_identity(out, seed, steps, mode, traffic_scale, arrival_mode,
-                       advance_chunk_seconds, checkpoint_interval)
+                       advance_chunk_seconds, checkpoint_interval, demand_seed=demand_seed)
     end = steps if stop_after is None else min(steps, stop_after)
     if p0 > end or (p0 == end and p0 != steps):
         raise ValueError('Resume/stop window empty')
@@ -275,7 +278,7 @@ def training(
         s.advance_macro(r, p)
         r.set_native_s24(
             s.online, epsilon=original_p6_s_epsilon(p + 1), seed=0,
-            resource_q_prior=True,
+            resource_q_prior=use_prior,
         )
         # Only completed earlier arrival cohorts can supply factual credit.
         settled = []
@@ -375,12 +378,14 @@ def training(
         early_S=initial_s, late_S=deepcopy(s.online.state_dict()),
         early_D=initial_d, late_D=deepcopy(d.d.state_dict()),
         early_layout=initial, late_layout=layout,
+        resource_q_prior=use_prior, demand_mode=mode,
     ), out / f'seed{seed}_evaluation.pt')
     np.save(out / f'seed{seed}_final_layout.npy', layout)
     result = dict(
         status='DONE', seed=seed, gs=steps, traffic_scale=traffic_scale,
         arrival_mode=arrival_mode, advance_chunk_seconds=advance_chunk_seconds,
-        model='P7/P8_source_timing_native',
+        model='P7/P8_source_timing_native' if use_prior else 'S24_DDQN_without_resource_prior',
+        demand_seed=demand_seed, demand_mode=mode, resource_q_prior=use_prior,
         userplan_identity=dem.plan.identity, plan_periods=dem.plan.horizon,
         requests=sum(x['arrived'] for x in history),
         timeouts=sum(x['timed_out'] for x in history),

@@ -66,7 +66,9 @@ def test_effective_values_and_units_are_exported_without_recalculation():
     assert effective['costs_and_reward']['switch_weight'] == .04
     assert effective['costs_and_reward']['removal_ratio'] == .25
     assert effective['costs_and_reward']['timeout_penalty_seconds'] == 11.5
-    assert effective['storage']['unit'] == 'GiB'
+    assert effective['storage']['unit'] == 'RAM GiB, SSD MB'
+    assert effective['demand']['default_mode'] == 'evolving'
+    assert effective['demand']['evolving']['regional_hours'] == 72
     assert len(effective['storage']['values']['RAM_STAGE']) == 28
     assert len(effective['storage']['values']['SSD_NODE']) == 32
     assert len(effective['compiled_tables']['ROUTE']) == 32
@@ -79,7 +81,8 @@ def test_effective_values_and_units_are_exported_without_recalculation():
 
 @pytest.mark.parametrize('relative,before,after', [
     ('configs/training.yaml', '"holding_weight": 0.08', '"holding_weight": 0.09'),
-    ('configs/services.yaml', '0.759473', '0.759474'),
+    ('configs/services.yaml', '0.367739', '0.367740'),
+    ('configs/environment.yaml', '"regional_hours": 72', '"regional_hours": 73'),
     ('configs/environment.yaml', '"hot_region_gain": 1.65', '"hot_region_gain": 1.66'),
     ('configs/environment.yaml', '"initial": 3500', '"initial": 3501'),
 ])

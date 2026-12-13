@@ -31,8 +31,8 @@ def test_current_sources_pass_without_loading_native():
     report = audit_module.audit(PROJECT)
     assert report["status"] == "PASS", report["checks"]
     rounding = next(c for c in report["checks"] if c["name"] == "output_known_rounding")
-    assert rounding["details"]["cpp_minus_python_hex"] == {
-        "8": "0x1.0000000000000p-62", "23": "0x1.0000000000000p-63", "25": "0x1.0000000000000p-62"}
+    assert rounding["details"]["comparison"] == "exact"
+    assert rounding["details"]["cpp_minus_python_hex"] == {}
 
 
 @pytest.mark.parametrize("key", ["cpu", "work", "input"])
@@ -61,7 +61,7 @@ def test_service_order_drift_fails(source_copy):
 
 
 @pytest.mark.parametrize("relative,before,after,expected", [
-    ("simulation/native/scenario.hpp", "0.0012800000000000001", "0.0012799999999999999", "output_known_rounding"),
+    ("simulation/native/scenario.hpp", "0.00031999999999999997", "0.0003200000000000001", "output_known_rounding"),
     ("simulation/topology.py", "[ss]*8e-6", "[ss]*9e-6", "output_known_rounding"),
     ("configs/environment.yaml", '"macro_seconds": 7200', '"macro_seconds": 24', "physical_time_sources"),
     ("simulation/native/native_exact.cpp", "DEADLINE=1.5", "DEADLINE=8.0", "physical_time_sources"),

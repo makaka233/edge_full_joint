@@ -19,7 +19,7 @@
       "sha256": "8d74c20d5ce8d3c25f542679d6d641385d59f417766b9a455bc471893d4abdea"
     },
     "agents/scheduling/policy.py": {
-      "sha256": "98995ebc573d45c9ec2edfcc23bb7a71fbb79c6fc2574162eecf3ca09eb65568"
+      "sha256": "6840263676b7c72dac2ddcda3bee36118718127c4fd1cf309a92f3eedac373aa"
     },
     "agents/scheduling/replay.py": {
       "sha256": "d0fccf58fcc1bfc3e20f9357406dfc5f4b601723d886578ab1ac68339a577277"
@@ -37,7 +37,7 @@
       "sha256": "c0c5bc87f3633fc361be0a07b49b6a67ac139c3216935b735e0241c450d4447d"
     },
     "configs/training.yaml": {
-      "sha256": "0c9cd324734a9f5b8cd7ff4e9a922439b2f71a22710d271fb1914aefdc4a6020"
+      "sha256": "4c5081c6028dbe2a49d8aaadb03a2360dde279748f82f04944edc3ffd1a7222b"
     },
     "simulation/__init__.py": {
       "sha256": "c90ae6c8c0157681ca3ee8bac8bd980951a98f3ecd35164b565c626a8f833a40"
@@ -55,7 +55,7 @@
       "sha256": "9e3d6b3bde958d1907841d820d8fcb77ef73d584aab1430be6de14b9b6b6dc5d"
     },
     "simulation/native/configuration.py": {
-      "sha256": "1153ed1c79afc991f9a97b554ea4ab9739bb1ec3352f5b490696a430c1ae4135"
+      "sha256": "f567d06c036e98ab692979e21a290dc016c3b012e88a75676e032667676c073f"
     },
     "simulation/native/inputs.py": {
       "sha256": "0e4a6d9ae256828d11f318af87611d092c002cb9062d2f03a5244bee075a8174"
@@ -85,13 +85,13 @@
       "sha256": "7a5c3506a571a83df26c9dcd658b23230b45764d8f6f514998d377762fc9274a"
     },
     "training/checkpoint.py": {
-      "sha256": "2e9739b25628521a4c9439cf41ab07cff6f6e1c22d04c62a981f31a07491d490"
+      "sha256": "4514bd62334d80a794f2c0a5b7a441d986258ac62dadf5fc8c17334d837ef497"
     },
     "training/evaluation.py": {
-      "sha256": "3e332d79434d378be7c80e3f0d45a2ae17ce7169cad6e08a7aa74edb489d74f8"
+      "sha256": "a8857811ddf5f4fa012a9ecb94db0679ff3237c1b7462fe094d43cef4f6da83c"
     },
     "training/trainer.py": {
-      "sha256": "d30df155da7e83b81a15fe7cf16732589fc2e3b4bce9965504c9d767a7d5c7ac"
+      "sha256": "dad3e2eaf46809591e893ea761f96bf72e8e224135a6d60beaf063c8a986c611"
     }
   },
   "authorities": {
@@ -143,6 +143,6 @@
   },
   "runtime_controls": {
     "policy": "Seeds, steps, mode, traffic_scale, arrival_mode, chunking, output and checkpoint selection remain explicit run arguments. CLI defaults are exported separately and actual arguments must be recorded with each run.",
-    "physical_default": "traffic_scale=1.0 retains the original nominal 20 requests/s reference; reduced rates are engineering diagnostics only"
+    "physical_default": "traffic_scale=1.0 preserves configured source rates. Evolving demand has no fixed aggregate request rate."
   }
 }

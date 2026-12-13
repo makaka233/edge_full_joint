@@ -210,3 +210,9 @@ class StrictS(RealStageS24):
                  b''.join(f"{r['owner']}:{r['stage']}:{r['dispatch_period']}:{r['policy_version']}\n".encode() for r in rows)).hexdigest())
         self.macro_receipts.append(info)
         return info
+
+
+class SWithoutPrior(StrictS):
+    """Keep P7 replay, updates and masks. Both Q networks learn the full value."""
+    def team_q(self, obs, target=False):
+        return (self.target if target else self.online)(obs)

@@ -333,12 +333,14 @@ def audit(root=ROOT, build_dir=None):
         effective['configured_environment'] = env
         effective['configured_services'] = service_data()
         effective['demand'] = dict(
+            default_mode=training()['mode'], evolving=env['evolving'],
+            evolving_rng_streams=['sources','intensity','arrivals'],
             lifecycle=env['lifecycle'], long_demand=env['long_demand'],
             H_seconds=env['long_demand']['macro_seconds'], DAY_seconds=env['day_seconds'],
             regional_service_preference_weights=preferences,
             preference_normalization='Each row divided by its row sum, retaining original numpy order',
             phase_radians=phase, regime_and_clipping=params,
-            initial_rng_streams=['stable_seed(seed, centers)', 'stable_seed(seed, residuals)', 'stable_seed(seed, initial)'],
+            legacy_rng_streams=['stable_seed(seed, centers)', 'stable_seed(seed, residuals)', 'stable_seed(seed, initial)'],
             source_literals={name: _numeric_source_values(source[name]) for name in (
                 'simulation/demand.py',)},
         )

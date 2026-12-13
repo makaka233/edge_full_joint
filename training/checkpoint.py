@@ -49,11 +49,12 @@ METRIC_UNITS = {
 
 
 def write_run_identity(folder, seed, steps, mode, traffic_scale, arrival_mode,
-                       advance_chunk_seconds, checkpoint_interval):
+                       advance_chunk_seconds, checkpoint_interval, *, demand_seed=None):
     manifest = build_directory() / 'build_manifest.json'
     core = dict(
         schema='native7200-run-v1', checkpoint_schema=SCHEMA,
         configuration=dict(seed=seed, steps=steps, lifecycle_mode=mode,
+                           demand_seed=seed if demand_seed is None else demand_seed,
                            traffic_scale=traffic_scale, arrival_mode=arrival_mode,
                            advance_chunk_seconds=advance_chunk_seconds),
         code_sha256=code_identity(),
@@ -216,6 +217,8 @@ def verified_result(args, seed, out):
     if done.get('status') != 'DONE' or done.get('gs') != args.steps:
         raise RuntimeError('Terminal physical/reward summary not DONE')
     if (done.get('arrival_mode') != args.arrival_mode
+        or done.get('demand_mode',args.mode) != args.mode
+        or done.get('demand_seed',seed) != (seed if args.demand_seed is None else args.demand_seed)
         or done.get('advance_chunk_seconds') != args.advance_chunk_seconds
         or done.get('traffic_scale') != args.traffic_scale):
         raise RuntimeError('Final training identity disagrees with current request')
@@ -283,6 +286,8 @@ def run_one(args, seed):
             '--advance-chunk-seconds', str(args.advance_chunk_seconds),
             '--traffic-scale', str(args.traffic_scale),
         ]
+        if args.demand_seed is not None:
+            arguments += ['--demand-seed', str(args.demand_seed)]
         if target < args.steps:
             arguments += ['--stop-after', str(target)]
         if ck:
@@ -334,15 +339,16 @@ def main():
     p.add_argument('--seeds', type=int, nargs='+', default=TRAINING['seeds'])
     p.add_argument('--steps', type=int, default=TRAINING['restart_steps'])
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--mode', choices=['variable', 'stable', 'grow', 'decline'], default=TRAINING['mode'])
+    p.add_argument('--mode', choices=['evolving', 'variable', 'stable', 'grow', 'decline'], default=TRAINING['mode'])
+    p.add_argument('--demand-seed', type=int)
     p.add_argument('--arrival-mode', choices=['source-thinning', 'poisson-batched'], default=TRAINING['arrival_mode'])
     p.add_argument('--traffic-scale', type=float, default=TRAINING['traffic_scale'])
     p.add_argument('--restart-every', type=int, default=TRAINING['restart_every'])
     p.add_argument('--advance-chunk-seconds', type=int, default=TRAINING['advance_chunk_seconds'])
     p.add_argument('--max-segment-seconds', type=int, default=TRAINING['max_segment_seconds'])
     args = p.parse_args()
-    if len(set(args.seeds)) != len(args.seeds) or not 1 <= args.steps <= 336:
-        p.error('Require unique seeds and 1<=steps<=336')
+    if len(set(args.seeds)) != len(args.seeds) or args.steps < 1 or (args.mode != 'evolving' and args.steps > 336):
+        p.error('Require unique seeds, positive steps and at most 336 GS in legacy modes')
     if args.restart_every < 1 or args.steps % args.restart_every:
         p.error('Restart interval must divide the total GS horizon exactly')
     if args.advance_chunk_seconds < 0 or (args.advance_chunk_seconds and 7200 % args.advance_chunk_seconds):

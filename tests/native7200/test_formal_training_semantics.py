@@ -21,6 +21,39 @@ from simulation.reward import legal
 def two_plans():
     return make_plan(13),make_plan(14)
 
+
+def test_evolving_decisions_use_no_latent_rates_or_future_requests():
+    from simulation.demand import EvolvingDemand, H
+    from simulation.native.inputs import TRAINING
+    from training.trainer import create_rows
+    a,b = EvolvingDemand(41),EvolvingDemand(42)
+    empty = np.zeros((28,32),bool)
+    feature = placement_features(empty,a)
+    torch.testing.assert_close(feature, placement_features(empty,b))
+    # D and T cannot see the pre-generated current cohort before advance().
+    rows = create_rows(a,None,0,0)
+    assert len(rows) == a.counts.sum()
+    torch.testing.assert_close(feature, placement_features(empty,a))
+    layout = decode_scores_original(np.zeros((28,32)))
+    r = Runner()
+    try:
+        def obs(d):
+            return timing_observation(r,layout,layout,d,None,None,1,1)
+        np.testing.assert_array_equal(obs(a),obs(b))
+    finally:
+        r.close()
+    a.advance()
+    assert not torch.equal(feature,placement_features(empty,a))
+    assert a.clock == H
+    from agents.scheduling.policy import SWithoutPrior
+    assert not TRAINING['evolving_resource_q_prior']
+    s = SWithoutPrior(13)
+    x = torch.rand(4,32,24)
+    x[...,7] = 1
+    with torch.no_grad():
+        torch.testing.assert_close(s.team_q(x),s.online(x))
+        torch.testing.assert_close(s.team_q(x,target=True),s.target(x))
+
 def test_original_user_plan_is_deterministic_has_full_182_gs_and_64bit_uid(two_plans):
     a,b=two_plans
     assert a.identity=='b5596bed5b04a160f74fc1c1d20ce0cfb4acfe207e6ddd19bf7ddd4112c5ad18'

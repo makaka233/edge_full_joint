@@ -23,7 +23,7 @@ from simulation.topology import STAGE_SERVICE, WORK
 
 def evaluate(
     checkpoint, seed=TRAINING['eval_seeds'][0], *, d_arm='late', s_arm='late',
-    rate=TRAINING['eval_rate'], mode=TRAINING['mode'],
+    rate=TRAINING['eval_rate'], mode=None,
 ):
     if d_arm not in ('early', 'late') or s_arm not in ('early', 'late'):
         raise ValueError('D/S arm must be early or late')
@@ -31,6 +31,9 @@ def evaluate(
         raise ValueError('Rate scale must be in (0,1]')
     # Only self-generated known checkpoints; Torch pickle is not safe for foreign content.
     weights = torch.load(checkpoint, map_location='cpu', weights_only=False)
+    if mode is None:
+        mode = weights.get('demand_mode', 'variable')
+    use_prior = weights.get('resource_q_prior', True)
     x = np.asarray(weights[d_arm + '_layout'], dtype=bool)
     if not legal(x):
         raise RuntimeError('Invalid D layout in frozen model')
@@ -45,7 +48,7 @@ def evaluate(
     runner = Runner('A')
     try:
         runner.set_layout(x)
-        runner.set_native_s24(s, epsilon=0., seed=seed + 711, resource_q_prior=True)
+        runner.set_native_s24(s, epsilon=0., seed=seed + 711, resource_q_prior=use_prior)
         node = demand.node_demand(0, H)
         runner.set_stage_work_rates(node.sum(0)[STAGE_SERVICE] * WORK)
         runner.arrivals([
@@ -77,7 +80,8 @@ def evaluate(
             e2e_penalized_ms=score['mean_penalized_s'] * 1000, raw_reward=reward,
             holding_cost=holding_cost(x), replicas=int(x.sum()),
             physical_seconds=H, wall_seconds=time.perf_counter() - start,
-            physical_verify=ver, model='frozen_native_P7_resource_Q',
+            physical_verify=ver, demand_mode=mode, resource_q_prior=use_prior,
+            model='frozen_native_P7_resource_Q' if use_prior else 'frozen_native_S24_DDQN',
             warning='Single GS; not proof of D/T convergence, 1.0 is official demand rate',
         )
     finally:

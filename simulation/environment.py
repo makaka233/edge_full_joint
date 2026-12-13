@@ -33,12 +33,15 @@ TCB=C.CFUNCTYPE(None,C.c_int,C.c_double,C.c_int)
 LIB.fast_create.argtypes=[C.c_int];LIB.fast_create.restype=C.c_void_p
 _DOUBLE_PTR=C.POINTER(C.c_double)
 LIB.fast_set_city.argtypes=[C.c_void_p]+[_DOUBLE_PTR]*4;LIB.fast_set_city.restype=C.c_int
+LIB.fast_set_city_links.argtypes=[C.c_void_p,_DOUBLE_PTR];LIB.fast_set_city_links.restype=C.c_int
+LIB.fast_effective_paths.argtypes=[C.c_void_p,_DOUBLE_PTR,_DOUBLE_PTR];LIB.fast_effective_paths.restype=None
 LIB.fast_physical_tables.argtypes=[C.c_void_p]+[_DOUBLE_PTR]*4;LIB.fast_physical_tables.restype=None
 LIB.fast_set_whole_chain.argtypes=[C.c_void_p,C.c_int];LIB.fast_set_whole_chain.restype=C.c_int
 LIB.fast_enable_metrics.argtypes=[C.c_void_p];LIB.fast_enable_metrics.restype=C.c_int
 LIB.fast_metrics_count.argtypes=[C.c_void_p];LIB.fast_metrics_count.restype=C.c_uint64
 LIB.fast_drain_metrics.argtypes=[C.c_void_p,C.c_void_p,C.c_uint64];LIB.fast_drain_metrics.restype=C.c_int
 LIB.fast_resource_totals.argtypes=[C.c_void_p,_DOUBLE_PTR];LIB.fast_resource_totals.restype=None
+LIB.fast_wired_times.argtypes=[C.c_void_p,C.c_int,_DOUBLE_PTR];LIB.fast_wired_times.restype=None
 LIB.fast_use_bounded.argtypes=[C.c_void_p];LIB.fast_use_bounded.restype=C.c_int
 LIB.fast_heap_size.argtypes=[C.c_void_p];LIB.fast_heap_size.restype=C.c_uint64
 LIB.fast_bounded_capacity.argtypes=[C.c_void_p];LIB.fast_bounded_capacity.restype=C.c_uint64
@@ -101,6 +104,7 @@ class Runner:
         self.time=0.;self.allocated_arrivals=0
 
     def _set_city(self,environment,services):
+        from .native.inputs import CITY_PROFILE
         inputs=services['input']
         outputs=np.full(28,np.nan)
         for s,chain in enumerate(services['services']):
@@ -113,6 +117,21 @@ class Runner:
             raise ValueError('Invalid city table dimensions')
         if LIB.fast_set_city(self.handle,*(a.ctypes.data_as(_DOUBLE_PTR) for a in tables)):
             raise ValueError('Native city scenario rejected')
+        if CITY_PROFILE == 'regional':
+            from .city_budget import path_time
+            expected = path_time(environment)
+            rates = np.ascontiguousarray(environment['directed_bandwidth_mbps'], dtype=np.float64)
+            if LIB.fast_set_city_links(self.handle, rates.ctypes.data_as(_DOUBLE_PTR)):
+                raise ValueError('Native city link rates rejected')
+            paths, caps = self.effective_paths()
+            np.testing.assert_array_equal(caps, rates)
+            np.testing.assert_allclose(paths, expected, rtol=1e-13, atol=0.)
+
+    def effective_paths(self):
+        """Read this engine's dispatch path times and actual wired resource caps."""
+        paths=np.empty((32,32),np.float64);caps=np.empty((104,),np.float64)
+        LIB.fast_effective_paths(self.handle,paths.ctypes.data_as(_DOUBLE_PTR),caps.ctypes.data_as(_DOUBLE_PTR))
+        return paths,caps
 
     def physical_tables(self):
         """Return copies of the effective CPU, WORK, INPUT and OUTPUT tables."""
@@ -142,6 +161,19 @@ class Runner:
         totals=np.empty(168,np.float64)
         LIB.fast_resource_totals(self.handle,totals.ctypes.data_as(_DOUBLE_PTR))
         return totals
+
+    def _wired_times(self, shared):
+        seconds=np.empty(104,np.float64)
+        LIB.fast_wired_times(self.handle,int(shared),seconds.ctypes.data_as(_DOUBLE_PTR))
+        return seconds
+
+    def wired_busy_s(self):
+        """Per-link seconds with at least one active flow since creation or restore."""
+        return self._wired_times(False)
+
+    def wired_sharing_s(self):
+        """Per-link seconds with at least two active flows since creation or restore."""
+        return self._wired_times(True)
 
     def enable_event_trace(self,path,manifest,*,limit=50000):
         """Diagnostic original-P9 parity export (never active in production training)."""
@@ -271,6 +303,10 @@ class Runner:
         return cpu,flight,links
     @staticmethod
     def physical_routes():
+        from .native.inputs import CITY_PROFILE, ENVIRONMENT
+        if CITY_PROFILE == 'regional':
+            from .city_budget import path_time
+            return path_time(ENVIRONMENT),np.array(ENVIRONMENT['directed_bandwidth_mbps'],float)
         paths=np.empty((32,32),np.float64);caps=np.empty((104,),np.float64)
         LIB.fast_paths(paths.ctypes.data_as(C.POINTER(C.c_double)),
                        caps.ctypes.data_as(C.POINTER(C.c_double)))

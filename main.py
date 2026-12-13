@@ -38,7 +38,7 @@ def build_directory(override=None):
     configured = override or os.environ.get('FAST_NATIVE_BUILD_DIR')
     if configured:
         return Path(configured).expanduser().resolve()
-    return RESULTS / 'ENV_FAIR_20261213' / 'build'
+    return RESULTS / 'ENV_REGIONAL_20261213' / 'build'
 
 
 def status(build_dir=None):
@@ -207,7 +207,7 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
         'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-check', 'city-review', *COMMANDS])
     parser.add_argument('--city-key', type=int, help='Select city profile. 0 = nominal hardware, positive = resampled hardware')
-    parser.add_argument('--city-profile', choices=('compact','dense'),
+    parser.add_argument('--city-profile', choices=('compact','dense','regional'),
                         help='Use role-based city demand with compact or dense interstage inputs')
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')

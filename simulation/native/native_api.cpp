@@ -13,6 +13,15 @@ FAST_API int fast_set_city(void*x,const double*cpu,const double*work,const doubl
  try{reinterpret_cast<Engine*>(x)->set_city(cpu,work,input,output);return 0;}
  catch(...){return -1;}
 }
+FAST_API int fast_set_city_links(void*x,const double*mbps){
+ try{reinterpret_cast<Engine*>(x)->set_city_links(mbps);return 0;}
+ catch(...){return -1;}
+}
+FAST_API void fast_effective_paths(void*x,double*paths,double*caps){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ std::memcpy(paths,e.PATH_TIME,sizeof(e.PATH_TIME));
+ for(int i=0;i<104;i++)caps[i]=e.resources[32+i].cap;
+}
 FAST_API void fast_physical_tables(void*x,double*cpu,double*work,double*input,double*output){
  const auto&e=*reinterpret_cast<Engine*>(x);
  std::copy_n(e.CPU,32,cpu);std::copy_n(e.WORK,28,work);
@@ -40,6 +49,15 @@ FAST_API int fast_drain_metrics(void*x,void*dest,uint64_t bytes){
 FAST_API void fast_resource_totals(void*x,double*out){
  const auto&e=*reinterpret_cast<Engine*>(x);
  for(int i=0;i<168;i++)out[i]=e.resources[i].served;
+}
+FAST_API void fast_wired_times(void*x,int shared,double*out){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ for(int i=0;i<104;i++){
+   const auto&r=e.resources[32+i];
+   const double tail=std::max(0.,e.now-std::max(e.wired_epoch,r.last));
+   out[i]=(shared?e.wired_shared[i]:e.wired_busy[i])
+          +(r.jobs.size()>=(shared?2u:1u)?tail:0.);
+ }
 }
 FAST_API void fast_profile_start(void*x){
  auto&e=*reinterpret_cast<Engine*>(x);

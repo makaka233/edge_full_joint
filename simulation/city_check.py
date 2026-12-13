@@ -88,6 +88,8 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
             old = matrices[plan[max(0, p-1)]]
             changed = not np.array_equal(matrix, old)
             before = r.resource_totals()
+            if CITY_PROFILE == 'regional':
+                busy, shared = r.wired_busy_s(), r.wired_sharing_s()
             table = tables[p]
             r.arrivals_array(table)
             # An in-flight whole chain must finish on the host it started on.
@@ -115,6 +117,12 @@ def play(folder, arm, plan, tables, tail, matrices, prefix=None, save_at=()):
                                 holding=holding_cost(matrix), switch=switch_cost(old, matrix),
                                 cpu_peak=float(utilization[:32].max()), link_peak=float(utilization[32:136].max()),
                                 ap_peak=float(utilization[136:].max()), utilization=utilization.tolist()))
+            if CITY_PROFILE == 'regional':
+                busy = r.wired_busy_s() - busy
+                shared = r.wired_sharing_s() - shared
+                require((shared >= -1e-8).all() and (shared <= busy+1e-8).all()
+                        and (busy <= H+1e-8).all(), 'wired occupancy')
+                windows[-1].update(busy_s=busy.tolist(), shared_s=shared.tolist())
             if p+1 in save_at:
                 path = r.save_physical(folder / f'{arm}_gs{p+1}.bin')
                 saved[p+1] = (path, parts.copy(), windows.copy(), timeline.copy())
@@ -311,7 +319,7 @@ def main():
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     demand = CityDemand(args.seed)
-    matrices = layouts()
+    matrices = layouts(args.start_day)
     head = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     write(out / 'identity.json', dict(commit=head, seed=args.seed, city_key=CITY_KEY,
           start_day=args.start_day, city_profile=CITY_PROFILE, demand_config=demand.plan.config,

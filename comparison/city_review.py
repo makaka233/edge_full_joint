@@ -38,7 +38,9 @@ def compare(summary, arm, base):
 def check_bounds(identity, counts, bound):
     """Rebuild weaker bounds from the physical tables, without the packing DP."""
     profile, svc = identity['profile'], identity['services']
-    fast_nodes = (0, 8, 24)
+    fast_nodes = (0, 8, 16, 24) if identity.get('city_profile') == 'regional' else (0, 8, 24)
+    if identity.get('city_profile') == 'regional':
+        check(bound['c_nodes'] == list(fast_nodes), 'regional fast stations')
     cpu = profile['cpu']
     fast = max(cpu)
     slow = max(v for i, v in enumerate(cpu) if i not in fast_nodes)
@@ -381,6 +383,41 @@ def fair_diagnostics(folder, groups):
                 mean_observed_gain_pct=mean(gains) if None not in gains else None, groups=rows)
 
 
+REGIONAL_DAYS = {16041: 0, 16042: 5}
+REGIONAL_KEYS = (16043, 16044)
+
+
+def regional_pairs(folder, groups):
+    """Hold demand fixed across resources, and resources fixed across days."""
+    from simulation.native.paths import NATIVE
+    header = (NATIVE/'scenario.hpp').read_text(encoding='utf-8')
+    common, arrivals, resources = None, {}, {}
+    for row in groups:
+        path = folder/row['folder']
+        ident = read(path/'identity.json')
+        seed, key = row['demand'], row['resource']
+        check(ident['city_profile'] == 'regional' and ident['paired'] and
+              ident['whole_continuation'] == 'local one-stage lookahead' and
+              ident['start_day'] == REGIONAL_DAYS[seed], 'regional protocol')
+        fixed = [ident[k] for k in ('runtime','services','dispatch','demand_config')]
+        fixed.append({k:v for k,v in ident['fixtures'].items() if not k.endswith('_office')})
+        if common is None:
+            common = fixed
+        check(common == fixed, 'regional controls')
+        trace = ident['plan'], read(path/'input.json'), read(path/'minute_rates.json'), ident['fixtures']
+        check(arrivals.setdefault(seed, trace) == trace, 'regional demand pairing')
+        check(resources.setdefault(key, ident['profile']) == ident['profile'], 'regional hardware pairing')
+        fair_metrics(path, row)
+        row['arms'] = {name: {k:s[k] for k in ('completed_ms','p99_ms','timeout','n','inter_pct',
+                                               'inter_ms','first_ms','cpu_ms','peak_cpu','peak_link')}
+                       for name,s in read(path/'summary.json').items()}
+        row['network'] = network_evidence(path, ident, header)
+    check(len({json.dumps(p,sort_keys=True) for p in resources.values()}) == len(resources),
+          'duplicate regional hardware')
+    return dict(demand_seeds=sorted(arrivals), resource_keys=sorted(resources),
+                paired_inputs=True, paired_hardware=True)
+
+
 def restore_counts(path, ident):
     """Recover exactly the recorded AP/service marks without starting the engine."""
     import numpy as np
@@ -553,6 +590,16 @@ def network_evidence(path, ident, header):
         excess_s = sharing['wired']['high_ms']*summary['completed']/1000 + summary['n']*18e-8
         arms[name] = dict(cross=peak(cross), local=peak(local), egress_peak_pct=float(100*outbound.max()),
                           any_shared_time_upper_pct=100*excess_s/86400)
+        if ident.get('city_profile') == 'regional':
+            busy = np.asarray([w['busy_s'] for w in windows])
+            shared = np.asarray([w['shared_s'] for w in windows])
+            check(busy.shape == shared.shape == (12,104) and (shared >= -1e-8).all()
+                  and (shared <= busy + 1e-8).all(), 'measured wired intervals')
+            check(np.allclose(busy, u*7200, rtol=0, atol=.01), 'wired service and busy time')
+            arms[name].update(busy_link_s=float(busy.sum()), shared_link_s=float(shared.sum()),
+                              cross_busy_link_s=float(busy[:,cross].sum()),
+                              cross_shared_link_s=float(shared[:,cross].sum()),
+                              cross_shared_busy_pct=float(100*shared[:,cross].sum()/busy[:,cross].sum()))
     return dict(cross_links=[links[i] for i in cross], egress_mbps=[int(bw[x].sum()) for x in cuts],
                 arbitrary_layout_link_upper_pct=float(100*demand.max()/120/bw.min()), arms=arms)
 
@@ -616,6 +663,54 @@ def structure_review(folder, result):
                 isolated_two_days=both)
 
 
+def regional_structure(folder, result):
+    """Fixed ordinary tiers, all permutations and repetitions of the preset fast bundles."""
+    import itertools
+    import numpy as np
+    from simulation.city_budget import path_time
+    from simulation.native.inputs import CITY_PROFILE
+    check(CITY_PROFILE == 'regional', 'select --city-profile regional')
+    check(json.loads(json.dumps(result)) == read(folder/'review/paired.json'), 'regional ledger mismatch')
+    fast = [0,8,16,24]
+    groups = result['groups']
+    ids = {g['folder']: read(folder/g['folder']/'identity.json') for g in groups}
+    candidates = [np.array(x, bool) for ident in ids.values()
+                  for k,x in ident['fixtures'].items() if k.startswith('split_')]
+    bundles = sorted({tuple(np.flatnonzero(m[:,i]).tolist()) for m in candidates for i in fast})
+    choices = list(itertools.product(range(len(bundles)), repeat=4))
+    fixed = candidates[0].copy()
+    fixed[:,fast] = False
+    for candidate in candidates:
+        other = candidate.copy()
+        other[:,fast] = False
+        check(np.array_equal(fixed, other), 'ordinary layouts')
+    mats = np.repeat(fixed[None,:,:], len(choices), axis=0)
+    for m, ids_at_sites in zip(mats, choices):
+        for node, j in zip(fast, ids_at_sites):
+            m[list(bundles[j]),node] = True
+    traces, costs, rows = {}, {}, {}
+    for name, ident in ids.items():
+        p, svc = ident['profile'], ident['services']
+        seed, key = ident['seed'], ident['city_key']
+        if seed not in traces:
+            traces[seed] = restore_counts(folder/name, ident)
+        if key not in costs:
+            check(mats.any(2).all(), 'stage coverage')
+            for kind, tol in [('ram',1e-6),('ssd',1e-5)]:
+                used = mats.transpose(0,2,1) @ np.asarray(svc[kind+'_stage'])
+                check((used <= np.asarray(p[kind+'_node'])+tol).all(), 'candidate capacity')
+            costs[key] = isolated_costs(ident, mats, path_time(p))
+        n = traces[seed]
+        regional = n.reshape((12,4,8,10)).sum(2)
+        row = isolate_demand(n, choices, costs[key])
+        row['video_requests_by_region'] = regional[:,:,2].tolist()
+        row['region_ssd_gib'] = np.asarray(p['ssd_node']).reshape(4,8).sum(1).tolist()
+        row['all_services_ssd_gib'] = sum(svc['ssd_stage'])
+        rows[name] = row
+    return dict(physical_commit=groups[0]['commit'], additional_gs=0, fast=fast, bundles=bundles,
+                legal_per_hardware=len(choices), groups=rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', type=Path, required=True)
@@ -626,10 +721,18 @@ def main():
     shift = (args.input / 'd7311_r0').is_dir()
     balance = (args.input / 'd8211_r0').is_dir()
     fair = any(args.input.glob('d*_r15033_*'))
-    if args.structure and not fair:
-        parser.error('--structure needs the paired FAIR ledgers')
-    check(sum((shift,balance,fair)) <= 1, 'multiple protocols in one input folder')
-    if fair:
+    regional = any(read(p).get('city_profile') == 'regional'
+                   for p in args.input.glob('d*_r*/identity.json'))
+    if args.structure and not (fair or regional):
+        parser.error('--structure needs the paired FAIR or REGIONAL ledgers')
+    check(sum((shift,balance,fair,regional)) <= 1, 'multiple protocols in one input folder')
+    if regional:
+        balance = True
+        pairs = [(s,k) for s in REGIONAL_DAYS for k in REGIONAL_KEYS]
+        check({p.parent.name for p in args.input.glob('d*_r*/identity.json')} ==
+              {f'd{s}_r{k}' for s,k in pairs}, 'incomplete or extra regional groups')
+        budget = 56
+    elif fair:
         balance = True
         cases = [(s,day,payload) for s,day in ((15031,0),(15032,5)) for payload in ('compact','dense')]
         pairs = [(s,15033) for s,day,payload in cases]
@@ -650,6 +753,8 @@ def main():
         result = group(folder, periods, shift, balance)
         if fair:
             result.update(payload=payload, day=cases[i][1], folder=folder.name)
+        if regional:
+            result.update(day=REGIONAL_DAYS[seed], folder=folder.name)
         check((result['demand'],result['resource'],result['physical_gs'])==(seed,key,budget), folder)
         if not shift and (seed,0) in pairs:
             check(read(folder/'input.json')==read(args.input/f'd{seed}_r0/input.json'), 'hardware pairing')
@@ -678,12 +783,12 @@ def main():
         decisions[test] = dict(hits=hits, mean_net_ms_gs=sum(r['net_ms_gs'] for r in rows)/4,
                                passed=hits>=3 and all(r['reliable'] and r['net_ms_gs']>=0 for r in rows))
     result = dict(decisions=decisions, groups=groups, source_sha256=hashes)
-    if fair:
-        result['pair_checks'] = fair_pairs(args.input,groups)
+    if fair or regional:
+        result['pair_checks'] = (regional_pairs if regional else fair_pairs)(args.input,groups)
         decisions['interstage_share_hits'] = sum(g['reference_share_met'] for g in groups)
         decisions['dynamic_faster_than_static'] = sum(g['static_split']['gain_ms']>0 for g in groups)
         if args.structure:
-            audit = structure_review(args.input, result)
+            audit = (regional_structure if regional else structure_review)(args.input, result)
             args.output.mkdir(parents=True, exist_ok=False)
             (args.output/'structure.json').write_text(
                 json.dumps(audit, indent=2, allow_nan=False)+'\n', encoding='utf-8')
@@ -696,7 +801,7 @@ def main():
         writer.writeheader()
         writer.writerows(periods)
     (args.output/'paired.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
-    if fair:
+    if fair or regional:
         (args.output/'diagnostics.json').write_text(
             json.dumps(diagnostics, indent=2, allow_nan=False)+'\n', encoding='utf-8')
     print(json.dumps(decisions,indent=2))

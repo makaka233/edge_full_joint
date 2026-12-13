@@ -153,7 +153,11 @@ public:
  // Per-engine copies keep the compiled reference scenario immutable. All
  // dispatch features, caches and physical jobs read the same effective tables.
  double CPU[32],WORK[28],INPUT[28],OUTPUT[28];
+ double PATH_TIME[32][32];
  array<Resource,168> resources;
+ // Diagnostic clocks only. A restored fork starts a new measurement interval.
+ double wired_epoch=0.;
+ array<double,104> wired_busy{},wired_shared{};
  priority_queue<Event,vector<Event>,Later> heap;
  array<array<float,32>,28> next_full;
  // Derived only: rebuilt on layout changes and physical checkpoint restore.
@@ -209,6 +213,7 @@ public:
  Engine(const string&layout){
   if(layout!="A"&&layout!="B")throw runtime_error("layout must A or B");
   copy_tables(model::CPU,model::WORK,model::INPUT,model::OUTPUT);
+  std::memcpy(PATH_TIME,model::PATH_TIME,sizeof(PATH_TIME));
   set_layout(layout);
   for(int i=0;i<104;i++)resources[32+i].cap=BANDWIDTH[i];
   for(int i=0;i<32;i++)resources[136+i].cap=300.;
@@ -229,6 +234,21 @@ public:
      if(output[STAGES[START[s]+i-1]]!=input[STAGES[START[s]+i]])
        throw runtime_error("inconsistent city stage boundary");
    copy_tables(cpu,work,input,output);
+   rebuild_next();
+ }
+ void set_city_links(const double*mbps){
+   if(now!=0.||serial!=0)throw runtime_error("link rates must be set before arrivals");
+   for(int i=0;i<104;i++)
+     if(!(mbps[i]>0. && mbps[i]<=model::BANDWIDTH[i]))
+       throw runtime_error("invalid usable link bandwidth");
+   // Registered route order is fixed. Every transfer competes on the same
+   // directed resource whose full-rate time enters P3 and the observations.
+   for(int i=0;i<104;i++)resources[32+i].cap=mbps[i];
+   for(int a=0;a<32;a++)for(int b=0;b<32;b++){
+     double seconds=0.;
+     for(int h=0;h<ROUTE_L[a][b];h++)seconds+=1./mbps[ROUTE[a][b][h]];
+     PATH_TIME[a][b]=seconds;
+   }
    rebuild_next();
  }
  void set_layout(const string&layout){
@@ -342,6 +362,11 @@ public:
  void settle(int idx){
   Resource&r=resources[idx];double dt=now-r.last;
   if(dt < -1e-8)throw runtime_error("negative settling dt");
+   if(idx>=32&&idx<136&&!r.jobs.empty()){
+     const double interval=max(0.,now-max(wired_epoch,r.last));
+     wired_busy[idx-32]+=interval;
+     if(r.jobs.size()>=2)wired_shared[idx-32]+=interval;
+   }
   for(Job& j:r.jobs){double amount=min(j.remaining,max(0.,dt)*j.rate);
     j.remaining-=amount;kahan(r.served,r.served_comp,amount);
   }
@@ -1045,6 +1070,7 @@ public:
    string stage_state(stage_rng_len,'\0');f.read(stage_state.data(),stage_rng_len);
    std::istringstream in_stage(stage_state);in_stage>>stage_rng;
    if(!f || !in || !in_stage)throw runtime_error("checkpoint RNG state corrupt");
+   wired_epoch=now;wired_busy.fill(0.);wired_shared.fill(0.);
    if(compact_requests&&ring_requests.empty())throw runtime_error("checkpoint bounded ring missing");
    if(native_s24_enabled&&native_s24_weights.size()!=14081)
       throw runtime_error("checkpoint S24 weights missing");
@@ -1135,17 +1161,11 @@ public:
   }
   if(has_switch&&!switched&&switch_at<=end){now=switch_at;set_layout(switch_layout);switched=true;trace_layout(switch_at);}
   now=end+DEADLINE+1e-6;
-  for(auto&r:resources){settle_resource_at(r);}
+  for(int i=0;i<168;i++)settle(i);
   for(const auto&r:resources){
     double rest=0;for(const auto&j:r.jobs)rest+=j.remaining;
     stats.work_error=max(stats.work_error,abs(r.submitted-r.served-r.discarded-rest));
   }
- }
- void settle_resource_at(Resource&r){
-  double dt=now-r.last;
-  if(dt<-1e-8)throw runtime_error("resource event after stop");
-  for(auto&j:r.jobs){double d=min(j.remaining,max(0.,dt)*j.rate);j.remaining-=d;kahan(r.served,r.served_comp,d);}
-  r.last=now;
  }
  void write_output(const string&path,double end){
   ofstream o(path,ios::binary);if(!o)throw runtime_error("write failed");

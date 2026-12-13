@@ -1,0 +1,19 @@
+{
+  "profile": "ENV_REGIONAL_20261213",
+  "region_nodes": ["C","B","E","E","B","B","E","E"],
+  "tiers": {
+    "C": [20,4.25,8.5],
+    "B": [8,8.5,19],
+    "E": [5,2.75,4.25]
+  },
+  "service_mbps": {"local": 100, "interregion": 20},
+  "tensor_bytes_per_element": 1,
+  "fixed_fraction": [0.35,0.40,0.25,0.25,0.25,0.20,0.20,0.35],
+  "out_probability": [0.92,0.76],
+  "depart_hours": [[6.75,8.25],[8,10]],
+  "return_hours": [[16.75,18.25],[16.75,18.25]],
+  "preferred_services": {
+    "mobile": {"home_mix":[2,5,8], "work_mix":[1,2,9], "transit_mix":[], "leisure_mix":[1,2,8]},
+    "fixed": {"work_mix":[4,6], "other_mix":[2]}
+  }
+}

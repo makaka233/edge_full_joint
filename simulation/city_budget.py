@@ -34,6 +34,17 @@ def _routes():
     return src, dst, routes[src, dst, hop]
 
 
+def path_time(profile):
+    """Seconds per Mbit along each registered path at the usable directed rates."""
+    rates = np.asarray(profile['directed_bandwidth_mbps'], dtype=float)
+    if rates.shape != (104,) or not np.isfinite(rates).all() or (rates <= 0).any():
+        raise ValueError('Expected 104 positive finite directed link rates')
+    src, dst, link = _routes()
+    seconds = np.zeros((32, 32))
+    np.add.at(seconds, (src, dst), 1. / rates[link])
+    return seconds
+
+
 def _metrics(rps, seconds, colocated, boundaries):
     # Weight co-location by transitions, and delay by requests.
     names = ("wireless", "first_wired", "interstage", "cpu")

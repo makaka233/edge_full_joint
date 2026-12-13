@@ -1,7 +1,7 @@
-"""Physical probes only. Every arm shares all 29 ordinary servers."""
+"""Fixed physical probes. No learned placement or timing decisions."""
 import numpy as np
 
-from .native.inputs import SERVICES
+from .native.inputs import CITY_PROFILE, SERVICES
 from .reward import legal
 
 CHAINS = SERVICES["services"]
@@ -31,7 +31,58 @@ FAST = {
 }
 
 
-def layouts():
+def regional_layouts(day):
+    """Four identical site tiers. The day type determines the destination, never the trace."""
+    # B stations keep complete fallback chains. The local E stations can
+    # hold small entire chains or front ends but not a large inference model.
+    anchors = {
+        1:(2,9), 4:(5,8), 5:(1,7),
+        9:(2,9), 12:(1,7), 13:(5,8),
+        17:(2,9), 20:(0,4), 21:(1,7),
+        25:(4,6), 28:(0,9), 29:(2,4),
+    }
+    for region in (0,8,16,24):
+        anchors[region+2] = (3,)
+        anchors[region+3] = (7,)
+    base = np.zeros((28,32), bool)
+    for node, services in anchors.items():
+        for s in services:
+            base[CHAINS[s],node] = True
+
+    # Keep the video gateway near the mobile population. Search, video and
+    # LiDAR cannot run whole on C. Put the first two stages together if they fit.
+    video, search, lidar = (6,7), (3,4), (19,9,11)
+    speech, ar, ocr = (CHAINS[i] for i in (5,8,9))
+    weekend = day % 7 >= 5
+    fast = {
+        'split_home': (video, ar, ocr, speech),
+        'split_office': (search, ar, video, speech) if weekend else (ocr, video, search, lidar),
+        'split_mixed': (video, search, ar, speech),
+        'whole_home': (ar, ocr, ar, speech),
+        'whole_office': (speech, ocr, ar, speech) if weekend else
+                        (ar, ocr, speech, (*CHAINS[4], *CHAINS[7])),
+        'whole_mixed': (speech, ocr, ar, (*CHAINS[4], *CHAINS[7])),
+    }
+    out = {}
+    for name, groups in fast.items():
+        x = base.copy()
+        for region, stages in zip((0,8,16,24), groups):
+            x[list(stages),region] = True
+            if name.startswith('whole_'):
+                x[CHAINS[3],region+6] = True
+                x[CHAINS[7],region+7] = True
+            else:
+                x[[3,6],region+6] = True
+                x[[18],region+7] = True
+        if not legal(x):
+            raise ValueError(f'Infeasible regional layout: {name}')
+        out[name] = x
+    return out
+
+
+def layouts(start_day=0):
+    if CITY_PROFILE == 'regional':
+        return regional_layouts(start_day)
     base = np.zeros((28, 32), bool)
     for host, services in GENERAL.items():
         for service in services:

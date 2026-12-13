@@ -33,6 +33,7 @@ SOURCE_FILES = (
     "configs/training.yaml",
     "configs/city.yaml",
     "configs/city_demand.yaml",
+    "configs/city_regional.yaml",
     "simulation/city_budget.py",
     "simulation/city_bound.py",
     "simulation/city_layouts.py",
@@ -418,6 +419,33 @@ def audit(root=ROOT, build_dir=None):
                                  physical_tables='validated and read back per instance in city-check')
         return dict(profile=city['profile'], tiers=len(city['tiers']), history_only=True)
     check('city_overlay', city_parameters)
+
+    def regional_parameters():
+        cfg = json.loads(source['configs/city_regional.yaml'])
+        demand = json.loads(source['configs/city_demand.yaml'])
+        city = json.loads(source['configs/city.yaml'])
+        _require(cfg['region_nodes'] == list('CBEEBBEE'), 'Regional node order')
+        _require(cfg['tensor_bytes_per_element'] == 1, 'Regional tensor format')
+        for kind in ('mobile','fixed'):
+            roles = cfg['preferred_services'][kind]
+            _require(set(roles) == set(city['fair']['preferred_services'][kind]) and
+                     all(set(ids) <= set(demand[kind]['services']) for ids in roles.values()), 'Regional roles')
+        _require(len(cfg['fixed_fraction']) == len(demand['clock_hours'])
+                 and len(cfg['out_probability']) == 2
+                 and all(0 < x < 1 for x in cfg['fixed_fraction'] + cfg['out_probability']), 'Regional activity')
+        cap = cfg['service_mbps']
+        for i,(a,b,_) in enumerate(environment()['edges']):
+            rate = cap['local' if a//8 == b//8 else 'interregion']
+            _require(0 < rate <= min(environment()['directed_bandwidth_mbps'][2*i:2*i+2]), 'Regional rate')
+        resources = [cfg['tiers'][t] for t in cfg['region_nodes']]
+        for i,k in enumerate(('ram_stage','ssd_stage'),1):
+            sizes = city['services'][k]
+            _require(min(t[i] for t in resources) > 0, 'Regional storage')
+            _require(max(t[i] for t in resources)*(1-city['jitter'][i]) >=
+                     max(sum(sizes[z] for z in chain) for chain in service_data()['services']),
+                     'Regional whole-chain support')
+        return dict(profile=cfg['profile'], directed_service_mbps=cap, fixed_routes=True)
+    check('regional_overlay', regional_parameters)
 
     if build_dir is not None:
         check('compiled_binary_identity', lambda: validate_binary(build_dir, project=root))

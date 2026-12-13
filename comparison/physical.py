@@ -646,13 +646,47 @@ def value_summary(scores):
                 per_window=decomposition, per_service=(costs(groups['static']).sum(0)/n.sum()).tolist()),groups
 
 
+def fast_node_diagnostic(counts, nodes):
+    """Relaxed CPU-only calculation; not a bound on physical redeployment gains.
+
+    Assume one available 10 CU/s replica of each stage, and a single optional
+    20 CU/s copy. Pool fast-site RAM, screen individual fit only, and ignore
+    queues and links. The DP maximizes accumulated milliseconds saved.
+    """
+    cpu = np.asarray(E['cpu'])
+    fast = nodes[cpu==20]
+    fits = (STAGE[:,None,:]<=fast).all(2).any(1)
+    owners = np.empty(28,dtype=int)
+    for s,chain in enumerate(CHAINS):
+        owners[chain] = s
+    ram = STAGE[:,0].astype(int)
+    if not np.array_equal(ram,STAGE[:,0]):
+        raise ValueError('DP requires integer GiB')
+    def savings(freq):
+        gain = freq[owners]*np.array(S['work'])*1000*(1/10-1/20)
+        values = np.zeros(int(fast[:,0].sum())+1)
+        for i in np.flatnonzero(fits):
+            m = ram[i]
+            values[m:] = np.maximum(values[m:],values[:-m]+gain[i])
+        return values[-1]
+    freq = counts.sum(1)
+    work = np.array([sum(S['work'][i] for i in chain) for chain in CHAINS])
+    shares = counts/counts.sum((1,2))[:,None,None]
+    return dict(static_ms=savings(freq.sum(0))/freq.sum(),
+                adaptive_ms=sum(map(savings,freq))/freq.sum(),
+                cpu=(freq@work/H/cpu.sum()).tolist(),
+                tv_from_first=(abs(shares-shares[:1]).sum((1,2))/2).tolist(),
+                service_tv_from_first=(abs(shares.sum(1)-shares[:1].sum(1)).sum(1)/2).tolist())
+
+
+
 def deployment_report(old, paired):
     records = {}
     for label,folder in [('original',old/'windows'),('baseline',paired/'baseline'),('swap',paired/'swap')]:
         rows, cohorts = {}, {}
         for seed in SEEDS:
             result = json.loads((folder/f'windows-{seed}.json').read_text())
-            prior = json.loads((old/f'windows-{seed}.json').read_text())
+            prior = json.loads((old/'windows'/f'windows-{seed}.json').read_text())
             if prior['trace']!=result['trace']:
                 raise ValueError('Cannot compare unmatched requests')
             scores = result['scores']
@@ -673,6 +707,9 @@ def deployment_report(old, paired):
                     info['replicas'] = int(x.sum())
                     info['storage'] = ((x.T@STAGE).sum(0)/nodes.sum(0)).tolist()
                     info['fast_ram_used'] = (x.T@STAGE)[np.array(E['cpu'])==20,0].tolist()
+                    info['fast_offered'] = load[:,:32][:,np.array(E['cpu'])==20].mean(1).tolist()
+                with np.load(old/'traces'/f'trace-{seed}.npz') as f:
+                    info['relaxed'] = fast_node_diagnostic(f['counts'][np.array(DAYS)*12+1],nodes)
             rows[seed] = info
             for k,v in groups.items():
                 cohorts.setdefault(k,[]).extend(v)

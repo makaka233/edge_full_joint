@@ -49,6 +49,16 @@ def test_switch_gain_decomposition():
     np.testing.assert_allclose(r['components'],[-6,0,16])
 
 
+def test_identical_mix_has_no_relaxed_reallocation_gain():
+    from comparison.physical import NODE, fast_node_diagnostic
+    counts = np.ones((5,32,10),dtype=int)
+    counts[1] *= 8
+    result = fast_node_diagnostic(counts,NODE)
+    assert result['adaptive_ms'] == pytest.approx(result['static_ms'])
+    assert result['cpu'][1] == pytest.approx(8*result['cpu'][0])
+    assert result['service_tv_from_first'] == [0.]*5
+
+
 def test_catalog(capsys):
     run.catalog()
     out = capsys.readouterr().out

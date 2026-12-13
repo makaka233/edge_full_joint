@@ -8,8 +8,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from edge_d.graph_action import Proposal, gaussian_log_density
+from edge_d.graph_action import DELTA, Proposal, gaussian_log_density
+from edge_d.density_head import DensityHead
 from .environment_b import dump, table
+from .environment_b_design import resources
 from .environment_b_pair import require
 from .urban_graph_audit import fingerprint
 from .urban_value import DRAWS, SEEDS, TRAIN, ROOT, city_profile, cold
@@ -32,6 +34,15 @@ def components(shift):
 
 def read(root, path):
     return json.loads((root/path).read_bytes())
+
+
+def relaxed_pressure(y, head):
+    """Analytical row optima after dropping BOTH capacities. No placement is emitted."""
+    marginal = np.sort(np.rint(y/DELTA), axis=1)[:,::-1] + head.margins
+    counts = np.maximum(1, (marginal>0).sum(1))
+    amount = counts @ head.sizes
+    return dict(stage_counts=counts.tolist(), total=int(counts.sum()),
+                ties=int((marginal==0).sum()), ram_gib=float(amount[0]), ssd_gib=float(amount[1]))
 
 
 def replay(root, seed, state, rows):
@@ -66,11 +77,39 @@ def replay(root, seed, state, rows):
     after = model.scores(state).detach().double().numpy()-scale.offset
     shift = after-before
     report = components(shift)
+    head = DensityHead(*resources(city_profile()['hardware']))
+    report.update(gaussian_kl=float((shift**2).sum()/(2*.5**2)),
+                  capacity_gib=head.capacities.sum(0).tolist(),
+                  relaxed_diagnostic={k:relaxed_pressure(v,head) for k,v in (
+                      ('before',before), ('common_only',before+shift.mean()),
+                      ('residual_only',after-shift.mean()), ('after',after))})
     report.update(seed=seed, model_after=fingerprint(model), gradient_sha256=result['gradient_sha256'],
                   highest_changed=int((before.argmax(1)!=after.argmax(1)).sum()),
                   positive_entries=int((shift>0).sum()))
     return report, [dict(seed=seed,stage=i,host=j,before=before[i,j],after=after[i,j],delta=shift[i,j])
                     for i,j in np.ndindex(shift.shape)]
+
+
+def draw(out, entries):
+    """All 896 logit differences, with fixed colour scales across seeds."""
+    from matplotlib.figure import Figure
+    fig = Figure(figsize=(11.5,8.2),layout='constrained')
+    axes = fig.subplots(2,2)
+    shifts = [np.array([r['delta'] for r in group]).reshape(28,32) for group in entries]
+    fig.suptitle('One D update   /   Continuous scores before binary deployment', weight='bold')
+    for j, (views,label) in enumerate(((shifts,'Score change'),
+                                        ([z-z.mean() for z in shifts],'Change minus global shift'))):
+        limit = max(float(np.abs(z).max()) for z in views) or 1
+        for i,z in enumerate(views):
+            ax = axes[i,j]
+            vmin = -limit if j or min(a.min() for a in views)<0 else 0
+            im = ax.imshow(z, aspect='auto', cmap='RdBu_r' if j else 'viridis',
+                           interpolation='nearest', vmin=vmin,vmax=limit)
+            ax.set_title(f'Seed {SEEDS[i]}    /    {label}', fontsize=11)
+            ax.set(ylabel='Stage',xlabel='Host')
+        fig.colorbar(im,ax=axes[:,j],shrink=.82)
+    with (out/'scores.png').open('xb') as f:
+        fig.savefig(f,format='png',dpi=145)
 
 
 def run(root, out):
@@ -84,6 +123,7 @@ def run(root, out):
     out.mkdir(exist_ok=False)
     table(out/'score_changes.csv', [r for group in entries for r in group])
     dump(out/'decomposition.json', dict(source=read(root,'identity.json')['commit'], results=results))
+    draw(out, entries)
     print(results)
 
 

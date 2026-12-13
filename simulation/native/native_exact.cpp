@@ -12,6 +12,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <queue>
 #include <stdexcept>
 #include <string>
@@ -57,6 +58,15 @@ inline void kahan(double&total,double&corr,double increment){
  double y=increment-corr;double t=total+y;corr=(t-total)-y;total=t;
 }
 struct PeriodScore {int arrived=0,done=0,timed_out=0;double delay_sum=0.,completed_delay_sum=0.;};
+// Optional evaluation ledger. Each row contains actual simulated seconds, even
+// on deadline cancellation. The reward ledger continues to charge 11.5 s.
+struct RequestMetrics {
+ int32_t id;
+ uint8_t service,timeout,colocated,boundaries;
+ double arrival,e2e,radio,first,inter,cpu;
+};
+struct ActiveMetrics {RequestMetrics row;double since;};
+static_assert(sizeof(RequestMetrics)==56 && sizeof(ActiveMetrics)==64,"metrics ABI changed");
 using SchedulerCB=int (*)(int,double,int,const float*,const unsigned char*);
 using TerminalCB=void (*)(int,double,int);
 struct StageSample {
@@ -140,6 +150,9 @@ public:
  vector<Req> ring_requests;
  vector<Input> pending_arrivals;
  uint64_t max_ring_slots=0;
+ // Per-engine copies keep the compiled reference scenario immutable. All
+ // dispatch features, caches and physical jobs read the same effective tables.
+ double CPU[32],WORK[28],INPUT[28],OUTPUT[28];
  array<Resource,168> resources;
  priority_queue<Event,vector<Event>,Later> heap;
  array<array<float,32>,28> next_full;
@@ -171,12 +184,52 @@ public:
  SchedulerCB scheduler_callback=nullptr;
  TerminalCB terminal_callback=nullptr;
  vector<PeriodScore> periods;
+ bool whole_chain=false,metrics_enabled=false;
+ map<int,ActiveMetrics> active_metrics; // Stable checkpoint order, active requests only.
+ vector<RequestMetrics> finished_metrics;
+ static bool chain_layout(const array<array<unsigned char,32>,28>&layout){
+   for(int s=0;s<10;s++)for(int i=1;i<LEN[s];i++)
+     if(layout[STAGES[START[s]+i]]!=layout[STAGES[START[s]]])return false;
+   return true;
+ }
+ void account_segment(const Req&r,int resource){
+   auto&m=active_metrics.at(r.id);
+   const double dt=now-m.since;m.since=now;
+   if(resource>=136)m.row.radio+=dt;
+   else if(resource<32)m.row.cpu+=dt;
+   else if(r.stage==0)m.row.first+=dt;
+   else m.row.inter+=dt;
+ }
+ void finish_metrics(const Req&r){
+   auto&row=active_metrics.at(r.id).row;
+   row.e2e=r.finish-r.at;row.timeout=(r.state==3);
+   finished_metrics.push_back(row);
+   active_metrics.erase(r.id);
+ }
  Engine(const string&layout){
   if(layout!="A"&&layout!="B")throw runtime_error("layout must A or B");
+  copy_tables(model::CPU,model::WORK,model::INPUT,model::OUTPUT);
   set_layout(layout);
-  for(int i=0;i<32;i++)resources[i].cap=CPU[i];
   for(int i=0;i<104;i++)resources[32+i].cap=BANDWIDTH[i];
   for(int i=0;i<32;i++)resources[136+i].cap=300.;
+ }
+ void copy_tables(const double*cpu,const double*work,const double*input,const double*output){
+   std::copy_n(cpu,32,CPU);std::copy_n(work,28,WORK);
+   std::copy_n(input,28,INPUT);std::copy_n(output,28,OUTPUT);
+   for(int i=0;i<32;i++)resources[i].cap=CPU[i];
+ }
+ void set_city(const double*cpu,const double*work,const double*input,const double*output){
+   if(now!=0.||serial!=0)throw runtime_error("city must be set before arrivals");
+   auto validate=[](const double*data,int n){
+     for(int i=0;i<n;i++)if(!(data[i]>0.)||!std::isfinite(data[i]))
+       throw runtime_error("invalid city parameter");
+   };
+   validate(cpu,32);validate(work,28);validate(input,28);validate(output,28);
+   for(int s=0;s<10;s++)for(int i=1;i<LEN[s];i++)
+     if(output[STAGES[START[s]+i-1]]!=input[STAGES[START[s]+i]])
+       throw runtime_error("inconsistent city stage boundary");
+   copy_tables(cpu,work,input,output);
+   rebuild_next();
  }
  void set_layout(const string&layout){
    if(layout!="A"&&layout!="B")throw runtime_error("layout must be A/B");
@@ -344,6 +397,7 @@ public:
   allocate(idx);
   for(const Job&j:done){
     Req&req=R(j.owner);
+    if(metrics_enabled)account_segment(req,idx);
     req.active_res=-1;req.active_job=-1;
     if(idx>=136){ready(j.owner);}
     else if(idx<32){finish_stage(j.owner);}
@@ -549,6 +603,10 @@ public:
     mark=end;
   };
   Req&q=R(rid);const int src=q.src;
+  // Whole-chain comparisons use the same scheduler for the first stage.
+  // Subsequent dispatches have exactly one admissible host, the previous one.
+  const bool pinned=whole_chain&&q.stage>0;
+  if(pinned&&!eligible[stage][src])throw runtime_error("whole-chain host removed");
   array<double,32> remaining{};array<int,32> counts{};
   for(int i=0;i<32;i++){
     const Resource&r=resources[i];counts[i]=int(r.jobs.size());double dt=now-r.last;
@@ -562,7 +620,7 @@ public:
   if(q.stage+1<LEN[q.service])following=STAGES[START[q.service]+q.stage+1];
   // Callbacks and learned actions (including exploration) overwrite this score.
   if(!scheduler_callback&&!native_s_enabled&&!native_s24_enabled){
-   for(int node=0;node<32;node++)if(eligible[stage][node]){
+   for(int node=0;node<32;node++)if(eligible[stage][node]&&(!pinned||node==src)){
     int path_load=0;
     for(int h=0;h<ROUTE_L[src][node];h++)path_load+=linkcounts[ROUTE[src][node][h]];
     // Exact frozen P3 feature construction: first casts the 32 feature rows to float32.
@@ -606,7 +664,7 @@ public:
     }
     const float age=dims==24?float(log1p(max(now-q.at,0.))):0.f;
     for(int node=0;node<32;node++){
-       mask[node]=eligible[stage][node];
+       mask[node]=eligible[stage][node]&&(!pinned||node==src);
        int len=ROUTE_L[src][node];int pathload=0;
        for(int h=0;h<len;h++)pathload+=linkcounts[ROUTE[src][node][h]];
        float *f=&obs[node*dims];
@@ -690,6 +748,10 @@ public:
   int stage=STAGES[START[r.service]+r.stage];
   const auto start=profiling?Timer::now():Timer::time_point{};
   r.dest=pick(rid,stage);
+  if(metrics_enabled&&r.stage>0){
+    auto&row=active_metrics.at(rid).row;
+    row.boundaries++;row.colocated+=(r.src==r.dest);
+  }
   if(profiling){
     pick_ns+=elapsed_ns(start);
     for(int v:{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint32_t(v))*1099511628211ULL;
@@ -717,6 +779,7 @@ public:
   if(r.stage+1>=LEN[r.service]){
     finish_stage_sample(rid,now,false);
     r.state=2;r.finish=now;stats.completed++;
+    if(metrics_enabled)finish_metrics(r);
     int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
     periods[p].done++;periods[p].delay_sum+=now-r.at;periods[p].completed_delay_sum+=now-r.at;
     if(terminal_callback)terminal_callback(rid,now,0);
@@ -727,6 +790,11 @@ public:
  void arrival(int rid){
   Req&r=R(rid);if(r.state!=0)throw runtime_error("duplicate arrival");
   r.state=1;
+  if(metrics_enabled){
+    ActiveMetrics m{};
+    m.row.id=r.id;m.row.service=uint8_t(r.service);m.row.arrival=m.since=r.at;
+    if(!active_metrics.emplace(r.id,m).second)throw runtime_error("duplicate active metrics id");
+  }
   int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
   periods[p].arrived++;
   int first=STAGES[START[r.service]];
@@ -739,6 +807,7 @@ public:
   int original_stage=STAGES[START[r.service]+r.stage];
   int original_resource=r.active_res;
   if(r.active_res<0)throw runtime_error("missing active job");
+  if(metrics_enabled)account_segment(r,r.active_res);
   if(r.active_res>=32&&r.active_res<136){
     int stage=STAGES[START[r.service]+r.stage];
     inflight_cpu_work[r.dest]-=WORK[stage];
@@ -749,6 +818,7 @@ public:
   r.active_res=r.active_job=-1;
   finish_stage_sample(rid,now,true);
   r.state=3;r.finish=now;stats.timeouts++;
+  if(metrics_enabled)finish_metrics(r);
   int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
   periods[p].timed_out++;periods[p].delay_sum+=11.5;
   if(terminal_callback)terminal_callback(rid,now,1);
@@ -843,10 +913,12 @@ public:
  void save_checkpoint(const string&filename){
    if(scheduler_callback||terminal_callback)
      throw runtime_error("callback pointers cannot be serialized");
+   if(!finished_metrics.empty())throw runtime_error("drain terminal metrics before checkpoint");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="P9FMLFLOWV3CHK";
+   const char magic[16]="P9FMLFLOWV4CHK";
    f.write(magic,16);
+   write_pod(f,CPU);write_pod(f,WORK);write_pod(f,INPUT);write_pod(f,OUTPUT);
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
    write_pod(f,stats);write_pod(f,has_switch);write_pod(f,switch_at);
@@ -866,6 +938,9 @@ public:
    write_vector(f,native_s24_weights);
    write_req_vector(f,requests);write_req_vector(f,ring_requests);
    write_input_vector(f,pending_arrivals);write_period_vector(f,periods);
+   write_pod(f,whole_chain);write_pod(f,metrics_enabled);
+   write_pod(f,uint64_t(active_metrics.size()));
+   for(const auto&kv:active_metrics)write_pod(f,kv.second);
    for(const auto&r:resources){
      write_pod(f,r.cap);write_pod(f,r.last);
      write_pod(f,r.submitted);write_pod(f,r.served);write_pod(f,r.discarded);
@@ -892,7 +967,13 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"P9FMLFLOWV3CHK",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if((std::memcmp(header,"P9FMLFLOWV4CHK",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   auto check_table=[&](const auto&table){
+     array<char,sizeof(table)> saved{};
+     f.read(saved.data(),saved.size());
+     if(!f||memcmp(saved.data(),table,saved.size())!=0)throw runtime_error("native checkpoint scenario mismatch");
+   };
+   check_table(CPU);check_table(WORK);check_table(INPUT);check_table(OUTPUT);
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,has_switch);read_pod(f,switch_at);
@@ -911,8 +992,24 @@ public:
    read_vector(f,native_s24_weights,20000);
    read_vector(f,requests,10000000);read_vector(f,ring_requests,1<<24);
    read_vector(f,pending_arrivals,2000000);read_vector(f,periods,1000000);
+   read_pod(f,whole_chain);read_pod(f,metrics_enabled);
+   if(whole_chain&&!chain_layout(eligible))throw runtime_error("invalid whole-chain checkpoint");
+   active_metrics.clear();finished_metrics.clear();
+   uint64_t count;read_pod(f,count);
+   const auto&tab=compact_requests?ring_requests:requests;
+   if(count>tab.size()||(!metrics_enabled&&count))throw runtime_error("invalid active metrics count");
+   for(uint64_t i=0;i<count;i++){
+     ActiveMetrics m;read_pod(f,m);
+     const auto&r=R(m.row.id);
+     if(r.state!=1||r.service!=m.row.service||r.at!=m.row.arrival||
+        !active_metrics.emplace(r.id,m).second)throw runtime_error("invalid active metrics row");
+   }
+   if(metrics_enabled)for(const auto&r:tab)
+     if(r.state==1&&!active_metrics.count(r.id))throw runtime_error("missing active metrics row");
    for(auto&r:resources){
-     read_pod(f,r.cap);read_pod(f,r.last);
+     double cap;read_pod(f,cap);
+     if(cap!=r.cap)throw runtime_error("checkpoint resource capacity mismatch");
+     read_pod(f,r.last);
      read_pod(f,r.submitted);read_pod(f,r.served);read_pod(f,r.discarded);
      read_pod(f,r.submitted_comp);read_pod(f,r.served_comp);read_pod(f,r.discarded_comp);
      read_pod(f,r.gen);read_vector(f,r.jobs,100000);

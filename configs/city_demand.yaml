@@ -1,0 +1,51 @@
+{
+  "version": "city-mobility-v1",
+  "nominal_rps": 20,
+  "knot_seconds": 900,
+  "clock_hours": [0, 5, 8, 12, 16, 19, 22, 24],
+  "rps_profile": [16, 14, 21, 24, 22, 26, 19, 16],
+  "fixed_fraction": [0.48, 0.52, 0.44, 0.42, 0.43, 0.30, 0.32, 0.48],
+  "weekday_factor": [1.01, 1.02, 1.02, 1.02, 1.03, 0.97, 0.93],
+  "long_cycle_days": 28,
+  "long_amplitude": 0.045,
+  "knot_noise_sd": 0.025,
+  "event_probability_per_day": 0.55,
+  "event_center_hours": [5.5, 21.5],
+  "event_half_width_hours": [0.5, 2.0],
+  "event_extra_fraction": [0.5, 1.5],
+  "mobile": {
+    "count": 3500,
+    "services": [1, 2, 5, 8, 9],
+    "home_regions": [0.80, 0.04, 0.10, 0.06],
+    "work_regions": [0.04, 0.77, 0.12, 0.07],
+    "leisure_regions": [0.10, 0.14, 0.72, 0.04],
+    "out_probability": [0.84, 0.56],
+    "depart_hours": [[6.5, 9.0], [9.0, 13.0]],
+    "return_hours": [[16.0, 19.0], [15.0, 20.0]],
+    "transit_hours": [0.25, 0.95],
+    "home_mix": [0.09, 0.28, 0.25, 0.29, 0.09],
+    "work_mix": [0.37, 0.08, 0.12, 0.09, 0.34],
+    "transit_mix": [0.20, 0.13, 0.33, 0.20, 0.14],
+    "leisure_mix": [0.30, 0.20, 0.12, 0.30, 0.08],
+    "activity_weights": [1.0, 1.4, 1.2, 1.25],
+    "preferred_multiplier": 2.8,
+    "user_log_sd": 0.45
+  },
+  "fixed": {
+    "count": 960,
+    "services": [0, 2, 3, 4, 6, 7],
+    "service_regions": [
+      [0.17, 0.20, 0.55, 0.08],
+      [0.22, 0.28, 0.30, 0.20],
+      [0.38, 0.25, 0.25, 0.12],
+      [0.02, 0.04, 0.04, 0.90],
+      [0.03, 0.07, 0.20, 0.70],
+      [0.20, 0.15, 0.18, 0.47]
+    ],
+    "work_mix": [0.18, 0.14, 0.07, 0.28, 0.21, 0.12],
+    "other_mix": [0.21, 0.20, 0.16, 0.14, 0.10, 0.19],
+    "shift_hours": [6.5, 8.5, 16.5, 19.0],
+    "weekend_shift_fraction": 0.30
+  },
+  "history_lags_gs": [0, 1, 3, 6]
+}

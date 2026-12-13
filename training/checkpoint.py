@@ -28,7 +28,7 @@ from simulation.environment import Runner, NATIVE_LIBRARY_PATH, SAMPLE_DTYPE
 from simulation.native.paths import PROJECT, build_directory
 
 from agents.scheduling.replay import replay_from_storage
-from simulation.native.inputs import TRAINING
+from simulation.native.inputs import CITY_KEY, TRAINING
 
 
 ROOT = PROJECT
@@ -53,7 +53,7 @@ def write_run_identity(folder, seed, steps, mode, traffic_scale, arrival_mode,
     manifest = build_directory() / 'build_manifest.json'
     core = dict(
         schema='native7200-run-v1', checkpoint_schema=SCHEMA,
-        configuration=dict(seed=seed, steps=steps, lifecycle_mode=mode,
+        configuration=dict(seed=seed, steps=steps, lifecycle_mode=mode, city_resource=CITY_KEY,
                            traffic_scale=traffic_scale, arrival_mode=arrival_mode,
                            advance_chunk_seconds=advance_chunk_seconds),
         code_sha256=code_identity(),
@@ -92,6 +92,8 @@ def digest(path):
 
 def code_identity():
     out = {name: digest(ROOT / name) for name in SOURCES}
+    if CITY_KEY is not None:
+        out['profile/city_resource'] = hashlib.sha256(CITY_KEY.encode()).hexdigest()
     out['artifacts/' + NATIVE_LIBRARY_PATH.name] = digest(NATIVE_LIBRARY_PATH)
     return out
 

@@ -21,11 +21,24 @@ RUNTIME_IDENTITY = validate_runtime(NATIVE_LIBRARY_PATH.parent)
 LIB=C.CDLL(str(NATIVE_LIBRARY_PATH))
 class Arrival(C.Structure):
     _fields_=[('t',C.c_double),('id',C.c_int32),('user',C.c_int64),('access',C.c_int32),('service',C.c_int32)]
+ARRIVAL_DTYPE=np.dtype(Arrival)
+METRICS_DTYPE=np.dtype([
+    ('id','<i4'),('service','u1'),('timeout','?'),('colocated','u1'),('boundaries','u1'),
+    ('arrival','<f8'),('e2e','<f8'),('radio','<f8'),('first','<f8'),('inter','<f8'),('cpu','<f8')])
+assert METRICS_DTYPE.itemsize==56
 class MacroStats(C.Structure):
     _fields_=[('arrived',C.c_int),('completed',C.c_int),('timed_out',C.c_int),('pending',C.c_int),('mean_penalized_s',C.c_double)]
 SCB=C.CFUNCTYPE(C.c_int,C.c_int,C.c_double,C.c_int,C.POINTER(C.c_float),C.POINTER(C.c_uint8))
 TCB=C.CFUNCTYPE(None,C.c_int,C.c_double,C.c_int)
 LIB.fast_create.argtypes=[C.c_int];LIB.fast_create.restype=C.c_void_p
+_DOUBLE_PTR=C.POINTER(C.c_double)
+LIB.fast_set_city.argtypes=[C.c_void_p]+[_DOUBLE_PTR]*4;LIB.fast_set_city.restype=C.c_int
+LIB.fast_physical_tables.argtypes=[C.c_void_p]+[_DOUBLE_PTR]*4;LIB.fast_physical_tables.restype=None
+LIB.fast_set_whole_chain.argtypes=[C.c_void_p,C.c_int];LIB.fast_set_whole_chain.restype=C.c_int
+LIB.fast_enable_metrics.argtypes=[C.c_void_p];LIB.fast_enable_metrics.restype=C.c_int
+LIB.fast_metrics_count.argtypes=[C.c_void_p];LIB.fast_metrics_count.restype=C.c_uint64
+LIB.fast_drain_metrics.argtypes=[C.c_void_p,C.c_void_p,C.c_uint64];LIB.fast_drain_metrics.restype=C.c_int
+LIB.fast_resource_totals.argtypes=[C.c_void_p,_DOUBLE_PTR];LIB.fast_resource_totals.restype=None
 LIB.fast_use_bounded.argtypes=[C.c_void_p];LIB.fast_use_bounded.restype=C.c_int
 LIB.fast_heap_size.argtypes=[C.c_void_p];LIB.fast_heap_size.restype=C.c_uint64
 LIB.fast_bounded_capacity.argtypes=[C.c_void_p];LIB.fast_bounded_capacity.restype=C.c_uint64
@@ -70,13 +83,64 @@ assert SAMPLE_DTYPE.itemsize==LIB.fast_sample_size(),(SAMPLE_DTYPE.itemsize,LIB.
 
 class Runner:
     def __init__(self,kind='A',choose=None,done=None,bounded=True):
+        from .native.inputs import CITY, ENVIRONMENT, SERVICES
         self.handle=LIB.fast_create(int(kind=='B'))
         assert self.handle
-        if bounded and LIB.fast_use_bounded(self.handle):raise RuntimeError('Bounded-state native executor unavailable')
+        try:
+            if CITY is not None:
+                self._set_city(ENVIRONMENT,SERVICES)
+            if bounded and LIB.fast_use_bounded(self.handle):raise RuntimeError('Bounded-state native executor unavailable')
+        except Exception:
+            self.close()
+            raise
         self._choose=SCB(choose) if choose else None
         self._done=TCB(done) if done else None
         if self._done:LIB.fast_set_callbacks(self.handle,self._choose if self._choose else SCB(),self._done)
         self.time=0.;self.allocated_arrivals=0
+
+    def _set_city(self,environment,services):
+        inputs=services['input']
+        outputs=np.full(28,np.nan)
+        for s,chain in enumerate(services['services']):
+            for k,nxt in zip(chain,chain[1:]):
+                outputs[k]=inputs[nxt]
+            outputs[chain[-1]]=services['terminal_output_bytes'][s]*8e-6
+        tables=tuple(np.ascontiguousarray(a,dtype=np.float64)
+                     for a in (environment['cpu'],services['work'],inputs,outputs))
+        if any(a.shape!=(n,) for a,n in zip(tables,(32,28,28,28))):
+            raise ValueError('Invalid city table dimensions')
+        if LIB.fast_set_city(self.handle,*(a.ctypes.data_as(_DOUBLE_PTR) for a in tables)):
+            raise ValueError('Native city scenario rejected')
+
+    def physical_tables(self):
+        """Return copies of the effective CPU, WORK, INPUT and OUTPUT tables."""
+        tables=tuple(np.empty(n,np.float64) for n in (32,28,28,28))
+        LIB.fast_physical_tables(self.handle,*(a.ctypes.data_as(_DOUBLE_PTR) for a in tables))
+        return tables
+
+    def set_whole_chain(self,enabled=True):
+        """Require co-deployed stages and pin each request to its first dispatch."""
+        if LIB.fast_set_whole_chain(self.handle,int(bool(enabled))):
+            raise ValueError('Whole-chain mode requires identical hosts within each chain')
+
+    def enable_metrics(self):
+        """Enable before the first arrival. Drain terminal rows before saving."""
+        if LIB.fast_enable_metrics(self.handle):
+            raise RuntimeError('Enable metrics before the first arrival')
+
+    def drain_metrics(self):
+        """Return terminal rows in event order, including actual elapsed timeout segments."""
+        rows=np.empty(LIB.fast_metrics_count(self.handle),dtype=METRICS_DTYPE)
+        if LIB.fast_drain_metrics(self.handle,rows.ctypes.data,rows.nbytes):
+            raise RuntimeError('Native metrics buffer mismatch')
+        return rows
+
+    def resource_totals(self):
+        """After verify(), cumulative served work for 32 CPUs, 104 links and 32 APs."""
+        totals=np.empty(168,np.float64)
+        LIB.fast_resource_totals(self.handle,totals.ctypes.data_as(_DOUBLE_PTR))
+        return totals
+
     def enable_event_trace(self,path,manifest,*,limit=50000):
         """Diagnostic original-P9 parity export (never active in production training)."""
         path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
@@ -89,6 +153,8 @@ class Runner:
         if LIB.fast_flush_event_trace(self.handle):raise RuntimeError('Cannot flush native event trace')
 
     def save_physical(self,path):
+        if LIB.fast_metrics_count(self.handle):
+            raise RuntimeError('Drain terminal metrics before saving physical state')
         path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
         if LIB.fast_save_state(self.handle,str(path).encode()):
             raise RuntimeError('Failed to save exact event state')
@@ -111,6 +177,17 @@ class Runner:
         rc=LIB.fast_add_arrivals(self.handle,table,len(rows))
         if rc:raise RuntimeError('native arrivals rejected')
         self.allocated_arrivals+=len(rows)
+    def arrivals_array(self,table):
+        """Submit a contiguous ARRIVAL_DTYPE array without building Python rows."""
+        if (not isinstance(table,np.ndarray) or table.ndim!=1 or table.dtype!=ARRIVAL_DTYPE
+                or not table.flags.c_contiguous or not table.flags.aligned):
+            raise ValueError('Expected a contiguous, aligned 1-D ARRIVAL_DTYPE array')
+        if not len(table):return
+        if len(table)>np.iinfo(np.int32).max or not np.isfinite(table['t']).all():
+            raise ValueError('Invalid arrival count or time')
+        if LIB.fast_add_arrivals(self.handle,table.ctypes.data_as(C.POINTER(Arrival)),len(table)):
+            raise RuntimeError('native arrivals rejected')
+        self.allocated_arrivals+=len(table)
     def advance(self,until):
         if LIB.fast_advance(self.handle,float(until))!=0:raise RuntimeError('Native physical advance failed')
         self.time=float(until)

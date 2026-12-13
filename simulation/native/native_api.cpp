@@ -9,6 +9,38 @@ extern "C" {
 struct InputRow {double t;int32_t id;int64_t user;int32_t access,service;};
 struct MacroStats {int arrived,completed,timed_out,pending;double mean_penalized_s;};
 FAST_API void* fast_create(int which){try{return new Engine(which==0?"A":"B");}catch(...){return nullptr;}}
+FAST_API int fast_set_city(void*x,const double*cpu,const double*work,const double*input,const double*output){
+ try{reinterpret_cast<Engine*>(x)->set_city(cpu,work,input,output);return 0;}
+ catch(...){return -1;}
+}
+FAST_API void fast_physical_tables(void*x,double*cpu,double*work,double*input,double*output){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ std::copy_n(e.CPU,32,cpu);std::copy_n(e.WORK,28,work);
+ std::copy_n(e.INPUT,28,input);std::copy_n(e.OUTPUT,28,output);
+}
+FAST_API int fast_set_whole_chain(void*x,int enabled){
+ auto&e=*reinterpret_cast<Engine*>(x);
+ if(enabled&&!Engine::chain_layout(e.eligible))return -1;
+ e.whole_chain=enabled!=0;return 0;
+}
+FAST_API int fast_enable_metrics(void*x){
+ auto&e=*reinterpret_cast<Engine*>(x);
+ if(!e.metrics_enabled&&e.job_ctr!=0)return -1;
+ e.metrics_enabled=true;return 0;
+}
+FAST_API uint64_t fast_metrics_count(void*x){
+ return reinterpret_cast<Engine*>(x)->finished_metrics.size();
+}
+FAST_API int fast_drain_metrics(void*x,void*dest,uint64_t bytes){
+ auto&rows=reinterpret_cast<Engine*>(x)->finished_metrics;
+ if(bytes!=rows.size()*sizeof(RequestMetrics))return -1;
+ if(bytes)std::memcpy(dest,rows.data(),bytes);
+ rows.clear();return 0;
+}
+FAST_API void fast_resource_totals(void*x,double*out){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ for(int i=0;i<168;i++)out[i]=e.resources[i].served;
+}
 FAST_API void fast_profile_start(void*x){
  auto&e=*reinterpret_cast<Engine*>(x);
  e.pick_ns=e.inference_ns=e.network_calls=0;
@@ -50,14 +82,17 @@ FAST_API int fast_restore_state(void*x,const char*filename){
 }
 FAST_API int fast_set_layout(void*x,const uint8_t*mask){
  try{Engine &a=*reinterpret_cast<Engine*>(x);
+    decltype(a.eligible) layout{};
     for(int k=0;k<28;k++){
       int sum=0;
       for(int n=0;n<32;n++){
         uint8_t v=mask[k*32+n];if(v>1)throw runtime_error("invalid matrix entry");
-        a.eligible[k][n]=v;sum+=v;
+        layout[k][n]=v;sum+=v;
       }
       if(!sum)throw runtime_error("uncovered stage");
     }
+    if(a.whole_chain&&!Engine::chain_layout(layout))return -1;
+    a.eligible=layout;
     a.rebuild_next();a.trace_layout(a.now);return 0;
  }catch(...){return -1;}
 }
@@ -114,7 +149,7 @@ FAST_API int fast_snapshot_state(void*x,double*cpu_stage,double*inflight_stage,d
   for(const auto&req:tab)if(req.state==1&&req.dest>=0&&req.dest<32&&
     req.active_res>=32&&req.active_res<136){
      int k=STAGES[START[req.service]+req.stage];
-     inflight_stage[k*32+req.dest]+=WORK[k];
+     inflight_stage[k*32+req.dest]+=e.WORK[k];
   }
   return 0;
  }catch(...){return -1;}

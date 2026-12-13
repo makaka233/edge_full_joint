@@ -1,4 +1,4 @@
-"""Formal EXP086/112 demand generation; physical and training objective unchanged.
+"""Legacy EXP086/112 demand generation and the opt-in two-source city.
 
 The LongDemandWorld and DynamicWorld transformations here match the original
 source contracts at P9 commit 733dbbc77d8e392e33808456efd1ed0297ab64df.
@@ -14,7 +14,7 @@ from copy import deepcopy
 from pathlib import Path
 import json
 
-from .native.inputs import ENVIRONMENT, LONG, LIFECYCLE
+from .native.inputs import ENVIRONMENT, LONG, LIFECYCLE, CITY_DEMAND
 
 PREF = np.asarray(ENVIRONMENT['regional_service_preference_weights'], dtype=float)
 PREF /= PREF.sum(1, keepdims=True)
@@ -329,3 +329,249 @@ class FormalDemand:
         return dict(**self.plan.audit(self.period),nominal_rate=float(self.user_counts.sum()*self.user_rate),
             actual_expected_requests=float(self.expected_counts((self.period-1)*H,self.period*H).sum()),
             macro_time=float(self.macro_time),hot_region=self.hot_region,hot_service=self.hot_service)
+
+
+CITY_INPUT = np.dtype([('t', '<f8'), ('id', '<i4'), ('user', '<i8'),
+                       ('access', '<i4'), ('service', '<i4')], align=True)
+FIXED_USER = 1 << 62
+
+
+class CityPlan:
+    """One stable population. Home, work and leisure anchors persist across days."""
+
+    mode = 'city'
+
+    def __init__(self, seed, training_steps):
+        self.seed = seed
+        self.config = cfg = deepcopy(CITY_DEMAND)
+        self.horizon = max(182, training_steps + 14)
+        self.identity = hashlib.sha256(json.dumps(
+            [seed, self.horizon, cfg], sort_keys=True, separators=(',', ':')
+        ).encode()).hexdigest()
+        m, f = cfg['mobile'], cfg['fixed']
+        n, nf = m['count'], f['count']
+        self.active = [np.arange(n, dtype=np.int32)] * self.horizon
+        self.user_prefix = seed << 24
+        rng = np.random.default_rng(stable_seed(seed, 'city-population'))
+
+        def anchors(key):
+            return 8 * rng.choice(4, n, p=m[key]) + rng.integers(8, size=n)
+
+        self.anchors = np.stack([anchors('home_regions'), anchors('work_regions'),
+                                 rng.integers(16, 24, size=n), anchors('leisure_regions')])
+        self.preference = np.ones((n, len(m['services'])))
+        self.preference[self.active[0], rng.integers(len(m['services']), size=n)] = m['preferred_multiplier']
+        self.activity = rng.lognormal(0, m['user_log_sd'], size=n)
+        self.fixed_category = np.arange(nf) % len(f['services'])
+        self.fixed_access = np.empty(nf, dtype=np.int32)
+        for i, regions in enumerate(f['service_regions']):
+            devices = self.fixed_category == i
+            count = int(devices.sum())
+            self.fixed_access[devices] = 8 * rng.choice(4, count, p=regions) + rng.integers(8, size=count)
+        self._cached_day = None
+
+    def location(self, day, hour, users):
+        """Activity and AP at the actual request clock, including the two commutes."""
+        weekend = int(day % 7 >= 5)
+        if self._cached_day != day:
+            rng = np.random.default_rng(stable_seed(self.seed, 'city-trips', day))
+            m = self.config['mobile']
+            n = m['count']
+            depart = rng.uniform(*m['depart_hours'][weekend], size=n)
+            leave = rng.uniform(*m['return_hours'][weekend], size=n)
+            travel = rng.uniform(*m['transit_hours'], size=n)
+            away = rng.random(n) < m['out_probability'][weekend]
+            self._trip = (depart, leave, travel, away)
+            self._cached_day = day
+        depart, leave, travel, away = (a[users] for a in self._trip)
+        outside = away & (hour >= depart) & (hour < leave + travel)
+        transit = (hour < depart + travel) | (hour >= leave)
+        state = np.where(outside, np.where(transit, 2, 3 if weekend else 1), 0)
+        return state, self.anchors[state, users]
+
+    def counts_at(self, period):
+        if not 1 <= period <= self.horizon:
+            raise ValueError('City plan exhausted')
+        day, seconds = divmod((period - 1) * H, DAY)
+        _, access = self.location(int(day), seconds / 3600, self.active[0])
+        return np.bincount(access, minlength=32)
+
+    def summary(self, period):
+        """Twenty D/T features. Missing lagged observations repeat the first snapshot."""
+        values = []
+        for lag in self.config['history_lags_gs']:
+            counts = self.counts_at(max(1, period - lag))
+            values.extend([counts.sum(), *counts.reshape(4, 8).sum(1)])
+        return np.asarray(values, dtype=np.float32) / LIFECYCLE['summary_scale']
+
+    def audit(self, period):
+        counts = self.counts_at(period)
+        return dict(period=period, active_users=int(counts.sum()),
+                    fixed_devices=len(self.fixed_access), access_users=counts.tolist(),
+                    summary=self.summary(period).tolist(), identity=self.identity)
+
+
+class CityDemand:
+    """Piecewise linear intensity per source and service, independently marked by AP.
+
+    Each knot interval uses a keyed Poisson process for the two triangular basis
+    functions. Queries in any order, including a partial tail, give identical
+    arrival times and marks. The physical runner receives only the requested slice.
+    """
+
+    def __init__(self, seed, *, training_steps=168, rate_scale=1.):
+        if not 0 <= seed < 2**32 or not 0 < rate_scale <= 1 or not 1 <= training_steps <= 336:
+            raise ValueError('Invalid city demand seed, scale or horizon')
+        self.seed, self.rate_scale = int(seed), float(rate_scale)
+        self.period = 1
+        self.plan = CityPlan(self.seed, int(training_steps))
+        cfg = self.plan.config
+        self.dt = cfg['knot_seconds']
+        if DAY % self.dt or not 0 < self.dt < H:
+            raise ValueError('City intensity knots must subdivide the day')
+        self.knots_per_day = int(DAY / self.dt)
+        self.phase = np.random.default_rng(stable_seed(seed, 'city-phase')).uniform(0, 2*np.pi)
+        hours, profile = cfg['clock_hours'], np.asarray(cfg['rps_profile'])
+        mean = np.dot(np.diff(hours), profile[:-1] + profile[1:]) / 48
+        self.factor = cfg['nominal_rps'] * self.rate_scale / mean
+        m, f = cfg['mobile'], cfg['fixed']
+        self.mobile_services = np.asarray(m['services'])
+        self.fixed_services = np.asarray(f['services'])[self.plan.fixed_category]
+        self.mix = np.array([m[k + '_mix'] for k in ('home', 'work', 'transit', 'leisure')])
+        self.fixed_counts = np.bincount(self.plan.fixed_category)
+        self._last_knot = None
+
+    @property
+    def macro_time(self):
+        return (self.period - 1) * H
+
+    def advance(self):
+        if self.period >= self.plan.horizon:
+            raise ValueError('City plan exhausted')
+        self.period += 1
+
+    def event(self, day):
+        """Internal to the generator. A day has at most one finite, service-specific burst."""
+        cfg = self.plan.config
+        rng = np.random.default_rng(stable_seed(self.seed, 'city-event', day))
+        if rng.random() >= cfg['event_probability_per_day']:
+            return None
+        return (int(rng.integers(10)), rng.uniform(*cfg['event_center_hours']),
+                rng.uniform(*cfg['event_half_width_hours']), rng.uniform(*cfg['event_extra_fraction']))
+
+    def _knot(self, k):
+        if k == self._last_knot:
+            return self._cached_rates
+        plan, cfg = self.plan, self.plan.config
+        day, index = divmod(k, self.knots_per_day)
+        hour = index * self.dt / 3600
+        profile = np.interp(hour, cfg['clock_hours'], cfg['rps_profile'])
+        fixed = np.interp(hour, cfg['clock_hours'], cfg['fixed_fraction'])
+        weeks = cfg['weekday_factor']
+        # Weekday levels are centered at noon, with a continuous midnight transition.
+        weekly = np.interp(hour, [0, 1, 23, 24],
+                           [(weeks[(day-1) % 7] + weeks[day % 7]) / 2,
+                            weeks[day % 7], weeks[day % 7],
+                            (weeks[day % 7] + weeks[(day+1) % 7]) / 2])
+        cycle = 1 + cfg['long_amplitude'] * np.sin(
+            self.phase + 2*np.pi*k / (cfg['long_cycle_days'] * self.knots_per_day))
+        rng = np.random.default_rng(stable_seed(self.seed, 'city-noise', k))
+        sigma = cfg['knot_noise_sd']
+        total = self.factor * profile * weekly * cycle * rng.lognormal(-sigma**2 / 2, sigma)
+
+        m, f = cfg['mobile'], cfg['fixed']
+        state, _ = plan.location(day, hour, plan.active[0])
+        pref = plan.preference * self.mix[state]
+        activity = plan.activity * np.asarray(m['activity_weights'])[state]
+        mobile = pref / pref.sum(1, keepdims=True) * activity[:, None]
+        mobile *= total * (1 - fixed) / activity.sum()
+        shift = np.interp(hour, f['shift_hours'], [0, 1, 1, 0])
+        if day % 7 >= 5:
+            shift *= f['weekend_shift_fraction']
+        mix = shift * np.asarray(f['work_mix']) + (1 - shift) * np.asarray(f['other_mix'])
+        devices = total * fixed * (mix / self.fixed_counts)[plan.fixed_category]
+        event = self.event(day)
+        if event is not None:
+            service, center, width, extra = event
+            gain = 1 + extra * max(0., 1 - abs(hour - center) / width)
+            mobile[:, self.mobile_services == service] *= gain
+            devices[self.fixed_services == service] *= gain
+        self._last_knot = k
+        self._cached_rates = np.concatenate((mobile.ravel(), devices))
+        return self._cached_rates
+
+    def rates(self, t):
+        """Instantaneous AP × service intensity, in requests/s. AP changes at real handoffs."""
+        if not np.isfinite(t) or t < 0:
+            raise ValueError('Invalid city clock')
+        k, seconds = divmod(t, self.dt)
+        values = self._knot(int(k))
+        if seconds:
+            values = values + (self._knot(int(k) + 1) - values) * (seconds / self.dt)
+        day, seconds = divmod(t, DAY)
+        _, ap = self.plan.location(int(day), seconds / 3600, self.plan.active[0])
+        n = self.plan.preference.size
+        result = np.zeros((32, 10))
+        for svc, column in zip(self.mobile_services, values[:n].reshape(len(ap), -1).T):
+            result[:, svc] = np.bincount(ap, column, minlength=32)
+        np.add.at(result, (self.plan.fixed_access, self.fixed_services), values[n:])
+        return result
+
+    def node_demand(self, start, end):
+        """Policy view. Never integrate the unobserved remainder of the GS."""
+        if start != self.macro_time or end <= start:
+            raise ValueError('Observation must start at the current city clock')
+        return self.rates(start)
+
+    def _block(self, k):
+        """Return a sorted independent block from a linear marked Poisson process."""
+        rng = np.random.default_rng(stable_seed(self.seed, 'city-arrivals', k))
+        times, marks = [], []
+        for right in (0, 1):
+            cdf = np.cumsum(self._knot(k + right))
+            count = rng.poisson(cdf[-1] * self.dt / 2)
+            x = np.sqrt(rng.random(count))
+            times.append((k + (x if right else 1 - x)) * self.dt)
+            marks.append(np.searchsorted(cdf, rng.random(count) * cdf[-1], side='right'))
+        times, marks = np.concatenate(times), np.concatenate(marks)
+        order = np.argsort(times, kind='stable')
+        times, marks = times[order], marks[order]
+        times = np.minimum(times, np.nextafter(float((k+1)*self.dt), -np.inf))
+        mobile = marks < self.plan.preference.size
+        persons, categories = divmod(marks[mobile], len(self.mobile_services))
+        devices = marks[~mobile] - self.plan.preference.size
+        day = k // self.knots_per_day
+        _, ap = self.plan.location(day, (times[mobile] - day * DAY) / 3600, persons)
+        rows = np.zeros(len(times), dtype=CITY_INPUT)
+        rows['t'] = times
+        rows['user'][mobile] = self.plan.user_prefix + persons
+        rows['user'][~mobile] = FIXED_USER + self.plan.user_prefix + devices
+        rows['access'][mobile] = ap
+        rows['access'][~mobile] = self.plan.fixed_access[devices]
+        rows['service'][mobile] = self.mobile_services[categories]
+        rows['service'][~mobile] = self.fixed_services[devices]
+        return rows
+
+    def table(self, start, end, first_id=0):
+        """The 32-byte native request ABI. Zeroed alignment bytes are part of the fingerprint."""
+        if not 0 <= start < end or not np.isfinite(end) or first_id < 0:
+            raise ValueError('Invalid city arrival range')
+        blocks = []
+        for k in range(math.floor(start / self.dt), math.ceil(end / self.dt)):
+            rows = self._block(k)
+            a, b = rows['t'].searchsorted([start, end])
+            blocks.append(rows[a:b])
+        count = sum(map(len, blocks))
+        if first_id + count > 2**31:
+            raise ValueError('Native request id overflow')
+        result = np.zeros(count, dtype=CITY_INPUT)
+        np.concatenate(blocks, out=result)
+        result['id'] = np.arange(first_id, first_id + count, dtype=np.int32)
+        return result
+
+    def arrivals(self, start, end, rng=None):
+        # The seed and absolute knot select the process. Arm-local RNG is deliberately unused.
+        rows = self.table(start, end)
+        return [Arrival(t, user, ap, svc) for t, _, user, ap, svc in rows.tolist()]
+
+    arrivals_batched_exact_law = arrivals

@@ -14,10 +14,10 @@ import numpy as np
 import torch
 
 from agents.scheduling.policy import DuelingS24
-from simulation.demand import FormalDemand, H, make_plan
+from simulation.demand import CityDemand, FormalDemand, H, make_plan
 from simulation.environment import Runner
 from simulation.reward import holding_cost, legal, system_reward
-from simulation.native.inputs import TRAINING
+from simulation.native.inputs import CITY_KEY, TRAINING
 from simulation.topology import STAGE_SERVICE, WORK
 
 
@@ -31,6 +31,8 @@ def evaluate(
         raise ValueError('Rate scale must be in (0,1]')
     # Only self-generated known checkpoints; Torch pickle is not safe for foreign content.
     weights = torch.load(checkpoint, map_location='cpu', weights_only=False)
+    if (weights.get('city_resource') is None) != (CITY_KEY is None):
+        raise ValueError('Model and environment profiles differ')
     x = np.asarray(weights[d_arm + '_layout'], dtype=bool)
     if not legal(x):
         raise RuntimeError('Invalid D layout in frozen model')
@@ -38,7 +40,8 @@ def evaluate(
     s = DuelingS24()
     s.load_state_dict(weights[s_arm + '_S'])
     s.eval()
-    demand = FormalDemand(make_plan(seed, mode), seed, rate_scale=rate)
+    demand = (FormalDemand(make_plan(seed, mode), seed, rate_scale=rate) if CITY_KEY is None
+              else CityDemand(seed, rate_scale=rate))
     rng = np.random.default_rng(seed + 9202)
     arrival = demand.arrivals(0, H, rng)
     start = time.perf_counter()
@@ -68,7 +71,7 @@ def evaluate(
             raise RuntimeError(f'Nonconserving frozen physics: {ver}')
         reward = system_reward(score['mean_penalized_s'], holding_cost(x))
         return dict(
-            eval_plan_seed=seed, original_plan_identity=demand.plan.identity,
+            eval_plan_seed=seed, original_plan_identity=demand.plan.identity, city_resource=CITY_KEY,
             d=d_arm, s=s_arm, traffic_scale=rate,
             arrived=score['arrived'], completed=score['completed'], timed_out=score['timed_out'],
             e2e_penalized_ms=score['mean_penalized_s'] * 1000, raw_reward=reward,

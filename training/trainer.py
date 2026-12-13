@@ -25,11 +25,11 @@ import torch
 from agents.deployment.policy import decode_scores_original
 from agents.scheduling.policy import StrictS
 from agents.timing.policy import StrictP8
-from simulation.demand import FormalDemand, H, make_plan
+from simulation.demand import CityDemand, FormalDemand, H, make_plan
 from simulation.environment import Runner, NATIVE_LIBRARY_PATH
 from simulation.native.paths import RESULTS
 from simulation.reward import legal, holding_cost, switch_cost, system_reward
-from simulation.native.inputs import TRAINING
+from simulation.native.inputs import CITY_KEY, TRAINING
 from simulation.topology import placement_features, timing_observation, STAGE_SERVICE, WORK
 
 from .checkpoint import code_identity, save_cp, load_cp, write_run_identity
@@ -124,6 +124,8 @@ def training(
     arrival_mode=TRAINING['arrival_mode'], advance_chunk_seconds=TRAINING['advance_chunk_seconds'],
 ):
     torch.set_num_threads(1)
+    if CITY_KEY is not None and mode != 'variable':
+        raise ValueError('City mobility replaces the legacy lifecycle modes')
     out = Path(out)
     out.mkdir(exist_ok=True, parents=True)
     if steps < 1 or steps > 336:
@@ -170,8 +172,12 @@ def training(
         torch.manual_seed(seed)
         random.seed(seed)
         np.random.seed(seed)
-        plan = make_plan(seed, mode, training_steps=steps)
-        dem = FormalDemand(plan, seed, rate_scale=traffic_scale)
+        if CITY_KEY is None:
+            plan = make_plan(seed, mode, training_steps=steps)
+            dem = FormalDemand(plan, seed, rate_scale=traffic_scale)
+        else:
+            dem = CityDemand(seed, training_steps=steps, rate_scale=traffic_scale)
+            plan = dem.plan
         rng = np.random.default_rng(seed + 9202)
         s = StrictS(seed)
         d = StrictP8(seed)
@@ -367,6 +373,7 @@ def training(
 
     write_reward_history(out, seed, history, steps)
     torch.save(dict(
+        city_resource=CITY_KEY,
         early_S=initial_s, late_S=deepcopy(s.online.state_dict()),
         early_D=initial_d, late_D=deepcopy(d.d.state_dict()),
         early_layout=initial, late_layout=layout,

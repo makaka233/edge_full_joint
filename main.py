@@ -70,6 +70,7 @@ def status(build_dir=None):
 
 def environment(build_dir=None):
     env = os.environ.copy()
+    env.pop('EDGE_CITY_RESOURCE', None)
     env['PYTHONPATH'] = os.pathsep.join([str(PROJECT), env.get('PYTHONPATH', '')])
     for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         env.setdefault(key, '1')
@@ -165,6 +166,9 @@ def command_for(action, options, build_dir=None):
             if not option_value(options, '--input'):
                 raise ValueError('compare needs --input and --output, or no arguments for the catalog')
             output = output_path(options)
+    elif action == 'city-check':
+        output = output_path(options)
+        command = python + ['-m', 'simulation.city_check']
     elif action == 'acceptance':
         output = output_path(options)
         command = python + ['-m', 'tests.validation.acceptance',
@@ -194,14 +198,18 @@ smoke --output DIR                            Two windows at 2.5% traffic
 train / train-safe / resume --output DIR      Training, restartable training, restore with --resume PATH
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
+city-check --city-key N --output DIR          Continuous physical validation with fixed layouts
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'acceptance', 'city-check', *COMMANDS])
+    parser.add_argument('--city-key', type=int, help='Select city profile. 0 = nominal hardware, positive = resampled hardware')
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
     args, options = parser.parse_known_args(argv)
+    if args.city_key is not None and (args.city_key < 0 or args.action not in {'city-check', *COMMANDS}):
+        parser.error('--city-key is for city-check or explicit training/evaluation commands')
     if args.action == 'status':
         if options:
             parser.error('status does not accept forwarded arguments')
@@ -209,20 +217,23 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
         return 0
     try:
         command, env, output = command_for(args.action, options, args.build_dir)
+        if args.action == 'city-check' or args.city_key is not None:
+            env['EDGE_CITY_RESOURCE'] = str(args.city_key or 0)
         preview = {
             'action': args.action, 'dry_run': args.dry_run,
             'commit': git('rev-parse', 'HEAD'), 'candidate_source': str(SOURCE),
             'cwd': str(PROJECT), 'command': command,
             'output': str(output) if output else None,
             'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
+            'city_resource': env.get('EDGE_CITY_RESOURCE'),
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
-            'physical_execution_possible': args.action in {'check', 'smoke', 'acceptance', *COMMANDS},
+            'physical_execution_possible': args.action in {'check', 'smoke', 'acceptance', 'city-check', *COMMANDS},
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
+        if output and args.action in {'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config', 'city-check'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
             raise ValueError('Use a fresh output or --continue-run')

@@ -31,6 +31,9 @@ SOURCE_FILES = (
     "configs/environment.yaml",
     "configs/services.yaml",
     "configs/training.yaml",
+    "configs/city.yaml",
+    "configs/city_demand.yaml",
+    "simulation/city_budget.py",
     "simulation/__init__.py",
     "simulation/demand.py",
     "simulation/environment.py",
@@ -197,6 +200,7 @@ def audit(root=ROOT, build_dir=None):
             directed.extend(((u, v), (v, u)))
         _require(len(set(directed)) == 104, "Duplicated links")
         paths, lengths, bandwidth = header("ROUTE"), header("ROUTE_L"), header("BANDWIDTH")
+        times = header("PATH_TIME")
         _require(bandwidth == environment()['directed_bandwidth_mbps'], 'C++ and YAML link bandwidth differ')
         _require(len(bandwidth) == 104 and all(v in (200, 300, 500) for v in bandwidth), "Directed bandwidth table changed")
         _require(len(paths) == len(lengths) == 32, "Route matrix dimensions changed")
@@ -206,15 +210,18 @@ def audit(root=ROOT, build_dir=None):
                 n = lengths[u][v]
                 _require(type(n) is int and 0 <= n <= 6 and len(paths[u][v]) == 6, "Invalid route length")
                 current = u
+                cost = 0.
                 for link in paths[u][v][:n]:
                     _require(type(link) is int and 0 <= link < 104, "Invalid route link")
                     a, b = directed[link]
                     _require(a == current, "C++ route does not follow configured topology")
                     current = b
+                    cost += 1. / bandwidth[link]
                 _require(current == v and all(x == -1 for x in paths[u][v][n:]), "Wrong route endpoint/padding")
+                _require(abs(cost - times[u][v]) < 1.e-14, "Wrong compiled path time")
         return {"undirected_edges": 52, "directed_resources": 104,
                 "checked": "every route follows the configured edge order and reaches its endpoint",
-                "not_checked": "independent shortest-path optimality or PATH_TIME rounding"}
+                "not_checked": "independent shortest-path optimality"}
     check("route_topology", routes)
 
     def outputs():
@@ -361,6 +368,36 @@ def audit(root=ROOT, build_dir=None):
         return dict(all_YAML_fields_exported=True, demand_literals_exported=True,
                     CLI_defaults_exported=True, no_module_execution=True)
     check('effective_parameter_export', demand_parameters)
+
+    def city_parameters():
+        city = json.loads(source['configs/city.yaml'])
+        demand = json.loads(source['configs/city_demand.yaml'])
+        def positive(xs, n):
+            return len(xs) == n and all(type(x) in (float, int) and math.isfinite(x) and x > 0 for x in xs)
+        _require(len(city['node_types']) == 32 and len(city['regions']) == 4, 'Invalid city geometry')
+        _require(positive(city['jitter'], 3) and max(city['jitter']) < 1, 'Invalid capacity range')
+        nodes = [city['tiers'][key] for key in city['node_types']]
+        _require(all(positive(n, 3) for n in nodes), 'Invalid tier capacity')
+        svc = city['services']
+        _require(set(svc) == {'work','input','ram_stage','ssd_stage','terminal_output_bytes'}, 'Unexpected service overlay')
+        for name, arr in svc.items():
+            _require(positive(arr, 10 if name == 'terminal_output_bytes' else 28), 'Invalid city ' + name)
+        for chain in service_data()['services']:
+            sizes = [sum(svc[key][i] for i in chain) for key in ('ram_stage', 'ssd_stage')]
+            _require(any(all(row[i+1]*(1-city['jitter'][i+1]) >= sizes[i] for i in range(2))
+                         for row in nodes), 'Whole chain has no guaranteed host')
+        _require(demand['history_lags_gs'] == [0, 1, 3, 6] and demand['nominal_rps'] == 20,
+                 'City history or reference load drift')
+        for kind in ('mobile', 'fixed'):
+            origin = demand[kind]
+            for name, probabilities in origin.items():
+                if name.endswith('_mix'):
+                    _require(positive(probabilities, len(origin['services'])) and
+                             abs(sum(probabilities)-1) < 1e-10, 'Invalid service distribution')
+        effective['city'] = dict(profile=city, demand=demand, route_table='same as baseline',
+                                 physical_tables='validated and read back per instance in city-check')
+        return dict(profile=city['profile'], tiers=len(city['tiers']), history_only=True)
+    check('city_overlay', city_parameters)
 
     if build_dir is not None:
         check('compiled_binary_identity', lambda: validate_binary(build_dir, project=root))

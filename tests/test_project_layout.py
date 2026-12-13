@@ -48,7 +48,7 @@ def test_reference_config_is_separate_from_runtime():
 
     assert CONFIG_DIR == FIXTURES / "p9"
     assert {p.name for p in CONFIG.iterdir() if p.is_file()} == {
-        "environment.yaml", "services.yaml", "training.yaml",
+        "environment.yaml", "services.yaml", "training.yaml", "city.yaml", "city_demand.yaml",
     }
     for name in ("experiment.json", "world.json"):
         assert (CONFIG_DIR / name).is_file()

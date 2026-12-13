@@ -1,0 +1,108 @@
+"""Source mobility, causal policy inputs and paired native request streams."""
+
+import pickle
+
+import numpy as np
+import pytest
+
+from simulation.demand import CityDemand, FIXED_USER, H, DAY
+
+
+def test_paired_stream_survives_partition_resume_and_tail():
+    demand = CityDemand(71, training_steps=336)
+    assert demand.plan.horizon == 350 and demand.plan.mode == 'city'
+    rows = demand.table(0, H + 1.50001, 13)
+    assert rows.dtype.itemsize == 32
+    assert [rows.dtype.fields[k][1] for k in rows.dtype.names] == [0, 8, 16, 24, 28]
+    assert rows.flags.aligned and rows.flags.c_contiguous
+    assert not rows.view('u1').reshape(-1, 32)[:, 12:16].any()
+    assert np.all(np.diff(rows['t']) > 0)
+    assert 0 <= rows['t'][0] < H <= rows['t'][-1] < H + 1.50001
+    np.testing.assert_array_equal(rows['id'], 13 + np.arange(len(rows)))
+    before = demand.table(0, 1388.125, 13)
+    restored = pickle.loads(pickle.dumps(demand))
+    after = restored.table(1388.125, H, 13 + len(before))
+    tail = CityDemand(71).table(H, H + 1.50001, 13 + len(before) + len(after))
+    assert before.tobytes() + after.tobytes() + tail.tobytes() == rows.tobytes()
+    assert CityDemand(72).table(0, 1388.125).tobytes() != before.tobytes()
+    assert demand.arrivals(H, H + 1.50001)[0].time == tail['t'][0]
+
+
+def test_mobile_identity_changes_access_while_fixed_devices_stay_put():
+    demand = CityDemand(42)
+    morning = demand.table(0, 1800)
+    office = demand.table(5 * H, 5 * H + 1800)
+
+    def users_by_ap(rows, fixed):
+        selected = rows[(rows['user'] >= FIXED_USER) == fixed]
+        legal = demand.plan.config['fixed' if fixed else 'mobile']['services']
+        assert set(selected['service']) == set(legal)
+        result = dict(zip(selected['user'], selected['access']))
+        assert all(result[uid] == ap for uid, ap in zip(selected['user'], selected['access']))
+        return result
+
+    assert users_by_ap(morning, True) == users_by_ap(office, True)
+    home = users_by_ap(morning, False)
+    work = users_by_ap(office, False)
+    assert sum(home[uid] // 8 == 0 and work[uid] // 8 == 1
+               for uid in home.keys() & work.keys()) > 1000
+
+
+def test_current_observation_and_history_do_not_query_the_future(monkeypatch):
+    demand = CityDemand(19)
+    for _ in range(6):
+        demand.advance()
+    plan = demand.plan
+    actual = plan.counts_at
+    seen = []
+
+    def record(p):
+        seen.append(p)
+        return actual(p)
+
+    monkeypatch.setattr(plan, 'counts_at', record)
+    assert plan.summary(7).shape == (20,)
+    assert seen == [7, 6, 4, 1]
+    expected = demand.rates(6 * H)
+    knot = demand._knot
+
+    def current_only(i):
+        assert i * demand.dt <= demand.macro_time
+        return knot(i)
+
+    monkeypatch.setattr(demand, '_knot', current_only)
+    np.testing.assert_array_equal(demand.node_demand(6 * H, 7 * H), expected)
+    with pytest.raises(ValueError):
+        demand.node_demand(7 * H, 8 * H)
+    assert CityDemand(19).plan.horizon == 182
+
+
+def test_clock_and_service_mix_change_smoothly_without_gs_resets():
+    demand = CityDemand(111)
+    for p in range(1, 13):
+        before = demand.rates(p * H - 1e-6)
+        after = demand.rates(p * H + 1e-6)
+        np.testing.assert_allclose(before, after, rtol=0, atol=1e-7)
+    office = demand.rates(5 * H)
+    evening = demand.rates(10 * H)
+    assert office[8:16].sum() > 2 * office[:8].sum()
+    assert evening[:8].sum() > 2 * evening[8:16].sum()
+    assert office[:, [1, 4, 6, 9]].sum() > evening[:, [1, 4, 6, 9]].sum()
+    assert evening[:, [2, 5, 8]].sum() > office[:, [2, 5, 8]].sum()
+    saturday = demand.rates(5 * DAY + 5 * H)
+    assert saturday[8:16].sum() < office[8:16].sum()
+    assert any(demand.event(day) is not None for day in range(7))
+
+
+def test_observed_arrival_mix_matches_integrated_nonstationary_rate():
+    demand = CityDemand(29)
+    start = 4 * H
+    grid = np.arange(start, start + H + demand.dt, demand.dt)
+    rates = np.array([demand.rates(t).sum(0) for t in grid])
+    expected = (rates[:-1] + rates[1:]).sum(0) * demand.dt / 2
+    rows = demand.table(start, start + H)
+    observed = np.bincount(rows['service'], minlength=10)
+    assert np.all(np.abs(observed - expected) < 6 * np.sqrt(expected))
+    assert not np.array_equal(rates[0], rates[-1])
+    reduced = CityDemand(29, rate_scale=0.025)
+    np.testing.assert_allclose(reduced.rates(start), demand.rates(start) * 0.025)

@@ -40,7 +40,7 @@
       "sha256": "c321e059caee3e57007a9804a737346d70d1099889502f88f1bc9e89a2353b95"
     },
     "configs/city.yaml": {
-      "sha256": "954711dd97cb52aca5e5443cc8e76a183c194ae3aaa7399ee8828eb64ec122aa"
+      "sha256": "3aaa0fc4a0db1651d7426c4f32617d4b649558cbdc57baac3a3e64fcd89a8045"
     },
     "configs/city_demand.yaml": {
       "sha256": "85413e087a2e4e64a1583ae330c6f7f849209695d831579a741d71bfaedbbd8b"

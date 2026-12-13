@@ -1,4 +1,4 @@
-"""Paired four-arm placement experiment. Invoked only by main.py physical."""
+"""Paired FD, SS and SD experiment. Invoked only by main.py physical."""
 import argparse
 import ctypes as C
 from hashlib import sha256
@@ -81,7 +81,8 @@ def demand(seed, planning=False):
 
 
 def validate(x, whole):
-    if x.shape != (28,32) or not x.any(1).all() or np.any(x.T@STAGE > NODE+1e-7):
+    if (x.shape != (28,32) or x.dtype != np.uint8 or not x.flags.c_contiguous
+            or (x>1).any() or not x.any(1).all() or np.any(x.T@STAGE > NODE+1e-7)):
         raise ValueError('Infeasible placement')
     if whole and any(not np.all(x[c]==x[c[0]]) for c in CHAINS):
         raise ValueError('Incomplete service copy')
@@ -146,6 +147,7 @@ def stats(rows, services):
                 between=parts[:,2].mean(), cpu=parts[:,3].mean(),
                 share=parts[:,2].mean()/mean,
                 services=[dict(n=int((services==s).sum()),timeout=int(((services==s)&~done).sum()),
+                               parts_ms=parts[services[done]==s].sum(axis=0).tolist(),
                                completed_ms=float(rows[(services==s)&done,1].sum()*1000)) for s in range(10)])
 
 
@@ -205,7 +207,7 @@ def capacity_check(archive):
     return {'FD_capacity':x}
 
 
-def select(lib, out):
+def select(lib, out, reference=None):
     d = demand(41)
     pool, chosen, history = {}, {}, {}
     def pilot(name,x):
@@ -219,6 +221,14 @@ def select(lib, out):
         return max(0,r['timeout']/r['arrivals']-.01),r['capped']
 
     for arm in ARMS:
+        if reference:
+            with np.load(reference,allow_pickle=False) as previous:
+                old = previous[arm]
+            if old.shape != (4,28,32) or (arm=='SS' and not np.all(old==old[0])):
+                raise ValueError('Invalid reference layout schedule')
+            for x in old:
+                validate(x,arm=='FD')
+            pilot(arm+'-previous',old)
         for trial in range(3):
             pilot(arm+str(trial),solve(lib,arm,trial,chosen))
         allowed = {'FD':['FD'],'SS':['SS'],'SD':ARMS}[arm]
@@ -249,18 +259,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--holdout',action='store_true')
+    parser.add_argument('--reference',type=Path,help='Also score prior winners on the planning seed')
+    parser.add_argument('--holdout-seeds',type=int,nargs=3,default=[404,505,606])
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--capacity-check',type=Path)
-    checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout through all four states on seed 404')
+    checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
+    if len(set(args.holdout_seeds + [41,101,202,303,700,701,702])) != 10:
+        parser.error('Use three distinct holdouts disjoint from selection and prior seeds')
+    if args.reference and (args.cross_check or args.capacity_check):
+        parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
-    meta['seeds'] = [101,202,303] + ([404,505,606] if args.holdout else [])
+    meta['seeds'] = [101,202,303] + (args.holdout_seeds if args.holdout else [])
     if args.cross_check:
-        meta['seeds'] = [404]
-    source = args.cross_check or args.capacity_check
+        meta['seeds'] = args.holdout_seeds[:1]
+    source = args.cross_check or args.capacity_check or args.reference
     if source:
         meta['mask_source_sha256'] = sha256(source.read_bytes()).hexdigest()
     meta['numpy'] = np.__version__
@@ -275,7 +291,7 @@ def main():
         layouts = capacity_check(args.capacity_check)
         np.savez_compressed(out/'masks.npz',**layouts)
     else:
-        layouts = select(lib,out)
+        layouts = select(lib,out,args.reference)
         layouts['rotated'] = np.roll(layouts['SD'],1,axis=0)
     for seed in meta['seeds']:
         d = demand(seed)

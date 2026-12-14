@@ -1,0 +1,20 @@
+﻿[
+    {
+        "arm":  "baseline",
+        "pilot_wall_seconds":  30.25,
+        "failed_unit_budget_seconds":  383,
+        "remaining_training_seconds":  786.75,
+        "failed_unit_start_utc":  "2026-12-14T18:39:55.6733380Z",
+        "failed_unit_end_utc":  "2026-12-14T18:46:13.5917717Z",
+        "accounting":  "Conservative file-lifetime duration rounded up plus 5 seconds; deterministic forensic replay is engineering validation, not additional training samples"
+    },
+    {
+        "arm":  "relational",
+        "pilot_wall_seconds":  30.342999999993481,
+        "failed_unit_budget_seconds":  383,
+        "remaining_training_seconds":  786.65700000000652,
+        "failed_unit_start_utc":  "2026-12-14T18:39:55.6733380Z",
+        "failed_unit_end_utc":  "2026-12-14T18:46:12.8875071Z",
+        "accounting":  "Conservative file-lifetime duration rounded up plus 5 seconds; deterministic forensic replay is engineering validation, not additional training samples"
+    }
+]

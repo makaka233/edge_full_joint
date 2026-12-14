@@ -1,0 +1,563 @@
+{
+  "experiment": "D14",
+  "seed": 20261217,
+  "training": {
+    "baseline": {
+      "status": "paused_wall_budget",
+      "sha": "bbbc1f9bda42cb3545797b52b02331b9bd194c40",
+      "periods": 4,
+      "time_s": 35580.0,
+      "updates": 2,
+      "original_return": null,
+      "mean_ms": null,
+      "rows": [
+        {
+          "period": 0,
+          "time_s": 7200.0,
+          "reward_increment": -5667.576858384612,
+          "pending": 145873,
+          "peak": 145883,
+          "overload_seconds": 7082.611254229403,
+          "copies": 102,
+          "update": null,
+          "actor_sha": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9"
+        },
+        {
+          "period": 1,
+          "time_s": 14400.0,
+          "reward_increment": -7850.072721637224,
+          "pending": 66230,
+          "peak": 145890,
+          "overload_seconds": 14282.611254229403,
+          "copies": 89,
+          "update": {
+            "update": 1,
+            "advantages": [
+              -13050.578963449829,
+              -7850.065335874816
+            ],
+            "targets": [
+              -13050.497565782302,
+              -7849.99893083181
+            ],
+            "epochs": [
+              {
+                "epoch": 0,
+                "loss": 5225.8779296875,
+                "kl": 0.0,
+                "ratios": [
+                  1.0,
+                  1.0
+                ],
+                "grad_norm": 5.441178798675537
+              },
+              {
+                "epoch": 1,
+                "loss": 5225.8427734375,
+                "kl": 0.00022241473197937012,
+                "ratios": [
+                  0.9707725644111633,
+                  1.0042816400527954
+                ],
+                "grad_norm": 5.503641128540039
+              },
+              {
+                "epoch": 2,
+                "loss": 5225.80810546875,
+                "kl": 0.0009098052978515625,
+                "ratios": [
+                  0.9415081739425659,
+                  1.0088893175125122
+                ],
+                "grad_norm": 5.63555908203125
+              }
+            ]
+          },
+          "actor_sha": "691ea0237026e82bfe84751669eca0561327709f01dc0d55a2532a931df93078"
+        },
+        {
+          "period": 2,
+          "time_s": 21600.0,
+          "reward_increment": -1586.2112530367262,
+          "pending": 33492,
+          "peak": 145890,
+          "overload_seconds": 21482.611254229403,
+          "copies": 96,
+          "update": null,
+          "actor_sha": "691ea0237026e82bfe84751669eca0561327709f01dc0d55a2532a931df93078"
+        },
+        {
+          "period": 3,
+          "time_s": 28800.0,
+          "reward_increment": -6928.527516053853,
+          "pending": 180530,
+          "peak": 180540,
+          "overload_seconds": 28682.611254229403,
+          "copies": 93,
+          "update": {
+            "update": 2,
+            "advantages": [
+              -8102.467307804291,
+              -6928.529389011724
+            ],
+            "targets": [
+              -8102.531214466457,
+              -6928.567844632132
+            ],
+            "epochs": [
+              {
+                "epoch": 0,
+                "loss": 3758.4716796875,
+                "kl": 0.0,
+                "ratios": [
+                  1.0,
+                  1.0
+                ],
+                "grad_norm": 10.088749885559082
+              },
+              {
+                "epoch": 1,
+                "loss": 3758.44921875,
+                "kl": 1.1920928955078125e-06,
+                "ratios": [
+                  0.9996338486671448,
+                  0.9978355765342712
+                ],
+                "grad_norm": 10.175415992736816
+              },
+              {
+                "epoch": 2,
+                "loss": 3758.419921875,
+                "kl": 5.754828453063965e-05,
+                "ratios": [
+                  0.9903725981712341,
+                  0.9883496761322021
+                ],
+                "grad_norm": 10.33770751953125
+              }
+            ]
+          },
+          "actor_sha": "b66316b10594b29c43f470d2b25400d8fb6d45634014d780d0c1a79c400fc780"
+        }
+      ],
+      "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\resume-baseline\\paused.pt",
+      "final_hash": "b66316b10594b29c43f470d2b25400d8fb6d45634014d780d0c1a79c400fc780",
+      "initial_hash": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9",
+      "wall_seconds": 787.75
+    },
+    "relational": {
+      "status": "paused_wall_budget",
+      "sha": "bbbc1f9bda42cb3545797b52b02331b9bd194c40",
+      "periods": 4,
+      "time_s": 35580.0,
+      "updates": 2,
+      "original_return": null,
+      "mean_ms": null,
+      "rows": [
+        {
+          "period": 0,
+          "time_s": 7200.0,
+          "reward_increment": -5667.576858384612,
+          "pending": 145873,
+          "peak": 145883,
+          "overload_seconds": 7082.611254229403,
+          "copies": 102,
+          "update": null,
+          "actor_sha": "a0040a7c131d4028a253646b1f77fd7fba1543be9f405bb3ad673974239e259e"
+        },
+        {
+          "period": 1,
+          "time_s": 14400.0,
+          "reward_increment": -7850.072721637224,
+          "pending": 66230,
+          "peak": 145890,
+          "overload_seconds": 14282.611254229403,
+          "copies": 89,
+          "update": {
+            "update": 1,
+            "advantages": [
+              -13050.578963449829,
+              -7850.065335874816
+            ],
+            "targets": [
+              -13050.497565782302,
+              -7849.99893083181
+            ],
+            "epochs": [
+              {
+                "epoch": 0,
+                "loss": 5225.8779296875,
+                "kl": 0.0,
+                "ratios": [
+                  1.0,
+                  1.0
+                ],
+                "grad_norm": 6.751785755157471
+              },
+              {
+                "epoch": 1,
+                "loss": 5225.8349609375,
+                "kl": 0.00045108795166015625,
+                "ratios": [
+                  0.9582337141036987,
+                  1.0031176805496216
+                ],
+                "grad_norm": 6.930631160736084
+              },
+              {
+                "epoch": 2,
+                "loss": 5225.791015625,
+                "kl": 0.0019408464431762695,
+                "ratios": [
+                  0.9146599769592285,
+                  1.006152868270874
+                ],
+                "grad_norm": 7.249628067016602
+              }
+            ]
+          },
+          "actor_sha": "9f39c372e6c95acc3add6bb7b2e426d13473e8cf2952440b993645072683f15f"
+        },
+        {
+          "period": 2,
+          "time_s": 21600.0,
+          "reward_increment": -1586.2112530367262,
+          "pending": 33492,
+          "peak": 145890,
+          "overload_seconds": 21482.611254229403,
+          "copies": 96,
+          "update": null,
+          "actor_sha": "9f39c372e6c95acc3add6bb7b2e426d13473e8cf2952440b993645072683f15f"
+        },
+        {
+          "period": 3,
+          "time_s": 28800.0,
+          "reward_increment": -6928.527516053853,
+          "pending": 180530,
+          "peak": 180540,
+          "overload_seconds": 28682.611254229403,
+          "copies": 93,
+          "update": {
+            "update": 2,
+            "advantages": [
+              -8102.467298753607,
+              -6928.529400587318
+            ],
+            "targets": [
+              -8102.531129442203,
+              -6928.567759327827
+            ],
+            "epochs": [
+              {
+                "epoch": 0,
+                "loss": 3758.4716796875,
+                "kl": 0.0,
+                "ratios": [
+                  1.0,
+                  1.0
+                ],
+                "grad_norm": 13.142894744873047
+              },
+              {
+                "epoch": 1,
+                "loss": 3758.44482421875,
+                "kl": 1.946091651916504e-05,
+                "ratios": [
+                  0.9956151247024536,
+                  0.9923693537712097
+                ],
+                "grad_norm": 13.10262393951416
+              },
+              {
+                "epoch": 2,
+                "loss": 3758.406005859375,
+                "kl": 0.00033101439476013184,
+                "ratios": [
+                  0.9786252975463867,
+                  0.9709503054618835
+                ],
+                "grad_norm": 13.135116577148438
+              }
+            ]
+          },
+          "actor_sha": "3b4d33159ee55b08ad0c4098a7330e6b6eca6a408fa45e16bacf3f2bbadd2410"
+        }
+      ],
+      "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\resume-relational\\paused.pt",
+      "final_hash": "3b4d33159ee55b08ad0c4098a7330e6b6eca6a408fa45e16bacf3f2bbadd2410",
+      "initial_hash": "a0040a7c131d4028a253646b1f77fd7fba1543be9f405bb3ad673974239e259e",
+      "wall_seconds": 789.2190000000119
+    }
+  },
+  "evaluation": {
+    "initial": {
+      "status": "paused_wall_budget",
+      "sha": "0e5bb6af3eb6ad9aad094719149ff85124a49691",
+      "periods": 1,
+      "time_s": 7920.0,
+      "updates": 0,
+      "original_return": null,
+      "mean_ms": null,
+      "rows": [
+        {
+          "period": 0,
+          "time_s": 7200.0,
+          "reward_increment": -6179.868884242518,
+          "pending": 158466,
+          "peak": 158497,
+          "overload_seconds": 7088.619529427527,
+          "copies": 102,
+          "update": null,
+          "actor_sha": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9"
+        }
+      ],
+      "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\eval-initial\\paused.pt",
+      "final_hash": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9",
+      "initial_hash": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9",
+      "wall_seconds": 306.06299999999464
+    },
+    "baseline": {
+      "status": "paused_wall_budget",
+      "sha": "0e5bb6af3eb6ad9aad094719149ff85124a49691",
+      "periods": 0,
+      "time_s": 5580.0,
+      "updates": 0,
+      "original_return": null,
+      "mean_ms": null,
+      "rows": [],
+      "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\eval-baseline\\paused.pt",
+      "final_hash": "b66316b10594b29c43f470d2b25400d8fb6d45634014d780d0c1a79c400fc780",
+      "initial_hash": "b66316b10594b29c43f470d2b25400d8fb6d45634014d780d0c1a79c400fc780",
+      "wall_seconds": 300.7039999999979
+    },
+    "relational": {
+      "status": "paused_wall_budget",
+      "sha": "0e5bb6af3eb6ad9aad094719149ff85124a49691",
+      "periods": 0,
+      "time_s": 5580.0,
+      "updates": 0,
+      "original_return": null,
+      "mean_ms": null,
+      "rows": [],
+      "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\eval-relational\\paused.pt",
+      "final_hash": "3b4d33159ee55b08ad0c4098a7330e6b6eca6a408fa45e16bacf3f2bbadd2410",
+      "initial_hash": "3b4d33159ee55b08ad0c4098a7330e6b6eca6a408fa45e16bacf3f2bbadd2410",
+      "wall_seconds": 301.06299999999464
+    }
+  },
+  "before_after": {
+    "baseline": {
+      "complete": false,
+      "reward_change": null,
+      "mean_ms_change": null
+    },
+    "relational": {
+      "complete": false,
+      "reward_change": null,
+      "mean_ms_change": null
+    }
+  },
+  "training_prefix": {
+    "completed_boundaries": 4,
+    "time_s": 28800.0,
+    "baseline_pending": 180530,
+    "relational_pending": 180530,
+    "baseline_accrued_discounted_cost": 21716.5378222063,
+    "relational_accrued_discounted_cost": 21716.5378222063,
+    "interpretation": "Observed elapsed-delay and charged-cost diagnostic; not full return or final mean latency."
+  },
+  "evaluation_prefix": null,
+  "limitations": [
+    "One seed only; no generalization or significance claim.",
+    "Pauses do not complete target cohorts; full outcome remains null.",
+    "Accrued cost at common boundaries is diagnostic, not the full objective."
+  ],
+  "evaluation_first_action": {
+    "copies": {
+      "initial": 102,
+      "baseline": 97,
+      "relational": 97
+    },
+    "initial_to_baseline_changed_cells": 75,
+    "baseline_to_relational_changed_cells": 0
+  },
+  "audited_endpoints": {
+    "training": [
+      {
+        "folder": "runs\\results\\D14\\pilot-baseline",
+        "time_s": 2640.0,
+        "pending": 53928,
+        "peak": 53931,
+        "capacity_error": 4.689582056016661e-12,
+        "time_error": 4.547473508864641e-13,
+        "work_error": 4.638422979041934e-11,
+        "target_cohorts": [
+          [
+            342193.0,
+            53928.0,
+            30013456.751586214,
+            41724661.79401195
+          ]
+        ]
+      },
+      {
+        "folder": "runs\\results\\D14\\pilot-relational",
+        "time_s": 2640.0,
+        "pending": 53928,
+        "peak": 53931,
+        "capacity_error": 4.689582056016661e-12,
+        "time_error": 4.547473508864641e-13,
+        "work_error": 4.638422979041934e-11,
+        "target_cohorts": [
+          [
+            342193.0,
+            53928.0,
+            30013456.751586214,
+            41724661.79401195
+          ]
+        ]
+      },
+      {
+        "folder": "runs\\results\\D14\\resume-baseline",
+        "time_s": 35580.0,
+        "pending": 343267,
+        "peak": 343278,
+        "capacity_error": 3.142304194625467e-10,
+        "time_error": 2.7284841053187847e-12,
+        "work_error": 4.284803623022526e-10,
+        "target_cohorts": [
+          [
+            931358.0,
+            0.0,
+            1213279744.239871,
+            0.0
+          ],
+          [
+            932879.0,
+            0.0,
+            59378534.80277938,
+            0.0
+          ],
+          [
+            984094.0,
+            0.0,
+            166215208.43553045,
+            0.0
+          ],
+          [
+            984412.0,
+            150221.0,
+            372757683.94896597,
+            1407093335.7981756
+          ],
+          [
+            876487.0,
+            193046.0,
+            323270562.7513685,
+            354411845.88748574
+          ]
+        ]
+      },
+      {
+        "folder": "runs\\results\\D14\\resume-relational",
+        "time_s": 35580.0,
+        "pending": 343267,
+        "peak": 343278,
+        "capacity_error": 3.142304194625467e-10,
+        "time_error": 2.7284841053187847e-12,
+        "work_error": 4.284803623022526e-10,
+        "target_cohorts": [
+          [
+            931358.0,
+            0.0,
+            1213279744.239871,
+            0.0
+          ],
+          [
+            932879.0,
+            0.0,
+            59378534.80277938,
+            0.0
+          ],
+          [
+            984094.0,
+            0.0,
+            166215208.43553045,
+            0.0
+          ],
+          [
+            984412.0,
+            150221.0,
+            372757683.94896597,
+            1407093335.7981756
+          ],
+          [
+            876487.0,
+            193046.0,
+            323270562.7513685,
+            354411845.88748574
+          ]
+        ]
+      }
+    ],
+    "evaluation": [
+      {
+        "folder": "runs\\results\\D14\\eval-initial",
+        "time_s": 7920.0,
+        "pending": 147242,
+        "peak": 158497,
+        "capacity_error": 9.322320693172514e-12,
+        "time_error": 1.8189894035458565e-12,
+        "work_error": 4.423782229423523e-09,
+        "target_cohorts": [
+          [
+            932816.0,
+            147209.0,
+            243882510.5500456,
+            442592574.4468972
+          ],
+          [
+            93822.0,
+            33.0,
+            50601.216896454374,
+            7.389835397535535
+          ]
+        ]
+      },
+      {
+        "folder": "runs\\results\\D14\\eval-baseline",
+        "time_s": 5580.0,
+        "pending": 203955,
+        "peak": 203955,
+        "capacity_error": 7.993605777301127e-13,
+        "time_error": 1.8189894035458565e-12,
+        "work_error": 1.469743438065052e-09,
+        "target_cohorts": [
+          [
+            722910.0,
+            203955.0,
+            133616619.19902228,
+            434173482.5393698
+          ]
+        ]
+      },
+      {
+        "folder": "runs\\results\\D14\\eval-relational",
+        "time_s": 5580.0,
+        "pending": 203955,
+        "peak": 203955,
+        "capacity_error": 7.993605777301127e-13,
+        "time_error": 1.8189894035458565e-12,
+        "work_error": 1.469743438065052e-09,
+        "target_cohorts": [
+          [
+            722910.0,
+            203955.0,
+            133616619.19902228,
+            434173482.5393698
+          ]
+        ]
+      }
+    ]
+  }
+}

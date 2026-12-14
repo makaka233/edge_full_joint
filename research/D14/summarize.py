@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
+
 
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'runs/results/D14'
@@ -50,5 +52,14 @@ if __name__=='__main__':
         limitations=['One seed only; no generalization or significance claim.',
                      'Pauses do not complete target cohorts; full outcome remains null.',
                      'Accrued cost at common boundaries is diagnostic, not the full objective.'])
+    matrices={arm:np.load(OUT/f'eval-{arm}'/'action-0.npz')['matrix']
+              for arm in ('initial','baseline','relational')}
+    result['evaluation_first_action']=dict(
+        copies={arm:int(x.sum()) for arm,x in matrices.items()},
+        initial_to_baseline_changed_cells=int(np.count_nonzero(matrices['initial']!=matrices['baseline'])),
+        baseline_to_relational_changed_cells=int(np.count_nonzero(matrices['baseline']!=matrices['relational'])))
+    result['audited_endpoints']={
+        stage:[dict(folder=row['folder'],**row['accounting']) for row in read(folder,'audit.json')['results']]
+        for stage,folder in [('training','audit-training'),('evaluation','audit-evaluation')]}
     (OUT/'results.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({k:result[k] for k in ('training_prefix','evaluation_prefix','before_after')}))

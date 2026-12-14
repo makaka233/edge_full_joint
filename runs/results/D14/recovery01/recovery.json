@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "old_report": [
+    14100.0,
+    71044.0,
+    145890.0,
+    13982.611254229403,
+    3.142304194625467e-10,
+    2.7284841053187847e-12,
+    5185010.0,
+    1754466.0,
+    1.2294331099838018e-06
+  ],
+  "new_report": [
+    14100.0,
+    71044.0,
+    145890.0,
+    13982.611254229403,
+    3.142304194625467e-10,
+    2.7284841053187847e-12,
+    5185010.0,
+    1754466.0,
+    1.382431946694851e-09
+  ],
+  "recovered": [
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\recovery01\\baseline\\paused.pt",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\recovery01\\relational\\paused.pt"
+  ],
+  "physical_state_equal": true,
+  "old_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+  "reader": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\build01\\physical.dll",
+  "old_library_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+  "reader_sha256": "15fee6c1e22c42203ca7335fd999c3a9ac674c9c5656bebbec01d2f4440f87a6",
+  "analysis_sha": "bbbc1f9bda42cb3545797b52b02331b9bd194c40",
+  "wall_seconds": 162.4210000000021
+}

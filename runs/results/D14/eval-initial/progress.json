@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "period": 0,
+      "time_s": 7200.0,
+      "reward_increment": -6179.868884242518,
+      "pending": 158466,
+      "peak": 158497,
+      "overload_seconds": 7088.619529427527,
+      "copies": 102,
+      "update": null,
+      "actor_sha": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9"
+    }
+  ],
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\eval-initial\\boundary-1.pt"
+}

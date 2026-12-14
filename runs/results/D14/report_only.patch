@@ -1,0 +1,20 @@
+﻿diff --git a/comparison/env_acceptance.cpp b/comparison/env_acceptance.cpp
+index b7818b5e..bf8ec54c 100644
+--- a/comparison/env_acceptance.cpp
++++ b/comparison/env_acceptance.cpp
+@@ -201,9 +201,12 @@ extern "C" FAST_API void review_report(Monitor*m,double*summary,double*classes,d
+     for(int i=0;i<168;i++){
+         load[i]=served(e,i);
+         const Resource&r=e.resources[i];
+-        double rest=0.;
+-        for(const auto&j:r.jobs)rest+=max(0.,j.remaining-(e.now-r.last)*j.rate);
+-        summary[8]=max(summary[8],abs(r.submitted-load[i]*r.cap-rest));
++        // D14: check one resource-ledger timestamp without two large rounded
++        // current-time sums. This is read-only; event/scheduler math is unchanged.
++        long double rest=0.;
++        for(const auto&j:r.jobs)rest+=static_cast<long double>(j.remaining);
++        const long double error=static_cast<long double>(r.submitted)-r.served-r.discarded-rest;
++        summary[8]=max(summary[8],static_cast<double>(std::abs(error)));
+     }
+     for(auto&c:m->classes){
+         *classes++=double(c.arrivals);*classes++=double(c.completed);

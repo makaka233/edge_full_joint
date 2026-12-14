@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "period": 0,
+      "time_s": 7200.0,
+      "reward_increment": -5667.576858384612,
+      "pending": 145873,
+      "peak": 145883,
+      "overload_seconds": 7082.611254229403,
+      "copies": 102,
+      "update": null,
+      "actor_sha": "c91586428fda5f663b753baa6c59d08edcd4938d34a4a1e9d2c075a1977e90b9"
+    }
+  ],
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\train-baseline\\boundary-1.pt"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "interrupted_report_check",
+  "failure_physical_s": 14100,
+  "last_complete_checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D14\\train-relational\\boundary-1.pt",
+  "reason": "Naive floating-point reporting cancellation; stable ledger check verified on exact recovered state",
+  "recovery_report": "../recovery01/recovery.json",
+  "resumed_work_unit": "../resume-relational"
+}

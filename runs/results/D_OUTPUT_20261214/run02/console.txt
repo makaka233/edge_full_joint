@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\physical.py", line 2539, in <module>
+    main()
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\physical.py", line 2394, in main
+    return d_output_audit(args.d_output,out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\physical.py", line 2290, in d_output_audit
+    meta = json.loads(read('manifest.json').read_text())
+                      ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\1\Desktop\edge_full_joint\comparison\physical.py", line 2288, in read
+    inputs[name] = sha256(path.read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^
+  File "C:\tool\python\Lib\pathlib.py", line 1050, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "C:\tool\python\Lib\pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'runs\\results\\D_QUALITY_20261214\\run02\\manifest.json'

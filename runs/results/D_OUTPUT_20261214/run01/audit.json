@@ -1,0 +1,1696 @@
+{
+  "sha": "ef7c7fa7c708b77859379566e88e45052c2b3b40",
+  "inputs": {
+    "manifest.json": "96d0d8d78f774e7b36a0c359dc129306f903378440fb415d97ee115af15baefa",
+    "quality-7401.json": "15523546564571e224522346b4417dd31b076d9380f279761630296f778697e1",
+    "actions-7401.npz": "bdad4302cd39f093fe7d6e00659a7feff6114ede47c6dbb89abe2ce36e9c98ec",
+    "quality-7402.json": "1d1dc9a3c2590a0590c37275fd57318b25923437e31d5b9cd91b42de194227c4",
+    "actions-7402.npz": "e56e9933ead05a4ff811dcfd07629b71d70531798299f1a36121daf619a9006e",
+    "quality-7403.json": "cf392e2d122e44be8f14511868746315f3563ab9d9843f7dfc48a9d41042fea3",
+    "actions-7403.npz": "a5b630b890f44e3dad21b563b5336ea25c404ded536746ee0cc6215049755777"
+  },
+  "source": "a9c7593eae44dc8d1ad39a3d35af000aee2ec8fb",
+  "scipy": "1.17.1",
+  "torch": "2.11.0+cpu",
+  "numpy": "2.4.6",
+  "physical_gs": 0,
+  "training_gs": 0,
+  "rows": [
+    {
+      "seed": 7401,
+      "init": 13,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 131.90528766438365,
+        "bias": 131.49316958151758,
+        "network": 0.41211808286607265,
+        "noise": 0.0,
+        "stage": 5.168709954858059,
+        "position": 126.73657770952559,
+        "min_l2_for_reference": 9.519444167570866
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.13349940002080984,
+        "score": 130.19581599533558,
+        "bound": 130.19581599533558,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "0e2e8c60508b677063a49ae250e479d8edb51cedec9b5d71a59b8904338d16cd",
+        "replicas": 116,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.7855463393629325,
+          "stages": [
+            7,
+            19,
+            24
+          ],
+          "hosts": [
+            6,
+            8,
+            31
+          ]
+        },
+        "observed": {
+          "ratio": 0.7389660637384355,
+          "stages": [
+            7,
+            19,
+            24
+          ],
+          "hosts": [
+            6,
+            8,
+            31
+          ]
+        },
+        "holding": 0.1941551768796775,
+        "value": -4.412774709615727,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 421.86195327360497,
+          "p95": 858.668912649614,
+          "p99": 1124.3673104153365,
+          "maximum": 2455.547559355921,
+          "above_1500": 708,
+          "pending": 27,
+          "max_pending": 95,
+          "extra_count": 171,
+          "last_after_boundary": 0.5713024706028591,
+          "errors": [
+            1.00749630860264e-10,
+            2.2737367544323206e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 59.51840621901865,
+          "between": 159.57462688558823,
+          "cpu": 180.06829270493446,
+          "share": 0.37826266542243425
+        }
+      },
+      "reference": {
+        "matrix": "ab991c29080e5796f327393a67fc14c25a80595af1b834361e70f063de2d6be4",
+        "replicas": 104,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.38785076628352494,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "observed": {
+          "ratio": 0.3734486590038314,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "holding": 0.19718010253103463,
+        "value": -2.0486177821393143,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 185.14376796082797,
+          "p95": 323.3394749689978,
+          "p99": 456.7236407605461,
+          "maximum": 1214.2383421862633,
+          "above_1500": 0,
+          "pending": 17,
+          "max_pending": 32,
+          "extra_count": 171,
+          "last_after_boundary": 0.2768762624300507,
+          "errors": [
+            7.508660360144859e-12,
+            1.1368683772161603e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 28.86150574324702,
+          "between": 19.61827876424727,
+          "cpu": 113.96335598927006,
+          "share": 0.1059624041377295
+        }
+      },
+      "joint": {
+        "matrix": "f5664249abe84eaabcd7299d1f6ffe1f06a8923ceb5bcb73adbe99c13c4d89f2",
+        "flips": 41,
+        "replicas": 129,
+        "score_gain": 5.5870348662137985,
+        "prior": {
+          "ratio": 1.1524424691367028,
+          "stages": [
+            23
+          ],
+          "hosts": [
+            1
+          ]
+        },
+        "observed": {
+          "ratio": 1.0230360493835151,
+          "stages": [
+            23
+          ],
+          "hosts": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 160.94364019483328,
+        "bias": 109.27820945158601,
+        "network": 0.21187067963182926,
+        "noise": 51.45356006361544,
+        "stage": 4.057147812680341,
+        "position": 156.88649238215294,
+        "min_l2_for_reference": 11.962846563252972
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.10515469999518245,
+        "score": 155.48033499717712,
+        "bound": 155.48033499717712,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "a1095688aa501a3fe69a8cc46028c389e0a5a6f0f4ee95447408e07cac3dab5e",
+        "replicas": 113,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.4216252935865986,
+          "stages": [
+            23
+          ],
+          "hosts": [
+            13,
+            26
+          ]
+        },
+        "observed": {
+          "ratio": 0.37428148148177387,
+          "stages": [
+            23
+          ],
+          "hosts": [
+            13,
+            26
+          ]
+        },
+        "holding": 0.19299097343763053,
+        "value": -3.0158636856723176,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 282.2872712234687,
+          "p95": 497.9806781930165,
+          "p99": 616.3623658665869,
+          "maximum": 1205.5798706010137,
+          "above_1500": 0,
+          "pending": 22,
+          "max_pending": 48,
+          "extra_count": 171,
+          "last_after_boundary": 0.3299394244504583,
+          "errors": [
+            1.2886980371717982e-10,
+            1.7053025658242404e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 37.83982056238941,
+          "between": 91.38494761534531,
+          "cpu": 130.3618755816703,
+          "share": 0.32373031635210264
+        }
+      },
+      "reference": {
+        "matrix": "ab991c29080e5796f327393a67fc14c25a80595af1b834361e70f063de2d6be4",
+        "replicas": 104,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.38785076628352494,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "observed": {
+          "ratio": 0.3734486590038314,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "holding": 0.19718010253103463,
+        "value": -2.0486177821393143,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 185.14376796082797,
+          "p95": 323.3394749689978,
+          "p99": 456.7236407605461,
+          "maximum": 1214.2383421862633,
+          "above_1500": 0,
+          "pending": 17,
+          "max_pending": 32,
+          "extra_count": 171,
+          "last_after_boundary": 0.2768762624300507,
+          "errors": [
+            7.508660360144859e-12,
+            1.1368683772161603e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 28.86150574324702,
+          "between": 19.61827876424727,
+          "cpu": 113.96335598927006,
+          "share": 0.1059624041377295
+        }
+      },
+      "joint": {
+        "matrix": "5c33a56bafb3e1f3e8bc48e18a21631c1c82d727409e1a5311598e19d530c30f",
+        "flips": 37,
+        "replicas": 126,
+        "score_gain": 5.262728124856949,
+        "prior": {
+          "ratio": 0.7029795138888889,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            6,
+            8
+          ]
+        },
+        "observed": {
+          "ratio": 0.6768756944444444,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            6,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 119.55189460143447,
+        "bias": 119.4747492645838,
+        "network": 0.07714533685066272,
+        "noise": 0.0,
+        "stage": 3.29465992905898,
+        "position": 116.25723467237549,
+        "min_l2_for_reference": 8.765970219318634
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.13132429998950101,
+        "score": 116.72368337213993,
+        "bound": 116.72368337213993,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+        "replicas": 114,
+        "aware": true,
+        "reused": "i14_boot",
+        "prior": {
+          "ratio": 1.164064646463607,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            11
+          ]
+        },
+        "observed": {
+          "ratio": 1.2865010100998615,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            11
+          ]
+        },
+        "holding": 0.2027133370057631,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 719479,
+          "admitted": 61645,
+          "elapsed": 600,
+          "pending": 2507
+        }
+      },
+      "reference": {
+        "matrix": "ab991c29080e5796f327393a67fc14c25a80595af1b834361e70f063de2d6be4",
+        "replicas": 104,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.38785076628352494,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "observed": {
+          "ratio": 0.3734486590038314,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "holding": 0.19718010253103463,
+        "value": -2.0486177821393143,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 185.14376796082797,
+          "p95": 323.3394749689978,
+          "p99": 456.7236407605461,
+          "maximum": 1214.2383421862633,
+          "above_1500": 0,
+          "pending": 17,
+          "max_pending": 32,
+          "extra_count": 171,
+          "last_after_boundary": 0.2768762624300507,
+          "errors": [
+            7.508660360144859e-12,
+            1.1368683772161603e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 28.86150574324702,
+          "between": 19.61827876424727,
+          "cpu": 113.96335598927006,
+          "share": 0.1059624041377295
+        }
+      },
+      "joint": {
+        "matrix": "bc0bf7fa5b10821d309deeecd628220e136d0a8f3edea5e2f675a222ea64e3f0",
+        "flips": 38,
+        "replicas": 122,
+        "score_gain": 3.7242437042295933,
+        "prior": {
+          "ratio": 0.8652055555555556,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            13
+          ]
+        },
+        "observed": {
+          "ratio": 0.9434340740732317,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 143.42111510783434,
+        "bias": 93.81708832950972,
+        "network": 0.2458349156222539,
+        "noise": 49.35819186270237,
+        "stage": 1.8720106005785055,
+        "position": 141.54910450725583,
+        "min_l2_for_reference": 10.631080356845533
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.10301089999848045,
+        "score": 143.01976269483566,
+        "bound": 143.01976269483566,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+        "replicas": 110,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.5567265700478121,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            24,
+            31
+          ]
+        },
+        "observed": {
+          "ratio": 0.6152830917868902,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            24,
+            31
+          ]
+        },
+        "holding": 0.19845395665722465,
+        "value": -3.4854334235851003,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 328.6979466927876,
+          "p95": 747.18193436438,
+          "p99": 983.0305546131419,
+          "maximum": 1742.1774576982898,
+          "above_1500": 87,
+          "pending": 25,
+          "max_pending": 56,
+          "extra_count": 171,
+          "last_after_boundary": 0.31399532344858017,
+          "errors": [
+            5.829026150649952e-11,
+            1.7053025658242404e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 32.29805646140347,
+          "between": 118.13772675210153,
+          "cpu": 155.56153601521893,
+          "share": 0.3594112100204785
+        }
+      },
+      "reference": {
+        "matrix": "ab991c29080e5796f327393a67fc14c25a80595af1b834361e70f063de2d6be4",
+        "replicas": 104,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.38785076628352494,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "observed": {
+          "ratio": 0.3734486590038314,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            9,
+            13,
+            28
+          ]
+        },
+        "holding": 0.19718010253103463,
+        "value": -2.0486177821393143,
+        "physical": {
+          "complete": true,
+          "arrivals": 719479,
+          "mean": 185.14376796082797,
+          "p95": 323.3394749689978,
+          "p99": 456.7236407605461,
+          "maximum": 1214.2383421862633,
+          "above_1500": 0,
+          "pending": 17,
+          "max_pending": 32,
+          "extra_count": 171,
+          "last_after_boundary": 0.2768762624300507,
+          "errors": [
+            7.508660360144859e-12,
+            1.1368683772161603e-13
+          ],
+          "wireless": 22.70062746406364,
+          "first": 28.86150574324702,
+          "between": 19.61827876424727,
+          "cpu": 113.96335598927006,
+          "share": 0.1059624041377295
+        }
+      },
+      "joint": {
+        "matrix": "84f571e0a89a0bad5c2f55e8377548f301423055d5df8b635b769273993fe205",
+        "flips": 59,
+        "replicas": 127,
+        "score_gain": 8.146457433700562,
+        "prior": {
+          "ratio": 1.164064646463607,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            11
+          ]
+        },
+        "observed": {
+          "ratio": 1.2865010100998615,
+          "stages": [
+            18
+          ],
+          "hosts": [
+            11
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 127.30239266715944,
+        "bias": 127.07720155315474,
+        "network": 0.22519111400470138,
+        "noise": 0.0,
+        "stage": 3.871369180138572,
+        "position": 123.43102348702087,
+        "min_l2_for_reference": 9.515027567072167
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.0952677000022959,
+        "score": 131.25904855132103,
+        "bound": 131.25904855132103,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f",
+        "replicas": 117,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 2.022492063493139,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18,
+            20
+          ]
+        },
+        "observed": {
+          "ratio": 2.1276949735461055,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18,
+            20
+          ]
+        },
+        "holding": 0.19214035962603995,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1201745,
+          "admitted": 9662,
+          "elapsed": 60,
+          "pending": 3002
+        }
+      },
+      "reference": {
+        "matrix": "3127c92d4017307d01b8741ac9be783878a46ff91600aa7242c0a57189d32d6a",
+        "replicas": 96,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.7260227920231781,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 0.7637879392216789,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "holding": 0.1945285104496049,
+        "value": -4.2520692527122925,
+        "physical": {
+          "complete": true,
+          "arrivals": 1201745,
+          "mean": 405.75407422626876,
+          "p95": 1070.7783316250243,
+          "p99": 1940.0465937057986,
+          "maximum": 7711.38953825448,
+          "above_1500": 24407,
+          "pending": 64,
+          "max_pending": 283,
+          "extra_count": 244,
+          "last_after_boundary": 0.9895129848118813,
+          "errors": [
+            1.248050551794222e-10,
+            3.410605131648481e-13
+          ],
+          "wireless": 18.120597634559864,
+          "first": 43.533638345438064,
+          "between": 135.1866920278391,
+          "cpu": 208.9131462184318,
+          "share": 0.3331739608175868
+        }
+      },
+      "joint": {
+        "matrix": "29bd97aa8817e6e86c599cc7c870f34dda1af015e308bf6629046f84d2479d2d",
+        "flips": 40,
+        "replicas": 129,
+        "score_gain": 5.4907364547252655,
+        "prior": {
+          "ratio": 3.5393611111129935,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18
+          ]
+        },
+        "observed": {
+          "ratio": 3.7234662037056845,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 152.7901593707502,
+        "bias": 104.74410573253408,
+        "network": 0.26885861484333873,
+        "noise": 47.77719502337277,
+        "stage": 2.1243440062971786,
+        "position": 150.665815364453,
+        "min_l2_for_reference": 11.294573579939769
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.10982690000673756,
+        "score": 156.5455802679062,
+        "bound": 156.5455802679062,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+        "replicas": 113,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 2.022492063493139,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18,
+            24
+          ]
+        },
+        "observed": {
+          "ratio": 2.1276949735461055,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18,
+            24
+          ]
+        },
+        "holding": 0.19346054375013055,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1201745,
+          "admitted": 19271,
+          "elapsed": 120,
+          "pending": 2971
+        }
+      },
+      "reference": {
+        "matrix": "3127c92d4017307d01b8741ac9be783878a46ff91600aa7242c0a57189d32d6a",
+        "replicas": 96,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.7260227920231781,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 0.7637879392216789,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "holding": 0.1945285104496049,
+        "value": -4.2520692527122925,
+        "physical": {
+          "complete": true,
+          "arrivals": 1201745,
+          "mean": 405.75407422626876,
+          "p95": 1070.7783316250243,
+          "p99": 1940.0465937057986,
+          "maximum": 7711.38953825448,
+          "above_1500": 24407,
+          "pending": 64,
+          "max_pending": 283,
+          "extra_count": 244,
+          "last_after_boundary": 0.9895129848118813,
+          "errors": [
+            1.248050551794222e-10,
+            3.410605131648481e-13
+          ],
+          "wireless": 18.120597634559864,
+          "first": 43.533638345438064,
+          "between": 135.1866920278391,
+          "cpu": 208.9131462184318,
+          "share": 0.3331739608175868
+        }
+      },
+      "joint": {
+        "matrix": "ae83a02ffbb715a29c6e802438d9f33b5b8dd11a14fbb2a03f720b8b4184d47c",
+        "flips": 34,
+        "replicas": 125,
+        "score_gain": 5.361206024885178,
+        "prior": {
+          "ratio": 3.5393611111129935,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18
+          ]
+        },
+        "observed": {
+          "ratio": 3.7234662037056845,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            18
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 121.99041069298983,
+        "bias": 123.23550477589015,
+        "network": -1.245094082900323,
+        "noise": 0.0,
+        "stage": 1.9949117845389992,
+        "position": 119.99549890845083,
+        "min_l2_for_reference": 9.04253085653858
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.14636490002158098,
+        "score": 112.18791562318802,
+        "bound": 112.18791562318802,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+        "replicas": 114,
+        "aware": true,
+        "reused": "i14_boot",
+        "prior": {
+          "ratio": 4.719148148150658,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            8
+          ]
+        },
+        "observed": {
+          "ratio": 4.964621604940913,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            8
+          ]
+        },
+        "holding": 0.2027133370057631,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1201745,
+          "admitted": 14467,
+          "elapsed": 90,
+          "pending": 3684
+        }
+      },
+      "reference": {
+        "matrix": "3127c92d4017307d01b8741ac9be783878a46ff91600aa7242c0a57189d32d6a",
+        "replicas": 96,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.7260227920231781,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 0.7637879392216789,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "holding": 0.1945285104496049,
+        "value": -4.2520692527122925,
+        "physical": {
+          "complete": true,
+          "arrivals": 1201745,
+          "mean": 405.75407422626876,
+          "p95": 1070.7783316250243,
+          "p99": 1940.0465937057986,
+          "maximum": 7711.38953825448,
+          "above_1500": 24407,
+          "pending": 64,
+          "max_pending": 283,
+          "extra_count": 244,
+          "last_after_boundary": 0.9895129848118813,
+          "errors": [
+            1.248050551794222e-10,
+            3.410605131648481e-13
+          ],
+          "wireless": 18.120597634559864,
+          "first": 43.533638345438064,
+          "between": 135.1866920278391,
+          "cpu": 208.9131462184318,
+          "share": 0.3331739608175868
+        }
+      },
+      "joint": {
+        "matrix": "4b1aae19540b5ced910c0d575d80d8b31806a7564951f167882d97cd3a05087f",
+        "flips": 35,
+        "replicas": 121,
+        "score_gain": 3.446964666247368,
+        "prior": {
+          "ratio": 2.1780683760695343,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            29
+          ]
+        },
+        "observed": {
+          "ratio": 2.2913638176650366,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            29
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 150.16096632182598,
+        "bias": 97.57784384081606,
+        "network": -0.9265075359726325,
+        "noise": 53.509630016982555,
+        "stage": 0.903086792328395,
+        "position": 149.2578795294976,
+        "min_l2_for_reference": 11.255040270844889
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.10087900000507943,
+        "score": 138.23088625073433,
+        "bound": 138.23088625073433,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+        "replicas": 110,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 1.2310821256045195,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            27,
+            29
+          ]
+        },
+        "observed": {
+          "ratio": 1.2951186795498033,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            27,
+            29
+          ]
+        },
+        "holding": 0.19845395665722465,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1201745,
+          "admitted": 14467,
+          "elapsed": 90,
+          "pending": 2680
+        }
+      },
+      "reference": {
+        "matrix": "3127c92d4017307d01b8741ac9be783878a46ff91600aa7242c0a57189d32d6a",
+        "replicas": 96,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.7260227920231781,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 0.7637879392216789,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            3,
+            13,
+            23
+          ]
+        },
+        "holding": 0.1945285104496049,
+        "value": -4.2520692527122925,
+        "physical": {
+          "complete": true,
+          "arrivals": 1201745,
+          "mean": 405.75407422626876,
+          "p95": 1070.7783316250243,
+          "p99": 1940.0465937057986,
+          "maximum": 7711.38953825448,
+          "above_1500": 24407,
+          "pending": 64,
+          "max_pending": 283,
+          "extra_count": 244,
+          "last_after_boundary": 0.9895129848118813,
+          "errors": [
+            1.248050551794222e-10,
+            3.410605131648481e-13
+          ],
+          "wireless": 18.120597634559864,
+          "first": 43.533638345438064,
+          "between": 135.1866920278391,
+          "cpu": 208.9131462184318,
+          "share": 0.3331739608175868
+        }
+      },
+      "joint": {
+        "matrix": "7f4ee937352c23a00558032c7b3706e2a436f609db02b7f981af9d6283cff025",
+        "flips": 57,
+        "replicas": 125,
+        "score_gain": 7.466173022985458,
+        "prior": {
+          "ratio": 2.831488888890395,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            27
+          ]
+        },
+        "observed": {
+          "ratio": 2.9787729629645474,
+          "stages": [
+            15
+          ],
+          "hosts": [
+            27
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 129.35752723552287,
+        "bias": 129.10756102763116,
+        "network": 0.24996620789170265,
+        "noise": 0.0,
+        "stage": 7.176238306507003,
+        "position": 122.18128892901586,
+        "min_l2_for_reference": 9.434367305199103
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.13561529997969046,
+        "score": 130.68206205964088,
+        "bound": 130.68206205964088,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f",
+        "replicas": 117,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 1.4397520833333335,
+          "stages": [
+            7,
+            19
+          ],
+          "hosts": [
+            6,
+            8
+          ]
+        },
+        "observed": {
+          "ratio": 1.0953111111105158,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12
+          ]
+        },
+        "holding": 0.19214035962603995,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1053872,
+          "admitted": 45713,
+          "elapsed": 330,
+          "pending": 2671
+        }
+      },
+      "reference": {
+        "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+        "replicas": 101,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.579443827160179,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "observed": {
+          "ratio": 0.5998132275129014,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "holding": 0.21091839181160368,
+        "value": -2.3875661956934287,
+        "physical": {
+          "complete": true,
+          "arrivals": 1053872,
+          "mean": 217.66478038818252,
+          "p95": 427.745528960213,
+          "p99": 565.1266007157028,
+          "maximum": 1494.2595817369693,
+          "above_1500": 0,
+          "pending": 25,
+          "max_pending": 56,
+          "extra_count": 208,
+          "last_after_boundary": 0.34601074711827096,
+          "errors": [
+            8.200284895565346e-11,
+            1.7053025658242404e-13
+          ],
+          "wireless": 14.923260310065055,
+          "first": 24.548930490929386,
+          "between": 38.119367742634935,
+          "cpu": 140.07322184455316,
+          "share": 0.17512878139795057
+        }
+      },
+      "joint": {
+        "matrix": "bf282b4fa241e98318182445713443e4345ca7595cbc001acf7d63815e9e410c",
+        "flips": 37,
+        "replicas": 128,
+        "score_gain": 5.302695274353027,
+        "prior": {
+          "ratio": 2.4336640740727518,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            12
+          ]
+        },
+        "observed": {
+          "ratio": 2.519215555554186,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            12
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 158.25036346912384,
+        "bias": 106.77446520701051,
+        "network": 0.08745758607983589,
+        "noise": 51.3884406760335,
+        "stage": 5.717579355230555,
+        "position": 152.53278411389329,
+        "min_l2_for_reference": 11.795285672700345
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.11036330001661554,
+        "score": 155.85453629493713,
+        "bound": 155.85453629493713,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+        "replicas": 113,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 1.375549259258598,
+          "stages": [
+            19,
+            20
+          ],
+          "hosts": [
+            12,
+            27
+          ]
+        },
+        "observed": {
+          "ratio": 1.4239044444437599,
+          "stages": [
+            19,
+            20
+          ],
+          "hosts": [
+            12,
+            27
+          ]
+        },
+        "holding": 0.19346054375013055,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1053872,
+          "admitted": 16629,
+          "elapsed": 120,
+          "pending": 2665
+        }
+      },
+      "reference": {
+        "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+        "replicas": 101,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.579443827160179,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "observed": {
+          "ratio": 0.5998132275129014,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "holding": 0.21091839181160368,
+        "value": -2.3875661956934287,
+        "physical": {
+          "complete": true,
+          "arrivals": 1053872,
+          "mean": 217.66478038818252,
+          "p95": 427.745528960213,
+          "p99": 565.1266007157028,
+          "maximum": 1494.2595817369693,
+          "above_1500": 0,
+          "pending": 25,
+          "max_pending": 56,
+          "extra_count": 208,
+          "last_after_boundary": 0.34601074711827096,
+          "errors": [
+            8.200284895565346e-11,
+            1.7053025658242404e-13
+          ],
+          "wireless": 14.923260310065055,
+          "first": 24.548930490929386,
+          "between": 38.119367742634935,
+          "cpu": 140.07322184455316,
+          "share": 0.17512878139795057
+        }
+      },
+      "joint": {
+        "matrix": "ae83a02ffbb715a29c6e802438d9f33b5b8dd11a14fbb2a03f720b8b4184d47c",
+        "flips": 34,
+        "replicas": 125,
+        "score_gain": 5.26528337597847,
+        "prior": {
+          "ratio": 2.4336640740727518,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            12
+          ]
+        },
+        "observed": {
+          "ratio": 2.519215555554186,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            12
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "mode": "mean",
+      "threshold_legal": false,
+      "margin": {
+        "total": 121.72551861032844,
+        "bias": 122.22012555587571,
+        "network": -0.49460694554727525,
+        "noise": 0.0,
+        "stage": 3.009875110932626,
+        "position": 118.71564349939581,
+        "min_l2_for_reference": 9.098192429278832
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.09454310001456179,
+        "score": 112.7127755060792,
+        "bound": 112.7127755060792,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+        "replicas": 114,
+        "aware": true,
+        "reused": "i14_boot",
+        "prior": {
+          "ratio": 1.2808758284593431,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            20,
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 1.3259029239758875,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            20,
+            23
+          ]
+        },
+        "holding": 0.2027133370057631,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1053872,
+          "admitted": 20766,
+          "elapsed": 150,
+          "pending": 2616
+        }
+      },
+      "reference": {
+        "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+        "replicas": 101,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.579443827160179,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "observed": {
+          "ratio": 0.5998132275129014,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "holding": 0.21091839181160368,
+        "value": -2.3875661956934287,
+        "physical": {
+          "complete": true,
+          "arrivals": 1053872,
+          "mean": 217.66478038818252,
+          "p95": 427.745528960213,
+          "p99": 565.1266007157028,
+          "maximum": 1494.2595817369693,
+          "above_1500": 0,
+          "pending": 25,
+          "max_pending": 56,
+          "extra_count": 208,
+          "last_after_boundary": 0.34601074711827096,
+          "errors": [
+            8.200284895565346e-11,
+            1.7053025658242404e-13
+          ],
+          "wireless": 14.923260310065055,
+          "first": 24.548930490929386,
+          "between": 38.119367742634935,
+          "cpu": 140.07322184455316,
+          "share": 0.17512878139795057
+        }
+      },
+      "joint": {
+        "matrix": "bc0bf7fa5b10821d309deeecd628220e136d0a8f3edea5e2f675a222ea64e3f0",
+        "flips": 38,
+        "replicas": 122,
+        "score_gain": 3.4338641203939915,
+        "prior": {
+          "ratio": 1.5278222222222224,
+          "stages": [
+            7
+          ],
+          "hosts": [
+            13
+          ]
+        },
+        "observed": {
+          "ratio": 1.3259029239758875,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            20,
+            23
+          ]
+        }
+      }
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "mode": "draw",
+      "threshold_legal": false,
+      "margin": {
+        "total": 153.05934288352728,
+        "bias": 96.56246462080162,
+        "network": -0.2259581534890458,
+        "noise": 56.722836416214705,
+        "stage": 1.9935528438072652,
+        "position": 151.06579003972,
+        "min_l2_for_reference": 11.192807670574267
+      },
+      "solver": {
+        "status": 0,
+        "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+        "seconds": 0.11219720001099631,
+        "score": 138.85569028556347,
+        "bound": 138.85569028556347,
+        "gap": 0.0
+      },
+      "old": {
+        "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+        "replicas": 110,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 1.8720492877482706,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 1.9378581196570663,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            23
+          ]
+        },
+        "holding": 0.19845395665722465,
+        "value": null,
+        "physical": {
+          "complete": false,
+          "reason": "budget",
+          "arrivals": 1053872,
+          "admitted": 12422,
+          "elapsed": 90,
+          "pending": 2631
+        }
+      },
+      "reference": {
+        "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+        "replicas": 101,
+        "aware": true,
+        "reused": null,
+        "prior": {
+          "ratio": 0.579443827160179,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "observed": {
+          "ratio": 0.5998132275129014,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            3,
+            12,
+            13,
+            25
+          ]
+        },
+        "holding": 0.21091839181160368,
+        "value": -2.3875661956934287,
+        "physical": {
+          "complete": true,
+          "arrivals": 1053872,
+          "mean": 217.66478038818252,
+          "p95": 427.745528960213,
+          "p99": 565.1266007157028,
+          "maximum": 1494.2595817369693,
+          "above_1500": 0,
+          "pending": 25,
+          "max_pending": 56,
+          "extra_count": 208,
+          "last_after_boundary": 0.34601074711827096,
+          "errors": [
+            8.200284895565346e-11,
+            1.7053025658242404e-13
+          ],
+          "wireless": 14.923260310065055,
+          "first": 24.548930490929386,
+          "between": 38.119367742634935,
+          "cpu": 140.07322184455316,
+          "share": 0.17512878139795057
+        }
+      },
+      "joint": {
+        "matrix": "deeba39f3b32d057b4f56d8d972312b0ffe4d7a83156ea8b5ba26d16d872f98e",
+        "flips": 57,
+        "replicas": 125,
+        "score_gain": 7.602954179048538,
+        "prior": {
+          "ratio": 1.8720492877482706,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            23
+          ]
+        },
+        "observed": {
+          "ratio": 1.9378581196570663,
+          "stages": [
+            20
+          ],
+          "hosts": [
+            23
+          ]
+        }
+      }
+    }
+  ]
+}

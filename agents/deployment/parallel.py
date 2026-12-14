@@ -53,6 +53,10 @@ class ParallelPlacement(nn.Module):
         votes = (preferred[..., None] == host) & acceptable.any(-1, keepdim=True)
         shared = votes.sum(-2) >= 2
         together = votes & shared.unsqueeze(-2)
+        return self._match(together, alpha, beta)
+
+    def _match(self, together, alpha, beta):
+        shared = together.any(-2)
         single = ~together.any(-1)
 
         # Within-group singleton rank. Rank ties break by original index.
@@ -127,3 +131,42 @@ class ResidualPlacement(ParallelPlacement):
         accepted = compete & (prefix <= available).all(-1)
         extras = torch.zeros_like(active).scatter_(-1, order, accepted)
         return (base | extras).transpose(-1, -2).contiguous()
+
+
+class VotePlacement(ResidualPlacement):
+    """D05. Prefer one feasible host per stage. Charge only actual votes.
+
+    Hosts with multiple accepted voters are reserved first. For distinct
+    singleton hosts each lock can only consume slack in a nested fit group.
+    Check ALL lock prefixes in parallel, then match the remaining stages.
+    """
+
+    def _locks(self, u):
+        fit = self.groups[self.group_id]
+        best, host = u.masked_fill(~fit, -torch.inf).max(-1)
+        votes = host[..., None] == torch.arange(self.cols, device=u.device)
+        priority = u.transpose(-1, -2)
+        voters = votes.transpose(-1, -2)
+        order = priority.masked_fill(~voters, -torch.inf).argsort(descending=True, stable=True)
+        actual = voters.gather(-1, order)
+        load = (self.stage[order] * actual[..., None]).cumsum(-2)
+        accept = actual & (load <= self.node[:, None, :] + 1e-9).all(-1)
+        reserved = torch.zeros_like(actual).scatter_(-1, order, accept).transpose(-1, -2)
+        shared = reserved.sum(-2) >= 2
+        together = reserved & shared.unsqueeze(-2)
+        solo = reserved.any(-1) & ~together.any(-1)
+        # For each set E_g, slack = available hosts minus remaining stages
+        # whose allowed set is contained in E_g. A lock on host j consumes
+        # 1[j in E_g] - 1[group(i) <= g]. It is always zero or one.
+        need = (~together.any(-1).unsqueeze(-2) & self.member).sum(-1).cumsum(-1)
+        slack = (self.groups & ~shared.unsqueeze(-2)).sum(-1) - need
+        g = torch.arange(len(self.groups), device=u.device)
+        uses = self.groups.T[host] & (self.group_id[:, None] > g)
+        indices = best.masked_fill(~solo, -torch.inf).argsort(descending=True, stable=True)
+        debit = (uses & solo[..., None]).gather(-2, indices[..., None].expand_as(uses))
+        safe = (debit.cumsum(-2) <= slack.unsqueeze(-2)).all(-1)
+        lock = safe.gather(-1, indices.argsort()) & solo
+        return together | (votes & lock[..., None])
+
+    def _coverage(self, u, alpha, beta):
+        return self._match(self._locks(u), alpha, beta)

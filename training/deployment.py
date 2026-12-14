@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 from hashlib import sha256
 import math
 
@@ -141,6 +142,117 @@ def startup_pair_loss(mean, pair, passed, warm):
                 raise ValueError("Wrong second score shape")
             loss = loss - ((k-240)/480) * (second_mean*signed_eps.detach()).sum() / (2*pair.sigma)
     return loss
+
+
+@dataclass(frozen=True)
+class VotePair:
+    obs: object
+    anchor: torch.Tensor
+    coordinates: torch.Tensor
+    eps: torch.Tensor
+    positive: torch.Tensor
+    negative: torch.Tensor
+
+
+@torch.no_grad()
+def vote_pair(actor, obs, generator):
+    """Independent offline arms, sharing exactly one pre-decision state."""
+    if generator is None:
+        raise ValueError('Exploration needs its own seed')
+    base = actor.anchor(obs)
+    center = actor.coordinates(obs, base)
+    eps = torch.randn(center.shape, generator=generator, device=center.device)
+    scale = actor.scales(base)
+    plus, minus = actor.decode(base + scale*torch.stack([center+eps, center-eps]))
+    return VotePair(obs, base, center, eps, plus, minus)
+
+
+def physical_contrast(plus, minus, hold=None):
+    """Return one preference for a matched pair, not a surrogate E2E value.
+
+    Cold arms each keep their placement. Warm arms share a KEEP continuation.
+    For completed matches subtracting the common KEEP value cancels exactly.
+    """
+    for row in [plus, minus] + ([] if hold is None else [hold]):
+        k, result = row['passed'], row['complete']
+        if type(k) is not int or not 0 <= k <= 480:
+            raise ValueError('Invalid checkpoint count')
+        if result is not None and (k != 480 or not math.isfinite(result['reward'])):
+            raise ValueError('Cannot use incomplete or non-finite reward')
+    a, b = plus['complete'], minus['complete']
+    if (a is None) != (b is None):
+        return dict(source='settlement', weight=1. if a is not None else -1., reward_gap=None)
+    if a is None:
+        width = 240 if hold is not None else 480
+        return dict(source='progress', weight=(plus['passed']-minus['passed'])/width, reward_gap=None)
+    difference = a['reward']-b['reward']
+    return dict(source='reward', weight=difference/(1.+abs(difference)), reward_gap=difference)
+
+
+class DeploymentUpdate:
+    """One optimizer per role. Test proposed steps in whitened output space.
+
+    This is an empirical constraint over observed states; no unseen-state
+    guarantee. No rollouts, outcome queries or candidate ranking in backtracking.
+    """
+    def __init__(self, actor, radius=2., total=6.):
+        if not 0 < radius <= total or not math.isfinite(total):
+            raise ValueError('Invalid distribution budgets')
+        self.actor = actor
+        self.radius, self.total = radius, total
+        self.optimizer = torch.optim.Adam([
+            dict(params=actor.policy.parameters(), lr=3e-4),
+            dict(params=[actor.level], lr=.25)])
+        self.states = []
+
+    def update(self, pairs):
+        actor, optimizer = self.actor, self.optimizer
+        optimizer.zero_grad(set_to_none=True)
+        record = dict(pairs=len(pairs), applied=False, norm=0., fraction=0.,
+                      max_step=0., max_total=0.)
+        if not pairs:
+            return record
+        for pair, signal in pairs:
+            value = actor.coordinates(pair.obs, pair.anchor)
+            _check_center(value, pair.coordinates)
+            if not math.isfinite(signal) or abs(signal)>1.:
+                raise ValueError('Invalid paired contrast')
+            # z = anchor + scale*(coordinates + eps); d log p / d coordinates = eps.
+            (-signal*(value*pair.eps).sum()/(2*len(pairs))).backward()
+            if not any(obs is pair.obs for obs, _ in self.states):
+                self.states.append((pair.obs, pair.anchor))
+        norm = torch.nn.utils.clip_grad_norm_(actor.parameters(), 5., error_if_nonfinite=True)
+        record['norm'] = float(norm)
+        if norm > 0:
+            self._constrain(record)
+        return record
+
+    @torch.no_grad()
+    def _constrain(self, record):
+        params = [p for p in self.actor.parameters() if p.requires_grad]
+        old = [p.clone() for p in params]
+        state = deepcopy(self.optimizer.state_dict())
+        def outputs():
+            return torch.stack([self.actor.coordinates(s, a) for s, a in self.states])
+        before = outputs()
+        try:
+            self.optimizer.step()
+            candidate = [p.clone() for p in params]
+            for k in range(16):
+                fraction = .5**k
+                for p, start, end in zip(params, old, candidate):
+                    p.copy_(torch.lerp(start, end, fraction))
+                after = outputs()
+                step = float((after-before).norm(dim=1).max())
+                total = float(after.norm(dim=1).max())
+                if 0 < step <= self.radius and total <= self.total:
+                    record.update(applied=True, fraction=fraction, max_step=step, max_total=total)
+                    break
+        finally:
+            if not record['applied']:
+                for p, start in zip(params, old):
+                    p.copy_(start)
+                self.optimizer.load_state_dict(state)
 
 
 def joint_losses(mean, decision, value, target):

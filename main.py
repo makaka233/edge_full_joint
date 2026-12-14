@@ -159,11 +159,11 @@ def command_for(action, options, build_dir=None):
             command += ['--build-dir', env['FAST_NATIVE_BUILD_DIR']]
         if option_value(options, '--output') is not None:
             output = output_path(options)
-    elif action in ('d01', 'd02', 'd03'):
+    elif action in ('d01', 'd02', 'd03', 'd05'):
         output = output_path(options)
         review = action == 'd03' and option_value(options, '--review') is not None
         command = python + ['-m', 'comparison.' + action + ('_review' if review else '')]
-        if action in ('d02', 'd03'):
+        if action in ('d02', 'd03', 'd05'):
             env['ZIG_GLOBAL_CACHE_DIR'] = str(output.parent / 'cache/global')
             env['ZIG_LOCAL_CACHE_DIR'] = str(output.parent / 'cache/local')
     elif action == 'physical':
@@ -220,12 +220,13 @@ d01 --output DIR                              Verify parallel Agent-D, no arriva
 d02 [--physical] --output DIR                 Compare exploration, optional matched physical checks
 d03 --output DIR                              Train D02 on two-GS startup progress, evaluate frozen policies
 d03 --review RUN --output DIR                 Audit saved D03 branches and diagnose convergence, no arrivals
+d05 --output DIR [--physical]                 Check parallel votes or run paired deployment learning
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
-        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'physical', 'd01', 'd02', 'd03', 'acceptance', *COMMANDS])
+        'status', 'prepare', 'preflight', 'audit-config', 'check', 'smoke', 'compare', 'physical', 'd01', 'd02', 'd03', 'd05', 'acceptance', *COMMANDS])
     parser.add_argument('--dry-run', action='store_true', help='Print the command without executing it')
     parser.add_argument('--build-dir', type=Path, help='Use a specific native build without changing system settings')
     # --help anywhere stays here; do not import run_formal just to show help.
@@ -247,14 +248,14 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', *COMMANDS}
                 or (args.action == 'd03' and option_value(options, '--review') is None)
-                or (args.action == 'd02' and '--physical' in options)
+                or (args.action in ('d02', 'd05') and '--physical' in options)
                 or (args.action == 'physical' and all(option_value(options, flag) is None
                     for flag in ('--audit-d','--d-output','--d-transfer')))),
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)
             return 0
-        if output and args.action in {'physical', 'd01', 'd02', 'd03', 'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
+        if output and args.action in {'physical', 'd01', 'd02', 'd03', 'd05', 'train', 'smoke', 'evaluate', 'compare', 'preflight', 'audit-config'} and output.exists():
             raise ValueError(f'Output already exists; choose a fresh path or use resume: {output}')
         if args.action == 'acceptance' and output.exists() and '--continue-run' not in options:
             raise ValueError('Use a fresh output or --continue-run')

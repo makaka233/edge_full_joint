@@ -113,3 +113,51 @@ for i,rows in data['cases'].items():
         print(i, r['batch'],*[round(r[k],6) for k in ['mu_rms','det_flips','identical','mean_flips','different_frequency','overloaded_total','alleviated','introduced']])
 '@ | python -B -
 ~~~
+
+## 名义到达率能否反映首装风险
+
+补充核算只读配置里的名义到达率和已执行的初始动作。BASE 由 [仿真配置](../../simulation/demand_mix.py) 中各类人口、活跃比例、注册比例、间隔和偏好导出，没有使用起始方向或未来样本。每条训练轨迹只看第一期，按 reuse 只计实际执行分支。用首装矩阵每行可达主机算力之和作分母。这个计算在获得矩阵后才能做，不能在生成之前送入策略。这里也没有将名义率实际送入任何网络。确定性均值矩阵取第一条留出记录，其首装在同一检查点四条需求间已核对完全一致。
+
+在上面命令之后执行。保存结果中的 sha 指向补充核查所采用的版本。
+
+~~~powershell
+@'
+from pathlib import Path
+import json, subprocess
+import numpy as np
+from simulation.topology import CPU, WORK, STAGE_SERVICE
+from simulation.demand_mix import BASE
+
+path=Path('runs/results/D06_IMPL01/run01')
+out=Path('runs/results/D08/check01')
+read=lambda p:json.loads(p.read_text(encoding='utf8'))
+d=read(out/'audit.json')
+d2=dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        run_sha=d['run_sha'],nominal=BASE.tolist(),arms=[],deterministic=[])
+nominal=BASE[np.asarray(STAGE_SERVICE)]*np.asarray(WORK)
+def check(x):
+    capacity=x@np.asarray(CPU)
+    a=nominal/capacity
+    i=int(np.argmax(a))
+    return dict(stage=i,hosts=np.flatnonzero(x[i]).tolist(),work=float(nominal[i]),
+                capacity=float(capacity[i]),ratio=float(a[i]))
+for p in sorted(path.glob('train-*.json')):
+    s=read(p)['period_data'][0]
+    with np.load(p.with_suffix('.npz')) as z:
+        x=z[p.stem+'-p1-x']
+        for b,v in enumerate(s['branches']):
+            if s['reuse'][b]==b:
+                d2['arms'].append(dict(key=p.stem,arm=b,stopped=v['severe'],**check(x[b])))
+for init in [13,14]:
+    for k in [0,2,4]:
+        tag=f'eval-d06-{init}-{k}-126701'
+        with np.load(path/(tag+'.npz')) as z:
+            d2['deterministic'].append(dict(init=init,batch=k,**check(z[tag+'-p1-x'][0])))
+for name,flag in [('stopped',True),('settled',False)]:
+    a=[x for x in d2['arms'] if x['stopped']==flag]
+    d2[name]=dict(n=len(a),above_one=sum(e['ratio']>1 for e in a))
+assert len(d2['arms'])==48
+(out/'nominal.json').write_text(json.dumps(d2,indent=2)+'\n',encoding='utf8')
+print(d2['stopped'],d2['settled'])
+'@ | python -B -
+~~~

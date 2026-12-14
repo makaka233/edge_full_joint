@@ -2939,6 +2939,8 @@ def main():
                         help='ENV_DEMAND01: paired service mix and serviceability check')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
+    checks.add_argument('--d09',action='store_true',
+                        help='D09: short DirectMatrix training on MixDemand with fixed scheduling')
     checks.add_argument('--d08',choices=['check','run'],
                         help='D08_IMPL01: nominal and observed load input ablation')
     checks.add_argument('--d08-report',type=Path,metavar='RUN',
@@ -2985,6 +2987,9 @@ def main():
     if args.d06:
         from comparison.d06 import run
         return run(out,args.d06)
+    if args.d09:
+        from comparison.d09 import run
+        return run(out)
     if args.d08:
         from comparison.d08 import run
         return run(out,args.d08)

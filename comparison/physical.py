@@ -2945,6 +2945,8 @@ def main():
     checks.add_argument('--d13-audit',type=Path,help='D13: read-only deployment policy audit of a D12 results directory')
     checks.add_argument('--d14',choices=['baseline','relational','no-chain','no-prefix'],help='D14: controlled deployment representation experiment')
     checks.add_argument('--d14-audit',nargs='+',type=Path,help='Read-only replay and reward audit of completed D14 work units')
+    checks.add_argument('--d14-recover',nargs=2,type=Path,help='Recover a paired pre-update interrupted trajectory')
+    parser.add_argument('--d14-until',type=float)
     parser.add_argument('--d13-library',type=Path)
     parser.add_argument('--d12-seed',type=int,default=20261215)
     parser.add_argument('--d12-traffic',type=int,default=127201)
@@ -3007,6 +3009,10 @@ def main():
         from comparison.d09 import audit_deployment
         if not args.d13_library:parser.error('--d13-audit requires --d13-library')
         return audit_deployment(out,args.d13_audit,args.d13_library)
+    if args.d14_recover:
+        from comparison.d09 import recover_paired_work_check
+        if not args.d12_library or args.d14_until is None:parser.error('Recovery requires library and physical target')
+        return recover_paired_work_check(out,args.d14_recover,args.d12_library,args.d14_until)
     if args.d14_audit:
         from comparison.d09 import audit_continuous_runs
         if not args.d12_library:parser.error('--d14-audit requires --d12-library')

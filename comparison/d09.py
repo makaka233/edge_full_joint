@@ -269,6 +269,17 @@ def run_continuous(out,args):
                 if name.endswith('native_exact.cpp'):
                     previous=previous.replace(b'read_vector(f,r.jobs,100000);',
                         b'read_vector(f,r.jobs,compact_requests ? ring_requests.size() : requests.size());')
+                if name=='comparison/env_acceptance.cpp':
+                    previous=previous.replace(b'\r\n',b'\n').replace(
+                        b'        double rest=0.;\n'
+                        b'        for(const auto&j:r.jobs)rest+=max(0.,j.remaining-(e.now-r.last)*j.rate);\n'
+                        b'        summary[8]=max(summary[8],abs(r.submitted-load[i]*r.cap-rest));',
+                        b'        // D14: check one resource-ledger timestamp without two large rounded\n'
+                        b'        // current-time sums. This is read-only; event/scheduler math is unchanged.\n'
+                        b'        long double rest=0.;\n'
+                        b'        for(const auto&j:r.jobs)rest+=static_cast<long double>(j.remaining);\n'
+                        b'        const long double error=static_cast<long double>(r.submitted)-r.served-r.discarded-rest;\n'
+                        b'        summary[8]=max(summary[8],static_cast<double>(std::abs(error)));')
                 if previous.replace(b'\r\n',b'\n')!=(PROJECT/name).read_bytes().replace(b'\r\n',b'\n'):
                     raise ValueError('Incompatible native resume source: '+name)
             receipt=json.loads((library.parent/'manifest.json').read_bytes())
@@ -554,3 +565,90 @@ def audit_continuous_runs(out,folders,library):
     write(out/'audit.json',report)
     print(json.dumps([dict(folder=r['folder'],actions=len(r['actions']),status=r['status']) for r in records]),flush=True)
     return report
+
+
+def recover_paired_work_check(out,folders,reader,until):
+    """Reproduce one identical pre-update physical prefix; verify old/new reports."""
+    import ctypes as C
+    import os
+    import pickle
+    import shutil
+    from pathlib import Path
+    from training.deployment import PlacementPPO
+    torch.set_num_threads(1)
+    started=time.monotonic();states=[];observations=[];models=[];manifests=[]
+    for folder in folders:
+        manifests.append(json.loads((folder/'manifest.json').read_bytes()))
+        checkpoint=Path(json.loads((folder/'progress.json').read_bytes())['checkpoint'])
+        states.append(torch.load(checkpoint,weights_only=False))
+    assert all(s['updates']==0 and s['current'] is None for s in states)
+    assert states[0]['period']==states[1]['period'] and states[0]['offset']==states[1]['offset']
+    assert states[0]['horizon']==states[1]['horizon']
+    assert states[0]['period']*H<until<(states[0]['period']+1)*H
+    old_path=Path(manifests[0]['library'])
+    assert sha256(old_path.read_bytes()).hexdigest()==states[0]['library_sha']==states[1]['library_sha']
+    old=connect_continuous(C.CDLL(str(old_path)))
+    new=connect_continuous(C.CDLL(str(reader.resolve())))
+    sims=[]
+    try:
+        for folder,state in zip(folders,states):
+            checkpoint=Path(json.loads((folder/'progress.json').read_bytes())['checkpoint'])
+            handle=old.review_restore_training(os.fsencode(checkpoint.with_suffix('.chk')));assert handle
+            sim=Physical(old,handle);sims.append(sim)
+            obs=full_state(sim,state['source'],state['ledger'],state['old'],state['period'],state['horizon'],relations=True)
+            observations.append(obs)
+            model=PlacementPPO(state['model_seed'],variant=state['variant']);model.actor.load_state_dict(state['actor'])
+            model.generator.set_state(state['generator'])
+            with torch.no_grad():x,trace,lp,_,v=model.actor.action(obs,model.generator)
+            recorded=np.load(folder/f"action-{state['period']}.npz")
+            np.testing.assert_array_equal(x,recorded['matrix']);np.testing.assert_array_equal(trace,recorded['trace'])
+            cost=float(holding_cost(x)+switch_cost(state['old'],x))
+            state['layouts'].append(x.copy());state['costs'].append(cost);state['old']=x
+            state['current']=dict(obs=obs,trace=trace,logp=float(lp),value=float(v),period=state['period'],cost=cost)
+            state['generator']=model.generator.get_state();sim.deploy(x.astype('uint8'))
+            models.append(model)
+        for key in observations[0]:np.testing.assert_array_equal(observations[0][key],observations[1][key])
+        np.testing.assert_array_equal(states[0]['old'],states[1]['old'])
+        source=states[0]['source'];offset=states[0]['offset'];sim=sims[0]
+        previous_live=json.loads((folders[0]/'live.json').read_bytes());checked_live=False
+        def raw_report(lib,handle):
+            arrays=[np.empty(shape) for shape in (9,(10,7),(28,14),168)]
+            lib.review_report(handle,*(a.ctypes.data for a in arrays));return arrays[0]
+        while sim.now<until:
+            end=min(until,sim.now+30);batch=source.read(source.clock,end)
+            sim.step(arrivals(batch,offset),end);offset+=len(batch)
+            if end==previous_live['time_s']:
+                raw=raw_report(old,sim.handle)
+                assert int(raw[1])==previous_live['pending'] and int(raw[2])==previous_live['peak']
+                checked_live=True
+        assert checked_live
+        old_report=raw_report(old,sim.handle)
+        assert old_report[8]>1e-6 and old_report[4]<1e-8 and old_report[5]<1e-7
+        physical=out/'replayed.chk';assert not old.review_save_training(sim.handle,os.fsencode(physical))
+        h=new.review_restore_training(os.fsencode(physical));assert h
+        corrected=Physical(new,h)
+        try:
+            new_report=corrected.stat()[0]
+            np.testing.assert_array_equal(old_report[:8],new_report[:8])
+            old_obs=full_state(sim,source,states[0]['ledger'],states[0]['old'],states[0]['period'],states[0]['horizon'],relations=True)
+            new_obs=full_state(corrected,source,states[0]['ledger'],states[0]['old'],states[0]['period'],states[0]['horizon'],relations=True)
+            for key in old_obs:np.testing.assert_array_equal(old_obs[key],new_obs[key])
+        finally:corrected.close()
+        recovered=[]
+        for state in states:
+            folder=out/state['variant'];folder.mkdir()
+            path=folder/'paused.pt'
+            shutil.copyfile(physical,path.with_suffix('.chk'))
+            shutil.copyfile(str(physical)+'.monitor',str(path.with_suffix('.chk'))+'.monitor')
+            state['source']=pickle.loads(pickle.dumps(source));state['offset']=offset
+            state['recovery_analysis_sha']=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+            torch.save(state,path);recovered.append(str(path.resolve()))
+        report=dict(status='PASS',old_report=old_report.tolist(),new_report=new_report.tolist(),
+            recovered=recovered,physical_state_equal=True,old_library=str(old_path),reader=str(reader.resolve()),
+            old_library_sha256=sha256(old_path.read_bytes()).hexdigest(),reader_sha256=sha256(reader.read_bytes()).hexdigest(),
+            analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+            wall_seconds=time.monotonic()-started)
+        write(out/'recovery.json',report);print(json.dumps(report),flush=True)
+        return report
+    finally:
+        for sim in sims:sim.close()

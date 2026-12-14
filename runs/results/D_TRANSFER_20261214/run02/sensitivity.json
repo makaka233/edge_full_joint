@@ -1,0 +1,1184 @@
+{
+  "sha": "40c52e09d548351d13c241064653bccd07ed486d",
+  "posthoc": true,
+  "physical_seconds": 0,
+  "updates": 0,
+  "records": [
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 0.7855463393629325,
+      "matrix": "0e2e8c60508b677063a49ae250e479d8edb51cedec9b5d71a59b8904338d16cd"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 2,
+      "stage12": [
+        28
+      ],
+      "prior": 0.7855463393629325,
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 50,
+      "stage12": [
+        28
+      ],
+      "prior": 2.7749577160505083,
+      "matrix": "3526643a336134b583a20881bd1101ac34bd455dddf9726b6f52f23ba9847f58"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 100,
+      "stage12": [
+        28
+      ],
+      "prior": 0.9103990740739702,
+      "matrix": "1289d396306c3e9d19aa22b08f3605915cd2f4b2df58310b78e044dcbdd87532"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 0.7855463393629325,
+      "matrix": "0e2e8c60508b677063a49ae250e479d8edb51cedec9b5d71a59b8904338d16cd"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 0.7855463393629325,
+      "matrix": "0e2e8c60508b677063a49ae250e479d8edb51cedec9b5d71a59b8904338d16cd"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 28,
+      "stage12": [
+        2
+      ],
+      "prior": 2.7749577160505083,
+      "matrix": "3687508514108715a761140e12b7f4762ffb6e2ca60c44b904f5484889f5422d"
+    },
+    {
+      "seed": 7401,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 89,
+      "stage12": [
+        28
+      ],
+      "prior": 0.33075461009536844,
+      "matrix": "548aef906f8502713b6de1b5baa78829e4aa07c42af7e6df8bcb9da17f886a9b"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.164064646463607,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.164064646463607,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 90,
+      "stage12": [
+        3
+      ],
+      "prior": 1.9692898148171423,
+      "matrix": "2ed37c8dfdd17df55e430b91046db373726252d62ef0270462d02707dfe43aa1"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 67,
+      "stage12": [
+        3
+      ],
+      "prior": 0.5732959876545827,
+      "matrix": "888a52603f8738e2fd70de4a5840e5481e2c2391373d282c9601f3d03c6b5fdc"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.164064646463607,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.164064646463607,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 41,
+      "stage12": [
+        3
+      ],
+      "prior": 2.040626913579953,
+      "matrix": "87ceea045dd9298a3d82fcb88535f8a68e6c6edc7bc4981632b0473259497a6a"
+    },
+    {
+      "seed": 7401,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 84,
+      "stage12": [
+        2
+      ],
+      "prior": 0.38722345678993725,
+      "matrix": "fa1014bc066079e1d8a8706de0c160990fbde89bcfb4dbeb336ea58e3f56d8da"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 3,
+      "stage12": [
+        28
+      ],
+      "prior": 2.022492063493139,
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.022492063493139,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 65,
+      "stage12": [
+        28
+      ],
+      "prior": 3.991194444446327,
+      "matrix": "fc9ae3f6757a96cb6d1bba14a5285d78582f9ee52fadfb624bc00e03bb2ecc2a"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 74,
+      "stage12": [
+        28
+      ],
+      "prior": 2.083072592592134,
+      "matrix": "1950c7940afe390334332c0be0e90988f73b6ac98116f3efb98dd076c40f23b7"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.022492063493139,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.022492063493139,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 30,
+      "stage12": [
+        28
+      ],
+      "prior": 3.5393611111129935,
+      "matrix": "cd8279a8a6767eb025ad4766afc77ee604011e6d0b1356ddde2ff73d76478775"
+    },
+    {
+      "seed": 7402,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 94,
+      "stage12": [
+        28
+      ],
+      "prior": 2.0079575757560995,
+      "matrix": "9c797e1dd3d0e8901aa0dbf7888976839c3cf6e07a283c5383b1642835010ea6"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 55,
+      "stage12": [
+        2,
+        3,
+        6,
+        9
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "eeff1f2e7f8a8eafbd1e94e9beddb7e3929be298b33695c6c17dd72781e926f4"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 97,
+      "stage12": [
+        2
+      ],
+      "prior": 0.9851163120562276,
+      "matrix": "6678e94a108218530873cc8f0646a14ab61a914e8e72a52e0b4dc91895a2a52b"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 20,
+      "stage12": [
+        3,
+        6
+      ],
+      "prior": 4.719148148150658,
+      "matrix": "b085c88d6968510c57aa74e9de48f6da1370928eec2bc0117817f87ef53ba830"
+    },
+    {
+      "seed": 7402,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 92,
+      "stage12": [
+        2
+      ],
+      "prior": 1.2201842328038102,
+      "matrix": "67f31db28f08c4e948898185d7820aac9f7e6285c8e3af5774265c1163b545a4"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4397520833333335,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4397520833333335,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 33,
+      "stage12": [
+        28
+      ],
+      "prior": 4.7923882716061295,
+      "matrix": "2a627b2e5b1746ea2dec7ec2b1fdc36aaf5c41a4219c7434dbf80dc918887bfe"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 108,
+      "stage12": [
+        2
+      ],
+      "prior": 0.9078228956222283,
+      "matrix": "38717817259d069180db5977d7c3e8ee9134a783ca0b36501e38894721b70ba9"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4397520833333335,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4397520833333335,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 30,
+      "stage12": [
+        28
+      ],
+      "prior": 4.7923882716061295,
+      "matrix": "6e9a4ee95c4d34b188c56216d31a096869dfcfcab6cc52ff787d5d701e7232e2"
+    },
+    {
+      "seed": 7403,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 90,
+      "stage12": [
+        2,
+        28
+      ],
+      "prior": 0.869491111110932,
+      "matrix": "e2fd77de5a6aafe92c3dba0726b9b19f3f5b6a60e78f3d0e55b1e8831cd6223b"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.2808758284593431,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.2808758284593431,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 80,
+      "stage12": [
+        3,
+        13
+      ],
+      "prior": 2.6482251851851855,
+      "matrix": "d707428c7f22f7875f9a32e90324d63d3582d1e2b4983827d838157c1993396d"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 72,
+      "stage12": [
+        3
+      ],
+      "prior": 1.1016586419758567,
+      "matrix": "c6a1775e62af3bb4ac636fcae7136a9084aa51feb63aa50718c0dec3808f975d"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.2808758284593431,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.2808758284593431,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 36,
+      "stage12": [
+        3
+      ],
+      "prior": 2.6482251851851855,
+      "matrix": "d48da20b5943386156f4ff97a5189021f41dff458161f31dbf07cd2b68148f64"
+    },
+    {
+      "seed": 7403,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 82,
+      "stage12": [
+        2,
+        6
+      ],
+      "prior": 0.682325885668197,
+      "matrix": "5edd7ae1ce5785e6616f22005b1c80d873768d9ba79eee9acb97b7dcb4c4122c"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.0225588888888888,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.0225588888888888,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 40,
+      "stage12": [
+        28
+      ],
+      "prior": 1.804286419755056,
+      "matrix": "1c474f0ff5b882c2283af363c6c32b29a13da9fe323af2cece69334885f24036"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 107,
+      "stage12": [
+        2
+      ],
+      "prior": 1.4209848148146231,
+      "matrix": "8aa1d30f35589bb74ff9edd7954bb0d7bfc77e1a504157b6ee6fc593978acd73"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.0225588888888888,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.0225588888888888,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 26,
+      "stage12": [
+        28
+      ],
+      "prior": 1.804286419755056,
+      "matrix": "3e9889df5a9f98a993a8e383966408c7c533f7a51a5de41ddafe71ac7bace78b"
+    },
+    {
+      "seed": 8401,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 104,
+      "stage12": [
+        28
+      ],
+      "prior": 1.3629878787868765,
+      "matrix": "c5f52bb811428045140fd9a11700d40813a0be390fbd9a30b011023ac38a9395"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.8542685185189729,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.8542685185189729,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 61,
+      "stage12": [
+        3,
+        6
+      ],
+      "prior": 2.5213827160513524,
+      "matrix": "8c3198344b316e9f78827768dd7ee9979d17405cc53e9a227e053a70630526b3"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 92,
+      "stage12": [
+        2
+      ],
+      "prior": 0.7328199999997821,
+      "matrix": "77cd6924c7cc3724fd7f8a518ed729f4b7037368fe79f31f8be80f0b80775c7d"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.8542685185189729,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.8542685185189729,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 37,
+      "stage12": [
+        3
+      ],
+      "prior": 2.5213827160513524,
+      "matrix": "e443ce97ac18166daaa5818655dbc93c3b5eb777db6680e483813e291bbb3355"
+    },
+    {
+      "seed": 8401,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 95,
+      "stage12": [
+        2
+      ],
+      "prior": 0.5471847092072758,
+      "matrix": "f7162b6e1ba95f4aaa7d1c35f3e6ed5fbe1e6675513f1d8bc5a260c2ec63bf42"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.427689814813647,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.427689814813647,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 53,
+      "stage12": [
+        28
+      ],
+      "prior": 3.777058689456637,
+      "matrix": "1594baa8a761655f21da24413d8c6e2d58db93ce9dd450efdb86661f77aa4b25"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 101,
+      "stage12": [
+        2
+      ],
+      "prior": 3.236919753084863,
+      "matrix": "1aa6f2340344cec5cd2ea4d8bed78b077ba5ed6e43112ec076bd17b04314188c"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.427689814813647,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 2.427689814813647,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 34,
+      "stage12": [
+        2
+      ],
+      "prior": 3.246317283952779,
+      "matrix": "6be24b6287d70c2e8b3c3cf926aea219e491f44103d9320d0781b5c575715fb6"
+    },
+    {
+      "seed": 8402,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 84,
+      "stage12": [
+        2,
+        4,
+        13,
+        23,
+        28
+      ],
+      "prior": 0.7856600794267286,
+      "matrix": "eb101ee4f51c2494872794ea0dd0cdc8aad6468da8154e218bda0a855a44e0ca"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.572854775827605,
+      "matrix": "82e7e633aecd95111319a40c4a6bd316c454752bbc8bb1fae32b915de1a900a6"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 2,
+      "stage12": [
+        3
+      ],
+      "prior": 1.572854775827605,
+      "matrix": "847c2d24d34c9ac80b58b5241a92d21259acacec6f067d30a906b249cb7dcacf"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 70,
+      "stage12": [
+        2
+      ],
+      "prior": 3.236919753084863,
+      "matrix": "db5f71530a1e2720e56963d74f63e6bd5f6399cfdb018cd7b9a80e8a8c6e9646"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 73,
+      "stage12": [
+        3
+      ],
+      "prior": 1.5352091168083983,
+      "matrix": "abc6c4e5e5273ed744086d19fa5bf59812a18ea584695f5d7ce32486e194d241"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.572854775827605,
+      "matrix": "82e7e633aecd95111319a40c4a6bd316c454752bbc8bb1fae32b915de1a900a6"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 1.572854775827605,
+      "matrix": "82e7e633aecd95111319a40c4a6bd316c454752bbc8bb1fae32b915de1a900a6"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 46,
+      "stage12": [
+        2
+      ],
+      "prior": 3.236919753084863,
+      "matrix": "34a49fdaa70d18887098429939766e2a8d7e0656fddda9141e38058e822c0156"
+    },
+    {
+      "seed": 8402,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 87,
+      "stage12": [
+        2,
+        3,
+        6,
+        9,
+        13,
+        21
+      ],
+      "prior": 1.2136414814814815,
+      "matrix": "62d5bb030774c47bece2358d34bfb7507ab66471d3672fc02834181da1fc4a4c"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4406421997752115,
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 3,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4406421997752115,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 64,
+      "stage12": [
+        2,
+        23,
+        28
+      ],
+      "prior": 2.377059629629099,
+      "matrix": "76a0ea189f913a67fd07f4b1e15da2a9a1a0103874fe64a08c372fb70e11cbf4"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 91,
+      "stage12": [
+        2
+      ],
+      "prior": 0.7758098765430739,
+      "matrix": "407495d5fc06549ef06a9c3104db4a88eed7ac6e729cc2528e510d51ee9607fc"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 3,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4406421997752115,
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        28
+      ],
+      "prior": 1.4406421997752115,
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 31,
+      "stage12": [
+        28
+      ],
+      "prior": 2.377059629629099,
+      "matrix": "82d74f68ad0c0bedb7d3b1ee4d15a0bf3b81bcb3c4b061f1f7ca51968824778a"
+    },
+    {
+      "seed": 8403,
+      "init": 13,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 90,
+      "stage12": [
+        28
+      ],
+      "prior": 0.6380737654320969,
+      "matrix": "836706d3c071347e9f7a55975d729d433b4a3ef3cdc1da3d739a1c094b32deeb"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "A",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.7565562289555534,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "A",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.7565562289555534,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "A",
+      "b": -0.5,
+      "bits": 98,
+      "stage12": [
+        2,
+        3,
+        6,
+        9,
+        13,
+        21
+      ],
+      "prior": 1.8389382716040543,
+      "matrix": "5121aac71914fcb45f387edd2f823463d3aff40175f747ffe939c1b8f66b1a33"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "A",
+      "b": 0.5,
+      "bits": 73,
+      "stage12": [
+        2
+      ],
+      "prior": 0.7565562289555534,
+      "matrix": "78968bbb5a905b0cd95882ddfc270736f2dcb9dc95ced249445e620f2702bf38"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "B",
+      "b": -0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.7565562289555534,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "B",
+      "b": 0.003,
+      "bits": 0,
+      "stage12": [
+        3
+      ],
+      "prior": 0.7565562289555534,
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "B",
+      "b": -0.5,
+      "bits": 46,
+      "stage12": [
+        3
+      ],
+      "prior": 1.8389382716040543,
+      "matrix": "9728452c426330b8873d7c5e422a944ed2766321d56bc9dbfee260fde73a9339"
+    },
+    {
+      "seed": 8403,
+      "init": 14,
+      "arm": "B",
+      "b": 0.5,
+      "bits": 94,
+      "stage12": [
+        2
+      ],
+      "prior": 0.8487407407414038,
+      "matrix": "9916a490b353bb6c599bcd9008610e7901284743d29c7be1116c1b16536b0827"
+    }
+  ]
+}

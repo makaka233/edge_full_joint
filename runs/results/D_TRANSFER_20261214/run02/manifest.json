@@ -1,0 +1,29 @@
+{
+  "study": "D_TRANSFER_20261214",
+  "sha": "40c52e09d548351d13c241064653bccd07ed486d",
+  "decision_sha": "38c406eb7e180e4cb770090bbe93d9481754964b",
+  "inputs": {
+    "eval-7401.json": "3e068c24b20a9f308682b85b9573dbd169bf5af155611dd37dfb61b4cc608560",
+    "eval-7402.json": "5888a975ea972d968f4f2b50ab48ec8994fa846095b45ed231d38f66c8107224",
+    "eval-7403.json": "28467ac9928dcbd739d20dc573cebc4e01b85955a4996018a752dee472810c1c",
+    "eval-8401.json": "57935269cb26fd3f6b9a52e0559366b614c33d27b6c423e1504554d0d33563ef",
+    "eval-8402.json": "904eee79f67185be880c38a17f4a27e7e4f422cebce9d3f9633c8b52c4250692",
+    "eval-8403.json": "f0a58a5c4d2719eb3f921c73b2e7604e59d70e62908becfebb414cf56360024f"
+  },
+  "archive": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "histories": 6,
+  "states": 12,
+  "records": 228,
+  "unique_matrices": 160,
+  "history_seconds": 43200,
+  "physical_seconds": 0,
+  "updates": 0,
+  "torch": "2.11.0+cpu",
+  "numpy": "2.4.6",
+  "python": "3.11.7 (tags/v3.11.7:fa7a6f2, Dec  4 2023, 19:24:49) [MSC v.1937 64 bit (AMD64)]",
+  "files": {
+    "actions.npz": "f24e384fa0298691292119c79bf4ec03bed9fe9f9d2c2f59788a84697a4223a0",
+    "legacy.json": "796398cc0cc0be4b507aa4b8305fd0db0721a75b76259d696753e884185802f9",
+    "audit.json": "8fa026c88dc14fe105e1e7c020be98aabd305913b9bbf3ad58089c9e824ec218"
+  }
+}

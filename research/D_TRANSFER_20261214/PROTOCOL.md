@@ -21,3 +21,139 @@
 ## 输出
 
 首轮结果写入 `runs/results/D_TRANSFER_20261214/run01/`，记录执行提交、输入版本、逐对账本、矩阵、诊断值和汇总。重复运行须换目录。最终研究交接另给 D 的设计、动作与反馈对应关系、配对物理验证的预算及停止条件。新训练及物理实验不在本轮范围内。
+
+## 复现说明（运行后补充）
+
+预登记版与执行源码为 [40c52e09d548351d13c241064653bccd07ed486d](https://github.com/makaka233/edge_full_joint/commit/40c52e09d548351d13c241064653bccd07ed486d)。用同一检出，须有上述历史提交对象，浅克隆缺对象时不能仅凭工作区的交接文件复算。执行机为 Windows、Python 3.11.7、PyTorch 2.11.0+cpu、NumPy 2.4.6、SciPy 1.17.1。本轮首试 `run01` 没有指定构建，导入拓扑时旧默认构建的 `native_exact.cpp` 身份不符，停止在首条历史读取之后，未产生部署结果。保留空目录。复用交接中已验证的 `FINISH_PF_20261214/build02` 后以相同源码在 `run02` 完成。`placement_features` 的模块导入会校验动态库并读取静态路由表，不构造仿真队列或推进物理时间。若没有匹配构建，按项目 README 在新目录准备构建。
+
+以下命令均从项目根目录执行。本次使用 `run02`、`test01`、`tests.xml`，示例使用新的编号。正式研究入口仍是 `main.py`。原始测试临时文件仅保留在本机，汇总见 [verification.json](../../runs/results/D_TRANSFER_20261214/run02/verification.json)。
+
+```powershell
+$r = 'runs/results/D_TRANSFER_20261214'
+$build = 'runs/results/FINISH_PF_20261214/build02'
+$env:FAST_NATIVE_BUILD_DIR = (Resolve-Path $build).Path
+$env:PYTHONDONTWRITEBYTECODE = '1'
+python -B -m pytest -q -p no:cacheprovider tests/test_comparison.py tests/test_native_entry.py tests/native7200/test_formal_training_semantics.py --basetemp "$r/test03" --junitxml="$r/tests03.xml"
+python -B main.py --build-dir $build physical --d-transfer runs/results/D_DECISION_20261214/run01 --output "$r/run03"
+```
+
+### 独立复算
+
+以下代码只读结果与配置。在每条允许的阶段至主机边分配非负连续工作量。要求按阶段恰好分完全部工作，各节点分到的总工作不超过 CPU 乘同一个变量，最小化该变量。这个线性规划独立核对主程序的最大共享算力比，不用于生成部署。重复矩阵只按目标需求、期间和矩阵字节去重。可直接核对归档的 `run02`，需将最后一行参数改为相应目录与本地测试报告。审计时勿用 Python 优化模式。
+
+```powershell
+@'
+from pathlib import Path
+from hashlib import sha256
+import json, sys, xml.etree.ElementTree as ET
+import numpy as np
+import scipy
+from scipy.optimize import linprog
+from simulation.reward import legal, holding_cost
+from simulation.native.inputs import ENVIRONMENT as env, SERVICES as svc
+p = Path(sys.argv[1])
+meta = json.loads((p/'manifest.json').read_bytes())
+for name, digest in meta['files'].items():
+    assert sha256((p/name).read_bytes()).hexdigest() == digest
+tests = ET.parse(sys.argv[2]).find('testsuite').attrib
+assert all(int(tests[k]) == 0 for k in ('errors','failures','skipped'))
+actions = dict(np.load(p/'actions.npz', allow_pickle=False))
+audit = json.loads((p/'audit.json').read_bytes())
+details = audit['details']
+rows = {(r['init'],r['seed'],r['arm']): r for r in details}
+assert len(rows) == len(details) == len(actions) == 228
+plans = {}
+for name, digest in meta['inputs'].items():
+    data = (Path('runs/results/D_DECISION_20261214/run01')/name).read_bytes()
+    assert sha256(data).hexdigest() == digest
+    case = json.loads(data)
+    plans[case['seed']] = case['plan']
+owner = np.empty(28, int)
+for service, stages in enumerate(svc['services']):
+    owner[stages] = service
+cpu = np.array(env['cpu'])
+def lp(x, rates):
+    demand = np.array(rates)[owner] * svc['work']
+    k, j = np.nonzero(x)
+    A = np.column_stack((np.eye(32)[j].T, -cpu))
+    B = np.column_stack((np.eye(28)[k].T, np.zeros(28)))
+    fit = linprog(np.r_[np.zeros(len(k)), 1.], A, np.zeros(32), B, demand, method='highs')
+    assert fit.success
+    return fit.fun
+cache, errors = {}, []
+for (i,s,a), r in rows.items():
+    x = actions[f'{i}-{s}-{a}']
+    assert sha256(x.tobytes()).hexdigest() == r['matrix'] and legal(x)
+    assert x.sum() == r['copies'] and abs(holding_cost(x)-r['holding']) < 1e-10
+    assert np.count_nonzero(x != actions[f'{i}-{s}-base']) == r['bits']
+    for field in ('prior','observed'):
+        for other in plans:
+            y = actions[f'{i}-{other}-{a}']
+            key = (s, field, y.tobytes())
+            if key not in cache:
+                cache[key] = lp(y, plans[s][field+'_rps'])
+            reported = r[field]['ratio'] if s == other else r[field]['wrong'][str(other)]
+            errors.append(abs(cache[key]-reported))
+assert max(errors) < 1e-7
+info = dict(sha=meta['sha'], scipy=scipy.__version__, tested=int(tests['tests']),
+            records=len(rows), comparisons=len(errors), LP_solves=len(cache),
+            max_abs_error=max(errors), physical_seconds=0, groups={})
+for group in ('base','minus','plus','ceiling','full','row','site'):
+    g = [r for r in details if r['arm'].split('-')[0] == group]
+    v = dict(n=len(g), **{k:float(np.mean([r[k] for r in g])) for k in ('holding','copies','bits')})
+    for field in ('prior','observed'):
+        before = np.array([rows[r['init'],r['seed'],'base'][field]['ratio'] for r in g])
+        after = np.array([r[field]['ratio'] for r in g])
+        wrong = np.array([list(r[field]['wrong'].values()) for r in g])
+        b, c = before > 1+1e-8, after > 1+1e-8
+        v[field] = dict(over=int(c.sum()), cleared=int((b & ~c).sum()), introduced=int((~b & c).sum()),
+                        excess=np.maximum(after-1,0).mean(), wrong_excess=np.maximum(wrong-1,0).mean())
+        if group == 'ceiling':
+            np.testing.assert_array_equal(before, after)
+    info['groups'][group] = v
+print(json.dumps(info, indent=2, allow_nan=False))
+'@ | python -B - "$r/run03" "$r/tests03.xml"
+```
+
+### 事后补查单个新增系数能否改变动作
+
+此项在主表完成后提出，未包含在预登记中。用原 D 未变动时的同一份连续评分，对交接第 4.2 节的两个标准化方向分别加减 0.003 和 0.50。每个幅度都是对评分的离线干预，0.003 取自正式 Adam 学习率，0.50 取自正式探索标准差。未执行优化器，未用下一期实际需求评价，不从四个端点挑选部署。只比较端点，不能据此断言整个区间内的输出或全网更新结果。执行提交仍为 `40c52e09d548351d13c241064653bccd07ed486d`。该项再次生成六条相同的历史输入，未增加独立需求和物理仿真时间。下列复算输出对应 [sensitivity.json](../../runs/results/D_TRANSFER_20261214/run02/sensitivity.json)，运行时沿用上方构建目录设置。
+
+```powershell
+@'
+from hashlib import sha256
+from pathlib import Path
+import json, sys
+import numpy as np
+from agents.timing.policy import StrictP8
+from agents.deployment.policy import decode_scores_original as decode
+from comparison.physical import _d_history, _d_first_mean, _supply
+from simulation.topology import WORK, CPU, STAGE_SERVICE
+p = Path(sys.argv[1])
+meta = json.loads((p/'manifest.json').read_bytes())
+mats = dict(np.load(p/'actions.npz', allow_pickle=False))
+probes = []
+for name, digest in meta['inputs'].items():
+    data = (Path('runs/results/D_DECISION_20261214/run01')/name).read_bytes()
+    assert sha256(data).hexdigest() == digest
+    case = json.loads(data)
+    seed, plan = case['seed'], case['plan']
+    history = _d_history(seed, plan)
+    rates = np.asarray(plan['prior_rps'])[STAGE_SERVICE]
+    for i in (13,14):
+        boot, f, z, base = _d_first_mean(StrictP8(i), seed, history)
+        np.testing.assert_array_equal(base, mats[f'{i}-{seed}-base'])
+        load = np.log1p(rates*WORK/(boot@CPU))
+        for arm, raw in [('A',rates),('B',load)]:
+            direction = (raw-raw.mean())/raw.std() if raw.std() else np.zeros(28)
+            for b in (-.003,.003,-.50,.50):
+                x = decode(z.reshape(28,32)+b*direction[:,None])
+                probes.append(dict(seed=seed, init=i, arm=arm, b=b,
+                                   bits=int(np.count_nonzero(base!=x)),
+                                   stage12=np.flatnonzero(x[12]).tolist(),
+                                   prior=_supply(x, plan['prior_rps'])['ratio'],
+                                   matrix=sha256(x.tobytes()).hexdigest()))
+print(json.dumps(dict(sha=meta['sha'], posthoc=True, physical_seconds=0,
+                      updates=0, records=probes),indent=2,allow_nan=False))
+'@ | python -B - "$r/run03"
+```

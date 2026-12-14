@@ -1,0 +1,19 @@
+328abd0f0789c7d1b56be23947b8797db12ef722
+mean replicas 114 117
+prior 7 1.8097564814806113
+observed 8 1.781132407406551
+sampled replicas 110 113
+prior 4 2.4638242165228776
+observed 5 2.5673831908817957
+flips 89.5 85 92
+mean demand flips 0.8
+844f8eab11dcff7822cd557bd4117813078fc0dd
+mean replicas 28 43
+prior 12 4.270628641972988
+observed 12 4.4501308641951125
+sampled replicas 106 110
+prior 10 4.270628641972988
+observed 9 4.4501308641951125
+flips 133.25 120 144
+mean demand flips 55.833333333333336
+Verified paired archives, shared bootstrap and deterministic repeats

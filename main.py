@@ -161,7 +161,8 @@ def command_for(action, options, build_dir=None):
             output = output_path(options)
     elif action in ('d01', 'd02', 'd03'):
         output = output_path(options)
-        command = python + ['-m', 'comparison.' + action]
+        review = action == 'd03' and option_value(options, '--review') is not None
+        command = python + ['-m', 'comparison.' + action + ('_review' if review else '')]
         if action in ('d02', 'd03'):
             env['ZIG_GLOBAL_CACHE_DIR'] = str(output.parent / 'cache/global')
             env['ZIG_LOCAL_CACHE_DIR'] = str(output.parent / 'cache/local')
@@ -214,6 +215,7 @@ physical --d-transfer DECISION_DIR --output DIR   Audit legacy D updates on know
 d01 --output DIR                              Verify parallel Agent-D, no arrivals or optimizer steps
 d02 [--physical] --output DIR                 Compare exploration, optional matched physical checks
 d03 --output DIR                              Train D02 on two-GS startup progress, evaluate frozen policies
+d03 --review RUN --output DIR                 Audit saved D03 branches and diagnose convergence, no arrivals
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
@@ -239,7 +241,8 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
-            'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', 'd03', *COMMANDS}
+            'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', *COMMANDS}
+                or (args.action == 'd03' and option_value(options, '--review') is None)
                 or (args.action == 'd02' and '--physical' in options)
                 or (args.action == 'physical' and all(option_value(options, flag) is None
                     for flag in ('--audit-d','--d-output','--d-transfer')))),

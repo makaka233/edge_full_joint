@@ -1967,6 +1967,117 @@ def pf_value(lib,out,meta):
         print(seed,timing['net'],flush=True)
 
 
+def pf_contrast(base,trial):
+    """Positive means the trial is faster. Never pool a censored contrast."""
+    if len(base)!=len(trial) or any(a['arrivals']!=b['arrivals'] for a,b in zip(base,trial)):
+        raise ValueError('Different arrival cohorts')
+    changes = [100*(1-b['mean']/a['mean']) if a['complete'] and b['complete'] else None
+               for a,b in zip(base,trial)]
+    ref,alt = pf_total(base),pf_total(trial)
+    return dict(by_window=changes,reference=ref,trial=alt,
+                gain=100*(1-alt['mean']/ref['mean']) if ref and alt else None)
+
+
+def completion_floor(times,seconds):
+    """Sum of minimum delays with equal work, pooled CPU and no other traffic."""
+    offsets = times-np.arange(len(times))*seconds
+    return float((np.maximum.accumulate(offsets)-offsets+seconds).sum())
+
+
+def service_floor(x,arrivals,seconds):
+    work,cpu = np.array(S['work']),np.array(E['cpu'])
+    delay,loads = [],[]
+    for s,chain in enumerate(CHAINS):
+        # Even fractional scheduling cannot exceed this service-only throughput.
+        biggest = max(work[part].sum()/cpu[x[part].any(0)].sum()
+                      for mask in range(1,1<<len(chain))
+                      for part in [[k for i,k in enumerate(chain) if mask & (1<<i)]])
+        times = arrivals['t'][arrivals['svc']==s]
+        loads.append(len(times)*biggest/seconds)
+        delay.append(completion_floor(times,biggest))
+    return dict(mean_floor_ms=1000*sum(delay)/len(arrivals),peak=max(loads),
+                service=int(np.argmax(loads)),requests=len(arrivals))
+
+
+def pf_floors(source,r,seed):
+    windows,digest,_ = joint_windows(seed,H,days=PF_DAYS)
+    if digest!=r['trace']:
+        raise ValueError('Different physical trace')
+    with np.load(source/f'layouts-{seed}.npz') as f:
+        whole,staged,fixed = f['whole'],f['staged'],f['fixed']
+    records = []
+    for j,(_,rows,n,_) in enumerate(windows):
+        for scope,seconds in ([('full',H),('short',120)] if j==0 else [('short',120)]):
+            cohort = rows[rows['t'].searchsorted(H-seconds):n]
+            masks = dict(planned=staged[j],whole=whole[j],fixed=fixed)
+            obs = r['full'] if scope=='full' else r['short'][j]['default']
+            if scope=='short':
+                masks.update({f'keep{k}':x for k,x in zip(PF_DAYS,staged)})
+            for key,x in masks.items():
+                b = service_floor(x,cohort,seconds)
+                g = obs[key]
+                if g['arrivals']!=len(cohort) or (g['complete'] and b['mean_floor_ms']>g['mean']+.001):
+                    raise ValueError('Inconsistent cohort or completion bound')
+                records.append(dict(seed=seed,scope=scope,day=PF_DAYS[j],arm=key,**b))
+    return records
+
+
+def pf_summary(source,out):
+    meta = json.loads((source/'manifest.json').read_text())
+    if meta['study']!='pf-value' or meta['sources']!=validate_configuration()['source_sha256']:
+        raise ValueError('Physical results version mismatch')
+    full,short,timing,missing = [],{'default':[],'aware':[]},{},[]
+    bounds = []
+    for seed in meta['seeds']:
+        r = json.loads((source/f'paired-{seed}.json').read_text())
+        t = json.loads((source/f'timing-{seed}.json').read_text())
+        if len(r['short'])!=3 or len(t['pairs'])!=24:
+            raise ValueError('Incomplete paired study')
+        full.append(r['full'])
+        bounds.extend(pf_floors(source,r,seed))
+        for mode,groups in short.items():
+            rows = [v[mode] for v in r['short']]
+            keys = ['fixed']+[f'keep{day}' for day in PF_DAYS]
+            totals = {k:pf_total([g[k] for g in rows]) for k in keys}
+            fixed = min(keys,key=lambda k:totals[k]['mean']) if all(totals.values()) else None
+            for j,g in enumerate(rows):
+                if fixed:
+                    g['static'] = g[fixed]
+                    g['oracle'] = min((g[k] for k in keys),key=lambda z:z['mean'])
+                for k,v in g.items():
+                    if not v['complete'] and k!='planned':
+                        missing.append([seed,mode,PF_DAYS[j],k,v['pending']])
+            groups.extend(rows)
+            timing.setdefault(seed,{})[mode+'_static'] = fixed
+        gains = [pair['running_gain'] for pair in t['pairs']]
+        for pair in t['pairs']:
+            for k in ('keep','change'):
+                if not pair[k]['complete']:
+                    missing.append([seed,'timing',pair['gs'],k,pair[k]['pending']])
+        for k,v in r['full'].items():
+            if not v['complete']:
+                missing.append([seed,'full',0,k,v['pending']])
+        timing[seed].update(net=t['net'],switch=t['switch'],holding=t['holding'],
+                            best=t['best_in_hindsight'],runs=signed_runs(gains) if None not in gains else None)
+
+    def contrast(rows,baseline,trial='planned'):
+        if any(baseline not in r or trial not in r for r in rows):
+            return None
+        return pf_contrast([r[baseline] for r in rows],[r[trial] for r in rows])
+
+    report = dict(sha=meta['sha'],analysis=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                  incomplete=missing,timing=timing,bounds=bounds,
+                  full={k:contrast(full,k) for k in ('fixed','whole')})
+    report['full']['scheduling'] = contrast(full,'planned','aware')
+    for mode,rows in short.items():
+        report[mode] = {k:contrast(rows,k) for k in ('whole','static','fixed','shifted','keep0')}
+        report[mode]['potential'] = contrast(rows,'static','oracle')
+    report['scheduling'] = {k:pf_contrast([r[k] for r in short['default']],
+                                          [r[k] for r in short['aware']])
+                            for k in ('planned','whole','fixed','shifted')}
+    (out/'summary.json').write_text(json.dumps(report,indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1976,6 +2087,7 @@ def main():
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--pf-value',action='store_true')
+    checks.add_argument('--pf-summary',type=Path,metavar='VALUE_DIR')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2015,6 +2127,8 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     if args.audit_d:
         return deployment_audit(*args.audit_d,out,bias_ablation=args.ablate_d_bias)
+    if args.pf_summary:
+        return pf_summary(args.pf_summary,out)
     if args.regional_report:
         prior = json.loads((args.regional_report/'manifest.json').read_text())
         if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':

@@ -382,3 +382,19 @@ def test_capacity_choice_prefers_cover_then_unchanged_planning_order():
     assert capacity_choice([1.+1.e-9,.89])==0
     with pytest.raises(ValueError):
         capacity_choice([float('nan')])
+
+def test_pf_floor_accounts_for_backlog_and_idle_time():
+    from comparison.physical import completion_floor
+    assert completion_floor(np.array([0.,0.,1.,10.]),1.)==pytest.approx(6.)
+    assert completion_floor(np.array([]),1.)==0.
+
+
+def test_pf_censored_and_unmatched_cohorts_have_no_gain():
+    from comparison.physical import pf_contrast
+    g = dict(complete=True,arrivals=4,mean=200.,wireless=20.,first=30.,between=50.,
+             cpu=100.,p99=300.,above_1500=0)
+    missing = dict(complete=False,arrivals=4,pending=3)
+    pair = pf_contrast([g,missing],[g,g])
+    assert pair['gain'] is None and pair['by_window']==[0.,None]
+    with pytest.raises(ValueError):
+        pf_contrast([g],[dict(g,arrivals=3)])

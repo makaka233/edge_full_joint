@@ -4,12 +4,19 @@ import pytest
 
 from comparison.environment_math import (CPU, EPS, H, RESULTS, WORK, Envelope,
                                          changes, rates_and_memory, tables, transition)
-from comparison.physical import flow_bound
+from comparison.physical import flow_bound, initial
+from simulation.reward import legal
 
 
 @pytest.fixture(scope='module')
 def fixed():
-    return np.load(RESULTS/'ENV_REVIEW_20261214/run01/controls.npz')['d03']
+    # Six nodes lost 8 GiB each under ENV_SPEC01. Remove one redundant
+    # copy at each only in this algebra fixture, preserving all 28 stages.
+    x = np.load(RESULTS/'ENV_REVIEW_20261214/run01/controls.npz')['d03'].copy()
+    assert not legal(x)
+    x[[0,10,2,7,8,3], [2,4,8,18,25,28]] = False
+    assert legal(x)
+    return x
 
 
 def test_homogeneous_fluid_and_reference(fixed):
@@ -28,7 +35,10 @@ def test_homogeneous_fluid_and_reference(fixed):
 def test_one_oversubscribed_stage():
     cold = RESULTS/'LEGACY_DST01/run01'
     a = np.load(cold/'arrivals-1.npy')
-    x = np.load(cold/'proposal-1.npz')['layout']
+    # Preserve the overloaded stage's exact host while fitting today's RAM.
+    x = initial(41).astype(bool)
+    assert legal(x)
+    np.testing.assert_array_equal(x[12], np.load(cold/'proposal-1.npz')['layout'][12])
     q = np.bincount(10*a['src']+a['svc'], minlength=320).reshape(32,10)
     row = Envelope(x,tables()).evaluate(q/30)
     floor = q[:,4].sum()*WORK[12]/(30*CPU[x[12]].sum())

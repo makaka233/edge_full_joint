@@ -2,6 +2,27 @@
 #define PLACEMENT_DIAGNOSTICS
 #include "../simulation/native/native_api.cpp"
 
+// Comparison only. Estimate dispatch to each eligible host from the existing
+// 24 observable features. Network transfer and CPU backlog can overlap.
+static int load_aware(int,double,int,const float *obs,const unsigned char *mask) {
+    int best=-1;
+    double score=numeric_limits<double>::infinity();
+    for(int n=0;n<32;n++) if(mask[n]){
+        const float *f=obs+24*n;
+        double cpu=expm1(f[16])+expm1(f[17]);
+        double route=f[5]+expm1(f[18]);
+        double service=(2.*f[8])/(20.*f[0]);
+        double value=max(cpu,route)+service+.45*expm1(f[22]);
+        if(value<score){best=n;score=value;}
+    }
+    return best;
+}
+
+extern "C" FAST_API void diagnostic_load_aware(void *handle) {
+    fast_use_callback24(handle,1);
+    fast_set_callbacks(handle,load_aware,nullptr);
+}
+
 // Offered work up to this boundary. Reading counters never settles a live job.
 extern "C" FAST_API void diagnostic_load(void *handle, double *load) {
     const auto &e=*static_cast<Engine*>(handle);

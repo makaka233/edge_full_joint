@@ -61,6 +61,7 @@ def build(out):
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
         ('diagnostic_load', None, [v,v]),
+        ('diagnostic_load_aware',None,[v]),
         ('diagnostic_stages', i, [v,i,v]),
         ('joint_search', d, [v,v,v,i,i,i,i]),
         ('capacity_search', d, [v,v,v,i,i,i,i,v]),
@@ -1825,6 +1826,147 @@ def deployment_audit(source, holdout, out, *, bias_ablation=False):
     print('Checked',len(cohorts),'archived scores and',len(probes),'paired D probes; 0 physical GS')
 
 
+PF_SEEDS = (7401,7402,7403)
+PF_DAYS = (0,3,7)
+
+
+def pf_replay(lib,x,rows,n,extra,seconds,aware=False):
+    """Evaluate exactly the first n arrivals. Continue genuine arrivals across H."""
+    validate(x,False)
+    engine = lib.fast_create(0)
+    if not engine:
+        raise MemoryError()
+    detail,err = np.empty(3),np.empty(2)
+    try:
+        if aware:
+            lib.diagnostic_load_aware(engine)
+        check(lib.fast_set_layout(engine,x.ctypes.data))
+        check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
+        pending = []
+        for t in range(H-seconds+30,H+1,30):
+            check(lib.fast_advance(engine,t))
+            check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+            pending.append(int(detail[1]))
+            if pending[-1]>2500:
+                return dict(complete=False,reason='budget',arrivals=n,admitted=int(detail[0]),
+                            elapsed=t-H+seconds,pending=pending[-1])
+        if int(detail[0])!=n:
+            raise ValueError('Arrival boundary mismatch')
+        used,end,step = 0,H+TAPE_PREFIX,1
+        while True:
+            last = int(extra['t'].searchsorted(end,side='right'))
+            if last>used:
+                check(lib.fast_add_arrivals(engine,extra[used:last].ctypes.data,last-used))
+                used = last
+            check(lib.fast_advance(engine,end))
+            check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+            if not detail[1] or end>=2*H:
+                break
+            end = min(2*H,end+step)
+            step *= 2
+        if detail[1]:
+            return dict(complete=False,reason='tail',arrivals=n,admitted=n,
+                        pending=int(detail[1]),elapsed=end-H+seconds)
+        data = np.empty((n,6))
+        check(lib.diagnostic_rows(engine,0,n,data.ctypes.data))
+        check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+        g = stats(data,rows['svc'][:n])
+        np.testing.assert_allclose(detail,[n,0,data[:,1].sum()],rtol=1e-10,atol=1e-7)
+        return dict(complete=True,arrivals=n,mean=g['mean'],p95=g['p95'],p99=g['p99'],
+                    maximum=data[:,1].max()*1000,above_1500=int((data[:,1]>1.5).sum()),
+                    pending=pending[-1],max_pending=max(pending),extra_count=used+len(rows)-n,
+                    last_after_boundary=max(0.,float((rows['t'][:n]+data[:,1]).max()-H)),
+                    errors=err.tolist(),**{k:g[k] for k in ('wireless','first','between','cpu','share')})
+    finally:
+        lib.fast_destroy(engine)
+
+
+def pf_total(groups):
+    if not all(g['complete'] for g in groups):
+        return None
+    n = sum(g['arrivals'] for g in groups)
+    result = {k:sum(g[k]*g['arrivals'] for g in groups)/n
+              for k in ('mean','wireless','first','between','cpu')}
+    return dict(**result,arrivals=n,share=result['between']/result['mean'],
+                above_1500=sum(g['above_1500'] for g in groups),
+                worst_p99=max(g['p99'] for g in groups))
+
+
+def pf_timing(lib,seed,before,after):
+    from simulation.demand import EvolvingDemand
+    from simulation.reward import holding_cost,switch_cost,system_reward
+    model = EvolvingDemand(seed)
+    charge = switch_cost(before.astype(bool),after.astype(bool))
+    hold = [holding_cost(x) for x in (before,after)]
+    pairs = []
+    for p in range(62):
+        a = model.read(p*H,(p+1)*H)
+        model.advance()
+        if p>=38:
+            rows = np.zeros(len(test)+len(a),ARR)
+            for k in a.dtype.names:
+                rows[k][:len(test)],rows[k][len(test):] = test[k],a[k]
+            rows['t'] -= (p-1)*H
+            rows['id'] = np.arange(len(rows))
+            last = int(rows['t'].searchsorted(H+TAPE_PREFIX))
+            obs = [pf_replay(lib,x,rows[:last],len(test),rows[last:],60) for x in (before,after)]
+            gain = None
+            if all(g['complete'] for g in obs):
+                rewards = [system_reward(g['mean']/1000,h) for g,h in zip(obs,hold)]
+                gain = rewards[1]-rewards[0]
+            pairs.append(dict(gs=p-1,keep=obs[0],change=obs[1],running_gain=gain,
+                              trace=sha256(rows[:last].tobytes()).hexdigest()))
+        if 37<=p<=60:
+            test = a[a['t']>=(p+1)*H-60].copy()
+    gains = [g['running_gain'] for g in pairs]
+    net = {str(i*2):sum(gains[:i])-charge if None not in gains[:i] else None for i in (1,12,24)}
+    best = None
+    if None not in gains:
+        options = [sum(gains[i:])-charge for i in range(24)]+[0.]
+        j = int(np.argmax(options))
+        best = dict(delay_hours=j*2 if j<24 else None,net=options[j])
+    return dict(switch=charge,holding=hold,net=net,best_in_hindsight=best,pairs=pairs)
+
+
+def pf_value(lib,out,meta):
+    meta.update(study='pf-value',days=PF_DAYS,seeds=PF_SEEDS,physical_config=E,services=S)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    for seed in PF_SEEDS:
+        tails = []
+        windows,digest,plan = joint_windows(seed,H,days=PF_DAYS,continuation=tails)
+        fixed,whole,staged = forecast_layouts(lib,windows,joint=True,
+                                              pressure=[p['prior_rps'] for p in plan])
+        shifted = [rotate_equivalent_sites(x) for x in staged]
+        np.savez(out/f'layouts-{seed}.npz',fixed=fixed,whole=whole,staged=staged,shifted=shifted)
+        audit = dict(seed=seed,trace=digest,plan=plan,full={},short=[])
+        for j,(_,rows,n,_) in enumerate(windows):
+            validate(whole[j],True)
+            if j==0:
+                for k,x in [('planned',staged[0]),('fixed',fixed),('whole',whole[0]),
+                            ('aware',staged[0])]:
+                    g = pf_replay(lib,x,rows,n,tails[0],H,k=='aware')
+                    audit['full'][k] = g
+                    print(seed,k,g.get('mean',g.get('reason')),g['pending'],flush=True)
+            start = int(rows['t'].searchsorted(H-120))
+            short = rows[start:].copy()
+            short['id'] -= start
+            more = tails[j].copy()
+            more['id'] -= start
+            arms = dict(fixed=fixed,whole=whole[j],shifted=shifted[j])
+            arms.update({f'keep{d}':x for d,x in zip(PF_DAYS,staged)})
+            pair = {}
+            for mode in ('default','aware'):
+                pair[mode] = {k:pf_replay(lib,x,short,n-start,more,120,mode=='aware')
+                              for k,x in arms.items()}
+                pair[mode]['planned'] = pair[mode][f'keep{PF_DAYS[j]}']
+            audit['short'].append(pair)
+        (out/f'paired-{seed}.json').write_text(json.dumps(audit,indent=2))
+        del windows,tails,more,rows
+        timing = pf_timing(lib,seed,staged[0],staged[1])
+        (out/f'timing-{seed}.json').write_text(json.dumps(timing,indent=2))
+        print(seed,timing['net'],flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1833,6 +1975,7 @@ def main():
     parser.add_argument('--holdout-seeds',type=int,nargs=3,default=[404,505,606])
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument('--trace-study', action='store_true')
+    checks.add_argument('--pf-value',action='store_true')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -1902,6 +2045,8 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.pf_value:
+        return pf_value(lib,out,meta)
     if args.observe_latency:
         return observe_latency(lib,out,args.observe_latency,meta)
     if args.balanced_holdout:

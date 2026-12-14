@@ -1,0 +1,517 @@
+{
+  "sha": "b68546fd9320d41e24a0075209fda5df8a2a6e96",
+  "verified_actions": 68,
+  "trajectories": 25,
+  "bounds": {
+    "20261113-train-0": {
+      "period": 1,
+      "elapsed_s": 237.59622406480088,
+      "same_input_no_noise": {
+        "hosts_j": [
+          23
+        ],
+        "max_by_7200_j": 135000,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 12,
+        "hosts": [
+          25
+        ],
+        "count_by_7170": 123853,
+        "max_by_7200": 62307,
+        "min_pending_last_30s": 61546
+      },
+      "stage": 12,
+      "service": 4,
+      "hosts": [
+        25
+      ],
+      "requests": 4100,
+      "stage_work": 0.693333333333,
+      "total_work": 2842.6666666653,
+      "available_work": 1425.5773443888052,
+      "min_pending": 2044,
+      "actual_pending": 2854
+    },
+    "20261114-train-0": {
+      "period": 3,
+      "elapsed_s": 271.456331808713,
+      "same_input_no_noise": {
+        "hosts_j": [
+          10,
+          23,
+          24
+        ],
+        "max_by_7200_j": 241578,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 27,
+        "hosts": [
+          20
+        ],
+        "count_by_7170": 112433,
+        "max_by_7200": 56842,
+        "min_pending_last_30s": 55591
+      },
+      "stage": 27,
+      "service": 9,
+      "hosts": [
+        20
+      ],
+      "requests": 4151,
+      "stage_work": 0.76,
+      "total_work": 3154.76,
+      "available_work": 1628.737990852278,
+      "min_pending": 2008,
+      "actual_pending": 2829
+    },
+    "20261115-train-0": {
+      "period": 2,
+      "elapsed_s": 120.35961931632482,
+      "same_input_no_noise": {
+        "hosts_j": [
+          1,
+          15,
+          27
+        ],
+        "max_by_7200_j": 293478,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 9,
+        "hosts": [
+          1
+        ],
+        "count_by_7170": 145710,
+        "max_by_7200": 88043,
+        "min_pending_last_30s": 57667
+      },
+      "stage": 9,
+      "service": 3,
+      "hosts": [
+        1
+      ],
+      "requests": 2448,
+      "stage_work": 0.613333333333,
+      "total_work": 1501.439999999184,
+      "available_work": 902.6971448724362,
+      "min_pending": 977,
+      "actual_pending": 3317
+    },
+    "20261116-train-0": {
+      "period": 3,
+      "elapsed_s": 226.1218529819489,
+      "same_input_no_noise": {
+        "hosts_j": [
+          21
+        ],
+        "max_by_7200_j": 103846,
+        "largest_lower_bound": 75275
+      },
+      "fixed_period": {
+        "stage": 12,
+        "hosts": [
+          8
+        ],
+        "count_by_7170": 123858,
+        "max_by_7200": 62307,
+        "min_pending_last_30s": 61551
+      },
+      "stage": 12,
+      "service": 4,
+      "hosts": [
+        8
+      ],
+      "requests": 3908,
+      "stage_work": 0.693333333333,
+      "total_work": 2709.546666665364,
+      "available_work": 1356.7311178916934,
+      "min_pending": 1952,
+      "actual_pending": 2838
+    },
+    "20261117-train-0": {
+      "period": 1,
+      "elapsed_s": 263.67109455749966,
+      "same_input_no_noise": {
+        "hosts_j": [
+          9,
+          14
+        ],
+        "max_by_7200_j": 132631,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 27,
+        "hosts": [
+          14
+        ],
+        "count_by_7170": 112595,
+        "max_by_7200": 56842,
+        "min_pending_last_30s": 55753
+      },
+      "stage": 27,
+      "service": 9,
+      "hosts": [
+        14
+      ],
+      "requests": 4077,
+      "stage_work": 0.76,
+      "total_work": 3098.52,
+      "available_work": 1582.026567344998,
+      "min_pending": 1996,
+      "actual_pending": 2816
+    },
+    "20261116-eval-0-126901": {
+      "period": 1,
+      "elapsed_s": 286.23821481286103,
+      "same_input_no_noise": {
+        "hosts_j": [
+          24
+        ],
+        "max_by_7200_j": 115714,
+        "largest_lower_bound": 43084
+      },
+      "fixed_period": {
+        "stage": 22,
+        "hosts": [
+          24
+        ],
+        "count_by_7170": 158798,
+        "max_by_7200": 115714,
+        "min_pending_last_30s": 43084
+      },
+      "stage": 22,
+      "service": 8,
+      "hosts": [
+        24
+      ],
+      "requests": 6445,
+      "stage_work": 0.373333333333,
+      "total_work": 2406.133333331185,
+      "available_work": 1717.429288877166,
+      "min_pending": 1845,
+      "actual_pending": 2795
+    },
+    "20261117-eval-0-126901": {
+      "period": 1,
+      "elapsed_s": 764.481261472745,
+      "same_input_no_noise": {
+        "hosts_j": [
+          20
+        ],
+        "max_by_7200_j": 101249,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 3,
+        "hosts": [
+          20
+        ],
+        "count_by_7170": 88000,
+        "max_by_7200": 101249,
+        "min_pending_last_30s": 0
+      },
+      "stage": 3,
+      "service": 1,
+      "hosts": [
+        20
+      ],
+      "requests": 9416,
+      "stage_work": 0.426666666667,
+      "total_work": 4017.493333336472,
+      "available_work": 4586.88756883647,
+      "min_pending": 0,
+      "actual_pending": 2627
+    },
+    "20261113-eval-0-126901": {
+      "period": 2,
+      "elapsed_s": 2478.0171057579046,
+      "same_input_no_noise": {
+        "hosts_j": [
+          8,
+          24
+        ],
+        "max_by_7200_j": 166153,
+        "largest_lower_bound": 336
+      },
+      "fixed_period": {
+        "stage": 7,
+        "hosts": [
+          8,
+          24
+        ],
+        "count_by_7170": 166489,
+        "max_by_7200": 166153,
+        "min_pending_last_30s": 336
+      },
+      "stage": 7,
+      "service": 2,
+      "hosts": [
+        8,
+        24
+      ],
+      "requests": 57638,
+      "stage_work": 0.52,
+      "total_work": 29971.760000000002,
+      "available_work": 29736.205269094855,
+      "min_pending": 453,
+      "actual_pending": 2571
+    },
+    "20261116-eval-0-126902": {
+      "period": 1,
+      "elapsed_s": 160.6385404122605,
+      "same_input_no_noise": {
+        "hosts_j": [
+          17
+        ],
+        "max_by_7200_j": 70434,
+        "largest_lower_bound": 75275
+      },
+      "fixed_period": {
+        "stage": 9,
+        "hosts": [
+          17
+        ],
+        "count_by_7170": 145709,
+        "max_by_7200": 70434,
+        "min_pending_last_30s": 75275
+      },
+      "stage": 9,
+      "service": 3,
+      "hosts": [
+        17
+      ],
+      "requests": 3260,
+      "stage_work": 0.613333333333,
+      "total_work": 1999.46666666558,
+      "available_work": 963.8312424735631,
+      "min_pending": 1689,
+      "actual_pending": 3053
+    },
+    "20261117-eval-0-126902": {
+      "period": 3,
+      "elapsed_s": 797.568104684653,
+      "same_input_no_noise": {
+        "hosts_j": [
+          20
+        ],
+        "max_by_7200_j": 101249,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 3,
+        "hosts": [
+          20
+        ],
+        "count_by_7170": 87788,
+        "max_by_7200": 101249,
+        "min_pending_last_30s": 0
+      },
+      "stage": 3,
+      "service": 1,
+      "hosts": [
+        20
+      ],
+      "requests": 9712,
+      "stage_work": 0.426666666667,
+      "total_work": 4143.786666669904,
+      "available_work": 4785.408628107918,
+      "min_pending": 0,
+      "actual_pending": 2667
+    },
+    "20261113-eval-0-126902": {
+      "period": 4,
+      "elapsed_s": 723.204605031864,
+      "same_input_no_noise": {
+        "hosts_j": [
+          8,
+          24
+        ],
+        "max_by_7200_j": 166153,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 7,
+        "hosts": [
+          8,
+          24
+        ],
+        "count_by_7170": 166124,
+        "max_by_7200": 166153,
+        "min_pending_last_30s": 0
+      },
+      "stage": 7,
+      "service": 2,
+      "hosts": [
+        8,
+        24
+      ],
+      "requests": 16763,
+      "stage_work": 0.52,
+      "total_work": 8716.76,
+      "available_work": 8678.455260382369,
+      "min_pending": 74,
+      "actual_pending": 2522
+    },
+    "20261116-eval-0-126903": {
+      "period": 1,
+      "elapsed_s": 290.16440899825943,
+      "same_input_no_noise": {
+        "hosts_j": [
+          24
+        ],
+        "max_by_7200_j": 115714,
+        "largest_lower_bound": 43508
+      },
+      "fixed_period": {
+        "stage": 22,
+        "hosts": [
+          24
+        ],
+        "count_by_7170": 159222,
+        "max_by_7200": 115714,
+        "min_pending_last_30s": 43508
+      },
+      "stage": 22,
+      "service": 8,
+      "hosts": [
+        24
+      ],
+      "requests": 6499,
+      "stage_work": 0.373333333333,
+      "total_work": 2426.293333331167,
+      "available_work": 1740.9864539895566,
+      "min_pending": 1836,
+      "actual_pending": 2764
+    },
+    "20261117-eval-0-126903": {
+      "period": 1,
+      "elapsed_s": 707.4462038075916,
+      "same_input_no_noise": {
+        "hosts_j": [
+          20
+        ],
+        "max_by_7200_j": 101249,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 3,
+        "hosts": [
+          20
+        ],
+        "count_by_7170": 87645,
+        "max_by_7200": 101249,
+        "min_pending_last_30s": 0
+      },
+      "stage": 3,
+      "service": 1,
+      "hosts": [
+        20
+      ],
+      "requests": 8746,
+      "stage_work": 0.426666666667,
+      "total_work": 3731.626666669582,
+      "available_work": 4244.677222845549,
+      "min_pending": 0,
+      "actual_pending": 2596
+    },
+    "20261116-eval-0-126904": {
+      "period": 1,
+      "elapsed_s": 160.90471896121426,
+      "same_input_no_noise": {
+        "hosts_j": [
+          17
+        ],
+        "max_by_7200_j": 70434,
+        "largest_lower_bound": 75280
+      },
+      "fixed_period": {
+        "stage": 9,
+        "hosts": [
+          17
+        ],
+        "count_by_7170": 145714,
+        "max_by_7200": 70434,
+        "min_pending_last_30s": 75280
+      },
+      "stage": 9,
+      "service": 3,
+      "hosts": [
+        17
+      ],
+      "requests": 3269,
+      "stage_work": 0.613333333333,
+      "total_work": 2004.9866666655769,
+      "available_work": 965.4283137672855,
+      "min_pending": 1695,
+      "actual_pending": 3060
+    },
+    "20261117-eval-0-126904": {
+      "period": 3,
+      "elapsed_s": 978.9945873732086,
+      "same_input_no_noise": {
+        "hosts_j": [
+          20
+        ],
+        "max_by_7200_j": 101249,
+        "largest_lower_bound": 0
+      },
+      "fixed_period": {
+        "stage": 3,
+        "hosts": [
+          20
+        ],
+        "count_by_7170": 88050,
+        "max_by_7200": 101249,
+        "min_pending_last_30s": 0
+      },
+      "stage": 3,
+      "service": 1,
+      "hosts": [
+        20
+      ],
+      "requests": 12055,
+      "stage_work": 0.426666666667,
+      "total_work": 5143.466666670684,
+      "available_work": 5873.967524239251,
+      "min_pending": 0,
+      "actual_pending": 2576
+    },
+    "20261113-eval-0-126904": {
+      "period": 4,
+      "elapsed_s": 4911.652227204133,
+      "same_input_no_noise": {
+        "hosts_j": [
+          8,
+          24
+        ],
+        "max_by_7200_j": 166153,
+        "largest_lower_bound": 7
+      },
+      "fixed_period": {
+        "stage": 7,
+        "hosts": [
+          8,
+          24
+        ],
+        "count_by_7170": 166160,
+        "max_by_7200": 166153,
+        "min_pending_last_30s": 7
+      },
+      "stage": 7,
+      "service": 2,
+      "hosts": [
+        8,
+        24
+      ],
+      "requests": 113894,
+      "stage_work": 0.52,
+      "total_work": 59224.880000000005,
+      "available_work": 58939.826726449595,
+      "min_pending": 549,
+      "actual_pending": 2534
+    }
+  }
+}

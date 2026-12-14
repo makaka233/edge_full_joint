@@ -1,0 +1,133 @@
+{
+  "sha": "b68546fd9320d41e24a0075209fda5df8a2a6e96",
+  "historical": "2d86f127effbe9536f611ed1dc4d9065115ccd0e",
+  "archive": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "initial": {
+    "20261113": {
+      "D": "60e2d3ec9a240f11699cf889785c41837d8d7a7e8106a694df719a1255b7f060",
+      "baseline": "2fc6e38764ad805167ea6295ba3d88323973497922b918f13ecbdb91a6a23384"
+    },
+    "20261114": {
+      "D": "215182a487b83e1ac4e769f0ca2ab682416d18cefa3f0d62a74c28ef1d009067",
+      "baseline": "3d696047ab048310d0155ece6b29ee94eb7b091e55217c4591e7d97b521de07c"
+    },
+    "20261115": {
+      "D": "a37a7417cce9e4f26f7a2acb20c0caf6e2a62330a01637f1dac2e19db1afa62b",
+      "baseline": "74aa51501802a302ed55ba95e23f88e43ef8084cba9d1679c8e5d1dfdb459b44"
+    },
+    "20261116": {
+      "D": "988ad0cab188b6e68e8f8001848aa3a57bb3143c131eb921650779825a8e662f",
+      "baseline": "3f437d94162487cf291be69389d5a64957e3b94e6913eb06d5f00a6c97c573d4"
+    },
+    "20261117": {
+      "D": "262a6fc37a5d9e72ba9482c23fb6e43e1e471ac82a7b92a30fced5d9f54ba22f",
+      "baseline": "cec3086d12fe6e055c98d26761869c825bdd1a4d5f685a64f2d21b0d1bb8d08c"
+    }
+  },
+  "train": {
+    "20261113": [
+      3861000420,
+      370901781,
+      1204891064,
+      1813457331
+    ],
+    "20261114": [
+      1179217056,
+      928718935,
+      3594397924,
+      3559066688
+    ],
+    "20261115": [
+      3785110648,
+      3060406231,
+      776834461,
+      2080307092
+    ],
+    "20261116": [
+      122392899,
+      1684826593,
+      2720550520,
+      1682287622
+    ],
+    "20261117": [
+      3744921515,
+      3591022021,
+      511723111,
+      2308522466
+    ]
+  },
+  "evaluation": [
+    126901,
+    126902,
+    126903,
+    126904
+  ],
+  "block": 8,
+  "blocks": 4,
+  "gs_seconds": 7200,
+  "scheduler": "review_create(0)",
+  "torch": "2.11.0+cpu",
+  "numpy": "2.4.6",
+  "code": {
+    "comparison/d09.py": "71329ebad885fccdd0fd9edca37a464204b241329040c9e4813b94e8d2bd15b3",
+    "comparison/legacy_dst.py": "8c7cb7bcde8240a6d247cdee775de762ad8689680ce7603fad4c758e2d288a1a",
+    "comparison/physical.py": "695db68843300e563057f8196b3b0d88cd5c3af3519a2fea847cca8d08dd774e",
+    "comparison/d06_physical.py": "ea5f8285dc24f53044cfcdf9cfe99b3ae7c738030dcb08b608808fc4aa96ba38",
+    "comparison/env_acceptance.py": "09da88c8973210348975176a03c453338b0e7f60b115e88cd65fc7259f28f21e",
+    "comparison/env_acceptance.cpp": "d72b1d894788f88bf7adf4d1421707684947749f5581281d41c4aba75b7ba092",
+    "comparison/physical.cpp": "b566b6e9ba80f17f0fc3eb5f308a5e866e9ae70f82ebdb5e58c6d7d6530b1280",
+    "agents/deployment/policy.py": "06efabb6dc9daa6d88897b3e6f7529b693c4c06c865ed7e6c9d5f43ecc039cf6",
+    "simulation/demand_mix.py": "09907d26b82559cb451b47ae870864828a53a03f45070635d30eefc298195054",
+    "simulation/reward.py": "222a0afa00c6e25281ee8a041b4cc53afe31a7f66cd85125c20b750b4433f4de",
+    "simulation/topology.py": "72dd218b788821151afd87500e55ee864ddc0e902cfebc797a0bd7720dda995f",
+    "configs/environment.yaml": "50bf559dd3c9a18ae67687b49a440b355478dcda08f8437b802c46d246b124d2",
+    "configs/services.yaml": "60e60df4b1b94d6a5ec70ae11e6123eb0f34dfacbf9e4c59ae4ee1f67b5b2ece",
+    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540"
+  },
+  "compiler": [
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe",
+    "c++",
+    "-std=c++17",
+    "-O3",
+    "-shared",
+    "comparison/env_acceptance.cpp",
+    "-o",
+    "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D09\\run01\\physical.dll"
+  ],
+  "dll_sha256": "bd3127e9f5be9d1c29a0a3a397e88cb4dd63662c6ebb98dc11cd3ed6dccfa103",
+  "sources": {
+    "agents/__init__.py": "f82e4e484983f945f8d985eeeb99a1a679cf8280e78e654435413bc8bba03f14",
+    "agents/deployment/__init__.py": "aeeae1cdeada60edfd1c8aa5fdc8247ca642e911bd761fe113d437c97fc71b0e",
+    "agents/deployment/actor.py": "bf9a5aad5347361076067ec8d8d66219c9fbb3e4db855e84b3b30900e056bd62",
+    "agents/deployment/parallel.py": "fa6a0972839f718089b91267f7136d57bd07c411bf3a9c317ba92a7095b3e73c",
+    "agents/deployment/policy.py": "06efabb6dc9daa6d88897b3e6f7529b693c4c06c865ed7e6c9d5f43ecc039cf6",
+    "agents/scheduling/__init__.py": "8d74c20d5ce8d3c25f542679d6d641385d59f417766b9a455bc471893d4abdea",
+    "agents/scheduling/policy.py": "6840263676b7c72dac2ddcda3bee36118718127c4fd1cf309a92f3eedac373aa",
+    "agents/scheduling/replay.py": "d0fccf58fcc1bfc3e20f9357406dfc5f4b601723d886578ab1ac68339a577277",
+    "agents/timing/__init__.py": "2398939c446d8b1e37a921c4856c1c32b0a168bcd6b19775313f01eea9dd49e8",
+    "agents/timing/policy.py": "5e5d720a10ea73e23c2f67e68010b51a78f9b0ba63820e8ebff1a6120e150985",
+    "configs/environment.yaml": "50bf559dd3c9a18ae67687b49a440b355478dcda08f8437b802c46d246b124d2",
+    "configs/services.yaml": "60e60df4b1b94d6a5ec70ae11e6123eb0f34dfacbf9e4c59ae4ee1f67b5b2ece",
+    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540",
+    "simulation/__init__.py": "c90ae6c8c0157681ca3ee8bac8bd980951a98f3ecd35164b565c626a8f833a40",
+    "simulation/demand.py": "6120e41e7e5b2c672d2d1d93fd6bb2e5c32efc1acdbd2d9ea12835193f276455",
+    "simulation/environment.py": "fb58218324e586ee8558a2ffc7f7ee1066f9774ae408621ababbe307fda7190f",
+    "simulation/native/__init__.py": "9c160b20315f7a642342d1ab8247dde86a38919e988e23f94387398328d2aac2",
+    "simulation/native/build.py": "9e3d6b3bde958d1907841d820d8fcb77ef73d584aab1430be6de14b9b6b6dc5d",
+    "simulation/native/configuration.py": "c27a7e0d4d99e85cf092d6bd55c2b52099f740bf9257ffd6c6e112a6f4b9f8b7",
+    "simulation/native/inputs.py": "0e4a6d9ae256828d11f318af87611d092c002cb9062d2f03a5244bee075a8174",
+    "simulation/native/native_api.cpp": "ef29b7a1fa824e38d7f2183f476d10983f4fc033c32b65dc92b46c59150bb877",
+    "simulation/native/native_exact.cpp": "5656c86cadfa98369206c9fd681eb3ef993124495058af4e33f88aa33b60d12c",
+    "simulation/native/paths.py": "5cd986237f58927f31ac2e9f12912518bd1e27c9548266ee70193f9497edac05",
+    "simulation/native/preflight.py": "9f4c8594b46a884cc15947f3b3cc072440693daa44e6f454b8a21cfd588f8c8f",
+    "simulation/native/scenario.hpp": "952e08ac7b135a68b55e7a02d060d88877a264944b510f90757d054d487d4de5",
+    "simulation/reward.py": "222a0afa00c6e25281ee8a041b4cc53afe31a7f66cd85125c20b750b4433f4de",
+    "simulation/topology.py": "72dd218b788821151afd87500e55ee864ddc0e902cfebc797a0bd7720dda995f",
+    "training/__init__.py": "7a5c3506a571a83df26c9dcd658b23230b45764d8f6f514998d377762fc9274a",
+    "training/checkpoint.py": "2736c97e242a49c1664570d483d49bd67669a2d66a443ec1f4f70d6630f3342b",
+    "training/deployment.py": "eb3a20ae567d293a74ac8e2a77b9558673038cadd412e07fa9d87c3305398216",
+    "training/evaluation.py": "a7933c4fb567462dca78bbbf536e26507045f5571ade39145e6711841637e399",
+    "training/trainer.py": "fbb22387be6c5c52d2e0cd06340dd4bd6a54d96c42d18c21c602cdb0a4e4074f",
+    "simulation/native/contract.json": "aa5d1a83f05c78c6fa314c3ce727eff79a6d66b43fc918dff30d7ad190a682f0"
+  }
+}

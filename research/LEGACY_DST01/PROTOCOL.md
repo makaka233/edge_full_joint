@@ -27,3 +27,67 @@ New-Item -ItemType Directory -Force -Path $r | Out-Null
 python -B -m pytest tests/native7200/test_legacy_dst.py tests/native7200/test_formal_training_semantics.py -q --basetemp "$r/check-new" -p no:cacheprovider --junitxml "$r/tests-new.xml"
 python -B main.py train --legacy-cold --output "$r/replay-new"
 ```
+
+## 事后离线核对
+
+实际执行提交为 [ab53f49b06048e31194ecfa110eba92230f411ec](https://github.com/makaka233/edge_full_joint/commit/ab53f49b06048e31194ecfa110eba92230f411ec)。首个检查点已触发停止。以下只读片段在项目根目录运行，使用本轮发布的数据，不需要启动仿真或生成新需求。原始记录在 [run01](../../runs/results/LEGACY_DST01/run01)。events 的列依次是请求编号、全局阶段、派发时刻、目的节点。offsets 定位每次派发的合法主机与当时驻留量。live_requests 是按原生 V4 的 Req 结构从停止快照中导出的全部活动请求，res 为资源编号，0–31 是 CPU，32–135 是有线，136–167 是无线。链路编号按配置边的正向和反向依次排列。运行后应得到 14,167 次派发，437、2,422、6 个在途，以及两条链路分别有 1,561 和 211 个请求存在其他路径。
+
+CPU 下界另按服务计数计算。设服务 s 的实际到达为 n_s，可完成量为 y_s，连通阶段 i 与主机 j 的 CPU 分配量为 z_ij。最大化所有 y_s 之和，约束为 0 ≤ y_s ≤ n_s，每阶段取得总量至少为 w_i y_s，每主机分出的总量至多为 30 c_j，未部署处为零，其余分配非负。连续放宽的最优值 4,977.5395 向下取整后，从 5,571 减去它得 594。交接报告的五阶段集合也能独立证明这个界。
+
+```python
+from pathlib import Path
+from hashlib import blake2b, sha256
+import struct, json
+import numpy as np
+from simulation.native.configuration import _cpp_array
+
+root = Path('runs/results/LEGACY_DST01/run01')
+read = lambda k: json.loads((root/k).read_bytes())
+m = read('manifest.json')
+for file, digest in m['files'].items():
+    if file not in m['archived_local_only']:
+        assert sha256((root/file).read_bytes()).hexdigest() == digest
+result, reg = read('result.json'), read('registration.json')
+assert result['hashes'] == reg['initial']['hashes']
+tape = np.load(root/'arrivals-1.npy')
+logs = dict(np.load(root/'dispatch-0.npz'))
+X = np.load(root/'proposal-1.npz')['layout']
+live = np.load(root/'live_requests.npz')['requests']
+catalog = json.loads(Path('configs/services.yaml').read_bytes())
+chains = catalog['services']
+hdr = Path('simulation/native/scenario.hpp').read_text()
+route = _cpp_array(hdr, 'ROUTE')
+length = _cpp_array(hdr, 'ROUTE_L')
+def path(i,j):
+    return route[i][j][:length[i][j]]
+
+assert np.array_equal(np.sort(live['id']), np.load(root/'physical.npz')['pending_ids'])
+finished = logs['completions']
+assert np.array_equal(np.sort(np.r_[live['id'],finished[:,0]]),np.arange(len(tape)))
+delay = (finished[:,1] - tape['t'][finished[:,0].astype(int)]).sum()
+age = (30 - tape['t'][live['id']]).sum()
+print('mean lower bound in seconds', (delay + age)/len(tape))
+for i, (rid,k,t,node) in enumerate(logs['events']):
+    rid,k = int(rid),int(k)
+    r = tape[rid]
+    lo,hi = logs['offsets'][i:i+2]
+    hosts = logs['hosts'][lo:hi]
+    count = logs['resident'][lo:hi]
+    assert np.array_equal(hosts, np.flatnonzero(X[k]))
+    identity = struct.pack('<qqqdqqqq', reg['seed'], reg['case']['traffic'], rid,
+                           r['t'], r['user'], r['src'], r['svc'], chains[r['svc']].index(k))
+    key = int.from_bytes(blake2b(identity,digest_size=8,person=b'cold-S-v1').digest(),'little')
+    g = np.random.default_rng(key).gumbel(size=32).astype('f')[hosts]
+    assert node == hosts[np.argmax(g-np.log1p(count))]
+b = np.bincount(live['res'],minlength=168)
+print('S decisions, CPU, wired, radio',len(logs['events']),b[:32].sum(),b[32:136].sum(),b[136:].sum())
+for link in (35,83):
+    targets = live[live['res'] == 32+link]
+    alternatives = 0
+    for r in targets:
+        stage = chains[r['svc']][r['stage']]
+        assert link in path(r['src'],r['dest'])
+        alternatives += any(not {35,83}.intersection(path(r['src'],k))
+                            for k in np.flatnonzero(X[stage]))
+    print('link, active, alternative',link,len(targets),alternatives)
+```

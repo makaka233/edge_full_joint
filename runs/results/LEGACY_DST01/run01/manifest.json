@@ -1,0 +1,34 @@
+{
+  "experiment": "LEGACY_DST01",
+  "sha": "ab53f49b06048e31194ecfa110eba92230f411ec",
+  "source": "2d86f127effbe9536f611ed1dc4d9065115ccd0e",
+  "record": "46676aa13c1702d09ba8d23ab5a6f89f88ebd87c",
+  "tests": "tests02.xml",
+  "archived_local_only": [
+    "native.bin",
+    "training.pt"
+  ],
+  "files": {
+    "arrivals-1.npy": "9c0cf5c5025c4d446a52fa696cf3beb6a004c7abe2fc00df985dec69cfd76b36",
+    "dispatch-0.npz": "b643f33cc221a27a4e35305f96ee3a25067985fa3de7aa74b2c76ecf3274c97a",
+    "live_requests.npz": "c328a53f9d3a9811a1730483d24254c52a605fcf7d50444e10881354ad53e30f",
+    "native.bin": "3b5ad623cf453f7124a561ab8e56f537d840f7616b306c7425a3104cb6e7f92c",
+    "physical.npz": "87fe1e426be7d6e0651e26b438175295750a776d2c28529de0dcdb262fd03d53",
+    "proposal-1.npz": "48f5b949f27311c97f95cbbc518190e14df60ac3f676a5cfb65dbeafca697e5f",
+    "registration.json": "327aeae215b4606caa5d3da6b8c3b3c1b4c07a212f958c054201b92c28725b92",
+    "result.json": "6691d721f2a201aa931af7025e27a3d2eceb8cfce9fa309c53aeb61ad5893d80",
+    "training.pt": "275891cf10e77b54cf17914d8c2d8d89347471355cf541a8813f386fb6ee9f34",
+    "verification.json": "7aa91c595e559f53795a9014f36489baf6527d858460f9928b182f1302cf5791"
+  },
+  "sha256_inputs": {
+    "simulation/native/contract.json": "27954b941c981eac6ff3a2c8ef4014a430f972c3c4b50068be9aea4ee9836e38",
+    "configs/environment.yaml": "80c74a1c29ffa7c06a07721852d683b4f33137c95ea320603a751dc5d2f5b788",
+    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540",
+    "configs/services.yaml": "c711a65f1fbb68969d8a33b57d018011b06c9087c03b88fab3ef31e4cc05dbb8",
+    "main.py": "5e61a90a0ddc1d16ebec33bac0b17f67185071693c049447c84a6cfc085d6dad",
+    "comparison/legacy_dst.py": "8c7cb7bcde8240a6d247cdee775de762ad8689680ce7603fad4c758e2d288a1a",
+    "research/LEGACY_DST01/initial.json": "b4526b428ae2550b3cd2107289c33037161ee686c093988305d39281c39b198f",
+    "tests/native7200/test_legacy_dst.py": "3c0c467396807bbdcda078a27c89af6b1feb8b911609fbfa16a428944f633ef4"
+  },
+  "tests_sha256": "887dc211e6decf6bef11c17616c035c7d421e4113a3e778508255074649a8db4"
+}

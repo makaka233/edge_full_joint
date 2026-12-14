@@ -1,0 +1,101 @@
+{
+  "status": "stopped_backlog",
+  "stopped_at": 30,
+  "checks": [
+    {
+      "seconds": 30,
+      "gs": 1,
+      "admitted": 5571,
+      "pending": 2865,
+      "by_cohort": [
+        [
+          5571.0,
+          2865.0,
+          12976.478886460669,
+          31077.193589084283
+        ]
+      ],
+      "actions": 14167,
+      "input_sha256": "328d3eef78afad1fe11bc800aaf36a8af0d5b113c494defe9b362ae4d64f6943"
+    }
+  ],
+  "proposals": [
+    {
+      "gs": 1,
+      "action": "BOOTSTRAP",
+      "copies": 111,
+      "per_stage": [
+        2,
+        2,
+        3,
+        2,
+        6,
+        6,
+        3,
+        2,
+        6,
+        3,
+        7,
+        2,
+        1,
+        4,
+        11,
+        4,
+        5,
+        4,
+        3,
+        1,
+        2,
+        2,
+        7,
+        2,
+        2,
+        8,
+        4,
+        7
+      ],
+      "matrix": "560ed00a6f5d99182248a376517ce4204974a92a9197bf0095a1d8a3d2d78a28",
+      "holding": 0.19969561655455914,
+      "switch": 0.0,
+      "history_periods": 0,
+      "temperature": 0.5
+    }
+  ],
+  "rewards": null,
+  "mean_completed_ms": null,
+  "statistics": {
+    "events": 91972,
+    "stale": 28022,
+    "decisions": 14167,
+    "completed": 2706,
+    "timeouts": 0,
+    "heap_size": 73
+  },
+  "verification": {
+    "conservation_error": 2.2737367544323206e-12,
+    "capacity_error": 1.2505552149377763e-12,
+    "code": 0
+  },
+  "sha": "ab53f49b06048e31194ecfa110eba92230f411ec",
+  "seed": 20261113,
+  "counts": {
+    "episodes": 0,
+    "steps": 0,
+    "D": 0,
+    "baseline": 0,
+    "S": 0,
+    "S_actions": 14167,
+    "S_replay": 0,
+    "T": 0,
+    "T_decisions": 0,
+    "T_replay": 0
+  },
+  "hashes": {
+    "D": "60e2d3ec9a240f11699cf889785c41837d8d7a7e8106a694df719a1255b7f060",
+    "S_online": "dea499d6f5006055b0de889e4cd1fee24c4f5427367bebeab39e88728a98e6da",
+    "S_target": "dea499d6f5006055b0de889e4cd1fee24c4f5427367bebeab39e88728a98e6da",
+    "T": "48e0df65fa56772120edeab8add74144e87c7fe262cdf66c6153223fd66564cc",
+    "T_target": "48e0df65fa56772120edeab8add74144e87c7fe262cdf66c6153223fd66564cc",
+    "baseline": "2fc6e38764ad805167ea6295ba3d88323973497922b918f13ecbdb91a6a23384"
+  }
+}

@@ -8,6 +8,7 @@ import subprocess
 import numpy as np
 
 from comparison.env_acceptance import ARMS, SEEDS, Trial, bind, totals, write
+from comparison.env_demand_check import capacity, matched, witness_layouts
 from comparison.physical import ARR, build, E, H, S, validate
 from simulation.demand import EvolvingDemand
 from simulation.reward import holding_cost, switch_cost, system_reward
@@ -78,11 +79,12 @@ def restore(lib,path,record,x):
                 stage_queued_cu=float(cpu[k].sum()),sha256=sha256(path.read_bytes()).hexdigest())
 
 
-def verify_stream(profile,seed,logs,records):
+def verify_stream(profile,seed,logs,records,probe):
     """Regenerate arrivals and verify both common blocks and actually consumed prefixes."""
     demand = EvolvingDemand(seed,profile=profile)
     counts = np.zeros(10,dtype=np.int64)
     windows = {}
+    replay = {}
     for p,line in enumerate(logs):
         stream = line['source']
         last = stream['through_s']
@@ -90,6 +92,11 @@ def verify_stream(profile,seed,logs,records):
         offered = 0
         for t in range(p*H,last,300):
             a = demand.read(t,t+300)
+            if profile=='normal' and seed==126403:
+                if p+1 in (15,24):
+                    replay.setdefault(p+1,[]).append(a)
+                if p in replay and t==p*H:
+                    probe(p,replay.pop(p),a)
             check.update(a.tobytes())
             offered += len(a)
             for arm,r in records.items():
@@ -106,8 +113,9 @@ def verify_stream(profile,seed,logs,records):
                 lo = max((len(r['periods'])-1)*H,end-120.)
                 if t<end and lo<t+300:
                     left,right = a['t'].searchsorted([lo,end])
-                    windows.setdefault(arm,np.zeros(10,dtype=np.int64))
-                    windows[arm] += np.bincount(a['svc'][left:right],minlength=10)
+                    windows.setdefault(arm,np.zeros((32,10),dtype=np.int64))
+                    part = a[left:right]
+                    windows[arm] += np.bincount(10*part['src']+part['svc'],minlength=320).reshape(32,10)
         require(stream['period']==p+1 and offered==stream['offered']
                 and check.hexdigest()==stream['offered_sha256'],'external tape mismatch')
         if last==(p+1)*H:
@@ -181,7 +189,7 @@ def branch(lib,folder,r,initial,window):
                 'stop criterion')
         require(sums['mean_ms'] is None and r['reward'] is None,'unsettled overall')
         extra = dict(snapshot=restore(lib,folder/(name+'.chk'),r,layouts[-1]),
-                     window=last_window(r,layouts[-1],window))
+                     window=last_window(r,layouts[-1],window.sum(0)))
     data.close()
     return dict(case=key,arm=arm,status=r['status'],periods=len(periods),seconds=r['physical_s'],
         peak=r['peak'],overall=sums,moves=r['moves'],holding=r['holding'],switch=r['switch'],
@@ -201,6 +209,9 @@ def verify(folder,out):
     write(out/'manifest.json',dict(sha=version,run_sha=run['sha'],**meta))
     initial = np.load(folder/'initial.npz')
     write(out/'guard.json',reset_check(lib,initial['staged']))
+    masks = witness_layouts(folder)
+    def probe(p,blocks,tail):
+        matched(lib,p,blocks,tail,masks,version,out)
     results = {}
     for profile in ('normal','stress'):
         group = []
@@ -211,7 +222,9 @@ def verify(folder,out):
             for arm,r in records.items():
                 require(r['case']==key and r['arm']==arm and r['sha']==run['sha'],'branch identity')
                 require(r['inputs']==[line['source'] for line in logs[:len(r['periods'])]],'unpaired input')
-            windows = verify_stream(profile,seed,logs,records)
+            windows = verify_stream(profile,seed,logs,records,probe)
+            if profile=='normal':
+                write(out/(key+'-capacity.json'),dict(sha=version,checks=capacity(records,windows,masks)))
             rows = [branch(lib,folder,r,initial,windows.get(arm)) for arm,r in records.items()]
             write(out/(key+'.json'),dict(sha=version,run_sha=run['sha'],blocks_verified=len(logs),rows=rows))
             group.extend(rows)

@@ -284,17 +284,11 @@
   "deployment": {
     "shape": [28, 32],
     "decision_interval_s": 7200,
-    "initial": "ready_before_arrivals_free_first_install",
-    "storage": "per_node_working_quota_plus_immutable_preinstalled_catalogue",
-    "control_plane": "local_materialization_only",
-    "materialization_volume_MB": "sum of ssd_stage for additions per node",
-    "effective_copy_MBps_per_node": 1000,
-    "parallel_init_s": 2,
-    "release": "retire_after_final_bound_stage",
-    "group": "one atomic addition batch per node after both quotas fit",
-    "pending": "wait_for_stage_readiness_keep_arrival_clock",
-    "during_rollout": "no_overlapping_redeployment",
-    "holding_basis": "target",
+    "initial": "first_layout_exempt_from_switch_fee",
+    "storage": "per_node_ram_and_ssd_of_active_layout",
+    "switch": "immediate_for_subsequent_dispatches",
+    "in_flight": "keep_assigned_stage_destination_queues_and_remaining_work",
+    "holding_basis": "active_layout",
     "reward": {
       "delay_weight": 10,
       "holding_weight": 0.08,
@@ -314,7 +308,7 @@
     "if_severe": "stop_and_keep_failure",
     "normal_independent_trajectories": 3,
     "failed_cohort_reward": null,
-    "post_horizon": "continue exogenous traffic and last target until scored cohorts settle",
+    "post_horizon": "continue exogenous traffic and last active layout until scored cohorts settle",
     "report_by_class": [
       "arrivals",
       "completed",
@@ -325,8 +319,7 @@
       "uplink_ms",
       "first_wired_ms",
       "interstage_ms",
-      "compute_ms",
-      "readiness_wait_ms"
+      "compute_ms"
     ]
   }
 }

@@ -1,0 +1,90 @@
+{
+  "sha": "bf0577be83b755fb521ed74a5a7a330250df80cd",
+  "files": 147,
+  "source_matches": 41,
+  "initial_networks": 5,
+  "actions": 68,
+  "snapshots": 16,
+  "details": {
+    "20261113-train-0": {
+      "seconds": 237.59622406480088,
+      "admitted": 32192,
+      "pending": 2854
+    },
+    "20261114-train-0": {
+      "seconds": 14671.456331808713,
+      "admitted": 2002270,
+      "pending": 2829
+    },
+    "20261115-train-0": {
+      "seconds": 7320.359619316325,
+      "admitted": 999622,
+      "pending": 3317
+    },
+    "20261116-train-0": {
+      "seconds": 14626.121852981949,
+      "admitted": 1896362,
+      "pending": 2838
+    },
+    "20261117-train-0": {
+      "seconds": 263.67109455749966,
+      "admitted": 33832,
+      "pending": 2816
+    },
+    "20261113-eval-0-126901": {
+      "seconds": 9678.017105757905,
+      "admitted": 1253513,
+      "pending": 2571
+    },
+    "20261113-eval-0-126902": {
+      "seconds": 22323.204605031864,
+      "admitted": 2991860,
+      "pending": 2522
+    },
+    "20261113-eval-0-126904": {
+      "seconds": 26511.652227204133,
+      "admitted": 3534340,
+      "pending": 2534
+    },
+    "20261116-eval-0-126901": {
+      "seconds": 286.23821481286103,
+      "admitted": 37169,
+      "pending": 2795
+    },
+    "20261116-eval-0-126902": {
+      "seconds": 160.6385404122605,
+      "admitted": 22041,
+      "pending": 3053
+    },
+    "20261116-eval-0-126903": {
+      "seconds": 290.16440899825943,
+      "admitted": 38047,
+      "pending": 2764
+    },
+    "20261116-eval-0-126904": {
+      "seconds": 160.90471896121426,
+      "admitted": 21931,
+      "pending": 3060
+    },
+    "20261117-eval-0-126901": {
+      "seconds": 764.481261472745,
+      "admitted": 99164,
+      "pending": 2627
+    },
+    "20261117-eval-0-126902": {
+      "seconds": 15197.568104684653,
+      "admitted": 2069283,
+      "pending": 2667
+    },
+    "20261117-eval-0-126903": {
+      "seconds": 707.4462038075916,
+      "admitted": 92196,
+      "pending": 2596
+    },
+    "20261117-eval-0-126904": {
+      "seconds": 15378.994587373209,
+      "admitted": 2092683,
+      "pending": 2576
+    }
+  }
+}

@@ -1830,7 +1830,7 @@ PF_SEEDS = (7401,7402,7403)
 PF_DAYS = (0,3,7)
 
 
-def pf_replay(lib,x,rows,n,extra,seconds,aware=False):
+def pf_replay(lib,x,rows,n,extra,seconds,aware=False,*,progress=None):
     """Evaluate exactly the first n arrivals. Continue genuine arrivals across H."""
     validate(x,False)
     engine = lib.fast_create(0)
@@ -1847,6 +1847,8 @@ def pf_replay(lib,x,rows,n,extra,seconds,aware=False):
             check(lib.fast_advance(engine,t))
             check(lib.fast_score_detail(engine,0,detail.ctypes.data))
             pending.append(int(detail[1]))
+            if progress is not None:
+                progress.append((t-H+seconds,int(detail[0]),int(detail[1])))
             if pending[-1]>2500:
                 return dict(complete=False,reason='budget',arrivals=n,admitted=int(detail[0]),
                             elapsed=t-H+seconds,pending=pending[-1])
@@ -1860,6 +1862,8 @@ def pf_replay(lib,x,rows,n,extra,seconds,aware=False):
                 used = last
             check(lib.fast_advance(engine,end))
             check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+            if progress is not None:
+                progress.append((end-H+seconds,int(detail[0]),int(detail[1])))
             if not detail[1] or end>=2*H:
                 break
             end = min(2*H,end+step)

@@ -1,4 +1,4 @@
-"""D01 deployment policy. One decision uses one closed-history graph."""
+"""Deployment policies. One decision uses one closed-history graph."""
 from __future__ import annotations
 
 import math
@@ -12,7 +12,7 @@ from simulation.topology import (
     CPU, INPUT, LINK_BW, OUT, P, PATHS, RAMSSD_NODE, RAMSSD_STAGE, SERVICES,
     STAGE_SERVICE, WORK, PlacementState,
 )
-from .parallel import ParallelPlacement
+from .parallel import ParallelPlacement, ResidualPlacement
 
 
 def attention(layer, query, keys, bias=None):
@@ -165,6 +165,33 @@ class DeploymentActor(nn.Module):
             raise ValueError("Exploration requires positive finite sigma")
         z = mean + sigma*torch.randn(mean.shape, generator=generator, device=mean.device)
         return Proposal(z, self.decode(z), sigma, mean)
+
+
+class D02Actor(DeploymentActor):
+    """Independent switches for the two D02 interventions.
+
+    Only V gets an additional trainable parameter. Shared D01 weights, U,
+    alpha, beta, latent width and per-proposal sampling law are unchanged.
+    """
+    def __init__(self, d=128, heads=4, layers=2, *, residual=True, cell_bias=True,
+                 bias_seed=None):
+        super().__init__(d, heads, layers)
+        if residual:
+            self.decode = ResidualPlacement()
+        self.extra_bias = None
+        if cell_bias:
+            # Independent initialization, never an extra draw during execution.
+            seed = torch.initial_seed() ^ 0xD020 if bias_seed is None else bias_seed
+            rng = torch.Generator().manual_seed(seed)
+            bias = torch.empty(self.decode.rows, self.decode.cols)
+            self.extra_bias = nn.Parameter(nn.init.normal_(bias, std=.75, generator=rng))
+
+    def forward(self, obs):
+        mean = super().forward(obs)
+        if self.extra_bias is None:
+            return mean
+        n = self.extra_bias.numel()
+        return torch.cat((mean[:-n], mean[-n:] + self.extra_bias.flatten()))
 
 
 class DeploymentCritic(nn.Module):

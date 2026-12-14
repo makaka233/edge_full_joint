@@ -1,4 +1,4 @@
-"""D01. Parallel map from a full Gaussian latent to one feasible placement.
+"""Parallel maps from a full Gaussian latent to one feasible placement.
 
 The only ordering operations are tensor ranks and prefix reductions. No cell
 depends on a previously committed bit. Storage, not CPU, defines eligibility.
@@ -98,3 +98,32 @@ class ParallelPlacement(nn.Module):
         if (witness & ~output).any():
             raise RuntimeError("Storage invariant failed")
         return output
+
+
+class ResidualPlacement(ParallelPlacement):
+    """D02: retain D01 coverage, compete only for actual residual storage.
+
+    For each host the positive, individually feasible extras form one ordered
+    list. Take its feasible prefix with a parallel scan in both resources.
+    A rejected element of that list cannot be skipped to backfill capacity.
+    """
+
+    @torch.no_grad()
+    def forward(self, latent):
+        witness, scores = self._scores(latent)
+        base = witness.transpose(-1, -2)
+        residual = self.node - base.double() @ self.stage
+        if (residual < -1e-9).any():
+            raise RuntimeError("Infeasible coverage")
+        available = residual.unsqueeze(-2) + 1e-9
+        fits = (self.stage <= available).all(-1)
+        priority = scores.transpose(-1, -2)
+        active = ~base & fits & (priority > 0)
+        # Equal priorities use the stage index. Excluded entries contribute
+        # zero even if their priority would otherwise block an entire host.
+        order = priority.argsort(dim=-1, descending=True, stable=True)
+        compete = active.gather(-1, order)
+        prefix = (self.stage[order] * compete.unsqueeze(-1)).cumsum(-2)
+        accepted = compete & (prefix <= available).all(-1)
+        extras = torch.zeros_like(active).scatter_(-1, order, accepted)
+        return (base | extras).transpose(-1, -2).contiguous()

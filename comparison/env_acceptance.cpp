@@ -229,7 +229,11 @@ extern "C" FAST_API int review_snapshot(Monitor*m,const char*path){
 // checkpoint deliberately excludes callback addresses and guard bookkeeping.
 extern "C" FAST_API Engine *review_engine(Monitor*m){return &m->engine;}
 extern "C" FAST_API Monitor *review_fork(const Monitor*src,const char*path){
-    if(src->mode!=0 || !src->engine.pending_arrivals.empty())return nullptr;
+    if(src->mode!=0 || !src->engine.pending_arrivals.empty()){
+        fprintf(stderr,"D06 fork rejected mode=%d pending=%zu path=%s\n",
+                src->mode,src->engine.pending_arrivals.size(),path);
+        return nullptr;
+    }
     auto*m=new Monitor(src->mode,src->horizon);
     try{
         auto&e=m->engine;
@@ -258,5 +262,11 @@ extern "C" FAST_API Monitor *review_fork(const Monitor*src,const char*path){
         for(int k=0;k<10;k++)m->classes[k]=src->classes[k];
         memcpy(m->metrics,src->metrics,sizeof(m->metrics));
         return m;
-    }catch(...){delete m;return nullptr;}
+    }catch(const exception&ex){
+        fprintf(stderr,"D06 fork failed path=%s error=%s\n",path,ex.what());
+        delete m;return nullptr;
+    }catch(...){
+        fprintf(stderr,"D06 fork failed path=%s error=nonstandard exception\n",path);
+        delete m;return nullptr;
+    }
 }

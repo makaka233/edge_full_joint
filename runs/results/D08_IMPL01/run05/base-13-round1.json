@@ -1,0 +1,11 @@
+{
+  "sha": "c3c528c7201227a07970f10a7975dcd337ddab50",
+  "variant": "base",
+  "init": 13,
+  "epoch": 1,
+  "actors": [
+    "371922633c50af47e92e22c6489b9d0c7f683d485f104710dd12e7490aa8196e",
+    "fb7ad403045c7288920593db172c0209a196ba258a88d2f45dc362ae51c6603e"
+  ],
+  "sha256": "4a48de1a33452f5a6a4a01495d0c50cdd3ee8573acb9fbbd76884229563dd6fd"
+}

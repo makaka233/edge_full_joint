@@ -1,0 +1,118 @@
+{
+  "review_sha": "fedfeb459c0def9bf606c31eeed503a6c6437988",
+  "comparisons": [
+    {
+      "old": "run01",
+      "new": "run05",
+      "identical_trajectory_values": 24,
+      "identical_checkpoints": 16,
+      "different_snapshot_fingerprints": 44,
+      "trajectories": [
+        "train-base-13-126601.json",
+        "train-base-13-126602.json",
+        "train-base-13-126603.json",
+        "train-base-13-126604.json",
+        "train-base-13-126605.json",
+        "train-base-13-126606.json",
+        "train-base-14-126601.json",
+        "train-base-14-126602.json",
+        "train-base-14-126603.json",
+        "train-base-14-126604.json",
+        "train-base-14-126605.json",
+        "train-base-14-126606.json",
+        "train-pressure-13-126601.json",
+        "train-pressure-13-126602.json",
+        "train-pressure-13-126603.json",
+        "train-pressure-13-126604.json",
+        "train-pressure-13-126605.json",
+        "train-pressure-13-126606.json",
+        "train-pressure-14-126601.json",
+        "train-pressure-14-126602.json",
+        "train-pressure-14-126603.json",
+        "train-pressure-14-126604.json",
+        "train-pressure-14-126605.json",
+        "train-pressure-14-126606.json"
+      ],
+      "checkpoints": [
+        "base-13-round0.json",
+        "base-13-round1.json",
+        "base-13-round2.json",
+        "base-13-round3.json",
+        "base-14-round0.json",
+        "base-14-round1.json",
+        "base-14-round2.json",
+        "base-14-round3.json",
+        "pressure-13-round0.json",
+        "pressure-13-round1.json",
+        "pressure-13-round2.json",
+        "pressure-13-round3.json",
+        "pressure-14-round0.json",
+        "pressure-14-round1.json",
+        "pressure-14-round2.json",
+        "pressure-14-round3.json"
+      ]
+    },
+    {
+      "old": "run02",
+      "new": "run05",
+      "identical_trajectory_values": 15,
+      "identical_checkpoints": 8,
+      "different_snapshot_fingerprints": 0,
+      "trajectories": [
+        "train-base-13-126601.json",
+        "train-base-13-126602.json",
+        "train-base-13-126603.json",
+        "train-base-13-126604.json",
+        "train-base-14-126601.json",
+        "train-base-14-126602.json",
+        "train-base-14-126603.json",
+        "train-base-14-126604.json",
+        "train-pressure-13-126601.json",
+        "train-pressure-13-126602.json",
+        "train-pressure-13-126603.json",
+        "train-pressure-13-126604.json",
+        "train-pressure-14-126601.json",
+        "train-pressure-14-126602.json",
+        "train-pressure-14-126604.json"
+      ],
+      "checkpoints": [
+        "base-13-round0.json",
+        "base-13-round1.json",
+        "base-14-round0.json",
+        "base-14-round1.json",
+        "pressure-13-round0.json",
+        "pressure-13-round1.json",
+        "pressure-14-round0.json",
+        "pressure-14-round1.json"
+      ]
+    },
+    {
+      "old": "run03",
+      "new": "run05",
+      "identical_trajectory_values": 9,
+      "identical_checkpoints": 8,
+      "different_snapshot_fingerprints": 0,
+      "trajectories": [
+        "train-base-13-126601.json",
+        "train-base-13-126602.json",
+        "train-base-14-126601.json",
+        "train-base-14-126602.json",
+        "train-pressure-13-126601.json",
+        "train-pressure-13-126602.json",
+        "train-pressure-13-126603.json",
+        "train-pressure-14-126601.json",
+        "train-pressure-14-126602.json"
+      ],
+      "checkpoints": [
+        "base-13-round0.json",
+        "base-13-round1.json",
+        "base-14-round0.json",
+        "base-14-round1.json",
+        "pressure-13-round0.json",
+        "pressure-13-round1.json",
+        "pressure-14-round0.json",
+        "pressure-14-round1.json"
+      ]
+    }
+  ]
+}

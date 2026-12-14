@@ -15,11 +15,29 @@ $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:OMP_NUM_THREADS = '1'
 $env:OPENBLAS_NUM_THREADS = '1'
 $env:MKL_NUM_THREADS = '1'
-$env:FAST_NATIVE_BUILD_DIR = "$PWD/$r/build01"
-python -B main.py --build-dir "$r/build01" prepare
+$env:FAST_NATIVE_BUILD_DIR = "$PWD/$r/build02"
+python -B main.py --build-dir "$r/build02" prepare
 python -B -m pytest -q tests/native7200/test_d08.py tests/native7200/test_d06.py tests/native7200/test_d01.py tests/native7200/test_d02.py tests/native7200/test_d03.py tests/native7200/test_env_implement.py tests/native7200/test_physical_state_metamorphic.py --basetemp "$r/tmp-tests01" -o "cache_dir=$r/pytest-tests01"
-python -B main.py --build-dir "$r/build01" physical --d08 run --output "$r/run01"
-python -B main.py --build-dir "$r/build01" physical --d08-report "$r/run01" --output "$r/report01"
+python -B main.py --build-dir "$r/build02" physical --d08 run --output "$r/run05"
+python -B main.py --build-dir "$r/build02" physical --d08-report "$r/run05" --output "$r/report02"
 ~~~
 
 初始工作区已有 D05 未提交文件，本轮保留原状且不提交。运行清单保存实际加载模块与本轮代码指纹。轻量日志、每条轨迹 JSON/NPZ、统计、图表和权重指纹随本轮发布。原生 DLL、权重 PT、停算 CHK 保存在同一结果目录，本轮不上传这些大文件。
+
+## 实际运行和工程修复
+
+实际完成运行目录为 run05，程序版本为 `c3c528c7201227a07970f10a7975dcd337ddab50`。源码注册指纹随后在 `fedfeb459c0def9bf606c31eeed503a6c6437988` 中单独提交。该提交与运行时程序一致，仅补齐已在工作区登记的指纹，复现请使用后者或本轮最终提交。
+
+run01 在第四批、run02 与 run03 在第二批遇到原生 RNG 文本恢复异常。快照均可在独立进程中成功恢复。独占恢复并共享推进的临时隔离措施未解决故障，最终代码已撤除。run04 在导入时因源码指纹尚未登记而终止，未训练。
+
+最终修复只影响有冻结源的比较分支。仍从文件读取完整物理状态和两份随机数文本，将文本与冻结源序列化结果逐字节核对。完全相同后复制源 RNG 对象，避免 Windows 标准库的文本提取路径。独立快照恢复接口仍沿用原有解析。本轮不声称已证明标准库内部的具体根因。
+
+[恢复验证](../../runs/results/D08_IMPL01/verify-fork02/result.json) 比较原文本解析、新冻结源恢复和原状态直接续跑。273 个跨期请求加 4119 个新增请求，串行、八并行、100 次只恢复的派发哈希、批次与资源统计一致，篡改一个 RNG 字符会被拒绝。[重跑复核](../../runs/results/D08_IMPL01/verify-fork02/reruns.json) 核对原三次中断运行的已完成轨迹与 run05。数值、矩阵、潜变量与共享模型参数一致，run01 的部分停算快照文件哈希不同。
+
+~~~
+runs/results/D08_IMPL01/verify-fork02/reproduce.py
+runs/results/D08_IMPL01/verify-fork02/compare_reruns.py
+runs/results/D08_IMPL01/diagnostic01/observation.py
+~~~
+
+上述只读复核脚本均使用本节的 build02 环境变量，在项目根目录以 python -B 执行。恢复复核会重放已固定的物理输入，不更新策略。观察列诊断只解码冻结策略，不运行物理仿真。已运行目录保留不覆盖。

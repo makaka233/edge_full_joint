@@ -113,7 +113,7 @@ def plots(out, rows, groups, checkpoints, inits):
                 for a, values in zip(ax, y):
                     a.plot(checkpoints, values, linestyle=styles[init], marker='o',
                            markersize=4, color=colors[variant], label=label)
-                plotted[label+'/'+mode] = [sum(np.isfinite(a)) for a in y]
+                plotted[label+'/'+mode] = [int(np.isfinite(a).sum()) for a in y]
         strong = groups.get(('val','strong',None,None,'static'))
         if strong and strong['settled']==strong['n']:
             for a, key in zip(ax, ('settled','original_return','mean_ms')):

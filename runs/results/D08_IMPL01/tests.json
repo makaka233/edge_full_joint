@@ -1,0 +1,26 @@
+{
+  "sha": "fedfeb459c0def9bf606c31eeed503a6c6437988",
+  "tests01.log": {
+    "sha256": "968be608145316a0f565076b5170db255fc72f84b3416315ee877f97b8fef6ea",
+    "tail": [
+      "...............................................                          [100%]",
+      "47 passed in 6.14s"
+    ]
+  },
+  "tests02.log": {
+    "sha256": "d2683d24c08995cb4ed766d552dfbead3effebfb6e47a9d3de08cdb009e27c0d",
+    "tail": [
+      "...............................................                          [100%]",
+      "47 passed in 7.26s"
+    ]
+  },
+  "prepare02.log": {
+    "sha256": "07c1cd1915e3f30995687c3434b1236f2c8bc4564478b61ee4b0f9ab8e66a0a4",
+    "tail": [
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe c++ -O3 -std=c++17 -shared C:\\Users\\1\\Desktop\\edge_full_joint\\simulation\\native\\native_api.cpp -o C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D08_IMPL01\\build02\\fast_exact.dll",
+      "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\NATIVE_7200S_WINDOWS\\toolchain\\ziglang\\zig.exe c++ -O3 -std=c++17 C:\\Users\\1\\Desktop\\edge_full_joint\\simulation\\native\\native_exact.cpp -o C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D08_IMPL01\\build02\\native_exact.exe",
+      "C:\\tool\\python\\python.exe -B -X utf8 -c \"import ctypes as C,sys; lib=C.CDLL(sys.argv[1]); lib.fast_create.argtypes=[C.c_int]; lib.fast_create.restype=C.c_void_p; lib.fast_destroy.argtypes=[C.c_void_p]; lib.fast_verify.argtypes=[C.c_void_p,C.POINTER(C.c_double),C.POINTER(C.c_double)]; lib.fast_verify.restype=C.c_int; r=lib.fast_create(0); assert r; a,b=C.c_double(),C.c_double(); code=lib.fast_verify(r,C.byref(a),C.byref(b)); lib.fast_destroy(r); print(dict(code=code,conservation_error=a.value,capacity_error=b.value)); assert code==0\" C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D08_IMPL01\\build02\\fast_exact.dll",
+      "Native engine built and zero-arrival conservation check passed: C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D08_IMPL01\\build02"
+    ]
+  }
+}

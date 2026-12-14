@@ -1,0 +1,1563 @@
+{
+  "sha": "c3c528c7201227a07970f10a7975dcd337ddab50",
+  "updates": [
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 1,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 65.27825164794922,
+              "scale": 0.015625,
+              "kl": 0.006715639428698102,
+              "projected": false
+            },
+            "location": {
+              "norm": 12.293787002563477,
+              "scale": 0.03125,
+              "kl": 0.011238111653837207,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.0018362008268013597,
+              "scale": 0.03125,
+              "kl": 0.016671107129990634,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.031985703855752945,
+              "scale": 0.03125,
+              "kl": 0.010854858373401737,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 1,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 12.552735328674316,
+              "scale": 0.03125,
+              "kl": 0.013013982769905397,
+              "projected": false
+            },
+            "location": {
+              "norm": 24.16486167907715,
+              "scale": 0.03125,
+              "kl": 0.00731975689697475,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 2,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 15.002346992492676,
+              "scale": 0.03125,
+              "kl": 0.006696859623410116,
+              "projected": false
+            },
+            "location": {
+              "norm": 19.263492584228516,
+              "scale": 0.03125,
+              "kl": 0.015591209164820043,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 4,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 1,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 65.27825164794922,
+              "scale": 0.015625,
+              "kl": 0.006715639428698102,
+              "projected": false
+            },
+            "location": {
+              "norm": 12.294153213500977,
+              "scale": 0.03125,
+              "kl": 0.011230292022583466,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.0018362008268013597,
+              "scale": 0.03125,
+              "kl": 0.016671107129990634,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.03198733180761337,
+              "scale": 0.03125,
+              "kl": 0.010849058487830054,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 1,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 12.552735328674316,
+              "scale": 0.03125,
+              "kl": 0.013013982769905397,
+              "projected": false
+            },
+            "location": {
+              "norm": 24.170507431030273,
+              "scale": 0.03125,
+              "kl": 0.007321010615604773,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 2,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 15.002346992492676,
+              "scale": 0.03125,
+              "kl": 0.006696859623410116,
+              "projected": false
+            },
+            "location": {
+              "norm": 19.263545989990234,
+              "scale": 0.03125,
+              "kl": 0.01560056091397919,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 4,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 2,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 44.32748031616211,
+              "scale": 0.03125,
+              "kl": 0.016958586413069122,
+              "projected": false
+            },
+            "location": {
+              "norm": 25.20320701599121,
+              "scale": 0.03125,
+              "kl": 0.00667100300890749,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 2,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 22.13839340209961,
+              "scale": 0.03125,
+              "kl": 0.0078709616757272,
+              "projected": false
+            },
+            "location": {
+              "norm": 31.077850341796875,
+              "scale": 0.125,
+              "kl": 0.014040167868562296,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.28511708974838257,
+              "scale": 0.0625,
+              "kl": 0.012920978845443458,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.17342396080493927,
+              "scale": 0.03125,
+              "kl": 0.0065276143381469386,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 2,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 44.32748031616211,
+              "scale": 0.03125,
+              "kl": 0.016958586413069122,
+              "projected": false
+            },
+            "location": {
+              "norm": 25.204309463500977,
+              "scale": 0.03125,
+              "kl": 0.00667222806299124,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 2,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 22.13839340209961,
+              "scale": 0.03125,
+              "kl": 0.0078709616757272,
+              "projected": false
+            },
+            "location": {
+              "norm": 31.11819839477539,
+              "scale": 0.125,
+              "kl": 0.014107446068409406,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.28511708974838257,
+              "scale": 0.0625,
+              "kl": 0.012920978845443458,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.17345286905765533,
+              "scale": 0.03125,
+              "kl": 0.006532596645762648,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 3,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.03681747242808342,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 40.62590026855469,
+              "scale": 0.0625,
+              "kl": 0.006212483006379944,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 3,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 67.120361328125,
+              "scale": 0.0625,
+              "kl": 0.017070569839443637,
+              "projected": false
+            },
+            "location": {
+              "norm": 11.576618194580078,
+              "scale": 0.125,
+              "kl": 0.010425313310636172,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.004644632805138826,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.22575101256370544,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 3,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.03681747242808342,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 40.62627029418945,
+              "scale": 0.0625,
+              "kl": 0.006213623863545852,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 3,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 67.120361328125,
+              "scale": 0.0625,
+              "kl": 0.017070569839443637,
+              "projected": false
+            },
+            "location": {
+              "norm": 11.581189155578613,
+              "scale": 0.125,
+              "kl": 0.010471581971233452,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.004644632805138826,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.22575557231903076,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 4,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 50.78850173950195,
+              "scale": 0.03125,
+              "kl": 0.009811968526050652,
+              "projected": false
+            },
+            "location": {
+              "norm": 49.27097702026367,
+              "scale": 0.125,
+              "kl": 0.01258268586043881,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 4,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.00017342314822599292,
+              "scale": 0.0625,
+              "kl": 0.011534935611892927,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.22736956179141998,
+              "scale": 0.125,
+              "kl": 0.007291123260907692,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 4,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 50.78850173950195,
+              "scale": 0.03125,
+              "kl": 0.009811968526050652,
+              "projected": false
+            },
+            "location": {
+              "norm": 49.27177047729492,
+              "scale": 0.125,
+              "kl": 0.012570391547007991,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 4,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.00017342314822599292,
+              "scale": 0.0625,
+              "kl": 0.011534935611892927,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.2276104986667633,
+              "scale": 0.125,
+              "kl": 0.007323458245261189,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 5,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 45.16899871826172,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 33.34193801879883,
+              "scale": 0.5,
+              "kl": 0.016880900236845277,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.14736290276050568,
+              "scale": 0.0625,
+              "kl": 0.012690156672826105,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.010427095927298069,
+              "scale": 0.0625,
+              "kl": 0.014003923626230189,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 5,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 8.065749168395996,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.3678036034107208,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 5,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 45.16899871826172,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 33.351619720458984,
+              "scale": 0.5,
+              "kl": 0.017059329307944203,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.14736290276050568,
+              "scale": 0.0625,
+              "kl": 0.012690156672826105,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.010428442619740963,
+              "scale": 0.0625,
+              "kl": 0.013990441976953582,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 5,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 8.065749168395996,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.36795544624328613,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 6,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 102.87640380859375,
+              "scale": 0.03125,
+              "kl": 0.016470255347553024,
+              "projected": false
+            },
+            "location": {
+              "norm": 19.316421508789062,
+              "scale": 0.25,
+              "kl": 0.00619455658269338,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.7339648008346558,
+              "scale": 0.03125,
+              "kl": 0.010079842569707906,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.2538054585456848,
+              "scale": 0.0625,
+              "kl": 0.014246749619313173,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 6,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 33.03606414794922,
+              "scale": 0.0625,
+              "kl": 0.015025680363078261,
+              "projected": false
+            },
+            "location": {
+              "norm": 14.65672492980957,
+              "scale": 0.25,
+              "kl": 0.013637031392988967,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 2,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 7.56505012512207,
+              "scale": 0.03125,
+              "kl": 0.006666310973903756,
+              "projected": false
+            },
+            "location": {
+              "norm": 26.69281578063965,
+              "scale": 0.125,
+              "kl": 0.010672947606143656,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 4,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 6,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 102.87640380859375,
+              "scale": 0.03125,
+              "kl": 0.016470255347553024,
+              "projected": false
+            },
+            "location": {
+              "norm": 19.3289852142334,
+              "scale": 0.25,
+              "kl": 0.006260682514738053,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.7339648008346558,
+              "scale": 0.03125,
+              "kl": 0.010079842569707906,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.25380709767341614,
+              "scale": 0.0625,
+              "kl": 0.01424093180162503,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 6,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 33.03606414794922,
+              "scale": 0.0625,
+              "kl": 0.015025680363078261,
+              "projected": false
+            },
+            "location": {
+              "norm": 14.658817291259766,
+              "scale": 0.25,
+              "kl": 0.013671001943672507,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 2,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 7.56505012512207,
+              "scale": 0.03125,
+              "kl": 0.006666310973903756,
+              "projected": false
+            },
+            "location": {
+              "norm": 26.69335174560547,
+              "scale": 0.125,
+              "kl": 0.010679499876349446,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 4,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 7,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 39.99468994140625,
+              "scale": 0.03125,
+              "kl": 0.016261122137170167,
+              "projected": false
+            },
+            "location": {
+              "norm": 45.44866943359375,
+              "scale": 0.125,
+              "kl": 0.011259204914069952,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.22914540767669678,
+              "scale": 0.03125,
+              "kl": 0.006597166002203931,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.08609748631715775,
+              "scale": 0.0625,
+              "kl": 0.009418006975623859,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 7,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 2.334074020385742,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.8505529165267944,
+              "scale": 0.25,
+              "kl": 0.011850018938673547,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 7,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 39.99468994140625,
+              "scale": 0.03125,
+              "kl": 0.016261122137170167,
+              "projected": false
+            },
+            "location": {
+              "norm": 45.46510314941406,
+              "scale": 0.125,
+              "kl": 0.011257039376471403,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.22914540767669678,
+              "scale": 0.03125,
+              "kl": 0.006597166002203931,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.08610928803682327,
+              "scale": 0.0625,
+              "kl": 0.009409863952054388,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 7,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 2.334074020385742,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.851033091545105,
+              "scale": 0.25,
+              "kl": 0.011868167066413082,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 13,
+      "round": 8,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 91.6257095336914,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 32.311737060546875,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": true
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.11373689770698547,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.5278882384300232,
+              "scale": 0.0625,
+              "kl": 0.014259359459956086,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "base",
+      "init": 14,
+      "round": 8,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 109.68148803710938,
+              "scale": 0.03125,
+              "kl": 0.00758206831785117,
+              "projected": false
+            },
+            "location": {
+              "norm": 2.07157039642334,
+              "scale": 0.25,
+              "kl": 0.013920705560642102,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 13,
+      "round": 8,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 91.6257095336914,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 32.31169891357422,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": true
+            }
+          }
+        },
+        {
+          "states": 1,
+          "opportunities": 6,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 0.11373689770698547,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "location": {
+              "norm": 0.5279050469398499,
+              "scale": 0.0625,
+              "kl": 0.014261708827794711,
+              "projected": false
+            }
+          }
+        }
+      ],
+      "states": 3,
+      "settled": 0
+    },
+    {
+      "variant": "pressure",
+      "init": 14,
+      "round": 8,
+      "roles": [
+        {
+          "states": 2,
+          "opportunities": 2,
+          "blocks": {
+            "global": {
+              "norm": 0.0,
+              "scale": 0.0,
+              "kl": 0.0,
+              "projected": false
+            },
+            "allocation": {
+              "norm": 109.68148803710938,
+              "scale": 0.03125,
+              "kl": 0.00758206831785117,
+              "projected": false
+            },
+            "location": {
+              "norm": 2.071810722351074,
+              "scale": 0.25,
+              "kl": 0.0139196948232093,
+              "projected": false
+            }
+          }
+        },
+        {
+          "states": 0,
+          "opportunities": 6,
+          "blocks": {}
+        }
+      ],
+      "states": 2,
+      "settled": 0
+    }
+  ]
+}

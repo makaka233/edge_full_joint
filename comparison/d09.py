@@ -427,10 +427,14 @@ def audit_deployment(out,folder,library):
                     assert np.array_equal(support,q>0)
                     conditional.append(float((p[support]*(np.log(p[support])-np.log(q[support]))).sum()))
                 assert sim.now==now==0.
+                divergence=next((i for i,(a,b) in enumerate(zip(t0,t1)) if a!=b),None)
                 rows.append(dict(seed=seed,traffic=traffic,physical_advance_s=0,
                     before=describe(p0,x0),after=describe(p1,x1),
                     changed_cells=int(np.count_nonzero(x0!=x1)),
                     changed_stages=int(np.count_nonzero(np.any(x0!=x1,axis=1))),
+                    coverage_trace_identical=t0[:28]==t1[:28],
+                    first_divergence_zero_based=divergence,
+                    first_divergent_choices=None if divergence is None else [t0[divergence],t1[divergence]],
                     logp_before_trace_before=lp0,logp_before_trace_after=lp1_on_old,
                     conditional_kl_sum_on_one_before_trace_not_full_policy_kl=sum(conditional),
                     first_decision_total_variation=float(.5*np.abs(p0[0]-p1[0]).sum()),

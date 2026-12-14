@@ -2,6 +2,12 @@
 // Compile the same event kernel and the existing comparison policies.
 #define ENV_ACCEPTANCE
 #include "physical.cpp"
+#include <shared_mutex>
+#include <mutex>
+
+// Checkpoint RNG stream parsing must not overlap the native numerical runtime.
+// Shared stepping retains parallelism. Restore owns the gate exclusively.
+static std::shared_mutex review_runtime_gate;
 
 namespace envcheck {
 struct ClassStats {
@@ -163,6 +169,7 @@ extern "C" FAST_API int review_layout(Monitor*m,const unsigned char*x){
 }
 // One chronological block at a time. All arrivals are in [now,end).
 extern "C" FAST_API int review_step(Monitor*m,const Input*rows,int n,double end){
+    std::shared_lock<std::shared_mutex> guard(review_runtime_gate);
     current=m;
     try{
         Engine&e=m->engine;
@@ -229,6 +236,7 @@ extern "C" FAST_API int review_snapshot(Monitor*m,const char*path){
 // checkpoint deliberately excludes callback addresses and guard bookkeeping.
 extern "C" FAST_API Engine *review_engine(Monitor*m){return &m->engine;}
 extern "C" FAST_API Monitor *review_fork(const Monitor*src,const char*path){
+    std::unique_lock<std::shared_mutex> guard(review_runtime_gate);
     if(src->mode!=0 || !src->engine.pending_arrivals.empty()){
         fprintf(stderr,"D06 fork rejected mode=%d pending=%zu path=%s\n",
                 src->mode,src->engine.pending_arrivals.size(),path);

@@ -38,13 +38,13 @@ SOURCES = [*SOURCE_FILES, CONTRACT]
 
 METRIC_UNITS = {
     'gs': '7200 physical seconds; not a representative window',
-    'e2e_penalized_ms': 'legacy field, mean elapsed ms until completion or cancellation, no surcharge',
-    'mean_penalized_s': 'legacy field, mean elapsed seconds until completion or cancellation, no surcharge',
+    'e2e_penalized_ms': 'legacy column, mean actual completion E2E in ms',
+    'mean_completed_s': 'mean actual E2E in seconds for all requests of a settled cohort',
     'holding_cost': 'original normalized footprint cost per GS',
     'switch_cost': 'original normalized footprint change cost',
-    'reward_raw': '-(10 * mean_penalized_s + holding_cost + switch_cost)',
+    'reward_raw': '-(10 * mean_completed_s + holding_cost + switch_cost)',
     'rss_max_kib': 'KiB on the existing Linux path; -1 means unavailable on Windows',
-    'timed_out': 'deadline-censored requests, not silent packet drops',
+    'timed_out': 'compatibility counter, must be zero',
 }
 
 
@@ -61,7 +61,7 @@ def write_run_identity(folder, seed, steps, mode, traffic_scale, arrival_mode,
         contract_sha256=hashlib.sha256((PROJECT / CONTRACT).read_bytes()).hexdigest(),
         native_build_manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest(),
         metric_units=METRIC_UNITS,
-        checkpoint_boundary='Pre-final-deadline-tail physical GS; complete learning and native state',
+        checkpoint_boundary='Pre-settlement physical GS; complete learning and native state',
     )
     path = Path(folder) / f'seed{seed}_run_identity.json'
     if path.exists():
@@ -227,8 +227,9 @@ def verified_result(args, seed, out):
         or man['advance_chunk_seconds'] != args.advance_chunk_seconds):
         raise RuntimeError('Final checkpoint does not match registered physical process')
     if (done['final_physics_verify']['code'] != 0
-        or done['final_physical_seconds'] < args.steps * 7200 + 1.5):
-        raise RuntimeError('Terminal deadline tail or resource conservation not complete')
+        or done.get('delay_metric') != 'completed_e2e'
+        or not done['final_physical_seconds'] >= args.steps * 7200):
+        raise RuntimeError('Terminal settlement or resource conservation not complete')
     if not 0 <= done['S_steps'] <= args.steps:
         raise RuntimeError('Impossible original S optimizer update count')
     with (out / f'seed{seed}_raw.csv').open(newline='') as stream:
@@ -237,7 +238,7 @@ def verified_result(args, seed, out):
         raise RuntimeError('Original Reward ledger has missing/duplicate GS')
     if any(
         x['reward_source'] != 'FULL_PHYSICAL_ARRIVAL_PERIOD'
-        or int(x['arrived']) != int(x['completed']) + int(x['timed_out'])
+        or int(x['timed_out']) != 0 or int(x['arrived']) != int(x['completed'])
         for x in rows
     ):
         raise RuntimeError('Censored/unsettled or fabricated reward ledger')
@@ -271,7 +272,7 @@ def run_one(args, seed):
     if n > args.steps:
         raise RuntimeError('Existing physical checkpoint exceeds requested horizon')
     while True:
-        # A crash after the last checkpoint needs only the deadline tail.
+        # A crash after the last checkpoint needs only final settlement.
         target = min(args.steps, n + args.restart_every)
         if n == args.steps:
             target = n

@@ -10,8 +10,8 @@ SSD_NODE = np.array(ENVIRONMENT['ssd_node'], dtype=float)
 WEIGHTS = TRAINING['reward']
 
 
-def system_reward(mean_penalized_s, holding, switch=0.0):
-    return -(WEIGHTS['delay_weight'] * mean_penalized_s + holding + switch)
+def system_reward(mean_completed_s, holding, switch=0.0):
+    return -(WEIGHTS['delay_weight'] * mean_completed_s + holding + switch)
 
 
 def legal(X):

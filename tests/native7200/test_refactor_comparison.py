@@ -35,7 +35,7 @@ def test_complete_run_requires_nonempty_consistent_accounts(tmp_path):
 
 @pytest.mark.parametrize('changes', [
     {'gs': ()}, {'gs': (0, 0)}, {'gs': (1, 0)}, {'gs': (0,)},
-    {'status': 'PAUSED'}, {'requests': 3}, {'final_time': 14400.},
+    {'status': 'PAUSED'}, {'requests': 3}, {'final_time': 14399.},
     {'pending': True}, {'reward': -2.},
 ])
 def test_incomplete_or_inconsistent_accounts_are_rejected(tmp_path, changes):

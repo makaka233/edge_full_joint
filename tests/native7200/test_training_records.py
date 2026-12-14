@@ -23,13 +23,13 @@ def test_original_arithmetic_and_arrival_owner(deployment, action):
     deployment['action'] = action
     if action != 'REDEPLOY':
         deployment['layout'] = deployment['old'].copy()
-    cohort = dict(mean_penalized_s=.125, arrived=17, completed=15, timed_out=2)
+    cohort = dict(mean_completed_s=.125, arrived=17, completed=17, timed_out=0)
     row = settled_record(7, deployment, cohort)
     expected = -(10 * .125 + holding_cost(deployment['layout'])
                  + switch_cost(deployment['old'], deployment['layout']))
     assert row == dict(
         gs=7, reward_raw=expected, e2e_penalized_ms=125., arrived=17,
-        completed=15, timed_out=2, action=action,
+        completed=17, timed_out=0, action=action,
         replicas=int(deployment['layout'].sum()),
         reward_source='FULL_PHYSICAL_ARRIVAL_PERIOD',
     )
@@ -37,7 +37,7 @@ def test_original_arithmetic_and_arrival_owner(deployment, action):
 
 def test_delayed_credit_uses_saved_layout_pair_not_live_layout(deployment):
     saved = {k: v.copy() if hasattr(v, 'copy') else v for k, v in deployment.items()}
-    cohort = dict(mean_penalized_s=.4, arrived=1, completed=1, timed_out=0)
+    cohort = dict(mean_completed_s=.4, arrived=1, completed=1, timed_out=0)
     expected = settled_record(2, saved, cohort)
     deployment['layout'][:] = True  # Simulates later layout; not this cohort's cost.
     history, calls = [], []
@@ -60,7 +60,7 @@ def test_failed_credit_is_not_recorded(deployment):
             raise RuntimeError('test admission failure')
 
     history = []
-    cohort = dict(mean_penalized_s=0., arrived=0, completed=0, timed_out=0)
+    cohort = dict(mean_completed_s=0., arrived=0, completed=0, timed_out=0)
     with pytest.raises(RuntimeError, match='test admission failure'):
         settle_period(0, deployment, cohort, Learner(), history)
     assert history == []
@@ -94,3 +94,9 @@ def test_engineering_output_never_changes_reward_history(tmp_path):
     assert content.splitlines()[0] == ','.join(ENGINEERING_COLUMNS)
     assert 'reward' not in content.splitlines()[0]
     assert row == original
+
+
+@pytest.mark.parametrize('pending, cancelled', [(1,0),(0,1)])
+def test_no_credit_until_every_request_completes(deployment,pending,cancelled):
+    with pytest.raises(RuntimeError,match='fully completed'):
+        settled_record(0,deployment,dict(arrived=3,completed=2,timed_out=cancelled,pending=pending))

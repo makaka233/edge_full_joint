@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 
 from simulation.native.paths import RESULTS
-from simulation.native.inputs import ENVIRONMENT
 
 PACKAGE = Path(__file__).parent / "exp116_frozen"
 SCHEMES = {
@@ -60,7 +59,8 @@ def native(rows):
         d, s, check = row["d"], row["s"], row["physical_verify"]
         require(type(seed) is int and seed >= 0 and re.fullmatch("[0-9a-f]{64}", plan)
                 and plans.setdefault(seed, (plan, n)) == (plan, n), "Demand plan or count mismatch")
-        require(row["model"] == "frozen_native_P7_resource_Q" and row["physical_seconds"] == 7200
+        require(row["model"] in ("frozen_native_P7_resource_Q", "frozen_native_S24_DDQN")
+                and row["model"]==rows[0]["model"] and row["physical_seconds"] == 7200
                 and type(row["traffic_scale"]) in (int, float) and 0 < row["traffic_scale"] == rate <= 1
                 and type(check["code"]) is int and check["code"] == 0 and 0 <= check["conservation_error"] <= 1e-6
                 and 0 <= check["capacity_error"] <= 1e-8, "Different or unverified native protocol")
@@ -68,11 +68,9 @@ def native(rows):
                 and 0 < n == row["completed"] + row["timed_out"] and 28 <= row["replicas"] <= 896,
                 "Invalid native counts")
         ms, cost, reward = row["e2e_penalized_ms"], row["holding_cost"], row["raw_reward"]
-        limit = 1000 * ENVIRONMENT["deadline_seconds"]
-        require(not row["timed_out"] or row.get("delay_metric") == "elapsed_to_completion_or_cancellation",
-                "Unknown or historical cancellation scoring")
+        require(row["timed_out"]==0 and row.get("delay_metric","completed_e2e")=="completed_e2e"
+                and row.get("completion_e2e_ms",ms)==ms, "Unsettled or historical delay scoring")
         require(all(type(x) in (int, float) and math.isfinite(x) for x in (ms, cost, reward))
-                and limit * row["timed_out"] / n - 1e-5 <= ms <= limit + 1e-5
                 and ms >= 0 and cost >= 0 and math.isclose(reward, -.01*ms - cost, abs_tol=1e-9),
                 "Invalid native delay, fee or reward")
         layout = row["replicas"], cost

@@ -16,6 +16,9 @@ from simulation.native.inputs import ENVIRONMENT as E, SERVICES as S
 from simulation.native.paths import PROJECT, RESULTS
 
 H = 7200
+# Historical tape prefix for offline replay and a matched observation time only.
+# It never cancels a request or releases a score.
+TAPE_PREFIX = 1.50001
 GROUPS = ((0, 1, 7), (2, 6, 8), (3, 4), (5, 9))
 CHAINS = S['services']
 NODE = np.array([E['ram_node'], E['ssd_node']], dtype=float).T.copy()
@@ -57,7 +60,6 @@ def build(out):
         ('fast_use_bounded',i,[v]), ('fast_score',i,[v,i,v]),
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
-        ('diagnostic_observe_until_done', i, [v]),
         ('diagnostic_load', None, [v,v]),
         ('diagnostic_stages', i, [v,i,v]),
         ('joint_search', d, [v,v,v,i,i,i,i]),
@@ -137,7 +139,7 @@ def check(code):
 
 def stats(rows, services):
     done = rows[:,0]==2
-    if not (done | (rows[:,0]==3)).all():
+    if not done.all():
         raise ValueError('Unsettled requests')
     latency = rows[done,1]*1000
     parts = rows[done,2:]*1000
@@ -146,7 +148,7 @@ def stats(rows, services):
     valid = len(latency)
     mean = latency.mean()
     missed = len(rows)-valid
-    elapsed = (latency.sum()+1000*E['deadline_seconds']*missed)/len(rows)
+    elapsed = mean  # historical field names now both refer to full completion
     return dict(arrivals=len(rows), completed=valid, timeout=missed,
                 mean=mean, p95=np.percentile(latency,95), p99=np.percentile(latency,99),
                 capped=elapsed, native=elapsed,
@@ -157,6 +159,22 @@ def stats(rows, services):
                 services=[dict(n=int((services==s).sum()),timeout=int(((services==s)&~done).sum()),
                                parts_ms=parts[services[done]==s].sum(axis=0).tolist(),
                                completed_ms=float(rows[(services==s)&done,1].sum()*1000)) for s in range(10)])
+
+
+def finish_tape(lib, engine, periods, end):
+    """Drain a finite offline input tape without discarding late requests."""
+    detail = np.empty(3)
+    step = 1.
+    while True:
+        check(lib.fast_advance(engine,end))
+        for period in periods:
+            check(lib.fast_score_detail(engine,period,detail.ctypes.data))
+            if detail[1]:
+                break
+        else:
+            return
+        end += step
+        step *= 2
 
 
 def run(lib, demands, layouts):
@@ -171,7 +189,7 @@ def run(lib, demands, layouts):
             check(lib.fast_set_layout(engine,x.ctypes.data))
             check(lib.fast_add_arrivals(engine,a.ctypes.data,len(a)))
             check(lib.fast_advance(engine,H*(j+1)))
-        check(lib.fast_advance(engine,4*H+1.50001))
+        finish_tape(lib,engine,range(len(demands)),len(demands)*H)
         err = np.empty(2)
         check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
         check(lib.diagnostic_rows(engine,0,size,data.ctypes.data))
@@ -288,7 +306,7 @@ def trace_study(out):
             if p in windows:
                 samples[f'window{p}'] = a
             if p-1 in windows:
-                n = a['t'].searchsorted(p*H+E['scoring_tail_seconds'])
+                n = a['t'].searchsorted(p*H+TAPE_PREFIX)
                 samples[f'tail{p-1}'] = a[:n].copy()
             model.advance()
         counts = np.stack(counts)
@@ -411,7 +429,7 @@ def replay_window(lib, window, x, seconds=H, *, regional=False):
         load = np.empty(168)
         lib.diagnostic_load(engine,load.ctypes.data)
         load *= H/seconds
-        check(lib.fast_advance(engine,H + E['scoring_tail_seconds']))
+        finish_tape(lib,engine,[0],H + TAPE_PREFIX)
         data = np.empty((count,6))
         check(lib.diagnostic_rows(engine,0,count,data.ctypes.data))
         detail, err = np.empty(3), np.empty(2)
@@ -423,7 +441,7 @@ def replay_window(lib, window, x, seconds=H, *, regional=False):
             check(lib.diagnostic_stages(engine,count,stage.ctypes.data))
             cells = 10*(rows['src'][:count]//8)+rows['svc'][:count]
             missed = data[:,0]==3
-            values = (None, missed, np.where(missed,1500.,1000*data[:,1]))
+            values = (None, missed, 1000*data[:,1])
             cohort = np.stack([np.bincount(cells, weights=w, minlength=40).reshape(4,10)
                                for w in values],axis=-1)
             if (not np.isclose(cohort[:,:,2].sum(),g['capped']*count)
@@ -443,9 +461,11 @@ def replay_window(lib, window, x, seconds=H, *, regional=False):
 def aggregate(groups):
     n = sum(g['arrivals'] for g in groups)
     done = sum(g['completed'] for g in groups)
+    if done!=n or any(g['completed']!=g['arrivals'] for g in groups):
+        raise ValueError('Cannot pool incomplete or cancelled cohorts')
     ms = sum(g['completed']*g['mean'] for g in groups)
     return dict(mean=ms/done, timeout=(n-done)/n, arrivals=n,
-                capped=(ms+1500*(n-done))/n,
+                capped=ms/n,
                 share=sum(g['completed']*g['between'] for g in groups)/ms)
 
 
@@ -508,9 +528,9 @@ def history_windows(folder, seed):
             if p%12 == 1 and p//12 in DAYS and not np.array_equal(a,f[f'window{p}']):
                 raise ValueError('Unmatched evaluation trace')
             if p%12 == 2 and p//12 in DAYS:
-                tail = a[a['t']<p*H+E['scoring_tail_seconds']]
+                tail = a[a['t']<p*H+TAPE_PREFIX]
                 if not np.array_equal(tail,f[f'tail{p-1}']):
-                    raise ValueError('Unmatched deadline tail')
+                    raise ValueError('Unmatched tape prefix')
     return windows,digest,plan
 
 
@@ -519,7 +539,7 @@ def rate_forecast(observed):
     """Pack completed snapshots with long-run moments. No future sample input."""
     c = E['evolving']
     nominal = (np.asarray(c['active_fraction'])*c['population_by_primary_service']
-               * c['registered_fraction']/c['mean_interval_s'])
+               * c['registered_fraction']*c['arrival_intensity_multiplier']/c['mean_interval_s'])
     pref = np.array(c['preference_alpha'])
     nominal[c['personal_services']] = nominal[0]*pref/pref.sum()
     local = c['regional_log_sd']**2+c['local_log_sd']**2
@@ -554,7 +574,7 @@ def joint_windows(seed, seconds, *, days=DAYS, access=None, continuation=None):
             # Screening takes a suffix so the same next-GS traffic settles it.
             test = a[a['t']>=(p+1)*H-seconds]
         elif p%12==2:
-            tail = a[:a['t'].searchsorted(p*H+E['scoring_tail_seconds'])]
+            tail = a[:a['t'].searchsorted(p*H+TAPE_PREFIX)]
             joined = np.concatenate((test,tail))
             rows = np.zeros(len(joined),ARR)
             for key in joined.dtype.names:
@@ -734,13 +754,15 @@ def scheduling_study(folder, out, layouts, frozen=None):
                 admit(runner,rows[:n])
                 runner.advance(H)
                 admit(runner,rows[n:])
-                runner.advance(H+E['scoring_tail_seconds'])
+                runner.advance(H+TAPE_PREFIX)
+                while runner.macro(0)['pending']:
+                    runner.advance(runner.time+1.)
                 verify(runner)
                 g = runner.macro(0)
                 if g['pending'] or g['arrived'] != n:
                     raise ValueError('Unsettled test cohort')
                 total = runner.macro_detail(0)[2]*1000
-                g.update(mean=total/g['completed'], capped=(total+1500*g['timed_out'])/n)
+                g.update(mean=total/n, capped=total/n)
                 scores[name] = g
                 print('S',s,name,g['mean'],g['capped'],flush=True)
                 path.write_text(json.dumps(report,indent=2))
@@ -792,7 +814,7 @@ def value_summary(scores):
     groups = dict(static=fixed[best],planned=scores['SD'],whole=scores['FD'],oracle=oracle)
     # Per-request service costs averaged with the true service-specific window weights.
     def costs(rows):
-        return np.array([[s['completed_ms']+1500*s['timeout'] for s in g['services']] for g in rows])
+        return np.array([[s['completed_ms'] for s in g['services']] for g in rows])
     counts = np.array([[s['n'] for s in g['services']] for g in fixed[best]])
     n = counts.sum(1)
     mix = counts/n[:,None]
@@ -985,7 +1007,7 @@ def regional_persistence(lib, out, seeds=REGIONAL_SEEDS):
             if p<96:
                 counts.append(np.bincount(10*(a['src']//8)+a['svc'],minlength=40).reshape(4,10))
             if p>=2:
-                tail = a[:a['t'].searchsorted(p*H+E['scoring_tail_seconds'])]
+                tail = a[:a['t'].searchsorted(p*H+TAPE_PREFIX)]
                 rows = np.zeros(len(test)+len(tail),ARR)
                 for key in a.dtype.names:
                     rows[key][:len(test)] = test[key]
@@ -1043,19 +1065,10 @@ def cpu_bound(x, demand, cpu):
         subset = np.array([k for k in range(n) if k in side])
 
 
-def unavoidable_timeouts(x, intervals, owner, work, cpu, seconds):
-    """Each disjoint arrival cohort even gets its own entire deadline tail."""
-    misses = 0
-    overloaded = 0
-    for counts in intervals:
-        bound = cpu_bound(x,counts[owner]*work/seconds,cpu)
-        idx = bound['stages']
-        per_service = np.bincount(owner[idx],weights=work[idx],minlength=len(counts))
-        excess = counts@per_service - (seconds+1.5)*cpu[bound['hosts']].sum()
-        if excess>1.e-6:
-            misses += int(np.ceil((excess-1.e-6)/per_service.max()))
-            overloaded += 1
-    return dict(intervals=overloaded,minimum_timeouts=misses)
+def overloaded_intervals(x, intervals, owner, work, cpu, seconds):
+    """Count intervals whose new work exceeds capacity. Backlog can clear later."""
+    ratios = [cpu_bound(x,counts[owner]*work/seconds,cpu)['ratio'] for counts in intervals]
+    return dict(intervals=sum(int(r>1.+1.e-8) for r in ratios),peak_ratio=max(ratios))
 
 
 def flow_bound(x,rates,tables):
@@ -1164,9 +1177,7 @@ def regional_report(folder,seeds=REGIONAL_SEEDS):
                 totals = cohort.sum(0)
                 required = totals[owner,0]*work/H
                 delivered = (totals[owner,0]-totals[owner,1])*work/H
-                short = unavoidable_timeouts(x,intervals[DAYS.index(day)],owner,work,cpu,120)
-                if short['minimum_timeouts']>g['timeout']:
-                    raise ValueError('Inconsistent deadline or load accounting')
+                short = overloaded_intervals(x,intervals[DAYS.index(day)],owner,work,cpu,120)
                 load = np.array(g['offered'])
                 used = x.T@STAGE
                 # bit 0 = RAM shortage, bit 1 = SSD shortage. Exclude existing copies.
@@ -1209,7 +1220,6 @@ def persistence_report(folder,seed):
             runs = signed_runs(delta[sl,r])
             rows.append(dict(ms=gain.sum(),per_service=gain.tolist(),
                 cpu_ms=contributions[:,1].tolist(),wired_ms=contributions[:,2].tolist(),
-                timeout_ms=1500*(a[0,:,1]-a[1,:,1]).sum()/n,
                 remote=(b[:,:,3].sum(1)/b[:,:,0].sum(1)).tolist(),
                 positive=int((delta[sl,r]>0).sum()),runs=runs,
                 requested_cu_s=regional_cpu[start:end+1].mean(0)[r] if r<4
@@ -1253,7 +1263,7 @@ def continuous_check(lib,out):
             check(lib.fast_use_bounded(engine))
             check(lib.fast_set_layout(engine,first.ctypes.data))
         for p in range(1,6):
-            end = (p+1)*H if p<5 else p*H+E['scoring_tail_seconds']
+            end = (p+1)*H if p<5 else p*H+TAPE_PREFIX
             a = model.read(p*H,end)
             if p<5:
                 model.advance()
@@ -1278,6 +1288,7 @@ def continuous_check(lib,out):
                 check(lib.fast_set_layout(engines['change'],staged[0].ctypes.data))
                 np.savez(out/f'continuous-{seed}.npz',first=first,later=staged[0])
         for name,engine in engines.items():
+            finish_tape(lib,engine,range(4),4*H+TAPE_PREFIX)
             err = np.empty(2)
             check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
             report[name]['errors'] = err.tolist()
@@ -1289,7 +1300,7 @@ def continuous_check(lib,out):
                 if row['pending'] or row['completed']+missed!=n or tuple(detail[:2])!=(n,0):
                     raise ValueError('Unsettled continuous cohort')
                 report[name]['cohorts'].append(dict(n=n,missed=missed,
-                    mean=1000*detail[2]/(n-missed),capped=(1000*detail[2]+1500*missed)/n))
+                    mean=1000*detail[2]/n,capped=1000*detail[2]/n))
         if report['keep']['cohorts'][0]!=report['change']['cohorts'][0]:
             raise ValueError('Identical prefix diverged')
         (out/'continuous.json').write_text(json.dumps(dict(seed=seed,trace=digest.hexdigest(),
@@ -1557,7 +1568,7 @@ def _deployment_scores(g):
     done = sum(s['completed_ms'] for s in g['services'])
     if sum(s['n'] for s in g['services']) != n or sum(s['timeout'] for s in g['services']) != t:
         raise ValueError('Service totals differ')
-    capped = (done + 1000*E['deadline_seconds']*t)/n
+    capped = (done + 1500*t)/n
     native = capped + 10000*t/n  # archival surcharge only, never used for new scores
     np.testing.assert_allclose([done/(n-t),capped,native],
                                [g['mean'],g['capped'],g['native']],rtol=1e-8,atol=1e-6)
@@ -1573,29 +1584,44 @@ def observe_latency(lib, out, source, meta):
     prior = json.loads((source/'manifest.json').read_bytes())
     ledger = (source/'check-6401.json').read_bytes()
     record = json.loads(ledger)
-    if not _final_physics_identity(prior,meta['sources']) or record['seed'] != seed:
+    # Original seed and deployment, explicitly different intensity and CPU law.
+    expected = dict(prior['physical_config'])
+    expected.pop('deadline_seconds')
+    expected.pop('scoring_tail_seconds')
+    expected.update(cpu_allocation='finish_pf',settlement='until_completion',
+                    evolving=dict(expected['evolving'],arrival_intensity_multiplier=.90))
+    if (prior['sha']!='b667af9c9e1e7d6ff63430731e0eb7d3e9479297' or expected!=E
+            or prior['services']!=S or record['seed']!=seed
+            or record['trace']!='908b289507b077f7737d35ac98a3cabcbdb3f2e8e87d1e049c9900ebffbaa0b2'):
         raise ValueError('Unexpected reference experiment')
-    baseline = record['decisions'][0]['new']
-    old = _deployment_scores(baseline)
+    reference = RESULTS/'LATENCY_OBSERVATION_20261214/observe01'
+    old = json.loads((reference/'observation.json').read_bytes())
+    original = json.loads((reference/'manifest.json').read_bytes())
     with np.load(source/'layouts-6401.npz',allow_pickle=False) as f:
         x = f['SD'][0]
     validate(x,False)
     matrix_sha = sha256(x.tobytes()).hexdigest()
     if matrix_sha != 'e5d088c1a9367211f907f46bbe8c922588b3480e4dd356926a62317bcea6a51e':
         raise ValueError('Wrong reference deployment')
+    if (original['matrix_sha256']!=matrix_sha or original['trace']!=record['trace']
+            or original['sha']!='38ed9b642b2ca85e7662ef9dc8fbbe62fe442b6b'
+            or old['completed']!=record['decisions'][0]['new']['arrivals']):
+        raise ValueError('Mismatched completion reference')
     following = []
     windows,digest,plan = joint_windows(seed,H,days=(0,),continuation=following)
     _,rows,n,_ = windows[0]
     extra, = following
-    if (plan!=record['planning'] or digest!=record['trace'] or n!=old['n']
-            or np.bincount(rows['svc'][:n],minlength=10).tolist()!=[s['n'] for s in baseline['services']]):
-        raise ValueError('Different exogenous inputs')
+    if digest==record['trace'] or plan[0]['n']!=n:
+        raise ValueError('Expected a new, rate-adjusted arrival cohort')
+    meta.update(original_trace=record['trace'],arrival_intensity_multiplier=E['evolving']['arrival_intensity_multiplier'],
+                cpu=E['cpu_allocation'],reference_work=min(S['work']),settlement=E['settlement'],
+                cohort_sha256=sha256(rows[:n].tobytes()).hexdigest())
     meta.update(seed=seed,study='observe-until-completion',training_gs=0,physical_gs=1,
                 source_sha=prior['sha'],ledger_sha256=sha256(ledger).hexdigest(),
                 trace=digest,matrix_sha256=matrix_sha,replicas=int(x.sum()),
                 scheduler='Engine A default',numpy=np.__version__,planning=plan)
     (out/'manifest.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
-    print('Matched trace and deployment',digest,matrix_sha,flush=True)
+    print('New demand trace and unchanged deployment',digest,matrix_sha,flush=True)
     engine = lib.fast_create(0)
     if not engine:
         raise MemoryError()
@@ -1606,11 +1632,10 @@ def observe_latency(lib, out, source, meta):
         return int(detail[1])
 
     try:
-        check(lib.diagnostic_observe_until_done(engine))
         check(lib.fast_set_layout(engine,x.ctypes.data))
         check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
         pending = [advance(t) for t in range(60,H+1,60)]
-        end = H+E['scoring_tail_seconds']
+        end = H+TAPE_PREFIX
         tail_pending = advance(end)
         used = 0
         step = 1
@@ -1637,25 +1662,25 @@ def observe_latency(lib, out, source, meta):
     ms = data[:,1]*1000
     with (out/'minutes.csv').open('w',newline='') as file:
         writer = csv.writer(file)
-        writer.writerow(['end_s','arrivals','pending_at_end','mean_ms','p99_ms','max_ms'])
+        writer.writerow(['end_s','arrivals','pending_at_end','mean_ms','p99_ms','max_ms','s7_arrivals'])
         ends = np.arange(60,H+1,60)
         indices = times.searchsorted(ends,side='right')
         np.testing.assert_array_equal(indices-np.sort(finish).searchsorted(ends,side='right'),pending)
         start = 0
         for t,j,k in zip(ends,indices,pending,strict=True):
             a = ms[start:j]
-            writer.writerow([t,len(a),k,a.mean(),np.percentile(a,99),a.max()])
+            writer.writerow([t,len(a),k,a.mean(),np.percentile(a,99),a.max(),int((rows['svc'][start:j]==7).sum())])
             start = j
     cost = holding_cost(x)
     def reward(delay_ms):
         return system_reward(delay_ms/1000,cost)
-    result = dict(archived=dict(**old,p99_completed_ms=baseline['p99'],
-                               reward_old=reward(old['native_ms']),reward_elapsed=reward(old['capped_ms'])),
+    result = dict(reference_sha=original['sha'],reference={k:old[k] for k in
+                  ('completed','mean_ms','p50_ms','p95_ms','p99_ms','max_ms','reward')},
                   holding=cost,switch=0,completed=n,mean_ms=g['mean'],p50_ms=np.median(ms),
                   p95_ms=g['p95'],p99_ms=g['p99'],p999_ms=np.percentile(ms,99.9),max_ms=ms.max(),
                   reward=reward(g['mean']),by_service=g['services'],
                   components_ms={k:g[k] for k in ('wireless','first','between','cpu')},
-                  above_former_deadline=int((data[:,1]>E['deadline_seconds']).sum()),
+                  above_former_deadline=int((data[:,1]>1.5).sum()),
                   pending_at_7200=pending[-1],pending_after_original_tail=tail_pending,
                   peak_minute_boundary_pending=max(pending),last_completion_s=finish.max(),
                   stop_s=end,background_arrivals=len(rows)-n+used,

@@ -117,8 +117,39 @@ class Runner:
     def macro(self,p):
         obj=MacroStats()
         if LIB.fast_score(self.handle,int(p),C.byref(obj))!=0:return None
+        # A partial sum divided by the eventual arrival count is not a reward.
+        mean = None if obj.pending or obj.timed_out else obj.mean_penalized_s
         return dict(arrived=obj.arrived,completed=obj.completed,timed_out=obj.timed_out,
-                    pending=obj.pending,mean_penalized_s=obj.mean_penalized_s)
+                    pending=obj.pending,mean_completed_s=mean,mean_penalized_s=mean)
+
+    def complete_cohorts(self, demand, rng, periods, cursor, arrival_mode='source-thinning'):
+        """Final scoring only. Use the live engine, current policy and real background flow."""
+        from .demand import H
+        from .topology import STAGE_SERVICE, WORK
+        periods = tuple(periods)
+        if self.time != demand.period*H:
+            raise RuntimeError('Final scoring must start at the last GS boundary')
+        generate = (demand.arrivals if arrival_mode=='source-thinning'
+                    else demand.arrivals_batched_exact_law)
+        width = 1.
+        before = cursor
+        while True:
+            scores = [self.macro(j) for j in periods]
+            if any(q is None or q['timed_out'] for q in scores):
+                raise RuntimeError('Missing or cancelled arrival cohort')
+            if all(q['pending']==0 for q in scores):
+                return cursor-before
+            if self.time == demand.period*H:
+                demand.advance()
+                recent = demand.node_demand(self.time,self.time+H)
+                self.set_stage_work_rates(recent.sum(0)[STAGE_SERVICE]*WORK)
+            end = min(self.time+width,demand.period*H)
+            batch = [dict(arrival=q.time,id=cursor+i,user=q.user,access=q.access,service=q.service)
+                     for i,q in enumerate(generate(self.time,end,rng))]
+            self.arrivals(batch)
+            cursor += len(batch)
+            self.advance(end)
+            width = min(2*width,60.)
     def macro_detail(self,p):
         x=(C.c_double*3)()
         if LIB.fast_score_detail(self.handle,int(p),x):return None

@@ -1,5 +1,5 @@
 // Opt-in compiled P9/V1 exact-event kernel for FROZEN LoadAwareHeuristic.
-// No short-window approximation: all arrivals, stages, resource sharing and deadlines executed.
+// No short-window approximation: all arrivals, stages, resource sharing and cross-period completion.
 // The original Python P9 source is preserved. This kernel is NOT a validated learned-S runner.
 #include "scenario.hpp"
 #include <algorithm>
@@ -31,10 +31,12 @@ extern "C" void scipy_cblas_sgemm(const CBLAS_LAYOUT, const CBLAS_TRANSPOSE, con
 #endif
 using namespace std;
 using namespace model;
-constexpr double DEADLINE=1.5;
+// Finish-PF uses the minimum work in the active service catalog.
+constexpr double CPU_REFERENCE_WORK=*min_element(WORK,WORK+28);
+static_assert(CPU_REFERENCE_WORK>0.);
 struct Input {double t; int32_t id;int64_t user;int32_t access,service;};
 struct Event {double at;uint64_t serial;int type,idx,gen,owner;};
-// type 0=resource [priority 0], 1=deadline [priority 1], 2=arrival [priority 2]
+// type 0=resource [priority 0], 2=arrival [priority 2]
 struct Later {
  bool operator()(const Event&a,const Event&b)const{
   if(a.at!=b.at)return a.at>b.at;
@@ -51,7 +53,7 @@ struct Req {
  double at=0,finish=-1;
  int32_t id=-1,access=-1,service=-1; int64_t user=-1;
  int stage=0,src=0,dest=-1,active_res=-1,active_job=-1,state=0;
- // state 0=not arrived, 1=active, 2=completed, 3=timed out
+ // state 0=not arrived, 1=active, 2=completed
 };
 struct Job {int owner,id,hop;double remaining,rate;};
 struct Resource {double cap=0,last=0,submitted=0,served=0,discarded=0;
@@ -134,17 +136,12 @@ public:
    }else if(string(kind)=="stage_finish"){
      trace_fd<<",\"stage\":"<<stage_override<<",\"node\":"<<(node_override<0?r.dest:node_override)
              <<",\"terminal\":"<<(r.state==2?"true":"false");
-   }else if(string(kind)=="timeout"){
-     trace_fd<<",\"stage\":"<<stage_override<<",\"resource\":"<<r.active_res;
    }
    trace_finish();
  }
  double now=0;
  vector<Req> requests;
  bool compact_requests=false;
-#ifdef PLACEMENT_DIAGNOSTICS
- bool observe_until_done=false;
-#endif
  vector<Req> ring_requests;
  vector<Input> pending_arrivals;
  uint64_t max_ring_slots=0;
@@ -247,9 +244,6 @@ public:
    rebuild_pressure();
  }
  void use_compact_requests(){
-#ifdef PLACEMENT_DIAGNOSTICS
-   if(observe_until_done)throw runtime_error("deadline-free observation requires full request storage");
-#endif
    if(!requests.empty())throw runtime_error("bounded requests must be enabled before any arrivals");
    compact_requests=true;
    ring_requests.assign(8192,Req{});
@@ -269,7 +263,7 @@ public:
    if(ring_requests.empty())throw runtime_error("bounded ring not configured");
    // Normal arrivals use O(1) modulo-slot collision detection. Scanning all
    // slots per arrival would turn this bounded-memory design into O(N * 8192).
-   auto active_slot=[&](const Req&q){return q.id>=0 && q.at+DEADLINE>now+1.e-10;};
+   auto active_slot=[](const Req&q){return q.state==1;};
    auto conflicts=[&](size_t sz){
       if(sz==ring_requests.size())
         return active_slot(ring_requests[size_t(x.id)%sz]);
@@ -279,9 +273,10 @@ public:
    };
    if(conflicts(ring_requests.size())){
      size_t n=ring_requests.size()*2;
-     while(conflicts(n)){n*=2;if(n>1u<<24)throw runtime_error("bounded ring capacity overflow");}
+     while(n<=(1u<<24) && conflicts(n))n*=2;
+     if(n>(1u<<24))throw runtime_error("bounded ring capacity overflow");
      vector<Req> next(n);
-     for(auto&old:ring_requests)if(old.id>=0&&old.at+DEADLINE>now+1.e-10){
+     for(auto&old:ring_requests)if(active_slot(old)){
        auto&dst=next[size_t(old.id)%n];
        if(dst.id>=0)throw runtime_error("ring rehash conflict");
        dst=old;
@@ -289,7 +284,7 @@ public:
      ring_requests.swap(next);max_ring_slots=max(max_ring_slots,uint64_t(n));
    }
    Req&q=ring_requests[size_t(x.id)%ring_requests.size()];
-   if(q.id>=0&&q.at+DEADLINE>now+1.e-10)throw runtime_error("ring overwrote active deadline");
+   if(active_slot(q))throw runtime_error("ring overwrote active request");
    q=Req{};q.id=x.id;q.at=x.t;q.user=x.user;q.access=x.access;q.service=x.service;q.src=x.access;
  }
  uint64_t serial=0;int job_ctr=0;
@@ -312,6 +307,13 @@ public:
   if(idx>=136){
     double rate=r.cap/r.jobs.size();
     for(auto&j:r.jobs)j.rate=rate;
+  }else if(idx<32){
+    double sum_weight=0.;
+    for(auto&j:r.jobs){
+      j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK);
+      sum_weight+=j.rate;
+    }
+    for(auto&j:r.jobs)j.rate=r.cap*j.rate/sum_weight;
   }else{
     for(const auto&j:r.jobs)sum_root+=sqrt(max(j.remaining,1.e-14));
     for(auto&j:r.jobs)j.rate=r.cap*sqrt(max(j.remaining,1.e-14))/sum_root;
@@ -331,13 +333,6 @@ public:
   R(owner).active_res=idx;
   R(owner).active_job=jid;
   allocate(idx);
- }
- void cancel(int idx,int jid){
-  Resource&r=resources[idx];settle(idx);
-  auto pos=find_if(r.jobs.begin(),r.jobs.end(),[&](const Job &x){return x.id==jid;});
-  if(pos==r.jobs.end())throw runtime_error("cancel task missing");
-  kahan(r.discarded,r.discarded_comp,max(0.,pos->remaining));
-  r.jobs.erase(pos);allocate(idx);
  }
  void resource_done(int idx,int generation){
   Resource&r=resources[idx];
@@ -754,38 +749,9 @@ public:
   periods[p].arrived++;
   int first=STAGES[START[r.service]];
   add(136+r.access,INPUT[first],rid,0);
-#ifdef PLACEMENT_DIAGNOSTICS
-  if(observe_until_done){trace_request("arrival",rid);return;}
-#endif
-  push(r.at+DEADLINE,1,-1,-1,rid);
   trace_request("arrival",rid);
  }
- void deadline(int rid){
-  Req&r=R(rid);if(r.state!=1)return;
-  int original_stage=STAGES[START[r.service]+r.stage];
-  int original_resource=r.active_res;
-  if(r.active_res<0)throw runtime_error("missing active job");
-  if(r.active_res>=32&&r.active_res<136){
-    int stage=STAGES[START[r.service]+r.stage];
-    inflight_cpu_work[r.dest]-=WORK[stage];
-    if(abs(inflight_cpu_work[r.dest])<1.e-10)inflight_cpu_work[r.dest]=0.;
-    if(inflight_cpu_work[r.dest]<-1.e-7)throw runtime_error("cancel inflight CPU underflow");
-  }
-  cancel(r.active_res,r.active_job);
-  r.active_res=r.active_job=-1;
-  finish_stage_sample(rid,now,true);
-  r.state=3;r.finish=now;stats.timeouts++;
-  int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
-  periods[p].timed_out++;periods[p].delay_sum+=now-r.at;
-  if(terminal_callback)terminal_callback(rid,now,1);
-  if(trace_active()){
-    trace_begin("timeout");trace_fd<<",\"time_s\":"<<now<<",\"rid\":"<<rid
-              <<",\"stage\":"<<original_stage<<",\"resource\":"<<original_resource;
-    trace_finish();
-  }
- }
- // Versioned native P9-V1 physical checkpoint: restore event heap, active
- // jobs, work accumulators, deadlines and stage attribution. Pointers forbidden.
+ // V4 rejects older snapshots containing cancellation events and KKT CPU rates.
  template<class T> static void write_pod(ofstream&f,const T&v){
    static_assert(std::is_trivially_copyable<T>::value,"POD state required");
    f.write(reinterpret_cast<const char*>(&v),sizeof(T));
@@ -871,7 +837,7 @@ public:
      throw runtime_error("callback pointers cannot be serialized");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="P9FMLFLOWV3CHK";
+   const char magic[16]="P9FMLFLOWV4CHK";
    f.write(magic,16);
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
@@ -902,7 +868,12 @@ public:
    uint64_t total=events.size();write_pod(f,total);
    while(!events.empty()){write_pod(f,events.top());events.pop();}
    uint64_t m=stage_pending.size();write_pod(f,m);
-   for(const auto &kv:stage_pending){write_pod(f,kv.first);write_pod(f,kv.second);}
+   // Long-lived transitions survive a restore. Hash bucket order is not state.
+   vector<int> owners;
+   owners.reserve(m);
+   for(const auto &kv:stage_pending)owners.push_back(kv.first);
+   sort(owners.begin(),owners.end());
+   for(int id:owners){write_pod(f,id);write_pod(f,stage_pending.at(id));}
    write_vector(f,stage_reservoir);write_pod(f,stage_observed);
    std::ostringstream os;os<<srng;
    string rng_state=os.str();uint64_t len=rng_state.size();write_pod(f,len);
@@ -918,7 +889,7 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"P9FMLFLOWV3CHK",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if((std::memcmp(header,"P9FMLFLOWV4CHK",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,has_switch);read_pod(f,switch_at);
@@ -976,7 +947,7 @@ public:
   ifstream fin(path,ios::binary);if(!fin)throw runtime_error("cannot read input");
   Input x;vector<Input> all;
   while(fin.read(reinterpret_cast<char*>(&x),sizeof(x))){
-    if(x.t<end+DEADLINE+1.e-6)all.push_back(x);
+    all.push_back(x);
   }
   sort(all.begin(),all.end(),[](const Input&a,const Input&b){if(a.t!=b.t)return a.t<b.t;return a.id<b.id;});
   int mx=-1;for(const auto&a:all)mx=max(mx,a.id);
@@ -988,7 +959,7 @@ public:
     q.id=a.id;q.at=a.t;q.user=a.user;q.access=a.access;q.service=a.service;q.src=a.access;
     push(a.t,2,-1,-1,a.id);
   }
-  cerr<<"read "<<all.size()<<" actual external arrivals through t="<<end+DEADLINE<<"\n";
+  cerr<<"read "<<all.size()<<" external arrivals from finite input tape, score before t="<<end<<"\n";
  }
  void add_batch(const Input*input,int count){
   for(int j=0;j<count;j++){
@@ -1016,7 +987,6 @@ public:
         <<" heap="<<heap.size()<<" processed="<<stats.completed+stats.timeouts<<"\n";
     }
     if(e.type==0)resource_done(e.idx,e.gen);
-    else if(e.type==1)deadline(e.owner);
     else if(e.type==2){
       if(compact_requests){const auto x=pending_arrivals.at(size_t(e.owner));activate_compact(x);arrival(x.id);}
       else arrival(e.owner);
@@ -1036,7 +1006,9 @@ public:
   }
  }
  void run(double end){
-  while(!heap.empty()&&heap.top().at<=end+DEADLINE+1.e-8){
+  // Offline EXE: use all supplied background traffic and drain the finite tape.
+  // The online DLL instead advances to explicit boundaries without draining.
+  while(!heap.empty()){
     Event e=heap.top();heap.pop();now=e.at;stats.events++;
     if(has_switch&&!switched&&e.at>switch_at){
       // The first event after the macro switch must retain its TRUE event
@@ -1045,15 +1017,14 @@ public:
       set_layout(switch_layout);switched=true;trace_layout(switch_at);
     }
     if(e.type==0)resource_done(e.idx,e.gen);
-    else if(e.type==1)deadline(e.owner);
     else if(e.type==2){
       if(compact_requests){const auto x=pending_arrivals.at(size_t(e.owner));activate_compact(x);arrival(x.id);}
       else arrival(e.owner);
     }
     else throw runtime_error("bad event type");
   }
-  if(has_switch&&!switched&&switch_at<=end){now=switch_at;set_layout(switch_layout);switched=true;trace_layout(switch_at);}
-  now=end+DEADLINE+1e-6;
+  if(has_switch&&!switched&&switch_at<=end){now=max(now,switch_at);set_layout(switch_layout);switched=true;trace_layout(switch_at);}
+  now=max(now,end);
   for(auto&r:resources){settle_resource_at(r);}
   for(const auto&r:resources){
     double rest=0;for(const auto&j:r.jobs)rest+=j.remaining;

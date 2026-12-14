@@ -26,14 +26,14 @@ def complete_run(folder, seed):
         ledgers[kind] = rows
     raw = ledgers['raw']
     if any(row['reward_source'] != 'FULL_PHYSICAL_ARRIVAL_PERIOD'
-           or int(row['arrived']) != int(row['completed']) + int(row['timed_out']) for row in raw):
+           or int(row['timed_out']) != 0 or int(row['arrived']) != int(row['completed']) for row in raw):
         raise AssertionError('Unsettled or wrong-source reward ledger')
     if (sum(int(row['arrived']) for row in raw) != summary['requests']
             or sum(int(row['timed_out']) for row in raw) != summary['timeouts']
             or sum(int(row['arrivals']) for row in ledgers['engineering']) != summary['requests']
             or [float(row['reward_raw']) for row in raw] != summary['raw_rewards']
             or [float(row['e2e_penalized_ms']) for row in raw] != summary['e2e_ms']
-            or summary['final_physical_seconds'] != steps * 7200 + 1.50001
+            or not summary['final_physical_seconds'] >= steps * 7200
             or summary['final_physics_verify']['code'] != 0):
         raise AssertionError('Summary disagrees with ledger or terminal physical clock')
     return summary
@@ -220,7 +220,7 @@ def compare_checkpoints(a,b,seed):
             restored_learning_state_exact=True,
             optimizer_bindings=bindings[0],top_level_keys=list(ls),
             compared_nodes=dict(cmp.counts),excluded_machine_statistics=cmp.excluded,
-            boundary='Pre-final-deadline-tail GS checkpoint; compare final CSV separately')
+            boundary='Pre-settlement GS checkpoint; compare final CSV separately')
         if bindings[0]!=bindings[1]:raise AssertionError(f'{name}: optimizer binding counts differ')
     return result
 

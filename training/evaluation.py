@@ -56,29 +56,21 @@ def evaluate(
             for i, a in enumerate(arrival)
         ])
         runner.advance(H)
-        demand.advance()
-        if mode == 'evolving':
-            recent = demand.node_demand(H, 2*H)
-            runner.set_stage_work_rates(recent.sum(0)[STAGE_SERVICE] * WORK)
-        tail = demand.arrivals(H, H + 1.50001, rng)
-        runner.arrivals([
-            dict(arrival=a.time, id=len(arrival) + i, user=a.user, access=a.access, service=a.service)
-            for i, a in enumerate(tail)
-        ])
-        runner.advance(H + 1.50001)
+        background = runner.complete_cohorts(demand, rng, [0], runner.allocated_arrivals)
         score = runner.macro(0)
         if score is None or score['pending'] != 0:
             raise RuntimeError('Unsettled physical evaluation cohort')
         ver = runner.verify()
         if ver['code'] != 0:
             raise RuntimeError(f'Nonconserving frozen physics: {ver}')
-        reward = system_reward(score['mean_penalized_s'], holding_cost(x))
+        reward = system_reward(score['mean_completed_s'], holding_cost(x))
         return dict(
             eval_plan_seed=seed, original_plan_identity=demand.plan.identity,
             d=d_arm, s=s_arm, traffic_scale=rate,
             arrived=score['arrived'], completed=score['completed'], timed_out=score['timed_out'],
-            delay_metric='elapsed_to_completion_or_cancellation',
-            e2e_penalized_ms=score['mean_penalized_s'] * 1000, raw_reward=reward,
+            delay_metric='completed_e2e', completion_e2e_ms=score['mean_completed_s'] * 1000,
+            e2e_penalized_ms=score['mean_completed_s'] * 1000, raw_reward=reward,
+            final_physical_seconds=runner.time, settlement_background_arrivals=background,
             holding_cost=holding_cost(x), replicas=int(x.sum()),
             physical_seconds=H, wall_seconds=time.perf_counter() - start,
             physical_verify=ver, demand_mode=mode, resource_q_prior=use_prior,

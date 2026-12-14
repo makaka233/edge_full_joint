@@ -481,7 +481,7 @@ class EvolvingDemand:
         dt = self.generated - t
         factor *= (1 + self.cfg['daily_amplitude'] *
                    np.sin(2*np.pi*t/DAY + self.daily))[:, None]
-        exposure = factor * (dt*self.rate_scale) / self.intervals
+        exposure = factor * (dt*self.rate_scale*self.cfg['arrival_intensity_multiplier']) / self.intervals
         active = self.registered & self.on
         self.active_count = int(active.sum())
         # Expand only personal sources into their eligible service channels.

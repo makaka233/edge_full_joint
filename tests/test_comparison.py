@@ -26,18 +26,19 @@ def test_d_audit_distinguishes_scoring_from_physical_deadline():
 
 def test_new_physical_scores_have_no_surcharge():
     from comparison.physical import stats
-    rows = np.array([[2,.2,.02,.03,.05,.1]]*3 + [[3,1.5,0,0,0,0]])
+    rows = np.array([[2,.2,.02,.03,.05,.1]]*3 + [[2,7.,0,0,0,7.]])
     g = stats(rows,np.zeros(4,dtype=int))
-    assert g['mean']==200 and g['capped']==g['native']==525
+    assert g['mean']==1900 and g['capped']==g['native']==1900
+    rows[-1,0] = 3
+    with pytest.raises(ValueError,match='Unsettled'):
+        stats(rows,np.zeros(4,dtype=int))
     paired = native_rows()
     paired[0].update(completed=9,timed_out=1)
     with pytest.raises(ValueError,match='historical'):
         run.native(paired)
-    paired[0]['delay_metric'] = 'elapsed_to_completion_or_cancellation'
+    paired[0].update(completed=10,timed_out=0,e2e_penalized_ms=1550,raw_reward=-15.7,
+                     delay_metric='completed_e2e',completion_e2e_ms=1550)
     run.native(paired)
-    paired[0].update(e2e_penalized_ms=1550,raw_reward=-15.7)
-    with pytest.raises(ValueError,match='delay'):
-        run.native(paired)
 
 
 def test_d_audit_detects_shared_capacity_shortage():
@@ -296,11 +297,11 @@ def test_balanced_expected_arrival_work():
     from comparison.physical import E, S, CHAINS
     c = E['evolving']
     rates = (np.asarray(c['active_fraction'])*c['population_by_primary_service']
-             *c['registered_fraction']/c['mean_interval_s'])
+             *c['registered_fraction']*c['arrival_intensity_multiplier']/c['mean_interval_s'])
     pref = np.asarray(c['preference_alpha'])
     rates[c['personal_services']] = rates[0]*pref/pref.sum()
     work = np.array([sum(S['work'][k] for k in chain) for chain in CHAINS])
-    assert .51 < rates@work/sum(E['cpu']) < .53
+    assert .51*.90 < rates@work/sum(E['cpu']) < .53*.90
 
 def test_cpu_bound_competing_stages_and_exhaustive_subsets():
     from comparison.physical import cpu_bound
@@ -316,11 +317,11 @@ def test_cpu_bound_competing_stages_and_exhaustive_subsets():
     x = np.array([[1,0],[1,0],[0,1]])
     assert cpu_bound(x,np.array([4,4,2]),np.array([6,14]))['ratio']==pytest.approx(8/6)
 
-def test_deadline_bound_counts_only_unavoidable_failures():
-    from comparison.physical import unavoidable_timeouts
-    m = unavoidable_timeouts(np.eye(2),np.array([[122,8],[121,1]]),
+def test_overload_is_backlog_not_request_loss():
+    from comparison.physical import overloaded_intervals
+    m = overloaded_intervals(np.eye(2),np.array([[122,8],[121,1]]),
                              np.arange(2),np.ones(2),np.array([1.,8.]),120)
-    assert m==dict(intervals=1,minimum_timeouts=1)
+    assert m==dict(intervals=2,peak_ratio=pytest.approx(122/120))
 
 def test_demand_history_audit_uses_same_target_hours():
     from comparison.physical import demand_history_audit
@@ -350,7 +351,7 @@ def test_forecast_keeps_past_windows_separate():
     f = rate_forecast(rates)
     np.testing.assert_array_equal(f[13:].reshape(-1,10),rates)
     assert f[0]==pytest.approx(1-np.exp(-.5)) and f[2]==2
-    assert f[3:13].sum()==pytest.approx(147.80413333)
+    assert f[3:13].sum()==pytest.approx(.90*147.80413333)
     for bad in [[],[np.full(10,np.nan)],[np.ones(9)],[np.full(10,-1)]]:
         with pytest.raises(ValueError):
             rate_forecast(bad)

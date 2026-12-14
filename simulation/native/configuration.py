@@ -247,15 +247,19 @@ def audit(root=ROOT, build_dir=None):
         _require(h == 7200, "Python/config macro duration mismatch")
         engine = source["simulation/native/native_exact.cpp"]
         divisors = re.findall(r"int\s+p\s*=\s*int\(r\.at\s*/\s*([\d.]+)\)", engine)
-        _require(len(divisors) == 3 and all(float(x) == 7200 for x in divisors), "Native arrival-period accounting changed")
-        deadline = re.findall(r"constexpr\s+double\s+DEADLINE\s*=\s*([\d.]+)\s*;", engine)
-        _require(len(deadline) == 1 and float(deadline[0]) == environment()["deadline_seconds"] == 1.5, "Native deadline changed")
-        end = ast.parse("steps*H", mode="eval").body
-        tail = [n.right.value for n in ast.walk(ast.parse(source["training/trainer.py"]))
-                if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add)
-                and _same_expression(n.left, end) and isinstance(n.right, ast.Constant)]
-        _require(len(tail) == 3 and tail == [environment()["scoring_tail_seconds"]] * 3 == [1.50001] * 3, "Arrival/advance tail durations changed")
-        return {"macro_seconds": h, "deadline_seconds": 1.5, "tail_seconds": 1.50001,
+        _require(len(divisors)==2 and all(float(x)==7200 for x in divisors), "Native arrival-period accounting changed")
+        env = environment()
+        _require(env["settlement"]=="until_completion" and "DEADLINE" not in engine
+                 and 'deadline_seconds' not in env and 'scoring_tail_seconds' not in env
+                 and 'r.complete_cohorts(dem, rng, open_periods, cursor, arrival_mode)' in source['training/trainer.py']
+                 and 'runner.complete_cohorts(demand, rng, [0], runner.allocated_arrivals)' in source['training/evaluation.py'],
+                 "All arrival cohorts must settle to completion")
+        _require(env["cpu_allocation"]=="finish_pf" and "CPU_REFERENCE_WORK=*min_element(WORK,WORK+28)" in engine
+                 and "j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK)" in engine, "CPU Finish-PF drift")
+        _require(env['evolving']['arrival_intensity_multiplier']==.90 and
+                 "dt*self.rate_scale*self.cfg['arrival_intensity_multiplier']" in source["simulation/demand.py"],
+                 "Source arrival intensity drift")
+        return {"macro_seconds": h, "settlement": env["settlement"], "cpu_allocation":env["cpu_allocation"],
                 "legacy_micro_seconds": long["micro_seconds"], "micro_seconds_used_for_native_duration": False}
     check("physical_time_sources", times)
 
@@ -296,29 +300,29 @@ def audit(root=ROOT, build_dir=None):
             'footprint': '2/32*np.sum((X.T@RAM_STAGE)/RAM_NODE+(X.T@SSD_STAGE)/SSD_NODE)',
             'switch_cost': "WEIGHTS['switch_weight']*(footprint((~before)&after)+WEIGHTS['removal_ratio']*footprint(before&(~after)))",
             'holding_cost': "WEIGHTS['holding_weight']*footprint(X)",
-            'system_reward': "-(WEIGHTS['delay_weight']*mean_penalized_s+holding+switch)",
+            'system_reward': "-(WEIGHTS['delay_weight']*mean_completed_s+holding+switch)",
         }
         for name, expression in formulas.items():
             _require(_same_expression(_return_expression(tree, name), ast.parse(expression, mode='eval').body), f'Frozen {name} expression changed')
         reward_tree = ast.parse(source['training/trainer.py'])
         scores = [n.value for n in ast.walk(reward_tree) if isinstance(n, ast.Assign)
                   and any(isinstance(t, ast.Name) and t.id == 'score' for t in n.targets)]
-        expected = "system_reward(cohort['mean_penalized_s'],holding_cost(deployment['layout']),switch_cost(deployment['old'],deployment['layout']))"
+        expected = "system_reward(cohort['mean_completed_s'],holding_cost(deployment['layout']),switch_cost(deployment['old'],deployment['layout']))"
         _require(len(scores) == 1 and _same_expression(scores[0], ast.parse(expected, mode='eval').body), 'Original training Reward expression changed')
         evaluation = ast.parse(source['training/evaluation.py'])
         frozen_scores = [n.value for n in ast.walk(evaluation) if isinstance(n, ast.Assign)
                          and any(isinstance(t, ast.Name) and t.id == 'reward' for t in n.targets)]
-        frozen_expression = "system_reward(score['mean_penalized_s'],holding_cost(x))"
+        frozen_expression = "system_reward(score['mean_completed_s'],holding_cost(x))"
         _require(len(frozen_scores) == 1 and _same_expression(frozen_scores[0], ast.parse(frozen_expression, mode='eval').body), 'Frozen fixed-layout evaluation Reward changed')
         engine = re.sub(r'\s+', '', source['simulation/native/native_exact.cpp'])
-        _require(re.findall(r'periods\[p\]\.delay_sum\+=([^;]+);', engine) == ['now-r.at'] * 2,
-                 'Completion and cancellation must both count actual elapsed time')
+        _require(re.findall(r'periods\[p\]\.delay_sum\+=([^;]+);', engine) == ['now-r.at'],
+                 'Count only actual completed delay')
         _require(re.findall(r'sample\.reward=([^;]+);', engine) == ['float(-(when-old.ready))'],
                  'Stage reward must count elapsed stage time only')
         effective['storage'] = dict(values=values, unit='RAM GiB, SSD MB', precision='as configured')
         effective['costs_and_reward'] = dict(
             footprint_resource_normalizer=2, node_normalizer=32,
-            delay_metric='elapsed_to_completion_or_cancellation',
+            delay_metric='completed_e2e',
             **weights,
             legal_ram_tolerance=1e-6, legal_ssd_tolerance=1e-5,
             expressions=formulas, training_reward_expression=expected,
@@ -351,8 +355,9 @@ def audit(root=ROOT, build_dir=None):
         effective['physical'] = physical()
         effective['compiled_tables'] = {name: header(name) for name in (
             'CPU', 'WORK', 'INPUT', 'OUTPUT', 'BANDWIDTH', 'START', 'LEN', 'STAGES', 'ROUTE_L', 'ROUTE', 'PATH_TIME', 'A_HOSTS', 'B_HOSTS')}
-        effective['native_time_and_wireless'] = dict(macro_seconds=7200, deadline_seconds=1.5,
-                                                    scoring_tail_seconds=1.50001, AP_Mbps=[300.]*32)
+        effective['native_time_and_wireless'] = dict(macro_seconds=7200, settlement=env['settlement'],
+            cpu_allocation=env['cpu_allocation'], cpu_reference_work=min(service_data()['work']),
+            wired='sqrt_remaining', wireless='equal', AP_Mbps=[300.]*32)
         controls = {}
         for name in ('trainer.py', 'checkpoint.py', 'evaluation.py'):
             key = 'training/' + name

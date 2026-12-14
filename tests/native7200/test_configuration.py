@@ -66,7 +66,9 @@ def test_effective_values_and_units_are_exported_without_recalculation():
     assert effective['costs_and_reward']['switch_weight'] == .04
     assert effective['costs_and_reward']['removal_ratio'] == .25
     assert 'timeout_penalty_seconds' not in effective['costs_and_reward']
-    assert effective['costs_and_reward']['delay_metric'] == 'elapsed_to_completion_or_cancellation'
+    assert effective['costs_and_reward']['delay_metric'] == 'completed_e2e'
+    assert effective['native_time_and_wireless']['cpu_allocation']=='finish_pf'
+    assert effective['native_time_and_wireless']['cpu_reference_work']==min(effective['compiled_tables']['WORK'])
     assert effective['storage']['unit'] == 'RAM GiB, SSD MB'
     assert effective['demand']['default_mode'] == 'evolving'
     assert effective['demand']['evolving']['regional_hours'] == 72

@@ -30,9 +30,9 @@ def validate(folder,seed,steps,*,complete=True,rss_cap_gib=None):
         assert float(row['capacity_error'])>=0 and math.isfinite(float(row['capacity_error']))
         assert float(row['conservation_error'])<1.e-5,('physical conservation',p)
         assert float(row['capacity_error'])<1.e-5,('physical capacity',p)
-        assert int(row['ring_capacity'])<=8192,('ring capacity rose beyond V1 ceiling',p)
+        assert int(row['ring_capacity'])>=int(row['active_requests'])
         assert int(row['queued_arrival_records'])>=0
-        assert int(row['pending_credits'])<=2,('old arrival-owned credit never released',p)
+        assert 0<=int(row['pending_credits'])<=p+1
         if rss_cap_gib is not None:assert int(row['rss_max_kib'])<rss_cap_gib*1024*1024,(p,'RSS cap breached')
     report=dict(seed=seed,completed_physical_GS=steps,
         recorded_requests=sum(int(x['arrivals']) for x in engineering),
@@ -54,7 +54,7 @@ def validate(folder,seed,steps,*,complete=True,rss_cap_gib=None):
         assert all(int(x['completed'])+int(x['timed_out'])==int(x['arrived']) for x in records)
         assert all(str(x['reward_source'])=='FULL_PHYSICAL_ARRIVAL_PERIOD' for x in records)
         assert all(math.isfinite(float(x['reward_raw'])) and math.isfinite(float(x['e2e_penalized_ms'])) for x in records)
-        assert all(0<=float(x['e2e_penalized_ms'])<=1500.+1e-6 for x in records)
+        assert all(0<=float(x['e2e_penalized_ms']) and int(x['timed_out'])==0 for x in records)
         summary=json.loads((folder/f'seed{seed}_summary.json').read_text())
         assert summary['status']=='DONE'
         assert summary['traffic_scale']==1.,('Formal acceptance mixed with diagnostic traffic',seed)

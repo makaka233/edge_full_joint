@@ -54,15 +54,17 @@ def settled_record(period, deployment, cohort):
     not the latest layout when its last request finishes. Pending cohorts must
     remain in the caller's open-period map and must not reach this function.
     """
+    if cohort.get('pending') or cohort['timed_out'] or cohort['arrived'] != cohort['completed']:
+        raise RuntimeError('Only fully completed arrival cohorts may receive credit')
     score = system_reward(
-        cohort['mean_penalized_s'],
+        cohort['mean_completed_s'],
         holding_cost(deployment['layout']),
         switch_cost(deployment['old'], deployment['layout']),
     )
     return dict(
         gs=period,
         reward_raw=score,
-        e2e_penalized_ms=cohort['mean_penalized_s'] * 1000,
+        e2e_penalized_ms=cohort['mean_completed_s'] * 1000,  # historical CSV column
         arrived=cohort['arrived'],
         completed=cohort['completed'],
         timed_out=cohort['timed_out'],
@@ -219,8 +221,7 @@ def training(
     end = steps if stop_after is None else min(steps, stop_after)
     if p0 > end or (p0 == end and p0 != steps):
         raise ValueError('Resume/stop window empty')
-    # A crash after the final physical-GS checkpoint but before the 1.5s
-    # deadline tail must still permit safe, lossless finalization on resume.
+    # Checkpoint before final settlement. Resume retains the live physical queue.
     for p in range(p0, end):
         if dem.period != p + 1:
             raise RuntimeError('Demand/physical macro clocks diverged')
@@ -344,21 +345,7 @@ def training(
         r.close()
         return result
 
-    # Add genuine next-period arrivals during last old-request deadline tail.
-    dem.advance()
-    # Evolving demand exposes only the just-completed cohort during the tail.
-    next_demand = dem.node_demand(steps * H, (steps + 1) * H)
-    r.set_stage_work_rates(next_demand.sum(0)[STAGE_SERVICE] * WORK)
-    tail = (
-        dem.arrivals(steps * H, steps * H + 1.50001, rng)
-        if arrival_mode == 'source-thinning'
-        else dem.arrivals_batched_exact_law(steps * H, steps * H + 1.50001, rng)
-    )
-    r.arrivals([
-        dict(arrival=q.time, id=cursor + i, user=q.user, access=q.access, service=q.service)
-        for i, q in enumerate(tail)
-    ])
-    r.advance(steps * H + 1.50001)
+    background = r.complete_cohorts(dem, rng, open_periods, cursor, arrival_mode)
     for j, record in sorted(open_periods.items()):
         q = r.macro(j)
         if q is None or q['pending']:
@@ -369,7 +356,7 @@ def training(
     d._admit_t(steps - 1)
     final_verify = r.verify()
     if final_verify['code'] != 0:
-        raise RuntimeError(f'Final deadline-tail physics invalid: {final_verify}')
+        raise RuntimeError(f'Final completion physics invalid: {final_verify}')
     final_physical_seconds = r.time
     r.close()
 
@@ -390,6 +377,7 @@ def training(
         requests=sum(x['arrived'] for x in history),
         timeouts=sum(x['timed_out'] for x in history),
         final_physical_seconds=final_physical_seconds, final_physics_verify=final_verify,
+        delay_metric='completed_e2e', settlement_background_arrivals=background,
         peak_event_heap=max((x['heap_size'] for x in engine_history), default=0),
         peak_active_requests=max((x['active_requests'] for x in engine_history), default=0),
         peak_rss_kib=max((x['rss_max_kib'] for x in engine_history), default=-1),

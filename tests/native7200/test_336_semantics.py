@@ -222,7 +222,7 @@ def test_p8_t_168_boundary_is_true_terminal_without_d_clock_reset():
     assert m.d_updates==0  # test supplied no executed D candidates
 
 
-def test_stage_cancellation_charges_only_elapsed_stage_time():
+def test_slow_stages_complete_with_only_elapsed_stage_time():
     from simulation.environment import Runner
     from agents.deployment.policy import decode_scores_original
     r=Runner('A')
@@ -230,19 +230,23 @@ def test_stage_cancellation_charges_only_elapsed_stage_time():
         r.set_layout(decode_scores_original(np.full((28,32),-10.)))
         r.set_native_s24(StrictS(13).online,seed=13)
         r.arrivals([dict(arrival=.0002*i,id=i,user=i,access=i%32,service=i%10)
-                    for i in range(120)])
+                    for i in range(300)])
         r.advance(2.)
+        assert r.macro(0)['pending']>0 and r.macro(0)['mean_completed_s'] is None
+        r.advance(120.)
         samples,info=r.drain_samples24()
-        cancelled=[s for s in samples if s['timed_out']]
-        assert len(cancelled)==r.macro(0)['timed_out']>0
-        assert info['pending_stages']==0 and all(s['terminal'] for s in cancelled)
-        assert all(-1.5<=s['reward']<=0 for s in samples)
+        assert not any(s['timed_out'] for s in samples)
+        assert info['pending_stages']==0 and sum(s['terminal'] for s in samples)==300
+        assert all(s['reward']<=0 for s in samples)
+        assert min(s['reward'] for s in samples)<-1.5
+        assert r.macro(0)['completed']==300 and r.macro(0)['timed_out']==0
+        assert -sum(s['reward'] for s in samples)<=r.macro_detail(0)[2]+1e-5
     finally:
         r.close()
 
 
-def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_path):
-    """Mixed completions and cancellations across a real 7200-s boundary."""
+def test_native_bad_legal_layout_cross_gs_completion_and_full_state_restore(tmp_path):
+    """Complete late requests after a real boundary and an actual deployment change."""
     from simulation.environment import Runner
     from agents.deployment.policy import decode_scores_original
     from simulation.reward import legal
@@ -286,19 +290,18 @@ def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_pa
             assert resumed.macro(0)==before
             r.set_layout(alternative)
             resumed.set_layout(alternative)
-            r.advance(7202.);resumed.advance(7202.)
+            r.advance(7201.50001);resumed.advance(7201.50001)
+            assert r.macro(0)==resumed.macro(0) and r.macro(0)['pending']>0
+            r.advance(7320.);resumed.advance(7320.)
             a,b=r.macro(0),resumed.macro(0)
             assert a==b
             assert a['pending']==0
             assert a['arrived']==a['completed']+a['timed_out']==120
-            # BALANCED_20261214, verified with the pre-change DLL on these same 120 requests.
-            assert (a['completed'],a['timed_out'])==(85,35)
+            assert (a['completed'],a['timed_out'])==(120,0)
             assert r.macro_detail(0)==resumed.macro_detail(0)
             arrived,pending,completed_sum=r.macro_detail(0)
             assert (arrived,pending)==(120,0)
-            assert abs(completed_sum-84.00827305637085)<1.e-7
-            expected=(completed_sum+1.5*a['timed_out'])/arrived
-            assert abs(a['mean_penalized_s']-expected)<1.e-9
+            assert abs(a['mean_completed_s']-completed_sum/arrived)<1.e-9
             assert r.verify()['code']==resumed.verify()['code']==0
             assert r.active()==resumed.active()==0
             assert r.statistics()==resumed.statistics()

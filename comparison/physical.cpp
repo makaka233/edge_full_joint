@@ -1,13 +1,6 @@
-// Experiment-only bridge. Only a fresh, full-storage observation may omit cancellation.
+// Same CPU, transport and completion semantics as the training library.
 #define PLACEMENT_DIAGNOSTICS
 #include "../simulation/native/native_api.cpp"
-
-extern "C" FAST_API int diagnostic_observe_until_done(void *handle) {
-    auto &e=*static_cast<Engine*>(handle);
-    if(e.compact_requests || !e.requests.empty() || e.now != 0) return -1;
-    e.observe_until_done=true;
-    return 0;
-}
 
 // Offered work up to this boundary. Reading counters never settles a live job.
 extern "C" FAST_API void diagnostic_load(void *handle, double *load) {
@@ -91,7 +84,9 @@ double capacity_shortfall(const Mask &x,const double *rates,double *bounds=nullp
             total+=(1-p)*recent/periods;
         }
     }
-    return total>0 ? DEADLINE*lost/total : 0.;
+    // Preserve the old offline ranking coefficient. No effect on the engine or Reward.
+    constexpr double planning_scale_seconds=1.5;
+    return total>0 ? planning_scale_seconds*lost/total : 0.;
 }
 
 double cost(const Mask &x,const Demand *data,int count,const double *rates) {

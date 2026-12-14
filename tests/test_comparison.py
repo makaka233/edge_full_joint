@@ -38,6 +38,16 @@ def test_d_audit_detects_shared_capacity_shortage():
     assert _supply(x,rates)['ratio'] < 1
 
 
+def test_d_audit_weights_completions_and_all_arrivals_separately():
+    from comparison.physical import _pooled_d_scores
+    a = dict(n=2,timeout=1,completed_ms=300.,capped_ms=900.,native_ms=5900.)
+    b = dict(n=3,timeout=0,completed_ms=100.,capped_ms=100.,native_ms=100.)
+    result = _pooled_d_scores([a,b])
+    assert result['completed_ms']==150.
+    assert result['capped_ms']==420.
+    assert result['native_ms']==2420.
+
+
 def test_deployment_value_balanced_swap(monkeypatch):
     from comparison import physical
     # The legacy SSD diagnostic needs the original paired node classes.

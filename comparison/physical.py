@@ -1552,6 +1552,14 @@ def _supply(matrix, rates):
     return cpu_bound(matrix,work,np.asarray(E['cpu']))
 
 
+def _pooled_d_scores(rows):
+    n = sum(r['n'] for r in rows)
+    t = sum(r['timeout'] for r in rows)
+    return dict(arrivals=n, timeout=t, timeout_fraction=t/n,
+                completed_ms=sum((r['n']-r['timeout'])*r['completed_ms'] for r in rows)/(n-t),
+                **{k:sum(r['n']*r[k] for r in rows)/n for k in ('capped_ms','native_ms')})
+
+
 def _d_probes(demand, plan, seed):
     import torch
     from agents.timing.policy import StrictP8
@@ -1578,20 +1586,23 @@ def _d_probes(demand, plan, seed):
                 feature_sd=float((scores-agent.d.cell_bias.detach().flatten()).std())), (old,mean,sampled)
 
 
-def deployment_audit(source, out):
+def deployment_audit(source, holdout, out):
     """Reprice archived outcomes and measure the first real D proposal. No simulator steps."""
     import torch
     from simulation.demand import EvolvingDemand
     from simulation.native.inputs import TRAINING
     torch.set_num_threads(1)
     inputs, probes, matrices, cohorts = {}, [], {}, []
-    def get(name):
-        data = (source/name).read_bytes()
-        inputs[name] = sha256(data).hexdigest()
+    def get(name, root=source):
+        data = (root/name).read_bytes()
+        inputs[root.name+'/'+name] = sha256(data).hexdigest()
         return json.loads(data)
     manifest = get('manifest.json')
+    previous = get('manifest.json',holdout)
     seeds = (*MATCH_SEEDS,6401,6402,6403)
     if (manifest['sha']!='b667af9c9e1e7d6ff63430731e0eb7d3e9479297'
+            or previous['sha']!=manifest['reference'] or previous['sources']!=manifest['sources']
+            or previous['physical_config']!=E or previous['services']!=S
             or manifest['sources']!=validate_configuration()['source_sha256']
             or tuple(manifest['seeds'])!=seeds or manifest['physical_config']!=E
             or manifest['services']!=S):
@@ -1602,6 +1613,16 @@ def deployment_audit(source, out):
         days = DAYS if prior else (0,)
         if data['seed']!=seed or len(data['trace'])!=64:
             raise ValueError('Wrong archived demand')
+        if prior:
+            # final_check records only old/new. The other two arms are in its source ledger.
+            old = get(f'windows-{seed}.json',holdout)
+            if old['seed']!=seed or old['trace']!=data['trace']:
+                raise ValueError('Unmatched archived traffic')
+            matches = zip(data['planning'],old['planning'],data['decisions'],strict=True)
+            for j,(p,q,d) in enumerate(matches):
+                if any(q[k]!=v for k,v in p.items()) or old['scores']['SD'][j]!=d['old']:
+                    raise ValueError('Unmatched archived window')
+                d.update(static=old['scores'][old['strongest_fixed']][j],whole=old['scores']['FD'][j])
         for day,p,d in zip(days,data['planning'],data['decisions'],strict=True):
             if (p['day']!=day or d['day']!=day or p['seconds']!=H or d['choice']!=0
                     or d['old']!=d['new']):
@@ -1634,8 +1655,12 @@ def deployment_audit(source, out):
                 raise ValueError('Different initial matrix within a pair')
             comparisons.append(dict(init=init, pair=[x,y], mean_bits=int((a[1]!=b[1]).sum()),
                                     sampled_bits=int((a[2]!=b[2]).sum())))
+    pooled = {arm:_pooled_d_scores([r for r in cohorts if r['seed'] in MATCH_SEEDS and r['arm']==arm])
+              for arm in ('new','static','whole')}
+    fresh = _pooled_d_scores([r for r in cohorts if r['seed'] not in MATCH_SEEDS])
     report = dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                   source=manifest['sha'], inputs=inputs, torch=torch.__version__, numpy=np.__version__,
+                  prior_15=pooled, fresh_3=fresh, strong_static_source=previous['sha'],
                   physical_gs=0, training_gs=0, cohort_scores=cohorts, proposals=probes,
                   demand_changes=comparisons)
     np.savez_compressed(out/'actions.npz',**matrices)
@@ -1659,7 +1684,7 @@ def main():
     checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--match-screen',action='store_true')
     checks.add_argument('--final-check',type=Path,metavar='PRIOR_HOLDOUT')
-    checks.add_argument('--audit-d',type=Path,metavar='FINAL_CHECK',
+    checks.add_argument('--audit-d',type=Path,nargs=2,metavar=('FINAL_CHECK','PRIOR_HOLDOUT'),
                         help='Reprice archived results and inspect untrained D, no simulation')
     checks.add_argument('--match-holdout',type=Path,metavar='SCREEN_DIR')
     parser.add_argument('--recheck',type=Path,metavar='BALANCED_HOLDOUT')
@@ -1684,7 +1709,7 @@ def main():
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
     if args.audit_d:
-        return deployment_audit(args.audit_d,out)
+        return deployment_audit(*args.audit_d,out)
     if args.regional_report:
         prior = json.loads((args.regional_report/'manifest.json').read_text())
         if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':

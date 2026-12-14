@@ -200,7 +200,7 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
-physical --audit-d FINAL_CHECK --output DIR  Probe deployment and reprice saved cohorts, no physical steps
+physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[

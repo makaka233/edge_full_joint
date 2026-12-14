@@ -366,6 +366,7 @@ def audit_deployment(out,folder,library):
     """D13: fixed-state, fixed-RNG policy diagnostics, without physical advance."""
     import ctypes as C
     import os
+    from pathlib import Path
     from unittest.mock import patch
     from agents.deployment.policy import JointPlacementPPO
     torch.set_num_threads(1)

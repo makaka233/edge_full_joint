@@ -2928,6 +2928,8 @@ def main():
     checks.add_argument('--d-decision',type=Path,metavar='COMPETITION_DIR')
     checks.add_argument('--d-transfer',type=Path,metavar='DECISION_DIR',
                         help='Replay legacy D score changes offline, without any physical steps')
+    checks.add_argument('--env-math', action='store_true',
+                        help='Compute capacity and lifecycle bounds from archived counts only')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2965,6 +2967,9 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.env_math:
+        from comparison.environment_math import run as math_review
+        return math_review(out, flow_bound)
     if args.audit_d:
         return deployment_audit(*args.audit_d,out,bias_ablation=args.ablate_d_bias)
     if args.d_output:

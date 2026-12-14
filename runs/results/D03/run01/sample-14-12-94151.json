@@ -1,0 +1,115 @@
+{
+  "name": "sample-14-12-94151",
+  "tape": 94151,
+  "prefix": {
+    "passed": 240,
+    "peak": 72,
+    "pending": [
+      29
+    ],
+    "elapsed": 7200,
+    "admitted": 611580,
+    "copies": 85,
+    "holding": 0.19903177439637504,
+    "matrix": "4384acee22ec90afcb270e09f8c79f93a68ad057e2843292146f58847127f706"
+  },
+  "seconds": 7200.0,
+  "outcomes": {
+    "hold": {
+      "label": "sample-14-12-94151-hold",
+      "prefix": {
+        "passed": 240,
+        "peak": 72,
+        "pending": [
+          29
+        ],
+        "elapsed": 7200,
+        "admitted": 611580,
+        "copies": 85,
+        "holding": 0.19903177439637504,
+        "matrix": "4384acee22ec90afcb270e09f8c79f93a68ad057e2843292146f58847127f706"
+      },
+      "second": {
+        "passed": 240,
+        "peak": 183,
+        "pending": [
+          0,
+          38
+        ],
+        "elapsed": 14400,
+        "admitted": 1249302,
+        "copies": 85,
+        "holding": 0.19903177439637504,
+        "matrix": "4384acee22ec90afcb270e09f8c79f93a68ad057e2843292146f58847127f706"
+      },
+      "complete": {
+        "counts": [
+          611580,
+          637722
+        ],
+        "means": [
+          0.3704226564613991,
+          0.5222015962888767
+        ],
+        "raw": [
+          -3.903258339010366,
+          -5.421047737285143
+        ],
+        "reward": -9.324306076295509,
+        "switch": 0.0,
+        "e2e_ms": 447.9001351372187,
+        "p95_ms": 1469.8600439978848,
+        "p99_ms": 2717.2009633870216
+      },
+      "passed": 480,
+      "startup": 1.0,
+      "seconds": 7203.0,
+      "changed_bits": 0
+    },
+    "dynamic": {
+      "label": "sample-14-12-94151-dynamic",
+      "prefix": {
+        "passed": 240,
+        "peak": 72,
+        "pending": [
+          29
+        ],
+        "elapsed": 7200,
+        "admitted": 611580,
+        "copies": 85,
+        "holding": 0.19903177439637504,
+        "matrix": "4384acee22ec90afcb270e09f8c79f93a68ad057e2843292146f58847127f706"
+      },
+      "second": {
+        "passed": 10,
+        "peak": 2614,
+        "pending": [
+          0,
+          2614
+        ],
+        "elapsed": 7530,
+        "admitted": 640159,
+        "copies": 88,
+        "holding": 0.19396344304216487,
+        "matrix": "692aeb5a42a8121d1f6d2872d58151c76b2f69a0d213fb88d207b8bb6d02078e"
+      },
+      "complete": null,
+      "passed": 250,
+      "startup": 0.5208333333333334,
+      "seconds": 330.0,
+      "changed_bits": 111
+    }
+  },
+  "boundary": {
+    "state": "898307d93db1b7c28877e6b4a8ef3dc2da608bcd8388f56c60a8076f7ec91314",
+    "cursor": 611580,
+    "ages": [
+      [
+        611580.0,
+        29.0,
+        226519.1579944687,
+        14.727582953977617
+      ]
+    ]
+  }
+}

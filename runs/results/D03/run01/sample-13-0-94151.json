@@ -1,0 +1,35 @@
+{
+  "name": "sample-13-0-94151",
+  "tape": 94151,
+  "prefix": {
+    "passed": 6,
+    "peak": 2742,
+    "pending": [
+      2742
+    ],
+    "elapsed": 210,
+    "admitted": 17919,
+    "copies": 93,
+    "holding": 0.19176752181299603,
+    "matrix": "38abafdf9e784ed2d6d31562bf76da388f97eecf566af7242a0d697718f22ab8"
+  },
+  "seconds": 210.0,
+  "outcomes": {
+    "hold": {
+      "label": "sample-13-0-94151-hold",
+      "complete": null,
+      "second": null,
+      "startup": 0.0125,
+      "passed": 6,
+      "seconds": 0
+    },
+    "dynamic": {
+      "label": "sample-13-0-94151-dynamic",
+      "complete": null,
+      "second": null,
+      "startup": 0.0125,
+      "passed": 6,
+      "seconds": 0
+    }
+  }
+}

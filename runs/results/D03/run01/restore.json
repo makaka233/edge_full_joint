@@ -1,0 +1,33 @@
+{
+  "tape": 94151,
+  "state": "03f1188ad130ec79cc7cb5500e34ca18f02e2089c3cbfdbf5720c62b0be2b79b",
+  "observations": [
+    {
+      "state": "b04ec76cdbbbfa88fb1a838535500f94e090620d2152b5331c9395bbed5325f4",
+      "cursor": 614196,
+      "finish": "73e2df1a4d575dec9bbd98b9c037d324b8c30287c477db9d5d6427063a5f8c60",
+      "events": {
+        "events": 6912444,
+        "stale": 697199,
+        "decisions": 1713328,
+        "completed": 614164,
+        "timeouts": 0,
+        "heap_size": 22
+      }
+    },
+    {
+      "state": "b04ec76cdbbbfa88fb1a838535500f94e090620d2152b5331c9395bbed5325f4",
+      "cursor": 614196,
+      "finish": "73e2df1a4d575dec9bbd98b9c037d324b8c30287c477db9d5d6427063a5f8c60",
+      "events": {
+        "events": 6912444,
+        "stale": 697199,
+        "decisions": 1713328,
+        "completed": 614164,
+        "timeouts": 0,
+        "heap_size": 22
+      }
+    }
+  ],
+  "seconds": 60
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "seed": 94151,
+    "offsets": [
+      0,
+      611580,
+      1249302,
+      1870489
+    ],
+    "sha": [
+      "2513ca9b8295abec5f1a9d08cd508b60c10414cf8d77bbd1a18161639e04806d",
+      "1b266fc3de0df7ebde9fb5d7fbc94b358c3cec9346dce5460069342e02e6b7ee",
+      "5be3778b575d9d61029ca0dd1da628ed47ad822ee6db8653a42347dd13ebafcd"
+    ]
+  },
+  {
+    "seed": 94152,
+    "offsets": [
+      0,
+      987110,
+      1916219,
+      2875374
+    ],
+    "sha": [
+      "45beaac5338b15c18926f91fa133cb60e0d43aa1c37be1cab6b521b4a8ce5809",
+      "6fe5cf74f7fa29bdd1e5342b2795926851568a2d9a80c46c4f283193cb5a6a31",
+      "9df95415f46b9da808990f3c6a4411383f7753150d054801aa7cd56824fca132"
+    ]
+  },
+  {
+    "seed": 94153,
+    "offsets": [
+      0,
+      855858,
+      1792200,
+      2678820
+    ],
+    "sha": [
+      "bcdf0b1ec8e6d59c8b2e9f82fba6c2f8e940606f1d36c4836d6cd6234729609a",
+      "5a9757aefac7c5edda46c18eb9decaffe0e94983a2d48ac8aecf2b5e17d45d45",
+      "b44412f5e058e30ce60c0cb7d0dd8c26368c76ca82c20f0e03de4a69f98c4f1a"
+    ]
+  },
+  {
+    "seed": 94154,
+    "offsets": [
+      0,
+      973379,
+      1966335,
+      2941207
+    ],
+    "sha": [
+      "b6585b768105a9f58a588dbf82a298dcb2f7161cb41ecc7769c7433c0b547e24",
+      "44a17ea7d1d387bec1dc88a5696f8a842ad865497f3ad176d36bc974122b2f14",
+      "a32291b694aa083aff67cf18ead6b51551aac71a36b03ab620762de89e029d4b"
+    ]
+  }
+]

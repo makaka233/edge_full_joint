@@ -1,0 +1,97 @@
+{
+  "name": "sample-14-3-94154",
+  "tape": 94154,
+  "prefix": {
+    "passed": 240,
+    "peak": 413,
+    "pending": [
+      64
+    ],
+    "elapsed": 7200,
+    "admitted": 973379,
+    "copies": 90,
+    "holding": 0.1969754630902234,
+    "matrix": "5cd6ae1933a797d23176656259cc00d9ebb46c29916cf8e3e79e64593364e8c8"
+  },
+  "seconds": 7200.0,
+  "outcomes": {
+    "hold": {
+      "label": "sample-14-3-94154-hold",
+      "prefix": {
+        "passed": 240,
+        "peak": 413,
+        "pending": [
+          64
+        ],
+        "elapsed": 7200,
+        "admitted": 973379,
+        "copies": 90,
+        "holding": 0.1969754630902234,
+        "matrix": "5cd6ae1933a797d23176656259cc00d9ebb46c29916cf8e3e79e64593364e8c8"
+      },
+      "second": {
+        "passed": 165,
+        "peak": 2505,
+        "pending": [
+          0,
+          2505
+        ],
+        "elapsed": 12180,
+        "admitted": 1661686,
+        "copies": 90,
+        "holding": 0.1969754630902234,
+        "matrix": "5cd6ae1933a797d23176656259cc00d9ebb46c29916cf8e3e79e64593364e8c8"
+      },
+      "complete": null,
+      "passed": 405,
+      "startup": 0.84375,
+      "seconds": 4980.0,
+      "changed_bits": 0
+    },
+    "dynamic": {
+      "label": "sample-14-3-94154-dynamic",
+      "prefix": {
+        "passed": 240,
+        "peak": 413,
+        "pending": [
+          64
+        ],
+        "elapsed": 7200,
+        "admitted": 973379,
+        "copies": 90,
+        "holding": 0.1969754630902234,
+        "matrix": "5cd6ae1933a797d23176656259cc00d9ebb46c29916cf8e3e79e64593364e8c8"
+      },
+      "second": {
+        "passed": 2,
+        "peak": 2852,
+        "pending": [
+          0,
+          2852
+        ],
+        "elapsed": 7290,
+        "admitted": 985709,
+        "copies": 94,
+        "holding": 0.20111212423736205,
+        "matrix": "2df70f74f4af44469d54e5cb1ff037f73e7ce80674a353f9c3432e5e3f0a5cc0"
+      },
+      "complete": null,
+      "passed": 242,
+      "startup": 0.5041666666666667,
+      "seconds": 90.0,
+      "changed_bits": 128
+    }
+  },
+  "boundary": {
+    "state": "cd12d9688f92a73835e1e22ac56fd4b4749135583078c4137556b0c24a452cfa",
+    "cursor": 973379,
+    "ages": [
+      [
+        973379.0,
+        64.0,
+        628991.3690132371,
+        17.495425934906052
+      ]
+    ]
+  }
+}

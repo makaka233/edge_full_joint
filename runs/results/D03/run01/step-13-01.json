@@ -1,0 +1,184 @@
+{
+  "init": 13,
+  "step": 1,
+  "updates": 1,
+  "norm": 1021.2118530273438,
+  "arms": [
+    {
+      "label": "train-13-1-7401-+1",
+      "tape": 7401,
+      "passed": 96,
+      "startup": 0.2,
+      "periods": [
+        {
+          "passed": 96,
+          "peak": 2527,
+          "pending": [
+            2527
+          ],
+          "elapsed": 2910,
+          "admitted": 275779,
+          "copies": 99,
+          "holding": 0.17761320591289423,
+          "matrix": "144c6f1682a077d8ce7bd2dac9a296340c493df664755cc0a15e9703e4080659"
+        }
+      ],
+      "complete": null,
+      "seconds": 2910.0
+    },
+    {
+      "label": "train-13-1-7401--1",
+      "tape": 7401,
+      "passed": 480,
+      "startup": 1.0,
+      "periods": [
+        {
+          "passed": 240,
+          "peak": 1091,
+          "pending": [
+            340
+          ],
+          "elapsed": 7200,
+          "admitted": 712814,
+          "copies": 97,
+          "holding": 0.20047165155279692,
+          "matrix": "f6fec538dc7501654c3ccff21ea37791ba1803d9989ae5be451626dbcc15f09e"
+        },
+        {
+          "passed": 240,
+          "peak": 66,
+          "pending": [
+            0,
+            26
+          ],
+          "elapsed": 14400,
+          "admitted": 1432293,
+          "copies": 101,
+          "holding": 0.18421206928587744,
+          "matrix": "5e99c9babf63f1e023d4939e91f15bdbc19fd96fcbab2867d4da26ddd72a2c7f"
+        }
+      ],
+      "complete": {
+        "counts": [
+          712814,
+          719479
+        ],
+        "means": [
+          2.42952520614855,
+          0.36654467940822594
+        ],
+        "raw": [
+          -24.4957237130383,
+          -3.921550102847471
+        ],
+        "reward": -28.41727381588577,
+        "switch": 0.07189123947933392,
+        "e2e_ms": 1393.235029209473
+      },
+      "seconds": 14401.0
+    },
+    {
+      "label": "train-13-1-8402-+1",
+      "tape": 8402,
+      "passed": 0,
+      "startup": 0.0,
+      "periods": [
+        {
+          "passed": 0,
+          "peak": 2836,
+          "pending": [
+            2836
+          ],
+          "elapsed": 30,
+          "admitted": 6609,
+          "copies": 98,
+          "holding": 0.177064550247918,
+          "matrix": "ff7a8fc377b36ef0dff9853a62a587708664b65794170593073b4049c055301c"
+        }
+      ],
+      "complete": null,
+      "seconds": 30.0
+    },
+    {
+      "label": "train-13-1-8402--1",
+      "tape": 8402,
+      "passed": 0,
+      "startup": 0.0,
+      "periods": [
+        {
+          "passed": 0,
+          "peak": 2970,
+          "pending": [
+            2970
+          ],
+          "elapsed": 30,
+          "admitted": 6609,
+          "copies": 95,
+          "holding": 0.18072516001182426,
+          "matrix": "a75463912360a97aac01e0ec21d6f84d42095fa847c42222515d4b2912bcda87"
+        }
+      ],
+      "complete": null,
+      "seconds": 30.0
+    },
+    {
+      "label": "train-13-1-93151-+1",
+      "tape": 93151,
+      "passed": 6,
+      "startup": 0.0125,
+      "periods": [
+        {
+          "passed": 6,
+          "peak": 2848,
+          "pending": [
+            2848
+          ],
+          "elapsed": 210,
+          "admitted": 19526,
+          "copies": 97,
+          "holding": 0.16379658322118232,
+          "matrix": "5cbb018d5ed946d924a84a35670a6e8f3b7c46fee8ebbe2a7b4542566a4d8bc9"
+        }
+      ],
+      "complete": null,
+      "seconds": 210.0
+    },
+    {
+      "label": "train-13-1-93151--1",
+      "tape": 93151,
+      "passed": 259,
+      "startup": 0.5395833333333333,
+      "periods": [
+        {
+          "passed": 240,
+          "peak": 83,
+          "pending": [
+            45
+          ],
+          "elapsed": 7200,
+          "admitted": 676142,
+          "copies": 98,
+          "holding": 0.18087311896680722,
+          "matrix": "c5fec8befb47644fd12d9d65bce98080238f44827e8f034dcf1cc1286c7ff5e2"
+        },
+        {
+          "passed": 19,
+          "peak": 2586,
+          "pending": [
+            0,
+            2586
+          ],
+          "elapsed": 7800,
+          "admitted": 732699,
+          "copies": 104,
+          "holding": 0.1690187506742442,
+          "matrix": "140c447fd56e2392a4bb0d21628539c5aaf8b11c2f7dbd9cdc9db4e01377a06e"
+        }
+      ],
+      "complete": null,
+      "seconds": 7800.0
+    }
+  ],
+  "score": 0.29201388888888885,
+  "settled": 1
+}

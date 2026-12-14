@@ -1,0 +1,35 @@
+{
+  "name": "mean-14-3-94154",
+  "tape": 94154,
+  "prefix": {
+    "passed": 16,
+    "peak": 2660,
+    "pending": [
+      2660
+    ],
+    "elapsed": 510,
+    "admitted": 70306,
+    "copies": 97,
+    "holding": 0.21165084585673166,
+    "matrix": "929a513c074ed2c0a3ca319d00cd8f1d463d7cd10b25a7be18f0c65880f6a6aa"
+  },
+  "seconds": 510.0,
+  "outcomes": {
+    "hold": {
+      "label": "mean-14-3-94154-hold",
+      "complete": null,
+      "second": null,
+      "startup": 0.03333333333333333,
+      "passed": 16,
+      "seconds": 0
+    },
+    "dynamic": {
+      "label": "mean-14-3-94154-dynamic",
+      "complete": null,
+      "second": null,
+      "startup": 0.03333333333333333,
+      "passed": 16,
+      "seconds": 0
+    }
+  }
+}

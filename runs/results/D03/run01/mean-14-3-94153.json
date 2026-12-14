@@ -1,0 +1,133 @@
+{
+  "name": "mean-14-3-94153",
+  "tape": 94153,
+  "prefix": {
+    "passed": 240,
+    "peak": 64,
+    "pending": [
+      55
+    ],
+    "elapsed": 7200,
+    "admitted": 855858,
+    "copies": 97,
+    "holding": 0.21165084585673166,
+    "matrix": "929a513c074ed2c0a3ca319d00cd8f1d463d7cd10b25a7be18f0c65880f6a6aa"
+  },
+  "seconds": 7200.0,
+  "outcomes": {
+    "hold": {
+      "label": "mean-14-3-94153-hold",
+      "prefix": {
+        "passed": 240,
+        "peak": 64,
+        "pending": [
+          55
+        ],
+        "elapsed": 7200,
+        "admitted": 855858,
+        "copies": 97,
+        "holding": 0.21165084585673166,
+        "matrix": "929a513c074ed2c0a3ca319d00cd8f1d463d7cd10b25a7be18f0c65880f6a6aa"
+      },
+      "second": {
+        "passed": 240,
+        "peak": 97,
+        "pending": [
+          0,
+          38
+        ],
+        "elapsed": 14400,
+        "admitted": 1792200,
+        "copies": 97,
+        "holding": 0.21165084585673166,
+        "matrix": "929a513c074ed2c0a3ca319d00cd8f1d463d7cd10b25a7be18f0c65880f6a6aa"
+      },
+      "complete": {
+        "counts": [
+          855858,
+          936342
+        ],
+        "means": [
+          0.3341499857425132,
+          0.3982879635487795
+        ],
+        "raw": [
+          -3.5531507032818634,
+          -4.194530481344526
+        ],
+        "reward": -7.74768118462639,
+        "switch": 0.0,
+        "e2e_ms": 367.6591266950157,
+        "p95_ms": 759.7563984287033,
+        "p99_ms": 1235.9538322315711
+      },
+      "passed": 480,
+      "startup": 1.0,
+      "seconds": 7201.0,
+      "changed_bits": 0
+    },
+    "dynamic": {
+      "label": "mean-14-3-94153-dynamic",
+      "prefix": {
+        "passed": 240,
+        "peak": 64,
+        "pending": [
+          55
+        ],
+        "elapsed": 7200,
+        "admitted": 855858,
+        "copies": 97,
+        "holding": 0.21165084585673166,
+        "matrix": "929a513c074ed2c0a3ca319d00cd8f1d463d7cd10b25a7be18f0c65880f6a6aa"
+      },
+      "second": {
+        "passed": 240,
+        "peak": 1171,
+        "pending": [
+          0,
+          910
+        ],
+        "elapsed": 14400,
+        "admitted": 1792200,
+        "copies": 98,
+        "holding": 0.2124773718788399,
+        "matrix": "0f6487e4d93e7c48603314d89246156faa5db7e95dbf5f64846aedff03f04b4b"
+      },
+      "complete": {
+        "counts": [
+          855858,
+          936342
+        ],
+        "means": [
+          0.3341499384776017,
+          2.4515145891246557
+        ],
+        "raw": [
+          -3.553150230632749,
+          -24.767592883196446
+        ],
+        "reward": -28.320743113829195,
+        "switch": 0.039969620071048935,
+        "e2e_ms": 1440.3755001984832,
+        "p95_ms": 820.3607961413111,
+        "p99_ms": 21179.538562905127
+      },
+      "passed": 480,
+      "startup": 1.0,
+      "seconds": 7323.0,
+      "changed_bits": 51
+    }
+  },
+  "boundary": {
+    "state": "af7313a0cf0668708ba607c666d3560acc66c8d6d25acaeeac5f083154c23f6e",
+    "cursor": 855858,
+    "ages": [
+      [
+        855858.0,
+        55.0,
+        285957.7130282143,
+        16.538608009443124
+      ]
+    ]
+  }
+}

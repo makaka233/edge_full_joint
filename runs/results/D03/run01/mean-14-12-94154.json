@@ -1,0 +1,97 @@
+{
+  "name": "mean-14-12-94154",
+  "tape": 94154,
+  "prefix": {
+    "passed": 240,
+    "peak": 1995,
+    "pending": [
+      1161
+    ],
+    "elapsed": 7200,
+    "admitted": 973379,
+    "copies": 92,
+    "holding": 0.20566606248549973,
+    "matrix": "d72256a4b582850891f1ff2dc4c691f120ee768950521664e3ac67ba82c50ae5"
+  },
+  "seconds": 7200.0,
+  "outcomes": {
+    "hold": {
+      "label": "mean-14-12-94154-hold",
+      "prefix": {
+        "passed": 240,
+        "peak": 1995,
+        "pending": [
+          1161
+        ],
+        "elapsed": 7200,
+        "admitted": 973379,
+        "copies": 92,
+        "holding": 0.20566606248549973,
+        "matrix": "d72256a4b582850891f1ff2dc4c691f120ee768950521664e3ac67ba82c50ae5"
+      },
+      "second": {
+        "passed": 63,
+        "peak": 2553,
+        "pending": [
+          0,
+          2553
+        ],
+        "elapsed": 9120,
+        "admitted": 1240140,
+        "copies": 92,
+        "holding": 0.20566606248549973,
+        "matrix": "d72256a4b582850891f1ff2dc4c691f120ee768950521664e3ac67ba82c50ae5"
+      },
+      "complete": null,
+      "passed": 303,
+      "startup": 0.63125,
+      "seconds": 1920.0,
+      "changed_bits": 0
+    },
+    "dynamic": {
+      "label": "mean-14-12-94154-dynamic",
+      "prefix": {
+        "passed": 240,
+        "peak": 1995,
+        "pending": [
+          1161
+        ],
+        "elapsed": 7200,
+        "admitted": 973379,
+        "copies": 92,
+        "holding": 0.20566606248549973,
+        "matrix": "d72256a4b582850891f1ff2dc4c691f120ee768950521664e3ac67ba82c50ae5"
+      },
+      "second": {
+        "passed": 2,
+        "peak": 2980,
+        "pending": [
+          0,
+          2980
+        ],
+        "elapsed": 7290,
+        "admitted": 985709,
+        "copies": 86,
+        "holding": 0.19920064498315015,
+        "matrix": "4534384021b33a61fa805a83c21c143ed3357caa2f2151d6e7639d28a45d73d2"
+      },
+      "complete": null,
+      "passed": 242,
+      "startup": 0.5041666666666667,
+      "seconds": 90.0,
+      "changed_bits": 68
+    }
+  },
+  "boundary": {
+    "state": "41369b67f22027b8a4cf879698b139f34ced8c7fa924db33fc2b74a6f3ed2454",
+    "cursor": 973379,
+    "ages": [
+      [
+        973379.0,
+        1161.0,
+        5149960.635139799,
+        22815.486616261034
+      ]
+    ]
+  }
+}

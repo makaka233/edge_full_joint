@@ -1,0 +1,408 @@
+{
+  "static": {
+    "n": 4,
+    "startup": 1.0,
+    "reached_second": 4,
+    "settled": 4,
+    "reward": -12.542833841642736,
+    "weighted_ms": 508.77293391141313
+  },
+  "results": [
+    {
+      "init": 13,
+      "step": 0,
+      "copies": 100,
+      "exact_layouts": 4,
+      "history_bits": 64.16666666666667,
+      "noise_bits": 110.625,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.03697916666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.03697916666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.13385416666666666,
+        "reached_second": 1,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.5166666666666666,
+        "reached_second": 4,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "copies": 44,
+      "exact_layouts": 4,
+      "history_bits": 59.0,
+      "noise_bits": 90.22656249999999,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.014583333333333332,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.014583333333333332,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "copies": 28,
+      "exact_layouts": 4,
+      "history_bits": 52.0,
+      "noise_bits": 54.1484375,
+      "varying_stages": 6.75,
+      "mean": {
+        "n": 4,
+        "startup": 0.005729166666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.005729166666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.004166666666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.5057291666666667,
+        "reached_second": 4,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 13,
+      "step": 6,
+      "copies": 28,
+      "exact_layouts": 4,
+      "history_bits": 49.666666666666664,
+      "noise_bits": 54.21875,
+      "varying_stages": 1.75,
+      "mean": {
+        "n": 4,
+        "startup": 0.014583333333333334,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.014583333333333334,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 13,
+      "step": 9,
+      "copies": 28,
+      "exact_layouts": 4,
+      "history_bits": 50.666666666666664,
+      "noise_bits": 54.0546875,
+      "varying_stages": 0.75,
+      "mean": {
+        "n": 4,
+        "startup": 0.013020833333333332,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.013020833333333332,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "copies": 28,
+      "exact_layouts": 4,
+      "history_bits": 49.0,
+      "noise_bits": 54.05468750000001,
+      "varying_stages": 0.25,
+      "mean": {
+        "n": 4,
+        "startup": 0.004166666666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.004166666666666667,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.0046875,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.5046875,
+        "reached_second": 4,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "copies": 98,
+      "exact_layouts": 4,
+      "history_bits": 58.666666666666664,
+      "noise_bits": 109.43750000000001,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.019791666666666666,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.019791666666666666,
+        "reached_second": 0,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.51875,
+        "reached_second": 3,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.7604166666666666,
+        "reached_second": 4,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "copies": 98,
+      "exact_layouts": 4,
+      "history_bits": 52.333333333333336,
+      "noise_bits": 112.2734375,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.5192708333333332,
+        "reached_second": 2,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.5192708333333332,
+        "reached_second": 2,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "copies": 97,
+      "exact_layouts": 4,
+      "history_bits": 58.0,
+      "noise_bits": 111.6015625,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.5171874999999999,
+        "reached_second": 2,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.5171874999999999,
+        "reached_second": 2,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.39895833333333336,
+        "reached_second": 3,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.6458333333333334,
+        "reached_second": 4,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 6,
+      "copies": 95,
+      "exact_layouts": 4,
+      "history_bits": 61.0,
+      "noise_bits": 106.53906249999999,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.3536458333333333,
+        "reached_second": 1,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.3536458333333333,
+        "reached_second": 1,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 9,
+      "copies": 90,
+      "exact_layouts": 4,
+      "history_bits": 67.83333333333333,
+      "noise_bits": 105.515625,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.40625,
+        "reached_second": 2,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.5125,
+        "reached_second": 2,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      }
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "copies": 92,
+      "exact_layouts": 4,
+      "history_bits": 63.833333333333336,
+      "noise_bits": 107.0625,
+      "varying_stages": 28.0,
+      "mean": {
+        "n": 4,
+        "startup": 0.5208333333333333,
+        "reached_second": 3,
+        "settled": 1,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "hold": {
+        "n": 4,
+        "startup": 0.6666666666666666,
+        "reached_second": 3,
+        "settled": 2,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "sample": {
+        "n": 4,
+        "startup": 0.4859375,
+        "reached_second": 3,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      },
+      "common_prefix": {
+        "n": 4,
+        "startup": 0.521875,
+        "reached_second": 4,
+        "settled": 0,
+        "reward": null,
+        "weighted_ms": null
+      }
+    }
+  ]
+}

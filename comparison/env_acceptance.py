@@ -27,7 +27,15 @@ PARTS = ('mean_ms','uplink_ms','first_wired_ms','interstage_ms','compute_ms')
 def write(path, obj):
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(obj,ensure_ascii=False,allow_nan=False,indent=2)+'\n',encoding='utf8')
-    tmp.replace(path)
+    # Windows readers can briefly deny replacement of a progress file.
+    for attempt in range(21):
+        try:
+            tmp.replace(path)
+            break
+        except PermissionError:
+            if os.name != 'nt' or attempt == 20:
+                raise
+            time.sleep(.05)
 
 
 def bind(lib):

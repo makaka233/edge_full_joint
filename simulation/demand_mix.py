@@ -89,3 +89,21 @@ class MixDemand(EvolvingDemand):
             self.fields[0][3].ravel(),self.fields[2][3].ravel(),begin]
         assert users.shape==(self.n,21) and global_state.shape==(55,)
         return users,global_state
+
+    def current_node_rates(self):
+        """Derived current block intensity, with no RNG calls or future rows."""
+        rates=np.zeros((32,10))
+        if hasattr(self,'observed_block') and self.clock<self.observed_block[1]:
+            _,_,_,who,service,intensity=self.observed_block
+        else:
+            factor,_=self._intensity(self.clock)  # Mix override is deterministic.
+            factor*= (1+self.cfg['daily_amplitude']*np.sin(2*np.pi*self.clock/DAY+self.daily))[:,None]
+            exposure=factor*self.rate_scale*self.cfg['arrival_intensity_multiplier']/self.intervals
+            active=self.registered & self.on
+            person=np.flatnonzero(active & self.personal);device=np.flatnonzero(active & ~self.personal)
+            who=np.concatenate((device,np.repeat(person,len(self.options))))
+            service=np.concatenate((self.base[device],np.tile(self.options,len(person))))
+            intensity=exposure[self.location[who]//8,service].copy()
+            intensity[len(device):]*=self.pref[person].ravel()
+        np.add.at(rates,(self.location[who],service),intensity)
+        return rates

@@ -199,7 +199,7 @@ def connect_continuous(lib):
     return lib
 
 
-def full_state(sim,source,ledger,old,period,horizon):
+def full_state(sim,source,ledger,old,period,horizon,relations=False):
     """Full current arrays are the observation; no queue truncation/top-k."""
     from simulation.topology import CPU,WORK,INPUT,OUT,RAMSSD_STAGE,RAMSSD_NODE,STAGE_SERVICE,PATHS
     jobs_n=sim.lib.review_state(sim.handle,None,None,None)
@@ -212,9 +212,25 @@ def full_state(sim,source,ledger,old,period,horizon):
     stage=np.column_stack((WORK,INPUT,OUT,RAMSSD_STAGE,old))
     node=np.column_stack((CPU,RAMSSD_NODE,np.arange(32)//8,old.T,PATHS))
     ages=sim.ages(min(period,horizon))
-    return dict(jobs=jobs,resources=resources,users=users,demand=demand,meta=meta,
+    observation=dict(jobs=jobs,resources=resources,users=users,demand=demand,meta=meta,
         ledger=np.column_stack((np.arange(len(ages)),ages)),stage=stage,node=node,
         clock=np.array([period,horizon,float(period>=horizon),ledger.gamma]))
+    if relations:
+        from simulation.topology import SERVICES
+        queue=np.zeros((28,2));node_queue=np.zeros((32,2))
+        if len(jobs):
+            lookup=np.full((10,3),-1,int)
+            for service,chain in enumerate(SERVICES):lookup[service,:len(chain)]=chain
+            ids=lookup[jobs[:,4].astype(int),jobs[:,5].astype(int)]
+            np.add.at(queue[:,0],ids,1.)
+            np.add.at(queue[:,1],ids,np.maximum(0,meta[0]-jobs[:,2]))
+            cpu=jobs[:,8]<32;nodes=jobs[cpu,8].astype(int)
+            remaining=np.maximum(0,jobs[cpu,13]-jobs[cpu,14]*(meta[0]-resources[nodes,2]))
+            np.add.at(node_queue[:,0],nodes,remaining)
+            np.add.at(node_queue[:,1],nodes,1.)
+        observation.update(placement_rates=source.current_node_rates().T[STAGE_SERVICE],
+                           placement_queues=queue,placement_node_queues=node_queue)
+    return observation
 
 
 def run_continuous(out,args):
@@ -232,11 +248,16 @@ def run_continuous(out,args):
         lib,meta=build(out,acceptance=True)
         library=(out/('physical.dll' if os.name=='nt' else 'physical.so')).resolve()
     connect_continuous(lib)
-    learner=PlacementPPO(args.d12_seed)
+    loaded=(torch.load(args.d12_resume or args.d12_checkpoint,weights_only=False)
+            if args.d12_resume or args.d12_checkpoint else None)
+    variant=loaded.get('variant','baseline') if loaded else (getattr(args,'d14',None) or 'baseline')
+    if getattr(args,'d14',None) and args.d14!=variant:raise ValueError('Checkpoint policy variant mismatch')
+    relational_state=bool(getattr(args,'d14',None)) or (loaded is not None and loaded.get('experiment')=='D14')
+    learner=PlacementPPO(args.d12_seed,variant=variant)
     source=MixDemand(args.d12_traffic)
     horizon=args.d12_periods
     if args.d12_resume:
-        state=torch.load(args.d12_resume,weights_only=False)
+        state=loaded
         args.d12_seed=state['model_seed']
         if state['library_sha']!=meta['dll_sha256']:
             # Explicit compatibility proof for the D12 reader-bound correction.
@@ -267,13 +288,13 @@ def run_continuous(out,args):
         initial_hash=state['initial_hash']
     else:
         if args.d12_checkpoint:
-            state=torch.load(args.d12_checkpoint,weights_only=False)
+            state=loaded
             learner.actor.load_state_dict(state['actor'])
         sim=Physical(lib,lib.review_create(0,horizon));lib.review_continuous(sim.handle)
         ledger=CohortCredit(horizon);old=np.zeros((28,32),bool)
         period=offset=0;layouts=[];costs=[];rollout=[];rows=[];current=None
         initial_hash=weights(learner.actor)
-    manifest=dict(experiment='D12',sha=sha,library=str(library),**meta,
+    manifest=dict(experiment='D14' if relational_state else 'D12',variant=variant,sha=sha,library=str(library),**meta,
         seed=args.d12_seed,traffic=source.seed,horizon=horizon,train=not args.d12_eval,
         wall_budget=args.d12_seconds,initial_hash=initial_hash,resume=str(args.d12_resume),
         configuration={p:sha256((PROJECT/p).read_bytes()).hexdigest() for p in
@@ -293,13 +314,14 @@ def run_continuous(out,args):
             generator=learner.generator.get_state(),updates=learner.updates,source=source,ledger=ledger,
             horizon=horizon,old=old,period=period,offset=offset,layouts=layouts,costs=costs,
             rollout=rollout,rows=rows,current=current,initial_hash=initial_hash,
-            library_sha=meta['dll_sha256'],model_seed=args.d12_seed,sha=sha),path)
+            library_sha=meta['dll_sha256'],model_seed=args.d12_seed,sha=sha,
+            variant=variant,experiment=manifest['experiment']),path)
         return str(path.resolve())
     try:
         status='running';last_checkpoint=checkpoint('initial')
         while not ledger.settled:
             if current is None:
-                obs=full_state(sim,source,ledger,old,period,horizon)
+                obs=full_state(sim,source,ledger,old,period,horizon,relations=relational_state)
                 with torch.no_grad():
                     if period<horizon:
                         x,trace,logp,entropy,value=learner.actor.action(obs,learner.generator)
@@ -325,7 +347,7 @@ def run_continuous(out,args):
             if end==boundary:
                 reward=ledger.record(period,sim.ages(min(period+1,horizon)),current['cost'])
                 source.advance()
-                nxt=full_state(sim,source,ledger,old,period+1,horizon)
+                nxt=full_state(sim,source,ledger,old,period+1,horizon,relations=relational_state)
                 with torch.no_grad():bootstrap=0. if ledger.settled else float(learner.actor.encode(nxt)[2])
                 update=None
                 if not args.d12_eval:

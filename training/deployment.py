@@ -325,11 +325,14 @@ class CohortCredit:
 
 class PlacementPPO:
     """D12 on-policy PPO/GAE. Rollout cuts bootstrap; backlog never terminates."""
-    def __init__(self,seed,lr=3e-4,gamma=.99,lam=.95):
-        from agents.deployment.policy import JointPlacementPPO
+    def __init__(self,seed,lr=3e-4,gamma=.99,lam=.95,variant='baseline'):
+        from agents.deployment.policy import JointPlacementPPO,RelationalPlacementPPO
+        if variant not in ('baseline','relational','no-chain','no-prefix'):raise ValueError('Unknown placement variant')
+        self.variant=variant
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(seed)
-            self.actor=JointPlacementPPO()
+            self.actor=(JointPlacementPPO() if variant=='baseline' else
+                RelationalPlacementPPO(chain=variant!='no-chain',prefix=variant!='no-prefix'))
         self.optimizer=torch.optim.Adam(self.actor.parameters(),lr=lr)
         self.generator=torch.Generator().manual_seed(seed+127)
         self.gamma,self.lam=gamma,lam

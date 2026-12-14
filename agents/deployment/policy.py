@@ -230,12 +230,24 @@ class JointPlacementPPO(nn.Module):
         joint=self.joint(torch.cat((stage,node))[None])[0]
         return joint[:28],joint[28:],self.value(context).squeeze()
 
+    def construction_context(self,obs,stage,node,value):
+        return None
+
+    def construction_logits(self,obs,stage,node,value,x,free,cap,k,coverage,active,context):
+        extra=np.column_stack((free/cap,np.full(32,x[k].mean()),x.mean(0),x[k]))
+        features=torch.cat((stage[k].expand(32,-1),node,self.tensor(extra)),-1)
+        logits=self.cell(features).squeeze(-1)
+        stop=self.stop(torch.cat((stage[k],value.new_tensor([x[k].mean(),x.mean()])))).reshape(1)
+        return logits,stop
+
     def action(self,obs,generator=None,trace=None,greedy=False):
         stage,node,value=self.encode(obs)
+        context=self.construction_context(obs,stage,node,value)
         x=np.zeros((28,32),bool)
         size=np.column_stack((RAM_STAGE,SSD_STAGE))
         cap=np.column_stack((RAM_NODE,SSD_NODE))
         free=cap.copy()
+        active=np.ones(28,bool)
         tokens=[];logps=[];entropies=[];cursor=0
         # A fixed round-robin order makes the conditional likelihood exact and
         # gives all stages a chance to add replicas before the next round.
@@ -248,10 +260,7 @@ class JointPlacementPPO(nn.Module):
                     feasible[n]=can_complete(x)
                     x[k,n]=False
                 if not feasible.any():raise RuntimeError('No completion for coverage prefix')
-            extra=np.column_stack((free/cap,np.full(32,x[k].mean()),x.mean(0),x[k]))
-            features=torch.cat((stage[k].expand(32,-1),node,self.tensor(extra)),-1)
-            logits=self.cell(features).squeeze(-1)
-            stop=self.stop(torch.cat((stage[k],value.new_tensor([x[k].mean(),x.mean()])))).reshape(1)
+            logits,stop=self.construction_logits(obs,stage,node,value,x,free,cap,k,coverage,active,context)
             mask=torch.as_tensor(np.r_[feasible,not coverage])
             dist=torch.distributions.Categorical(logits=torch.cat((logits,stop)).masked_fill(~mask,-torch.inf))
             if trace is None:
@@ -272,3 +281,65 @@ class JointPlacementPPO(nn.Module):
         if trace is not None and cursor!=len(trace):raise ValueError('Long autoregressive trace')
         if not legal(x):raise RuntimeError('Autoregressive legality')
         return x,tokens,torch.stack(logps).sum(),torch.stack(entropies).sum(),value
+
+
+class RelationalPlacementPPO(JointPlacementPPO):
+    """D14: chain messages and full construction-prefix relations.
+
+    Zero-initialized residual readouts pair the initial distribution exactly
+    with D12. Extra features are observations, never action feasibility rules.
+    """
+    def __init__(self,width=32,chain=True,prefix=True):
+        super().__init__(width)
+        from simulation.native.inputs import SERVICES
+        previous=np.zeros((28,28));following=np.zeros((28,28));service=np.zeros((28,10))
+        for j,stages in enumerate(SERVICES['services']):
+            service[stages,j]=1
+            for a,b in zip(stages[:-1],stages[1:]):previous[b,a]=1;following[a,b]=1
+        self.register_buffer('previous',torch.tensor(previous,dtype=torch.float32))
+        self.register_buffer('following',torch.tensor(following,dtype=torch.float32))
+        self.register_buffer('service',torch.tensor(service,dtype=torch.float32))
+        self.chain_enabled,self.prefix_enabled=chain,prefix
+        self.relation=nn.Sequential(nn.Linear(3*width+44,width),nn.Tanh(),nn.Linear(width,width),nn.Tanh())
+        self.relation_cell=nn.Sequential(nn.Linear(5*width+12,width),nn.Tanh(),nn.Linear(width,1,bias=False))
+        self.relation_stop=nn.Sequential(nn.Linear(4*width+4,width),nn.Tanh(),nn.Linear(width,1,bias=False))
+        nn.init.zeros_(self.relation_cell[-1].weight)
+        nn.init.zeros_(self.relation_stop[-1].weight)
+
+    def construction_context(self,obs,stage,node,value):
+        previous=self.previous if self.chain_enabled else torch.zeros_like(self.previous)
+        following=self.following if self.chain_enabled else torch.zeros_like(self.following)
+        rates=self.tensor(obs['placement_rates'])
+        queues=self.tensor(obs['placement_queues'])
+        related=self.relation(torch.cat((stage,previous@stage,following@stage,
+                                         rates,self.service,queues[:,:2]),-1))
+        return related,previous,following
+
+    def construction_logits(self,obs,stage,node,value,x,free,cap,k,coverage,active,context):
+        logits,stop=super().construction_logits(obs,stage,node,value,x,free,cap,k,coverage,active,context)
+        related,previous,following=context
+        prefix=value.new_tensor(x if self.prefix_enabled else np.zeros_like(x))
+        counts=prefix.sum(1).clamp_min(1)
+        placed=prefix@node/counts[:,None]
+        occupied=prefix.T@related/prefix.sum(0).clamp_min(1)[:,None]
+        prev=(previous@placed)[k];nxt=(following@placed)[k]
+        progress=value.new_tensor(active)@related/value.new_tensor(active).sum().clamp_min(1)
+        raw=obs['placement_rates'][k]
+        paths=obs['node'][:,32:64]
+        prev_nodes=(previous[k]@prefix).detach().numpy()
+        next_nodes=(following[k]@prefix).detach().numpy()
+        # Mean path serialization coefficients, not predictions of actual S routes.
+        prev_path=prev_nodes@paths/max(1.,prev_nodes.sum())
+        next_path=paths@next_nodes/max(1.,next_nodes.sum())
+        prefix_np=prefix.detach().numpy()
+        own=prefix_np[k]
+        queues=obs['placement_node_queues']
+        numeric=np.column_stack((raw,np.full(32,raw.sum()),queues,
+            prev_path*obs['stage'][k,1],next_path*obs['stage'][k,2],
+            prev_nodes,next_nodes,own,free/cap,np.full(32,float(coverage))))
+        features=torch.cat((related[k].expand(32,-1),node,occupied,
+                             prev.expand(32,-1),nxt.expand(32,-1),self.tensor(numeric)),-1)
+        logits=logits+self.relation_cell(features).squeeze(-1)
+        scalars=value.new_tensor([float(coverage),float(active.sum())/28,float(x[k].sum())/32,float(x.sum())/896])
+        stop=stop+self.relation_stop(torch.cat((related[k],prev,nxt,progress,scalars))).reshape(1)
+        return logits,stop

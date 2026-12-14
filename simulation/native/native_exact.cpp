@@ -895,7 +895,7 @@ public:
    f.write(stage_state.data(),stage_len);
    if(!f)throw runtime_error("native checkpoint write failed");
  }
- void restore_checkpoint(const string&filename){
+ void restore_checkpoint(const string&filename,const Engine*frozen=nullptr){
    if(scheduler_callback||terminal_callback)
       throw runtime_error("cannot restore into callback engine");
    ifstream f(filename,ios::binary);
@@ -941,12 +941,24 @@ public:
    uint64_t rnglen;read_pod(f,rnglen);
    if(rnglen>20000)throw runtime_error("checkpoint RNG state too large");
    string state(rnglen,'\0');f.read(state.data(),rnglen);
-   std::istringstream in(state);in>>srng;
    uint64_t stage_rng_len;read_pod(f,stage_rng_len);
    if(stage_rng_len>20000)throw runtime_error("checkpoint stage RNG too large");
    string stage_state(stage_rng_len,'\0');f.read(stage_state.data(),stage_rng_len);
-   std::istringstream in_stage(stage_state);in_stage>>stage_rng;
-   if(!f || !in || !in_stage)throw runtime_error("checkpoint RNG state corrupt");
+   if(!f)throw runtime_error("checkpoint RNG state truncated");
+   if(frozen){
+     // A live comparison fork already owns an unchanged source engine.
+     // Check its RNG serialization against the file before copying the
+     // standard engines by value, avoiding platform text extraction.
+     std::ostringstream expected,expected_stage;
+     expected<<frozen->srng;expected_stage<<frozen->stage_rng;
+     if(expected.str()!=state || expected_stage.str()!=stage_state)
+       throw runtime_error("checkpoint RNG differs from frozen source");
+     srng=frozen->srng;stage_rng=frozen->stage_rng;
+   }else{
+     std::istringstream in(state);in>>srng;
+     std::istringstream in_stage(stage_state);in_stage>>stage_rng;
+     if(!in || !in_stage)throw runtime_error("checkpoint RNG state corrupt");
+   }
    if(compact_requests&&ring_requests.empty())throw runtime_error("checkpoint bounded ring missing");
    if(native_s24_enabled&&native_s24_weights.size()!=14081)
       throw runtime_error("checkpoint S24 weights missing");

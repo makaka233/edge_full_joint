@@ -219,7 +219,7 @@ def report(folder, out):
     stage = np.array([services['ram_stage'],services['ssd_stage']]).T
     host = np.array([configuration['ram_node'],configuration['ssd_node']]).T
     rates = {}
-    masks, trials, rows, failures = {}, {}, [], set()
+    masks, trials, rows, failures, missing_failures = {}, {}, [], set(), set()
     executed = proposed = states = 0
     train_paths = sorted(folder.glob('train-*.json'))
     eval_paths = [folder/(tag+'.json') for tag in sorted(summary['results'])]
@@ -280,6 +280,10 @@ def report(folder, out):
                         if ref==b and cp.exists():
                             require(a['failure_sha']==file_hash(cp),'failed checkpoint SHA')
                             failures.add(cp.name)
+                        elif ref==b:
+                            require(isinstance(a['failure_sha'],str) and len(a['failure_sha'])==64,
+                                    'missing failure fingerprint')
+                            missing_failures.add(cp.name)
                     else:
                         footprint=2/32*np.sum((mask.T@stage)/host)
                         value=-(reward['delay_weight']*(a['mean_ms']/1000+a['carry_s'])
@@ -333,13 +337,19 @@ def report(folder, out):
                 np.testing.assert_array_equal(x,y)
             initial.append([tag,other])
     checkpoints=[]
-    for path in sorted(folder.glob('*.pt')):
-        side=read(path.with_suffix('.json'))
-        require(side['sha']==manifest['sha'] and side['sha256']==file_hash(path),
-                'model hash '+path.name)
-        checkpoints.append(dict(file=path.name,sha256=side['sha256']))
-    require(len(checkpoints)==len(manifest['variants'])*len(manifest['initializations'])*
-            len(manifest['checkpoints']), 'missing models')
+    for variant in manifest['variants']:
+        for init in manifest['initializations']:
+            for epoch in manifest['checkpoints']:
+                path=folder/f'{variant}-{init}-round{epoch}.pt'
+                side=read(path.with_suffix('.json'))
+                require(side['sha']==manifest['sha'] and side['variant']==variant and
+                        side['init']==init and side['epoch']==epoch,'model identity '+path.name)
+                require(isinstance(side['sha256'],str) and len(side['sha256'])==64,
+                        'missing model fingerprint '+path.name)
+                available=path.is_file()
+                if available:
+                    require(side['sha256']==file_hash(path),'model hash '+path.name)
+                checkpoints.append(dict(file=path.name,sha256=side['sha256'],verified=available))
     require(len(train_paths)==len(manifest['variants'])*len(manifest['initializations'])*
             len(manifest['train']), 'missing training trials')
     grouped=defaultdict(list)
@@ -380,11 +390,15 @@ def report(folder, out):
                 physical_seconds=sum(t['seconds'] for t in trials.values()),
                 tail_seconds=sum(t['tail_s'] for t in trials.values()),
                 verified_failure_files=len(failures),verified_models=checkpoints,
+                missing_failure_files=sorted(missing_failures),
+                missing_model_files=[x['file'] for x in checkpoints if not x['verified']],
                 identical_initial_pairs=initial,groups=overview,paired_last=paired,
                 plotted_points=rendered)
     write(out/'review.json',result)
     print(json.dumps(dict(train_trials=len(train_paths),eval_trials=len(eval_paths),
                           verified_failure_files=len(failures),initial_pairs=len(initial),
-                          model_files=len(checkpoints)),ensure_ascii=False),flush=True)
+                          model_files_verified=sum(x['verified'] for x in checkpoints),
+                          model_files_missing=sum(not x['verified'] for x in checkpoints),
+                          failure_files_missing=len(missing_failures)),ensure_ascii=False),flush=True)
     return result
 

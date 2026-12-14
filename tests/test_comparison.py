@@ -405,3 +405,40 @@ def test_static_winner_requires_proof_against_incomplete_candidates():
                b=dict(arrivals=1,complete=False))
     assert pf_winner([row],['a','b'],[{'b':11}])=='a'
     assert pf_winner([row],['a','b'],[{'b':9}]) is None
+
+
+def test_d_response_identifies_stage_and_position_changes():
+    from comparison.physical import _d_response
+    from math import erf, sqrt
+    x = np.zeros((28,32))
+    assert _d_response(x,x,.5)['tv_bound']==0
+    shift = _d_response(x,x+.01,.5)
+    assert shift['position_rms']==pytest.approx(0.)
+    assert shift['row_rms']==pytest.approx(.01)
+    y = x.copy()
+    y[0,:2] = [.5,-.5]
+    r = _d_response(x,y,.5)
+    assert r['row_rms']==0 and r['position_rms']==pytest.approx(sqrt(.5/896))
+    assert r['kl']==pytest.approx(1) and r['tv_bound']==pytest.approx(erf(.5))
+    with pytest.raises(ValueError):
+        _d_response(x,y,0)
+
+
+def test_d_controls_require_matrix_identity_and_matched_physics():
+    from comparison.physical import initial, _d_control, _d_match
+    from hashlib import sha256
+    x = initial(41).astype(np.uint8)
+    c = dict(replicas=dict(a=np.flatnonzero(x)),hashes=dict(a=sha256(x.tobytes()).hexdigest()))
+    np.testing.assert_array_equal(_d_control(c,'a'),x)
+    c['hashes']['a'] = 'stale'
+    with pytest.raises(ValueError):
+        _d_control(c,'a')
+    g = dict(complete=True,arrivals=10,pending=1,max_pending=2,above_1500=3,
+             extra_count=5,mean=400.,p95=500.,p99=600.,maximum=2000.,wireless=100.,
+             first=100.,between=50.,cpu=150.,last_after_boundary=.01)
+    _d_match(g,g)
+    for mismatch in [dict(complete=False),dict(arrivals=11),dict(pending=0)]:
+        with pytest.raises(ValueError):
+            _d_match(dict(g,**mismatch),g)
+    with pytest.raises(AssertionError):
+        _d_match(dict(g,p99=599.),g)

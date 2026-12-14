@@ -200,6 +200,7 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
+physical --d-quality CONTROLS --output DIR   Score first D proposals on matched full PF cohorts
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)

@@ -2096,6 +2096,142 @@ def pf_summary(source,out):
     (out/'summary.json').write_text(json.dumps(report,indent=2))
 
 
+def _d_response(mean, other, sigma):
+    """Separate row shifts from changes in relative node preferences."""
+    from math import erf, sqrt
+    delta = np.asarray(mean, float).reshape(28,32)-np.asarray(other, float).reshape(28,32)
+    if not np.isfinite(delta).all() or not np.isfinite(sigma) or sigma<=0:
+        raise ValueError('Invalid Gaussian proposal comparison')
+    shift = delta.mean(1,keepdims=True)
+    norm = float(np.linalg.norm(delta))
+    return dict(row_rms=float(np.sqrt(np.mean(shift**2))),
+                position_rms=float(np.sqrt(np.mean((delta-shift)**2))),
+                norm=norm, kl=.5*(norm/sigma)**2, tv_bound=erf(norm/(2*sqrt(2)*sigma)))
+
+
+def _d_actions(seed, case):
+    """One real actor and one draw. No access to the scoring cohort."""
+    import torch
+    from simulation.demand import EvolvingDemand
+    from simulation.topology import placement_features
+    from agents.timing.policy import StrictP8
+    from agents.deployment.policy import decode_scores_original
+    history = EvolvingDemand(case['seed'])
+    requests = history.read(0,H)
+    history.advance()
+    sample = stratified_pilot(requests,np.random.default_rng(8000+case['seed']),block=40)
+    if sha256(sample.tobytes()).hexdigest()!=case['history']['pilot_sha']:
+        raise ValueError('Previous cohort mismatch')
+    np.testing.assert_array_equal(history.history[-1].sum(0)/H,case['history']['prior_rps'])
+    agent = StrictP8(seed)
+    with torch.no_grad():
+        blank = placement_features(np.zeros((28,32),bool),EvolvingDemand(case['seed']))
+        boot = decode_scores_original(agent.d(blank).numpy())
+        features = placement_features(boot,history)
+        scores = agent.d(features).numpy()
+        mean = decode_scores_original(scores)
+        draw = agent.propose(features,1)
+    if agent.d_updates or agent.d_proposals!=1:
+        raise RuntimeError('Expected first untrained proposal')
+    return dict(boot=boot,mean=mean,draw=draw,scores=scores,latent=agent.proposals[1].latent.numpy(),
+                sigma=agent.sigma,logp=agent.proposals[1].behavior_log_probability)
+
+
+def _d_match(result, expected):
+    if not result['complete'] or not expected['complete']:
+        raise ValueError('Incomplete control')
+    for k in ('arrivals','pending','max_pending','above_1500','extra_count'):
+        if result[k]!=expected[k]:
+            raise ValueError(f'PF_VALUE control mismatch: {k}')
+    for k in ('mean','p95','p99','maximum','wireless','first','between','cpu','last_after_boundary'):
+        np.testing.assert_allclose(result[k],expected[k],rtol=1e-10,atol=1e-7,err_msg=k)
+
+
+def _d_control(case, name):
+    x = np.zeros(896,np.uint8)
+    x[case['replicas'][name]] = 1
+    x = x.reshape(28,32)
+    validate(x,False)
+    if sha256(x.tobytes()).hexdigest()!=case['hashes'][name]:
+        raise ValueError('Control matrix mismatch')
+    return x
+
+
+def d_quality(lib, out, controls, meta):
+    """Conditional D quality with T bypassed, using the same PF_VALUE engine."""
+    import torch
+    from simulation.native.inputs import TRAINING
+    from simulation.reward import holding_cost, system_reward
+    raw = controls.read_bytes()
+    source = json.loads(raw)
+    cases = source['cases']
+    if (source['study']!='pf-value' or source['sources']!=meta['sources']
+            or tuple(c['seed'] for c in cases)!=PF_SEEDS):
+        raise ValueError('PF_VALUE version or demand mismatch')
+    inits = TRAINING['seeds']
+    meta.update(study='d-quality',source=source['sha'],controls_sha256=sha256(raw).hexdigest(),
+                seeds=PF_SEEDS,inits=inits,torch=torch.__version__,numpy=np.__version__,updates=0)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    # Generate the actor actions before creating any test requests.
+    actions = {(i,c['seed']):_d_actions(i,c) for c in cases for i in inits}
+    for case,other in zip(cases,cases[1:]+cases[:1]):
+        seed = case['seed']
+        tails = []
+        windows,digest,plan = joint_windows(seed,H,days=PF_DAYS,continuation=tails)
+        if digest!=case['trace'] or plan[0]!=case['history']:
+            raise ValueError('Unmatched PF_VALUE arrivals')
+        _,rows,n,_ = windows[0]
+        extra = tails[0]
+        del windows,tails
+        audit = dict(seed=seed,trace=digest,history=plan[0],swapped=other['seed'],
+                     cohort=sha256(rows[:n].tobytes()).hexdigest(),
+                     continuation=sha256(rows[n:].tobytes()+extra.tobytes()).hexdigest(),
+                     responses={},arms={})
+        matrices,cache = {},{}
+
+        def replay(name, x, aware=True, expected=None):
+            x = np.ascontiguousarray(x,dtype=np.uint8)
+            validate(x,False)
+            matrices[name] = x
+            ident = sha256(x.tobytes()).hexdigest()
+            key = (aware,ident)
+            duplicate = cache.get(key)
+            if duplicate is None:
+                physical = pf_replay(lib,x,rows,n,extra,H,aware)
+                cache[key] = name
+            else:
+                physical = audit['arms'][duplicate]['physical']
+            holding = holding_cost(x)
+            value = system_reward(physical['mean']/1000,holding) if physical['complete'] else None
+            audit['arms'][name] = dict(matrix=ident,replicas=int(x.sum()),aware=aware,
+                    reused=duplicate,prior=_supply(x,plan[0]['prior_rps']),
+                    observed=_supply(x,plan[0]['observed_rps']),holding=holding,value=value,
+                    physical=physical)
+            print(seed,name,physical.get('mean',physical.get('reason')),physical['pending'],
+                  'reused '+duplicate if duplicate else 'ran',flush=True)
+            (out/f'quality-{seed}.json').write_text(json.dumps(audit,indent=2,allow_nan=False))
+            if expected:
+                _d_match(physical,case['expected'][expected])
+
+        for k in ('fixed','planned'):
+            matrix = _d_control(case,k)
+            replay(k+'_default',matrix,False,k)
+            replay(k,matrix,True,'aware' if k=='planned' else None)
+        for init in inits:
+            a,b = actions[init,seed],actions[init,other['seed']]
+            np.testing.assert_array_equal(a['boot'],b['boot'])
+            scores = _d_response(a['scores'],b['scores'],a['sigma'])
+            audit['responses'][init] = dict(**scores,sigma=a['sigma'],logp=a['logp'],
+                    history_flips=int((a['mean']!=b['mean']).sum()),
+                    exploration_flips=int((a['mean']!=a['draw']).sum()))
+            for k in ('scores','latent'):
+                matrices[f'i{init}_{k}'] = a[k]
+            for k in ('boot','mean','swap','draw'):
+                replay(f'i{init}_{k}',b['mean'] if k=='swap' else a[k])
+        np.savez_compressed(out/f'actions-{seed}.npz',**matrices)
+        del rows,extra
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -2106,6 +2242,7 @@ def main():
     checks.add_argument('--trace-study', action='store_true')
     checks.add_argument('--pf-value',action='store_true')
     checks.add_argument('--pf-summary',type=Path,metavar='VALUE_DIR')
+    checks.add_argument('--d-quality',type=Path,metavar='CONTROLS_JSON')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2179,6 +2316,8 @@ def main():
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if args.pf_value:
         return pf_value(lib,out,meta)
+    if args.d_quality:
+        return d_quality(lib,out,args.d_quality,meta)
     if args.observe_latency:
         return observe_latency(lib,out,args.observe_latency,meta)
     if args.balanced_holdout:

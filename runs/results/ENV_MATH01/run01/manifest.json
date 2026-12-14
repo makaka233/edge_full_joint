@@ -1,0 +1,37 @@
+{
+  "sha": "12ced28f88f2523d3add00448650fe6a6b3bd690",
+  "study": "ENV_MATH01",
+  "inputs": {
+    "runs/results/ENV_REVIEW_20261214/run01/controls.npz": "95423f05c93578df3a03390d9f8b629eff3abe59d2410e41711f11045e7b2b2c",
+    "runs/results/ENV_REVIEW_20261214/run01/validation_cuts.json": "fd7ccd08e2dc6c8d1a1e44103fdea52064240dea9bdb6148085a0cfacf72d42c",
+    "runs/results/D03/run01/evaluation.npz": "adb8f995f681adde4f138ddf3dffddc2598db0c2e41b05f2a4483fc335b44d92",
+    "runs/results/D04/run01/closed_counts.npz": "2804d3d6f150d3839dc62625c5797e57ff2be984393e93e2c092a89471e2c8e4",
+    "runs/results/LEGACY_DST01/run01/arrivals-1.npy": "9c0cf5c5025c4d446a52fa696cf3beb6a004c7abe2fc00df985dec69cfd76b36",
+    "runs/results/LEGACY_DST01/run01/proposal-1.npz": "48f5b949f27311c97f95cbbc518190e14df60ac3f676a5cfb65dbeafca697e5f",
+    "simulation/native/scenario.hpp": "52fd7521635e8fa98d1868c5a5c16386fcdf30dfecce957bedd77fa9fe5b4a50",
+    "configs/environment.yaml": "80c74a1c29ffa7c06a07721852d683b4f33137c95ea320603a751dc5d2f5b788",
+    "configs/services.yaml": "c711a65f1fbb68969d8a33b57d018011b06c9087c03b88fab3ef31e4cc05dbb8",
+    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540",
+    "simulation/demand.py": "dfa5f4bdb6f1712544dc01088c9d4cd9b2beb2e2dd7e73db201a4beac207dcd4",
+    "simulation/reward.py": "222a0afa00c6e25281ee8a041b4cc53afe31a7f66cd85125c20b750b4433f4de",
+    "simulation/native/inputs.py": "0e4a6d9ae256828d11f318af87611d092c002cb9062d2f03a5244bee075a8174",
+    "simulation/native/configuration.py": "69f6bf28878e9251e9ae7757cebb31b9484d1ece69a89f0a32823b46f82a9027"
+  },
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "physical_seconds": 0,
+  "updates": 0,
+  "reference_checks": 48,
+  "max_difference": 4.440892098500626e-16,
+  "epsilon": 1e-07,
+  "outputs": {
+    "7401.json": "101ff6cd092f1cd4ae02ce232eb240c47b942be504e53f9837218da74e2639f2",
+    "8402.json": "4166771f3f8c7d6948c062ca1fbbaa96f2946ff436b8b5b4b1359a29048e88ff",
+    "93151.json": "f96669f8f8d0476b9c95d8c5a23087ff71b6671ff6d00e41eb97f56aef5dd39f",
+    "93152.json": "bd737fdbee06d3eaa3cd6bebb6338c3a9cfcc2abdc30b2e1779dc9f0c55e8e5f",
+    "cold.json": "8fa458f819d9a85384039bdeb17af8aa01bbc0b1a5802d92e16d33b48b984d08",
+    "moments.json": "e095ab0428d17a4e6012b6d9db4e9c0e61985b20dc0b2669c074f94d89791308",
+    "summary.json": "ec96652f5373137ac00c8016f98dabd61915a62d600ba125a9e6a5a6b33aad97",
+    "transitions.json": "8c919b4fd2ddae2fcb5c9fdde7fe4cb25ca8d79b9a9c1d3971080fc8a68810c4"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "sha": "12ced28f88f2523d3add00448650fe6a6b3bd690",
+  "main": "29887e64d4f2b410b1a806a9453f5935f775fdea3e254727d87aa343211f8478",
+  "cases": 44,
+  "steps": 639,
+  "physical_seconds": 0,
+  "outputs": {
+    "arithmetic.json": "1e9592d1f9b3af479703330674c44063d77dea98391ddc3fa28eb3f20ff5f051",
+    "storage.json": "6082de2a356b6a9cb8c874e18ad5c5d5c8a5caf42180a5d3678f4f40ecee7f6c"
+  }
+}

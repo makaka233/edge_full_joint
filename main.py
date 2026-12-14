@@ -186,6 +186,9 @@ def command_for(action, options, build_dir=None):
                             '--steps', '2', '--traffic-scale', '0.025',
                             '--checkpoint-every', '2']
         output = output_path(options)
+    elif action == 'train' and '--legacy-cold' in options:
+        command = python + ['-m', 'comparison.legacy_dst']
+        output = output_path(options)
     else:
         command = python + ['-m', COMMANDS[action]]
         output = output_path(options)
@@ -204,6 +207,7 @@ def main(argv=None):
         epilog='''prepare / preflight / audit-config / check    Build, check resources, audit inputs, run tests
 smoke --output DIR                            Two windows at 2.5% traffic
 train / train-safe / resume --output DIR      Training, restartable training, restore with --resume PATH
+train --legacy-cold --output DIR              Pre-rebuild D/S/T first training block, current physics
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL

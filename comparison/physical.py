@@ -2941,6 +2941,15 @@ def main():
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
                         help='D09: short DirectMatrix training on MixDemand with fixed scheduling')
+    checks.add_argument('--d12',action='store_true',help='D12: full-state autoregressive PPO, continuous physics')
+    parser.add_argument('--d12-seed',type=int,default=20261215)
+    parser.add_argument('--d12-traffic',type=int,default=127201)
+    parser.add_argument('--d12-periods',type=int,default=8)
+    parser.add_argument('--d12-seconds',type=float,default=600.)
+    parser.add_argument('--d12-library',type=Path)
+    parser.add_argument('--d12-resume',type=Path)
+    parser.add_argument('--d12-checkpoint',type=Path)
+    parser.add_argument('--d12-eval',action='store_true')
     checks.add_argument('--d08',choices=['check','run'],
                         help='D08_IMPL01: nominal and observed load input ablation')
     checks.add_argument('--d08-report',type=Path,metavar='RUN',
@@ -2990,6 +2999,10 @@ def main():
     if args.d09:
         from comparison.d09 import run
         return run(out)
+    if args.d12:
+        from comparison.d09 import run_continuous
+        if args.d12_periods<1 or args.d12_seconds<=0:parser.error('Invalid D12 budget')
+        return run_continuous(out,args)
     if args.d08:
         from comparison.d08 import run
         return run(out,args.d08)

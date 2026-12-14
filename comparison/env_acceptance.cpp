@@ -15,6 +15,7 @@ struct Monitor {
     int mode, live=0, peak=0, horizon, submitted=0;
     double since=-1, longest=0., error=0.;
     uint64_t path_hash=0;
+    bool continuous=false;
     // N, choices, gap, transitions, same, forced remote, both, local/remote
     // preferred, advantage (estimated seconds), hop count and forced-only-local.
     double metrics[28][14]{};
@@ -24,7 +25,7 @@ struct Monitor {
         peak=max(peak,live);
         if(live>2500 && since<0){
             since=engine.now;
-            engine.review_stop=since+30.;
+            if(!continuous)engine.review_stop=since+30.;
         }else if(live<=2500 && since>=0){
             longest=max(longest,engine.now-since);
             engine.review_stop=numeric_limits<double>::infinity();
@@ -52,6 +53,7 @@ static void finish(int id,double now,int cancelled){
     for(int i=0;i<4;i++){c.times[i+1]+=q.elapsed[i];err-=q.elapsed[i];}
     m.error=max(m.error,abs(err));
     // Integer millisecond histogram, no truncation. Report the containing ms bin.
+    if(m.continuous)return; // Training keeps exact sums, without unbounded histograms.
     size_t idx=size_t(seconds*1000);
     if(idx>=c.bins.size())c.bins.resize(idx+1);
     ++c.bins[idx];
@@ -228,6 +230,76 @@ extern "C" FAST_API int review_snapshot(Monitor*m,const char*path){
 // D06 comparisons fork only at a fully consumed period boundary. The engine
 // checkpoint deliberately excludes callback addresses and guard bookkeeping.
 extern "C" FAST_API Engine *review_engine(Monitor*m){return &m->engine;}
+// D12: opt-in continuous training. The historical acceptance gate is unchanged.
+extern "C" FAST_API void review_continuous(Monitor*m){
+    m->continuous=true;m->engine.review_stop=numeric_limits<double>::infinity();
+}
+// Lossless current physical decision state (no future arrivals). One row per
+// live request/job, including queue order and valid completion-event tie order.
+extern "C" FAST_API int review_state(Monitor*m,double*jobs,double*resources,double*meta){
+    auto&e=m->engine;
+    if(!e.pending_arrivals.empty())return -1;
+    double due[168],serials[168]{};
+    fill(due,due+168,-1.);
+    auto heap=e.heap;
+    while(!heap.empty()){
+        auto v=heap.top();heap.pop();
+        if(v.type==0&&v.gen==e.resources[v.idx].gen){due[v.idx]=v.at;serials[v.idx]=double(v.serial);}
+    }
+    int count=0;
+    for(int i=0;i<168;i++){
+        const auto&r=e.resources[i];
+        if(resources){double vals[]={double(i),r.cap,r.last,double(r.gen),due[i],serials[i]};
+            copy(vals,vals+6,resources+6*i);}
+        for(size_t j=0;j<r.jobs.size();j++){
+            const auto&a=r.jobs[j];const auto&q=e.R(a.owner);
+            if(jobs){double vals[]={double(q.id),double(q.user),q.at,double(q.access),double(q.service),
+                double(q.stage),double(q.src),double(q.dest),double(q.active_res),double(q.active_job),
+                double(a.owner),double(a.id),double(a.hop),a.remaining,a.rate,double(j)};
+                copy(vals,vals+16,jobs+16*count);}
+            ++count;
+        }
+    }
+    if(count!=m->live)return -2;
+    if(meta){meta[0]=e.now;meta[1]=double(e.serial);meta[2]=e.job_ctr;meta[3]=m->submitted;}
+    return count;
+}
+// A paired checkpoint contains physical events plus monitor/diagnostic state.
+extern "C" FAST_API int review_save_training(Monitor*m,const char*path){
+    try{
+        if(!m->continuous||!m->engine.pending_arrivals.empty())return -1;
+        auto callback=m->engine.terminal_callback;
+        m->engine.terminal_callback=nullptr;
+        try{m->engine.save_checkpoint(path);}catch(...){m->engine.terminal_callback=callback;throw;}
+        m->engine.terminal_callback=callback;
+        ofstream f(string(path)+".monitor",ios::binary);
+        auto put=[&](const auto&v){f.write(reinterpret_cast<const char*>(&v),sizeof(v));};
+        int version=12;put(version);put(m->mode);put(m->horizon);put(m->live);put(m->peak);put(m->submitted);
+        put(m->since);put(m->longest);put(m->error);put(m->path_hash);put(m->metrics);
+        for(auto&c:m->classes){put(c.arrivals);put(c.completed);put(c.times);}
+        const auto&tab=m->engine.ring_requests;
+        for(const auto&q:tab)if(q.state==1){put(q.id);put(q.last_completion);put(q.elapsed);put(q.cpu_seconds);put(q.wired_seconds);put(q.host);}
+        return f.good()?0:-2;
+    }catch(...){return -3;}
+}
+extern "C" FAST_API Monitor* review_restore_training(const char*path){
+    auto*m=new Monitor(0,1);
+    try{
+        m->engine.restore_checkpoint(path);
+        ifstream f(string(path)+".monitor",ios::binary);
+        auto get=[&](auto&v){f.read(reinterpret_cast<char*>(&v),sizeof(v));};
+        int version;get(version);if(version!=12)throw runtime_error("D12 checkpoint version");
+        get(m->mode);get(m->horizon);get(m->live);get(m->peak);get(m->submitted);
+        get(m->since);get(m->longest);get(m->error);get(m->path_hash);get(m->metrics);
+        for(auto&c:m->classes){get(c.arrivals);get(c.completed);get(c.times);}
+        for(int i=0;i<m->live;i++){int id;get(id);auto&q=m->engine.R(id);
+            if(q.state!=1)throw runtime_error("D12 live record");
+            get(q.last_completion);get(q.elapsed);get(q.cpu_seconds);get(q.wired_seconds);get(q.host);}
+        if(!f.good())throw runtime_error("D12 truncated monitor");
+        auto&e=m->engine;e.review_pick=envcheck::pick;e.review_arrival=envcheck::arrival;e.terminal_callback=envcheck::finish;
+        review_continuous(m);return m;
+    }catch(...){delete m;return nullptr;}
+}
 extern "C" FAST_API Monitor *review_fork(const Monitor*src,const char*path){
     if(src->mode!=0 || !src->engine.pending_arrivals.empty()){
         fprintf(stderr,"D06 fork rejected mode=%d pending=%zu path=%s\n",

@@ -63,3 +63,29 @@ class MixDemand(EvolvingDemand):
         denom = (weights*share*daily[:,None]).sum(0)*self.cfg['arrival_intensity_multiplier']
         factor = np.divide(q*self.intervals,denom,out=np.zeros(10),where=denom>0)
         return share*factor,(state+1)*self.dwell
+
+    def decision_state(self):
+        """Current source state in law, excluding future arrival buffers/RNG.
+
+        Generation may run past clock. Undo only its periodic phase integration
+        to clock; user/field values are those at the start of that same block.
+        Poisson increments after clock are independent of observed increments.
+        The scheduled refresh deadline is part of the observed source timer.
+        """
+        phase = self.phase.copy()
+        rates = np.zeros((self.n,10))
+        begin = self.clock
+        if hasattr(self, 'observed_block'):
+            begin, end, before, who, service, intensity = self.observed_block
+            if not begin <= self.clock <= end:
+                raise ValueError('Source observation outside generated block')
+            rates[who,service] = intensity
+            ids = np.flatnonzero(self.periodic)
+            phase[ids] = (before[ids]+rates[ids].sum(1)*(self.clock-begin)) % 1.
+        users = np.column_stack((self.uid,self.base,self.registered,self.on,
+                                 self.home,self.away,self.location,phase,self.pref,rates))
+        global_state = np.r_[self.clock,self.generated,getattr(self,'refresh',0.),
+            getattr(self,'last_refresh',0.),self.first,self.dwell,self.daily,
+            self.fields[0][3].ravel(),self.fields[2][3].ravel(),begin]
+        assert users.shape==(self.n,21) and global_state.shape==(55,)
+        return users,global_state

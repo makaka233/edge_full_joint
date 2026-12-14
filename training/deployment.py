@@ -321,3 +321,74 @@ class CohortCredit:
     @property
     def settled(self):
         return self.period >= self.horizon and not self.last[:, 1].any()
+
+
+class PlacementPPO:
+    """D12 on-policy PPO/GAE. Rollout cuts bootstrap; backlog never terminates."""
+    def __init__(self,seed,lr=3e-4,gamma=.99,lam=.95):
+        from agents.deployment.policy import JointPlacementPPO
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed)
+            self.actor=JointPlacementPPO()
+        self.optimizer=torch.optim.Adam(self.actor.parameters(),lr=lr)
+        self.generator=torch.Generator().manual_seed(seed+127)
+        self.gamma,self.lam=gamma,lam
+        self.updates=0
+
+    @staticmethod
+    def advantages(rewards,values,bootstrap,gamma=.99,lam=.95):
+        result=np.empty(len(rewards),dtype=np.float64)
+        following=float(bootstrap);running=0.
+        for i in reversed(range(len(rewards))):
+            delta=rewards[i]+gamma*following-values[i]
+            running=delta+gamma*lam*running
+            result[i]=running;following=values[i]
+        return result,result+np.asarray(values)
+
+    def update(self,rollout,bootstrap):
+        adv,targets=self.advantages([r['reward'] for r in rollout],
+            [r['value'] for r in rollout],bootstrap,self.gamma,self.lam)
+        # No batch-mean subtraction with one sample. Scale changes magnitude,
+        # not the sign of evidence relative to the pre-action value baseline.
+        scale=max(1.,float(np.sqrt(np.mean(adv**2))))
+        reports=[]
+        for epoch in range(3):
+            losses=[];kls=[];ratios=[]
+            for i,r in enumerate(rollout):
+                _,_,logp,entropy,value=self.actor.action(r['obs'],trace=r['trace'])
+                change=logp-r['logp']
+                ratio=torch.exp(change)
+                a=value.new_tensor(adv[i]/scale)
+                policy=-torch.minimum(ratio*a,ratio.clamp(.8,1.2)*a)*self.gamma**r['period']
+                critic=F.smooth_l1_loss(value,value.new_tensor(targets[i]))
+                # Entropy remains reported; no extra entropy reward/objective.
+                losses.append(policy+.5*critic)
+                kls.append(float((ratio.detach()-1)-change.detach()))
+                ratios.append(float(ratio.detach()))
+            kl=float(np.mean(kls))
+            if epoch and kl>.03:break
+            loss=torch.stack(losses).mean()
+            if not torch.isfinite(loss):raise FloatingPointError('Nonfinite PPO loss')
+            self.optimizer.zero_grad(set_to_none=True);loss.backward()
+            norm=torch.nn.utils.clip_grad_norm_(self.actor.parameters(),.5,error_if_nonfinite=True)
+            self.optimizer.step()
+            reports.append(dict(epoch=epoch,loss=float(loss.detach()),kl=kl,
+                                ratios=ratios,grad_norm=float(norm)))
+        self.updates+=1
+        return dict(update=self.updates,advantages=adv.tolist(),targets=targets.tolist(),epochs=reports)
+
+    def tail_update(self,obs,reward,next_obs,terminal):
+        value=self.actor.encode(obs)[2]
+        with torch.no_grad():
+            bootstrap=0. if terminal else float(self.actor.encode(next_obs)[2])
+        target=value.new_tensor(reward+self.gamma*bootstrap)
+        loss=F.smooth_l1_loss(value,target)
+        self.optimizer.zero_grad(set_to_none=True)
+        # No deployment decisions in the settlement tail: only calibrate the
+        # value readout, without moving the policy's shared state encoder.
+        params=list(self.actor.value.parameters())
+        grads=torch.autograd.grad(loss,params)
+        for p,g in zip(params,grads):p.grad=g
+        torch.nn.utils.clip_grad_norm_(self.actor.parameters(),.5,error_if_nonfinite=True)
+        self.optimizer.step()
+        return dict(value=float(value.detach()),target=float(target),terminal=terminal)

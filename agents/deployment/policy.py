@@ -179,3 +179,96 @@ def decode_scores_original(values):
             matrix[stage,node]=True;free[node]-=sizes[stage]
     if not legal(matrix):raise AssertionError('DirectMatrix produced illegal matrix')
     return matrix
+
+
+class JointPlacementPPO(nn.Module):
+    """D12. Full-state set encoder and masked autoregressive matrix policy.
+
+    Observation arrays retain all current job/source records. Learned pooling
+    is a policy approximation, not a claim that pooled features are Markov.
+    Coverage is certified by storage feasibility only, never CPU/reward rules.
+    """
+    def __init__(self, width=32):
+        super().__init__()
+        self.width = width
+        def mlp(n):
+            return nn.Sequential(nn.Linear(n,width),nn.Tanh(),nn.Linear(width,width),nn.Tanh())
+        self.sets = nn.ModuleDict({k:mlp(n) for k,n in
+                                  [('jobs',16),('resources',6),('users',21),('ledger',5)]})
+        self.context = mlp(4*(2*width+1)+55+4+4)
+        self.stage = mlp(5+32)
+        self.node = mlp(4+28+32)
+        layer = nn.TransformerEncoderLayer(width,4,2*width,dropout=0.,batch_first=True)
+        self.joint = nn.TransformerEncoder(layer,1,enable_nested_tensor=False)
+        self.cell = nn.Sequential(nn.Linear(2*width+5,width),nn.Tanh(),nn.Linear(width,1))
+        self.stop = nn.Sequential(nn.Linear(width+2,width),nn.Tanh(),nn.Linear(width,1))
+        self.value = nn.Sequential(nn.Linear(width,width),nn.Tanh(),nn.Linear(width,1))
+        nn.init.orthogonal_(self.cell[-1].weight,gain=.01)
+        nn.init.zeros_(self.cell[-1].bias)
+        nn.init.orthogonal_(self.stop[-1].weight,gain=.01)
+        # A broad untrained prior; no deployment, training weights or CPU rule.
+        nn.init.constant_(self.stop[-1].bias,np.log(4.))
+
+    @staticmethod
+    def tensor(x):
+        x=torch.as_tensor(np.asarray(x),dtype=torch.float32)
+        return torch.sign(x)*torch.log1p(x.abs())
+
+    def encode(self,obs):
+        parts=[]
+        for name,encoder in self.sets.items():
+            raw=self.tensor(obs[name])
+            if len(raw):
+                z=encoder(raw)
+                parts.extend((z.mean(0),z.max(0).values,z.new_tensor([np.log1p(len(z))])))
+            else:
+                parts.extend((raw.new_zeros(self.width),raw.new_zeros(self.width),raw.new_zeros(1)))
+        parts.extend(self.tensor(obs[k]).flatten() for k in ('demand','meta','clock'))
+        context=self.context(torch.cat(parts))
+        stage=self.stage(self.tensor(obs['stage']))+context
+        node=self.node(self.tensor(obs['node']))+context
+        joint=self.joint(torch.cat((stage,node))[None])[0]
+        return joint[:28],joint[28:],self.value(context).squeeze()
+
+    def action(self,obs,generator=None,trace=None,greedy=False):
+        stage,node,value=self.encode(obs)
+        x=np.zeros((28,32),bool)
+        size=np.column_stack((RAM_STAGE,SSD_STAGE))
+        cap=np.column_stack((RAM_NODE,SSD_NODE))
+        free=cap.copy()
+        tokens=[];logps=[];entropies=[];cursor=0
+        # A fixed round-robin order makes the conditional likelihood exact and
+        # gives all stages a chance to add replicas before the next round.
+        def choose(k,coverage):
+            nonlocal cursor
+            feasible=(size[k]<=free+1e-9).all(1)&~x[k]
+            if coverage:
+                for n in np.flatnonzero(feasible):
+                    x[k,n]=True
+                    feasible[n]=can_complete(x)
+                    x[k,n]=False
+                if not feasible.any():raise RuntimeError('No completion for coverage prefix')
+            extra=np.column_stack((free/cap,np.full(32,x[k].mean()),x.mean(0),x[k]))
+            features=torch.cat((stage[k].expand(32,-1),node,self.tensor(extra)),-1)
+            logits=self.cell(features).squeeze(-1)
+            stop=self.stop(torch.cat((stage[k],value.new_tensor([x[k].mean(),x.mean()])))).reshape(1)
+            mask=torch.as_tensor(np.r_[feasible,not coverage])
+            dist=torch.distributions.Categorical(logits=torch.cat((logits,stop)).masked_fill(~mask,-torch.inf))
+            if trace is None:
+                a=int(dist.logits.argmax()) if greedy else int(torch.multinomial(dist.probs,1,generator=generator))
+            else:
+                if cursor>=len(trace):raise ValueError('Short autoregressive trace')
+                a=int(trace[cursor])
+            if a<0 or a>32 or not mask[a]:raise ValueError('Invalid replay token')
+            cursor+=1;tokens.append(a)
+            logps.append(dist.log_prob(torch.tensor(a)));entropies.append(dist.entropy())
+            if a<32:x[k,a]=True;free[a]-=size[k]
+            return a
+        for k in range(28):choose(k,True)
+        active=np.ones(28,bool)
+        while active.any():
+            for k in np.flatnonzero(active):
+                if choose(int(k),False)==32:active[k]=False
+        if trace is not None and cursor!=len(trace):raise ValueError('Long autoregressive trace')
+        if not legal(x):raise RuntimeError('Autoregressive legality')
+        return x,tokens,torch.stack(logps).sum(),torch.stack(entropies).sum(),value

@@ -499,6 +499,10 @@ class EvolvingDemand:
         service = np.concatenate((self.base[device], np.tile(self.options, len(person))))
         expected = exposure[self.location[who]//8, service]
         expected[len(device):] *= self.pref[person].ravel()
+        # Read-only causal observation support. Preserve the phase before this
+        # block's speculative generation; never expose buffered future arrivals.
+        self.observed_block = (t, self.generated, self.phase.copy(),
+                               who.copy(), service.copy(), expected.copy()/dt)
         periodic = self.periodic[who]
         ids = who[periodic]
         volume = self.phase[ids] + expected[periodic]

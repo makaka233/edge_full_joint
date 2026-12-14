@@ -185,3 +185,161 @@ def run(out):
             raise ArithmeticError('unexpected updates')
     write(out/'summary.json',dict(sha=sha,complete=True,results=rows,
           updates={s:m.counts for s,m in models.items()},wall_seconds=time.perf_counter()-start))
+
+
+# D12 is an opt-in replacement experiment in the established source checkout.
+# The historical D09 entry above remains reproducible.
+def connect_continuous(lib):
+    import ctypes as C
+    connect(lib)
+    v,i,d=C.c_void_p,C.c_int,C.c_double
+    for name,ret,args in [('review_continuous',None,[v]),('review_state',i,[v,v,v,v]),
+            ('review_save_training',i,[v,C.c_char_p]),('review_restore_training',v,[C.c_char_p])]:
+        fn=getattr(lib,name);fn.restype,fn.argtypes=ret,args
+    return lib
+
+
+def full_state(sim,source,ledger,old,period,horizon):
+    """Full current arrays are the observation; no queue truncation/top-k."""
+    from simulation.topology import CPU,WORK,INPUT,OUT,RAMSSD_STAGE,RAMSSD_NODE,STAGE_SERVICE,PATHS
+    jobs_n=sim.lib.review_state(sim.handle,None,None,None)
+    if jobs_n<0:raise ArithmeticError('Not a consumed arrival boundary')
+    jobs=np.empty((jobs_n,16));resources=np.empty((168,6));meta=np.empty(4)
+    if sim.lib.review_state(sim.handle,jobs.ctypes.data,resources.ctypes.data,meta.ctypes.data)!=jobs_n:
+        raise ArithmeticError('State observation changed')
+    users,demand=source.decision_state()
+    # Old layout and fixed graph/service identities remain explicit inputs.
+    stage=np.column_stack((WORK,INPUT,OUT,RAMSSD_STAGE,old))
+    node=np.column_stack((CPU,RAMSSD_NODE,np.arange(32)//8,old.T,PATHS))
+    ages=sim.ages(min(period,horizon))
+    return dict(jobs=jobs,resources=resources,users=users,demand=demand,meta=meta,
+        ledger=np.column_stack((np.arange(len(ages)),ages)),stage=stage,node=node,
+        clock=np.array([period,horizon,float(period>=horizon),ledger.gamma]))
+
+
+def run_continuous(out,args):
+    """One preregistered attempt; pause on wall budget, never on backlog."""
+    import ctypes as C
+    import os
+    from training.deployment import PlacementPPO,CohortCredit
+    torch.set_num_threads(1)
+    started=time.monotonic()
+    sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.d12_library:
+        library=args.d12_library.resolve();lib=C.CDLL(str(library))
+        meta=dict(dll_sha256=sha256(library.read_bytes()).hexdigest())
+    else:
+        lib,meta=build(out,acceptance=True)
+        library=(out/('physical.dll' if os.name=='nt' else 'physical.so')).resolve()
+    connect_continuous(lib)
+    learner=PlacementPPO(args.d12_seed)
+    source=MixDemand(args.d12_traffic)
+    horizon=args.d12_periods
+    if args.d12_resume:
+        state=torch.load(args.d12_resume,weights_only=False)
+        args.d12_seed=state['model_seed']
+        if state['library_sha']!=meta['dll_sha256']:raise ValueError('Resume library differs')
+        horizon=state['horizon'];source=state['source'];ledger=state['ledger']
+        learner.actor.load_state_dict(state['actor']);learner.optimizer.load_state_dict(state['optimizer'])
+        learner.generator.set_state(state['generator']);learner.updates=state['updates']
+        handle=lib.review_restore_training(os.fsencode(args.d12_resume.with_suffix('.chk')))
+        if not handle:raise RuntimeError('Cannot restore continuous state')
+        sim=Physical(lib,handle)
+        old,period,offset=state['old'],state['period'],state['offset']
+        layouts,costs,rollout,rows,current=tuple(state[k] for k in ('layouts','costs','rollout','rows','current'))
+        initial_hash=state['initial_hash']
+    else:
+        if args.d12_checkpoint:
+            state=torch.load(args.d12_checkpoint,weights_only=False)
+            learner.actor.load_state_dict(state['actor'])
+        sim=Physical(lib,lib.review_create(0,horizon));lib.review_continuous(sim.handle)
+        ledger=CohortCredit(horizon);old=np.zeros((28,32),bool)
+        period=offset=0;layouts=[];costs=[];rollout=[];rows=[];current=None
+        initial_hash=weights(learner.actor)
+    manifest=dict(experiment='D12',sha=sha,library=str(library),**meta,
+        seed=args.d12_seed,traffic=source.seed,horizon=horizon,train=not args.d12_eval,
+        wall_budget=args.d12_seconds,initial_hash=initial_hash,resume=str(args.d12_resume),
+        configuration={p:sha256((PROJECT/p).read_bytes()).hexdigest() for p in
+                      ('configs/environment.yaml','configs/services.yaml','configs/training.yaml')})
+    from simulation.environment import NATIVE_LIBRARY_PATH
+    manifest['base_library']=dict(path=str(NATIVE_LIBRARY_PATH),sha256=sha256(NATIVE_LIBRARY_PATH.read_bytes()).hexdigest())
+    manifest['code']={p:sha256((PROJECT/p).read_bytes()).hexdigest() for p in
+        ('agents/deployment/policy.py','training/deployment.py','comparison/d09.py',
+         'comparison/physical.py','comparison/physical.cpp','comparison/env_acceptance.cpp',
+         'simulation/demand.py','simulation/demand_mix.py','simulation/native/native_exact.cpp',
+         'simulation/native/native_api.cpp','simulation/native/scenario.hpp')}
+    write(out/'manifest.json',manifest)
+    def checkpoint(label):
+        path=out/(label+'.pt');native=path.with_suffix('.chk')
+        if lib.review_save_training(sim.handle,os.fsencode(native)):raise OSError('Continuous checkpoint')
+        torch.save(dict(actor=learner.actor.state_dict(),optimizer=learner.optimizer.state_dict(),
+            generator=learner.generator.get_state(),updates=learner.updates,source=source,ledger=ledger,
+            horizon=horizon,old=old,period=period,offset=offset,layouts=layouts,costs=costs,
+            rollout=rollout,rows=rows,current=current,initial_hash=initial_hash,
+            library_sha=meta['dll_sha256'],model_seed=args.d12_seed,sha=sha),path)
+        return str(path.resolve())
+    try:
+        status='running';last_checkpoint=checkpoint('initial')
+        while not ledger.settled:
+            if current is None:
+                obs=full_state(sim,source,ledger,old,period,horizon)
+                with torch.no_grad():
+                    if period<horizon:
+                        x,trace,logp,entropy,value=learner.actor.action(obs,learner.generator)
+                    else:
+                        x=old;trace=None;logp=entropy=torch.tensor(0.);value=learner.actor.encode(obs)[2]
+                if period<horizon:
+                    fee=float(holding_cost(x)+(switch_cost(old,x) if period else 0.))
+                    layouts.append(x.copy());costs.append(fee);sim.deploy(x.astype('uint8'));old=x
+                else:fee=0.
+                current=dict(obs=obs,trace=trace,logp=float(logp),value=float(value),period=period,cost=fee)
+                np.savez_compressed(out/f'action-{period}.npz',matrix=old,trace=np.array(trace or [],int))
+            boundary=(period+1)*H
+            end=min(boundary,sim.now+30.)
+            raw=source.read(source.clock,end)
+            sim.step(arrivals(raw,offset),end);offset+=len(raw)
+            if sim.stopped:raise RuntimeError('Continuous training unexpectedly stopped')
+            if sim.now!=end:raise RuntimeError('Physical clock failed to advance')
+            if end%300==0:
+                stat=sim.stat()[0]
+                write(out/'live.json',dict(time_s=sim.now,pending=int(stat[1]),peak=int(stat[2]),
+                    overload_seconds=float(stat[3]),updates=learner.updates,
+                    wall_seconds=time.monotonic()-started))
+            if end==boundary:
+                reward=ledger.record(period,sim.ages(min(period+1,horizon)),current['cost'])
+                source.advance()
+                nxt=full_state(sim,source,ledger,old,period+1,horizon)
+                with torch.no_grad():bootstrap=0. if ledger.settled else float(learner.actor.encode(nxt)[2])
+                update=None
+                if not args.d12_eval:
+                    if period<horizon:
+                        rollout.append(dict(current,reward=reward))
+                        if len(rollout)==2 or period+1==horizon:
+                            update=learner.update(rollout,bootstrap);rollout=[]
+                    else:update=learner.tail_update(current['obs'],reward,nxt,ledger.settled)
+                stat=sim.stat()[0]
+                row=dict(period=period,time_s=sim.now,reward_increment=reward,
+                    pending=int(stat[1]),peak=int(stat[2]),overload_seconds=float(stat[3]),
+                    copies=int(old.sum()),update=update,actor_sha=weights(learner.actor))
+                rows.append(row);print(json.dumps(row),flush=True)
+                period+=1;current=None
+                last_checkpoint=checkpoint(f'boundary-{period}')
+                write(out/'progress.json',dict(rows=rows,checkpoint=last_checkpoint))
+            if time.monotonic()-started>=args.d12_seconds and not ledger.settled:
+                status='paused_wall_budget';last_checkpoint=checkpoint('paused');break
+        else:status='settled'
+        age=sim.ages(min(period,horizon))
+        original=mean=None
+        if ledger.settled:
+            rewards=[float(system_reward(a[2]/a[0] if a[0] else 0.,c)) for a,c in zip(age,costs)]
+            original=sum(rewards);mean=float(1000*age[:,2].sum()/age[:,0].sum())
+            redistributed=sum(.99**r['period']*r['reward_increment'] for r in rows)
+            target=sum(.99**p*r for p,r in enumerate(rewards))
+            if not np.isclose(redistributed,target,rtol=1e-9,atol=1e-8):raise ArithmeticError('Reward identity')
+        result=dict(status=status,sha=sha,periods=period,time_s=sim.now,updates=learner.updates,
+            original_return=original,mean_ms=mean,rows=rows,checkpoint=last_checkpoint,
+            final_hash=weights(learner.actor),initial_hash=initial_hash,
+            wall_seconds=time.monotonic()-started)
+        write(out/'summary.json',result);print(json.dumps({k:v for k,v in result.items() if k!='rows'}),flush=True)
+        return result
+    finally:sim.close()

@@ -54,6 +54,7 @@ def test_migrated_agent_definitions_are_owned_once_and_do_not_import_legacy_entr
         expected.setdefault(TARGETS[reference['target']], set()).add(reference['name'])
     expected['agents/scheduling/policy.py'].add('SWithoutPrior')
     expected['agents/deployment/policy.py'].add('CompetitionMatrix39')
+    expected['agents/deployment/policy.py'].add('JointPlacementPPO')
     for target, names in expected.items():
         tree = ast.parse((PROJECT / target).read_text(encoding='utf-8'))
         assert {node.name for node in tree.body

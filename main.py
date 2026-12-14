@@ -200,6 +200,7 @@ train / train-safe / resume --output DIR      Training, restartable training, re
 evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
+physical --audit-d FINAL_CHECK --output DIR  Probe deployment and reprice saved cohorts, no physical steps
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
 Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
     parser.add_argument('action', nargs='?', default='status', choices=[
@@ -223,7 +224,8 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'native_build_directory': env['FAST_NATIVE_BUILD_DIR'],
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
-            'physical_execution_possible': args.action in {'physical', 'check', 'smoke', 'acceptance', *COMMANDS},
+            'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', *COMMANDS}
+                or (args.action == 'physical' and option_value(options, '--audit-d') is None)),
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)

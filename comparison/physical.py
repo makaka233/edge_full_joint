@@ -1528,6 +1528,121 @@ def final_check(lib,out,prior,meta):
     (out/'summary.json').write_text(json.dumps(report,indent=2))
 
 
+def _deployment_scores(g):
+    """Compute both metrics from completed time, independently of reported averages."""
+    from simulation.native.inputs import TRAINING
+    n, t = g['arrivals'], g['timeout']
+    if not 0 <= t < n or n-t != g['completed']:
+        raise ValueError('Unsettled or invalid cohort')
+    done = sum(s['completed_ms'] for s in g['services'])
+    if sum(s['n'] for s in g['services']) != n or sum(s['timeout'] for s in g['services']) != t:
+        raise ValueError('Service totals differ')
+    capped = (done + 1000*E['deadline_seconds']*t)/n
+    native = (done + 1000*TRAINING['reward']['timeout_penalty_seconds']*t)/n
+    np.testing.assert_allclose([done/(n-t),capped,native],
+                               [g['mean'],g['capped'],g['native']],rtol=1e-8,atol=1e-6)
+    return dict(n=n, timeout=t, completed_ms=done/(n-t), capped_ms=capped, native_ms=native)
+
+
+def _supply(matrix, rates):
+    """Necessary CPU condition only. It is never passed to the actor."""
+    work = np.zeros(28)
+    for chain, rate in zip(CHAINS,rates,strict=True):
+        work[chain] = np.asarray(S['work'])[chain]*rate
+    return cpu_bound(matrix,work,np.asarray(E['cpu']))
+
+
+def _d_probes(demand, plan, seed):
+    import torch
+    from agents.timing.policy import StrictP8
+    from agents.deployment.policy import decode_scores_original
+    from simulation.topology import placement_features
+    from simulation.reward import legal
+    agent = StrictP8(seed)
+    with torch.no_grad():
+        empty = np.zeros((28,32),bool)
+        boot = agent.d(placement_features(empty,demand[0]))
+        old = decode_scores_original(boot.numpy())
+        features = placement_features(old,demand[1])
+        scores = agent.d(features)
+        mean = decode_scores_original(scores.numpy())
+        sampled = agent.propose(features,1)
+    if agent.d_updates or not all(legal(x) for x in (old,mean,sampled)):
+        raise ValueError('Unexpected update or invalid matrix')
+    def measure(x):
+        return dict(sha256=sha256(x.tobytes()).hexdigest(), replicas=int(x.sum()),
+                    prior=_supply(x,plan['prior_rps']), observed=_supply(x,plan['observed_rps']))
+    return dict(init=seed, bootstrap=measure(old), mean=measure(mean), sampled=measure(sampled),
+                sample_flips=int((sampled!=mean).sum()), mean_flips_from_boot=int((old!=mean).sum()),
+                bias_sd=float(agent.d.cell_bias.detach().std()),
+                feature_sd=float((scores-agent.d.cell_bias.detach().flatten()).std())), (old,mean,sampled)
+
+
+def deployment_audit(source, out):
+    """Reprice archived outcomes and measure the first real D proposal. No simulator steps."""
+    import torch
+    from simulation.demand import EvolvingDemand
+    from simulation.native.inputs import TRAINING
+    torch.set_num_threads(1)
+    inputs, probes, matrices, cohorts = {}, [], {}, []
+    def get(name):
+        data = (source/name).read_bytes()
+        inputs[name] = sha256(data).hexdigest()
+        return json.loads(data)
+    manifest = get('manifest.json')
+    seeds = (*MATCH_SEEDS,6401,6402,6403)
+    if (manifest['sha']!='b667af9c9e1e7d6ff63430731e0eb7d3e9479297'
+            or manifest['sources']!=validate_configuration()['source_sha256']
+            or tuple(manifest['seeds'])!=seeds or manifest['physical_config']!=E
+            or manifest['services']!=S):
+        raise ValueError('Unexpected physics, source or cohort')
+    for seed in seeds:
+        data = get(f'check-{seed}.json')
+        prior = seed in MATCH_SEEDS
+        days = DAYS if prior else (0,)
+        if data['seed']!=seed or len(data['trace'])!=64:
+            raise ValueError('Wrong archived demand')
+        for day,p,d in zip(days,data['planning'],data['decisions'],strict=True):
+            if (p['day']!=day or d['day']!=day or p['seconds']!=H or d['choice']!=0
+                    or d['old']!=d['new']):
+                raise ValueError('Unexpected archived selection')
+            for arm in (('new','static','whole') if prior else ('new',)):
+                g = d[arm]
+                if g['arrivals']!=p['n']:
+                    raise ValueError('Different arrival cohort')
+                np.testing.assert_allclose([s['n']/H for s in g['services']],p['observed_rps'])
+                cohorts.append(dict(seed=seed, day=day, arm=arm, **_deployment_scores(g)))
+        plan = data['planning'][0]
+        history = EvolvingDemand(seed)
+        requests = history.read(0,H)
+        history.advance()
+        pilot = stratified_pilot(requests,np.random.default_rng(8000+seed),block=40)
+        if sha256(pilot.tobytes()).hexdigest()!=plan['pilot_sha']:
+            raise ValueError('Mismatch in previous GS stratified sample')
+        np.testing.assert_array_equal(history.history[-1].sum(0)/H,plan['prior_rps'])
+        del requests
+        for init in TRAINING['seeds']:
+            probe, values = _d_probes((EvolvingDemand(seed),history),plan,init)
+            probes.append(dict(demand=seed,**probe))
+            matrices[f'i{init}_d{seed}'] = np.stack(values)
+    comparisons = []
+    from itertools import combinations
+    for init in TRAINING['seeds']:
+        for x,y in combinations(seeds,2):
+            a,b = (matrices[f'i{init}_d{s}'] for s in (x,y))
+            if not np.array_equal(a[0],b[0]):
+                raise ValueError('Different initial matrix within a pair')
+            comparisons.append(dict(init=init, pair=[x,y], mean_bits=int((a[1]!=b[1]).sum()),
+                                    sampled_bits=int((a[2]!=b[2]).sum())))
+    report = dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                  source=manifest['sha'], inputs=inputs, torch=torch.__version__, numpy=np.__version__,
+                  physical_gs=0, training_gs=0, cohort_scores=cohorts, proposals=probes,
+                  demand_changes=comparisons)
+    np.savez_compressed(out/'actions.npz',**matrices)
+    (out/'audit.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+    print('Checked',len(cohorts),'archived scores and',len(probes),'paired D probes; 0 physical GS')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -1544,6 +1659,8 @@ def main():
     checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--match-screen',action='store_true')
     checks.add_argument('--final-check',type=Path,metavar='PRIOR_HOLDOUT')
+    checks.add_argument('--audit-d',type=Path,metavar='FINAL_CHECK',
+                        help='Reprice archived results and inspect untrained D, no simulation')
     checks.add_argument('--match-holdout',type=Path,metavar='SCREEN_DIR')
     parser.add_argument('--recheck',type=Path,metavar='BALANCED_HOLDOUT')
     checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
@@ -1566,6 +1683,8 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.audit_d:
+        return deployment_audit(args.audit_d,out)
     if args.regional_report:
         prior = json.loads((args.regional_report/'manifest.json').read_text())
         if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':

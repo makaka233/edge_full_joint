@@ -12,6 +12,32 @@ from comparison import Constraints, CurrentWork, Inputs, aggregate, choose_node,
 from comparison import run
 
 
+def test_d_audit_distinguishes_scoring_from_physical_deadline():
+    from comparison.physical import _deployment_scores
+    g = dict(arrivals=4,completed=3,timeout=1,mean=200.,capped=525.,native=3025.,
+             services=[dict(n=4,timeout=1,completed_ms=600.)])
+    scores = _deployment_scores(g)
+    assert scores['native_ms']-scores['capped_ms']==2500.
+    with pytest.raises(ValueError,match='Unsettled'):
+        _deployment_scores(dict(g,completed=2))
+    with pytest.raises(AssertionError):
+        _deployment_scores(dict(g,native=525.))
+
+
+def test_d_audit_detects_shared_capacity_shortage():
+    from comparison.physical import _supply
+    x = np.zeros((28,32),dtype=bool)
+    x[:,0] = True
+    rates = np.zeros(10)
+    rates[0] = 12
+    # Both stages fit separately, but not together on the 6 CU/s node.
+    bottleneck = _supply(x,rates)
+    assert bottleneck['ratio']==pytest.approx(12*(.08+.453333333333)/6)
+    assert bottleneck['hosts']==[0]
+    x[1,1] = True
+    assert _supply(x,rates)['ratio'] < 1
+
+
 def test_deployment_value_balanced_swap(monkeypatch):
     from comparison import physical
     # The legacy SSD diagnostic needs the original paired node classes.

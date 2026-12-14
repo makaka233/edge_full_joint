@@ -5,7 +5,7 @@ import subprocess
 
 import numpy as np
 
-from comparison.env_acceptance import arrivals, bind, first_layouts, write
+from comparison.env_acceptance import arrivals, first_layouts, write
 from comparison.physical import build, CHAINS
 from simulation.demand import EvolvingDemand
 
@@ -19,7 +19,6 @@ WINDOW = 24
 def replay(out):
     sha = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     lib,meta = build(out)
-    bind(lib)
     lib.fast_set_callbacks.argtypes = [C.c_void_p,CHOOSE,DONE]
     lib.fast_set_callbacks.restype = None
     lib.fast_use_callback24.argtypes = [C.c_void_p,C.c_int]

@@ -398,3 +398,10 @@ def test_pf_censored_and_unmatched_cohorts_have_no_gain():
     assert pair['gain'] is None and pair['by_window']==[0.,None]
     with pytest.raises(ValueError):
         pf_contrast([g],[dict(g,arrivals=3)])
+
+def test_static_winner_requires_proof_against_incomplete_candidates():
+    from comparison.physical import pf_winner
+    row = dict(a=dict(arrivals=1,complete=True,mean=10.),
+               b=dict(arrivals=1,complete=False))
+    assert pf_winner([row],['a','b'],[{'b':11}])=='a'
+    assert pf_winner([row],['a','b'],[{'b':9}]) is None

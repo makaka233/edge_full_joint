@@ -2022,6 +2022,20 @@ def pf_floors(source,r,seed):
     return records
 
 
+def pf_winner(rows,keys,floors):
+    """Certify a winner only when any missing outcomes cannot change it."""
+    complete = [k for k in keys if all(r[k]['complete'] for r in rows)]
+    if not complete:
+        return None
+    def total(k):
+        return sum(r[k]['arrivals']*(r[k]['mean'] if r[k]['complete'] else f[k])
+                   for r,f in zip(rows,floors,strict=True))
+    winner = min(complete,key=total)
+    if any(total(k)<=total(winner) for k in keys if k not in complete):
+        return None
+    return winner
+
+
 def pf_summary(source,out):
     meta = json.loads((source/'manifest.json').read_text())
     if meta['study']!='pf-value' or meta['sources']!=validate_configuration()['source_sha256']:
@@ -2038,12 +2052,16 @@ def pf_summary(source,out):
         for mode,groups in short.items():
             rows = [v[mode] for v in r['short']]
             keys = ['fixed']+[f'keep{day}' for day in PF_DAYS]
-            totals = {k:pf_total([g[k] for g in rows]) for k in keys}
-            fixed = min(keys,key=lambda k:totals[k]['mean']) if all(totals.values()) else None
+            bounds_by_day = [{b['arm']:b['mean_floor_ms'] for b in bounds if
+                             b['seed']==seed and b['day']==day and b['scope']=='short'}
+                             for day in PF_DAYS]
+            fixed = pf_winner(rows,keys,bounds_by_day)
             for j,g in enumerate(rows):
                 if fixed:
                     g['static'] = g[fixed]
-                    g['oracle'] = min((g[k] for k in keys),key=lambda z:z['mean'])
+                winner = pf_winner([g],keys,[bounds_by_day[j]])
+                if winner:
+                    g['oracle'] = g[winner]
                 for k,v in g.items():
                     if not v['complete'] and k!='planned':
                         missing.append([seed,mode,PF_DAYS[j],k,v['pending']])

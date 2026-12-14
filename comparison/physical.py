@@ -2496,6 +2496,222 @@ def d_competition(lib,out,source,meta):
     (out/'metrics.json').write_text(json.dumps(reports,indent=2,allow_nan=False))
 
 
+def _decision_model(source,init,arm):
+    """Reconstruct the registered sensor if the local probe was not copied."""
+    import torch
+    from agents.deployment.policy import CompetitionMatrix39
+    from agents.timing.policy import StrictP8
+    key = f'{arm}-{init}'
+    path = source/f'probe-{key}.pt'
+    proof = json.loads((source.parent/'verification.json').read_text())
+    if proof['sha']!='8a7d0e345d79f603e94c2da8881314eb1562561a':
+        raise ValueError('Wrong competition round')
+    def verified(p):
+        if sha256(p.read_bytes()).hexdigest()!=proof['files'][p.name]:
+            raise ValueError(f'Probe input mismatch: {p.name}')
+        return p
+    original = StrictP8(init)
+    if path.exists():
+        net = CompetitionMatrix39(StrictP8(init).d,peers=arm=='peers')
+        net.load_state_dict(torch.load(verified(path),map_location='cpu',weights_only=True))
+    else:
+        with np.load(verified(source/'inputs.npz')) as inputs:
+            f = torch.from_numpy(inputs['features'])
+        records = json.loads(verified(source/'observations.json').read_text())
+        y = np.array([r['cpu'] for r in records])
+        _,p,net = _pressure_probe(f,y,records,init,arm=='peers')
+        with np.load(verified(source/'predictions.npz')) as outputs:
+            np.testing.assert_array_equal(p,outputs[key])
+    for k,v in original.d.state_dict().items():
+        if not torch.equal(net.base.state_dict()[k],v):
+            raise ValueError('Base D identity mismatch')
+    if any(torch.count_nonzero(w) for w in net.score.parameters()):
+        raise ValueError('Expected untouched score head')
+    net.requires_grad_(False)
+    net.score.requires_grad_(True)
+    return net
+
+
+def _decision_input(seed,models):
+    from simulation.demand import EvolvingDemand
+    from simulation.topology import placement_features
+    from agents.deployment.policy import decode_scores_original
+    demand = EvolvingDemand(seed)
+    blank = placement_features(np.zeros((28,32),bool),demand)
+    previous = {i:decode_scores_original(pair['local'].base(blank).detach().numpy())
+                for i,pair in models.items()}
+    demand.read(0,H)
+    demand.advance()
+    return demand,{i:placement_features(x,demand) for i,x in previous.items()}
+
+
+def _decision_tape(lib,x,rows,seconds):
+    """Finite input, then run every existing request to completion."""
+    from simulation.reward import holding_cost,system_reward
+    validate(x,False)
+    engine = lib.fast_create(0)
+    if not engine:
+        raise MemoryError()
+    try:
+        lib.diagnostic_load_aware(engine)
+        check(lib.fast_set_layout(engine,x.ctypes.data))
+        check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
+        check(lib.fast_advance(engine,seconds))
+        before,after,err = np.empty(3),np.empty(3),np.empty(2)
+        check(lib.fast_score_detail(engine,0,before.ctypes.data))
+        finish_tape(lib,engine,[0],seconds+1.)
+        check(lib.fast_score_detail(engine,0,after.ctypes.data))
+        check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+        data = np.empty((len(rows),6))
+        check(lib.diagnostic_rows(engine,0,len(rows),data.ctypes.data))
+        g = stats(data,rows['svc'])
+        np.testing.assert_allclose(after,[len(rows),0,data[:,1].sum()],rtol=1e-10,atol=1e-7)
+        if before[0]!=len(rows):
+            raise ValueError('Wrong finite arrival cohort')
+        hold = holding_cost(x)
+        return dict(arrivals=len(rows),pending=int(before[1]),errors=err.tolist(),holding=hold,
+                    reward=system_reward(g['mean']/1000,hold),maximum=float(data[:,1].max()*1000),
+                    **{k:g[k] for k in ('mean','p99','cpu','between')})
+    finally:
+        lib.fast_destroy(engine)
+
+
+def _paired_decision_loss(mu,z,rewards,sigma):
+    """Two independent scores per context. Differentiate their density only."""
+    import torch
+    if z.shape!=(len(mu),2,896) or rewards.shape!=z.shape[:2]:
+        raise ValueError('Expected two factual actions per context')
+    logp = torch.distributions.Normal(mu[:,None,:],sigma).log_prob(z.detach()).sum(-1)
+    difference = (rewards[:,0]-rewards[:,1]).detach()
+    loss = -.5*(difference*(logp[:,0]-logp[:,1])).mean()/896
+    if not torch.isfinite(loss):
+        raise ValueError('Nonfinite decision gradient input')
+    return loss,logp.detach()
+
+
+def _decision_fit(lib,out,models):
+    import torch
+    from agents.deployment.policy import decode_scores_original
+    from simulation.reward import legal
+    batches = {}
+    for seed in range(8301,8309):
+        demand,f = _decision_input(seed,models)
+        for index in range(24):
+            t = H+index*10
+            a = demand.read(t,t+10)
+            rows = np.zeros(len(a),ARR)
+            for k in a.dtype.names:
+                rows[k] = a[k]
+            rows['t'] -= t
+            rows['id'] = np.arange(len(a))
+            batches[seed,index] = f,rows,sha256(rows.tobytes()).hexdigest()
+    for init,pair in models.items():
+        for arm,net in pair.items():
+            key = f'{arm}-{init}'
+            opt = torch.optim.Adam(net.score.parameters(),lr=.003)
+            rng = torch.Generator().manual_seed(90000+init)
+            matrices = []
+            with (out/f'{key}.jsonl').open('x',encoding='utf8') as ledger:
+                for step in range(48):
+                    seeds = [8301+4*(step%2)+i for i in range(4)]
+                    batch = [batches[s,step//2] for s in seeds]
+                    mu = torch.stack([net(f[init]) for f,_,_ in batch])
+                    z = mu.detach()[:,None]+.5*torch.randn((4,2,896),generator=rng)
+                    records = []
+                    for seed,(_,rows,trace),draws in zip(seeds,batch,z,strict=True):
+                        trials = []
+                        for draw in draws:
+                            x = decode_scores_original(draw.numpy()).astype(np.uint8)
+                            if not legal(x):
+                                raise ValueError('Illegal D action')
+                            g = _decision_tape(lib,x,rows,10)
+                            matrices.append(x)
+                            trials.append(dict(matrix=sha256(x.tobytes()).hexdigest(),
+                                               replicas=int(x.sum()),**g))
+                        records.append(dict(seed=seed,offset=step//2*10,trace=trace,trials=trials))
+                    rewards = torch.tensor([[v['reward'] for v in r['trials']] for r in records])
+                    loss,logp = _paired_decision_loss(mu,z,rewards,.5)
+                    opt.zero_grad()
+                    loss.backward()
+                    grad = torch.nn.utils.clip_grad_norm_(net.score.parameters(),5.,error_if_nonfinite=True)
+                    opt.step()
+                    state = torch.nn.utils.parameters_to_vector(net.score.parameters()).detach()
+                    entry = dict(step=step+1,records=records,loss=loss.item(),grad=grad.item(),
+                                 logp=logp.tolist(),head=state.tolist())
+                    print(json.dumps(entry,allow_nan=False),file=ledger,flush=True)
+                    if (step+1)%8==0:
+                        print(key,step+1,flush=True)
+            np.savez_compressed(out/f'{key}.npz',actions=matrices)
+            torch.save(dict(net=net.state_dict(),optimizer=opt.state_dict(),rng=rng.get_state(),
+                            step=48,init=init,arm=arm),out/f'{key}.pt')
+
+
+def _decision_eval(lib,out,models):
+    import torch
+    from agents.deployment.policy import decode_scores_original
+    from simulation.reward import holding_cost,system_reward
+    for seed in (8401,8402,8403,*PF_SEEDS):
+        history,features = _decision_input(seed,models)
+        tails = []
+        windows,_,plan = joint_windows(seed,H,days=(0,),continuation=tails)
+        _,rows,n,_ = windows[0]
+        np.testing.assert_array_equal(history.history[-1].sum(0)/H,plan[0]['prior_rps'])
+        short = rows[:rows['t'].searchsorted(60.)]
+        record = dict(seed=seed,plan=plan[0],cohort=sha256(rows[:n].tobytes()).hexdigest(),
+                      continuation=sha256(rows[n:].tobytes()+tails[0].tobytes()).hexdigest(),
+                      short_trace=sha256(short.tobytes()).hexdigest(),arms={})
+        old = None
+        if seed in PF_SEEDS:
+            old = json.loads((RESULTS/f'D_QUALITY_20261214/run01/quality-{seed}.json').read_text())
+            if any(record[k]!=old[k] for k in ('cohort','continuation')) or old['history']!=plan[0]:
+                raise ValueError('Archived demand mismatch')
+        matrices,shorts,fulls = {},{},{}
+        for init,pair in models.items():
+            noise = torch.randn(896,generator=torch.Generator().manual_seed(init))
+            for arm,net in [('base',pair['local'].base),*pair.items()]:
+                with torch.no_grad():
+                    mu = net(features[init])
+                for mode,z in [('mean',mu),('draw',mu+.5*noise)]:
+                    key = f'{arm}-{init}-{mode}'
+                    x = decode_scores_original(z.numpy()).astype(np.uint8)
+                    ident = sha256(x.tobytes()).hexdigest()
+                    matrices[key] = x
+                    result = dict(matrix=ident,replicas=int(x.sum()),
+                                  prior=_supply(x,plan[0]['prior_rps']),
+                                  observed=_supply(x,plan[0]['observed_rps']))
+                    if ident not in shorts:
+                        shorts[ident] = (key,_decision_tape(lib,x,short,60))
+                    result['short_source'],result['short'] = shorts[ident]
+                    if mode=='mean':
+                        if old and arm=='base':
+                            known = old['arms'][f'i{init}_mean']
+                            if ident!=known['matrix'] or not known['aware']:
+                                raise ValueError('Archived control differs')
+                            fulls[ident] = ('archive',known['physical'])
+                        if ident not in fulls:
+                            fulls[ident] = (key,pf_replay(lib,x,rows,n,tails[0],H,True))
+                        result['full_source'],g = fulls[ident]
+                        result['full'] = g
+                        result['holding'] = holding_cost(x)
+                        result['reward'] = system_reward(g['mean']/1000,result['holding']) if g['complete'] else None
+                        print(seed,key,round(result['observed']['ratio'],3),g.get('mean',g.get('reason')),flush=True)
+                    record['arms'][key] = result
+                    (out/f'eval-{seed}.json').write_text(json.dumps(record,indent=2,allow_nan=False))
+        np.savez_compressed(out/f'eval-{seed}.npz',**matrices)
+
+
+def d_decision(lib,out,source,meta):
+    import torch
+    torch.set_num_threads(1)
+    models = {i:{arm:_decision_model(source,i,arm) for arm in ('local','peers')} for i in (13,14)}
+    meta.update(study='d-decision',probe='8a7d0e345d79f603e94c2da8881314eb1562561a',
+                numpy=np.__version__,torch=torch.__version__,training_seconds=10,updates=48,
+                train_seeds=list(range(8301,8309)),test_seeds=[8401,8402,8403],known=PF_SEEDS)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    _decision_fit(lib,out,models)
+    _decision_eval(lib,out,models)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -2509,6 +2725,7 @@ def main():
     checks.add_argument('--d-quality',type=Path,metavar='CONTROLS_JSON')
     checks.add_argument('--d-output',type=Path,metavar='QUALITY_DIR')
     checks.add_argument('--d-competition',type=Path,metavar='QUALITY_DIR')
+    checks.add_argument('--d-decision',type=Path,metavar='COMPETITION_DIR')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2588,6 +2805,8 @@ def main():
         return d_quality(lib,out,args.d_quality,meta)
     if args.d_competition:
         return d_competition(lib,out,args.d_competition,meta)
+    if args.d_decision:
+        return d_decision(lib,out,args.d_decision,meta)
     if args.observe_latency:
         return observe_latency(lib,out,args.observe_latency,meta)
     if args.balanced_holdout:

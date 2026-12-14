@@ -369,3 +369,17 @@ def test_regime_demand_first_requests_match_source_dynamicworld_thinning(two_pla
         observed=demand.arrivals(0.,10.,rng_port)
         assert len(observed)==len(oracle)>0
         assert [(r.time,r.user,r.access,r.service) for r in observed]==oracle
+
+
+def test_decision_features_use_only_ended_history():
+    from comparison.physical import _decision_input, H
+    from agents.deployment.policy import CompetitionMatrix39
+    from simulation.demand import EvolvingDemand
+    model = CompetitionMatrix39(StrictP8(13).d)
+    dem,f = _decision_input(8301,{13:{'local':model}})
+    assert dem.clock==H
+    old = decode_scores_original(model.base(placement_features(
+        np.zeros((28,32),bool),EvolvingDemand(8301))).detach().numpy())
+    dem.read(H,H+10)
+    assert torch.equal(f[13],placement_features(old,dem))
+    assert torch.equal(model(f[13]),model.base(f[13]))

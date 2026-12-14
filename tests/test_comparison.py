@@ -489,3 +489,20 @@ def test_d_margin_components_and_minimum_change():
     assert (moved*diff).sum()==pytest.approx(0.)
     for old,ref in [(b,a),(a,a)]:
         assert d_score_margin(old,ref,z,mean,mean)['min_l2_for_reference']==0
+
+
+def test_independent_d_gradient_matches_gaussian_and_invariant_baseline():
+    import torch
+    from comparison.physical import _paired_decision_loss
+    mu = torch.zeros((4,896),dtype=torch.float64,requires_grad=True)
+    z = mu[:,None,:]+torch.randn(4,2,896,generator=torch.Generator().manual_seed(13))
+    reward = torch.tensor([[-4.,-2.],[-8.,-8.],[-1.,-5.],[-2.,-3.]],requires_grad=True)
+    loss,_ = _paired_decision_loss(mu,z,reward,.5)
+    loss.backward()
+    expected = -(reward[:,0]-reward[:,1])[:,None]*(z[:,0]-z[:,1])/(2*4*896*.5**2)
+    torch.testing.assert_close(mu.grad,expected)
+    assert reward.grad is None and torch.count_nonzero(mu.grad[1])==0
+    other,_ = _paired_decision_loss(mu,z.flip(1),reward.flip(1)+25,.5)
+    torch.testing.assert_close(other,loss)
+    with pytest.raises(ValueError):
+        _paired_decision_loss(mu,z[:,:1],reward,.5)

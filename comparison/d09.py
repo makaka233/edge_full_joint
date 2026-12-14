@@ -474,3 +474,83 @@ def audit_deployment(out,folder,library):
     write(out/'diagnosis.json',report)
     print(json.dumps(rows),flush=True)
     return report
+
+
+def audit_continuous_runs(out,folders,library):
+    """Read-only final-state accounting and saved-RNG replay for D12/D14."""
+    import ctypes as C
+    import os
+    from pathlib import Path
+    from training.deployment import PlacementPPO
+    torch.set_num_threads(1)
+    lib=connect_continuous(C.CDLL(str(library.resolve())))
+    records=[]
+    for folder in folders:
+        manifest=json.loads((folder/'manifest.json').read_bytes())
+        summary=json.loads((folder/'summary.json').read_bytes())
+        actions=[];skipped=[]
+        for path in sorted(folder.glob('action-*.npz'),key=lambda p:int(p.stem.split('-')[-1])):
+            period=int(path.stem.split('-')[-1])
+            before=folder/('initial.pt' if period==0 else f'boundary-{period}.pt')
+            if not before.exists():
+                skipped.append(dict(period=period,reason='Action held across resume; audited in parent work unit'))
+                continue
+            state=torch.load(before,weights_only=False)
+            if period>=state['horizon']:continue
+            assert state['period']==period and state['current'] is None
+            model=PlacementPPO(state['model_seed'],variant=state.get('variant','baseline'))
+            model.actor.load_state_dict(state['actor']);model.generator.set_state(state['generator'])
+            handle=lib.review_restore_training(os.fsencode(before.with_suffix('.chk')))
+            if not handle:raise RuntimeError('Audit restore failed')
+            sim=Physical(lib,handle)
+            try:
+                obs=full_state(sim,state['source'],state['ledger'],state['old'],period,state['horizon'],
+                               relations=state.get('experiment')=='D14')
+                saved=np.load(path)
+                with torch.no_grad():
+                    x,trace,logp,_,value=model.actor.action(obs,model.generator)
+                    y,_,replay,_,_=model.actor.action(obs,trace=saved['trace'])
+                np.testing.assert_array_equal(x,saved['matrix']);np.testing.assert_array_equal(y,x)
+                np.testing.assert_array_equal(trace,saved['trace'])
+                torch.testing.assert_close(logp,replay,rtol=0,atol=0)
+                actions.append(dict(period=period,copies=int(x.sum()),tokens=len(trace),logp=float(logp),
+                    value=float(value),checkpoint_sha256=sha256(before.read_bytes()).hexdigest()))
+            finally:sim.close()
+        final=Path(summary['checkpoint']);state=torch.load(final,weights_only=False)
+        handle=lib.review_restore_training(os.fsencode(final.with_suffix('.chk')))
+        if not handle:raise RuntimeError('Final audit restore failed')
+        sim=Physical(lib,handle)
+        try:
+            stat=sim.stat()[0];assert sim.now==summary['time_s']
+            assert state['updates']==summary['updates']
+            age=sim.ages(min(state['period']+int(state['current'] is not None),state['horizon']))
+            accounting=dict(time_s=sim.now,pending=int(stat[1]),peak=int(stat[2]),
+                capacity_error=float(stat[4]),time_error=float(stat[5]),work_error=float(stat[8]),
+                target_cohorts=age.tolist())
+            assert stat[4]<1e-7 and stat[5]<1e-7 and stat[8]<1e-5
+            if summary['status']=='settled':
+                assert not age[:,1].any()
+                rewards=[float(system_reward(a[2]/a[0] if a[0] else 0,c)) for a,c in zip(age,state['costs'])]
+                target=sum(.99**i*r for i,r in enumerate(rewards))
+                incremental=sum(.99**r['period']*r['reward_increment'] for r in state['rows'])
+                assert np.isclose(target,incremental,rtol=1e-9,atol=1e-8)
+                assert np.isclose(sum(rewards),summary['original_return'])
+                assert np.isclose(1000*age[:,2].sum()/age[:,0].sum(),summary['mean_ms'])
+                accounting.update(original_rewards=rewards,redistribution_error=incremental-target)
+            else:assert summary['original_return'] is None and summary['mean_ms'] is None
+        finally:sim.close()
+        artifacts={}
+        for suffix in ('.pt','.chk','.chk.monitor'):
+            path=final.with_suffix(suffix)
+            with path.open('rb') as stream:
+                from hashlib import file_digest
+                artifacts[str(path)]=dict(bytes=path.stat().st_size,sha256=file_digest(stream,'sha256').hexdigest())
+        records.append(dict(folder=str(folder),variant=manifest.get('variant','baseline'),
+            execution_sha=manifest['sha'],status=summary['status'],updates=summary['updates'],
+            actions=actions,skipped_actions=skipped,accounting=accounting,artifacts=artifacts,
+            original_return=summary['original_return'],mean_ms=summary['mean_ms']))
+    report=dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        reader=str(library.resolve()),reader_sha256=sha256(library.read_bytes()).hexdigest(),results=records)
+    write(out/'audit.json',report)
+    print(json.dumps([dict(folder=r['folder'],actions=len(r['actions']),status=r['status']) for r in records]),flush=True)
+    return report

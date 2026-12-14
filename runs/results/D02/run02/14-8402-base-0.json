@@ -1,0 +1,40 @@
+{
+  "label": "14-8402-base-0",
+  "seed": 8402,
+  "init": 14,
+  "arm": "base",
+  "index": 0,
+  "source": "14-8402-base-0",
+  "matrix": "93a053c62954157c855e3a77dfe233bb45a28a38933c2bf725d71a296419659d",
+  "cohort": "0f5dbc5a304b507752d93dc2cf695aa02a5013f4cc33764d306a3989c283821e",
+  "continuation": "8012a02cb1fb45d8dbd86bf6dc9e882a17ed67ba9fbf4b17eb64cf429b84cbcf",
+  "copies": 28,
+  "observed": {
+    "ratio": 3.306959259257669,
+    "stages": [
+      12
+    ],
+    "hosts": [
+      8
+    ]
+  },
+  "hold": 0.08020051327178625,
+  "switch": 0.03955548868543973,
+  "reward": null,
+  "outcome": {
+    "complete": false,
+    "reason": "budget",
+    "arrivals": 1441212,
+    "admitted": 6339,
+    "elapsed": 30,
+    "pending": 4161
+  },
+  "new_physical_seconds": 30,
+  "progress": [
+    [
+      30,
+      6339,
+      4161
+    ]
+  ]
+}

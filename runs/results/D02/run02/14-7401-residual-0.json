@@ -1,0 +1,60 @@
+{
+  "label": "14-7401-residual-0",
+  "seed": 7401,
+  "init": 14,
+  "arm": "residual",
+  "index": 0,
+  "source": "14-7401-residual-0",
+  "matrix": "6ea7944eadfe667aceeb21c6c89252ba3469f46f9daf89fea74f4e1649d6ebe6",
+  "cohort": "83ddad973f0200fa5d3f489bf2fed79bfb161667f7ba24552453b9e6facdc0de",
+  "continuation": "4cefc2df586c556077ab45106e6aacbf715ad3d036be4b43818564f26ccc18c6",
+  "copies": 62,
+  "observed": {
+    "ratio": 1.6661555555555554,
+    "stages": [
+      7
+    ],
+    "hosts": [
+      22
+    ]
+  },
+  "hold": 0.20906821678873833,
+  "switch": 0.09365807256311351,
+  "reward": null,
+  "outcome": {
+    "complete": false,
+    "reason": "budget",
+    "arrivals": 719479,
+    "admitted": 15099,
+    "elapsed": 150,
+    "pending": 2954
+  },
+  "new_physical_seconds": 150,
+  "progress": [
+    [
+      30,
+      3028,
+      684
+    ],
+    [
+      60,
+      5957,
+      1186
+    ],
+    [
+      90,
+      8954,
+      1704
+    ],
+    [
+      120,
+      12031,
+      2365
+    ],
+    [
+      150,
+      15099,
+      2954
+    ]
+  ]
+}

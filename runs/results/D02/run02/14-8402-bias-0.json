@@ -1,0 +1,40 @@
+{
+  "label": "14-8402-bias-0",
+  "seed": 8402,
+  "init": 14,
+  "arm": "bias",
+  "index": 0,
+  "source": "14-8402-bias-0",
+  "matrix": "dae88efde1f1e51eb0983c369738776cbd452946f26d40f3fc33b0ffe2a541e3",
+  "cohort": "0f5dbc5a304b507752d93dc2cf695aa02a5013f4cc33764d306a3989c283821e",
+  "continuation": "8012a02cb1fb45d8dbd86bf6dc9e882a17ed67ba9fbf4b17eb64cf429b84cbcf",
+  "copies": 33,
+  "observed": {
+    "ratio": 3.306959259257669,
+    "stages": [
+      12
+    ],
+    "hosts": [
+      8
+    ]
+  },
+  "hold": 0.09050104807715904,
+  "switch": 0.04470575608812613,
+  "reward": null,
+  "outcome": {
+    "complete": false,
+    "reason": "budget",
+    "arrivals": 1441212,
+    "admitted": 6339,
+    "elapsed": 30,
+    "pending": 3945
+  },
+  "new_physical_seconds": 30,
+  "progress": [
+    [
+      30,
+      6339,
+      3945
+    ]
+  ]
+}

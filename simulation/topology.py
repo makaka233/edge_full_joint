@@ -1,4 +1,6 @@
 """Network resources, service paths and observations for D and T."""
+from dataclasses import dataclass
+
 import numpy as np
 import torch
 
@@ -23,6 +25,40 @@ RAMSSD_STAGE=np.column_stack((RAM_STAGE,SSD_STAGE))
 RAMSSD_NODE=np.column_stack((RAM_NODE,SSD_NODE))
 REG_ONE=np.eye(4)[REGIONS]
 PATHS,LINK_BW=Runner.physical_routes()
+
+
+@dataclass(frozen=True)
+class PlacementState:
+    # No demand object, random state, request cache or future observation.
+    counts: torch.Tensor
+    old: torch.Tensor
+    cpu: torch.Tensor
+    inflight: torch.Tensor
+    wired: torch.Tensor
+    phase: torch.Tensor
+
+
+def placement_state(runner, old, demand):
+    """D01 boundary input. Missing history is absent, never a fake zero day."""
+    t = demand.macro_time
+    if runner.time != t or t != (demand.period-1)*H:
+        raise ValueError("D observation requires an aligned physical boundary")
+    if len(demand.history) != min(demand.period-1, 84):
+        raise ValueError("Missing or unclosed history")
+    old = np.asarray(old)
+    if old.shape != (28, 32) or old.dtype != bool:
+        raise ValueError("Expected binary layout")
+    if (t == 0 and old.any()) or (t > 0 and not np.array_equal(old, runner.read_layout())):
+        raise ValueError("Layout does not match the decision boundary")
+    history = np.asarray(demand.history) if demand.history else np.zeros((0, 32, 10))
+    if history.shape != (len(demand.history), 32, 10):
+        raise ValueError("Expected closed AP by service histories")
+    cpu, flight, wired = runner.physical_snapshot()
+    angle = 2*np.pi*t/86400.
+    obs = [torch.tensor(x, dtype=torch.float32) for x in (history, old, cpu, flight, wired)]
+    if any(not torch.isfinite(x).all() or (x < 0).any() for x in obs):
+        raise ValueError("Invalid D observations")
+    return PlacementState(*obs, torch.tensor([np.sin(angle), np.cos(angle)], dtype=torch.float32))
 
 def placement_features(old,demand):
     """19 placement channels and 20 history features in evolving mode."""

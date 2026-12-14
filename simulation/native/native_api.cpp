@@ -61,6 +61,30 @@ FAST_API int fast_set_layout(void*x,const uint8_t*mask){
     a.rebuild_next();a.trace_layout(a.now);return 0;
  }catch(...){return -1;}
 }
+// Read-only D diagnostics. Neither call settles a resource or advances time.
+FAST_API void fast_read_layout(void*x,uint8_t*out){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ for(int i=0;i<28;i++)for(int j=0;j<32;j++)out[i*32+j]=e.eligible[i][j];
+}
+// Per arrival cohort: count, pending, completed seconds, unfinished age in seconds.
+// Only arrived requests contribute, even if future rows are already buffered.
+FAST_API int fast_cohort_ages(void*x,int count,double*out){
+ const auto&e=*reinterpret_cast<Engine*>(x);
+ if(count<0)return -1;
+ std::fill(out,out+4*count,0.);
+ for(int p=0;p<count && size_t(p)<e.periods.size();p++){
+   const auto&q=e.periods[p];
+   if(q.timed_out)return -1;
+   out[4*p]=q.arrived;out[4*p+1]=q.arrived-q.done;
+   out[4*p+2]=q.completed_delay_sum;
+ }
+ const auto&tab=e.compact_requests?e.ring_requests:e.requests;
+ for(const auto&r:tab)if(r.state==1){
+   const int p=int(r.at/7200.);
+   if(p>=0 && p<count)out[4*p+3]+=e.now-r.at;
+ }
+ return 0;
+}
 FAST_API void fast_set_callbacks(void*x,SchedulerCB choose,TerminalCB done){
  Engine&a=*reinterpret_cast<Engine*>(x);a.scheduler_callback=choose;a.terminal_callback=done;
 }

@@ -37,6 +37,10 @@ LIB.fast_flush_event_trace.argtypes=[C.c_void_p];LIB.fast_flush_event_trace.rest
 LIB.fast_save_state.argtypes=[C.c_void_p,C.c_char_p];LIB.fast_save_state.restype=C.c_int
 LIB.fast_restore_state.argtypes=[C.c_void_p,C.c_char_p];LIB.fast_restore_state.restype=C.c_int
 LIB.fast_set_layout.argtypes=[C.c_void_p,C.POINTER(C.c_uint8)];LIB.fast_set_layout.restype=C.c_int
+LIB.fast_read_layout.argtypes=[C.c_void_p,C.POINTER(C.c_uint8)]
+LIB.fast_read_layout.restype=None
+LIB.fast_cohort_ages.argtypes=[C.c_void_p,C.c_int,C.POINTER(C.c_double)]
+LIB.fast_cohort_ages.restype=C.c_int
 LIB.fast_set_callbacks.argtypes=[C.c_void_p,SCB,TCB]
 LIB.fast_add_arrivals.argtypes=[C.c_void_p,C.POINTER(Arrival),C.c_int];LIB.fast_add_arrivals.restype=C.c_int
 LIB.fast_advance.argtypes=[C.c_void_p,C.c_double];LIB.fast_advance.restype=C.c_int
@@ -103,6 +107,18 @@ class Runner:
         if data.shape!=(28,32) or not data.any(1).all():raise ValueError('illegal shape/coverage')
         r=LIB.fast_set_layout(self.handle,data.ctypes.data_as(C.POINTER(C.c_uint8)))
         if r:raise RuntimeError('native matrix rejected')
+    def read_layout(self):
+        data=np.empty((28,32),dtype=np.uint8)
+        LIB.fast_read_layout(self.handle,data.ctypes.data_as(C.POINTER(C.c_uint8)))
+        return data.astype(bool)
+
+    def cohort_ages(self,count):
+        """Read count, pending, completed delay, pending age for cohorts [0,count)."""
+        data=np.empty((count,4),dtype=np.float64)
+        if LIB.fast_cohort_ages(self.handle,count,data.ctypes.data_as(C.POINTER(C.c_double))):
+            raise RuntimeError('Invalid or cancelled arrival cohorts')
+        return data
+
     def arrivals(self,rows):
         if not rows:return
         table=(Arrival*len(rows))()

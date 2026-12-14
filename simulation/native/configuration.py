@@ -22,6 +22,8 @@ CONTRACT = "simulation/native/contract.json"
 SOURCE_FILES = (
     "agents/__init__.py",
     "agents/deployment/__init__.py",
+    "agents/deployment/actor.py",
+    "agents/deployment/parallel.py",
     "agents/deployment/policy.py",
     "agents/scheduling/__init__.py",
     "agents/scheduling/policy.py",
@@ -47,6 +49,7 @@ SOURCE_FILES = (
     "simulation/topology.py",
     "training/__init__.py",
     "training/checkpoint.py",
+    "training/deployment.py",
     "training/evaluation.py",
     "training/trainer.py",
 )

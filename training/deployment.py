@@ -1,0 +1,188 @@
+"""D01 training contracts. No implicit optimizer steps or simulator rollouts."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+import math
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from agents.deployment.actor import Proposal
+from simulation.reward import WEIGHTS, holding_cost, legal, switch_cost, system_reward
+
+
+@dataclass(frozen=True)
+class Decision:
+    proposal: Proposal
+    action: str
+    layout: np.ndarray
+    changed: bool
+    cost: float
+    candidate_id: str
+
+    @property
+    def joint_sample(self):
+        # Includes both KEEP and identical REDEPLOY proposals. A deterministic
+        # initial placement has no behavior density to differentiate.
+        return self.proposal if self.proposal.sigma > 0 else None
+
+
+def submit(runner, old, proposal, decide=None):
+    """T observes the exact submitted candidate. None denotes a scheduled install."""
+    candidate = proposal.matrix.detach().cpu().numpy().copy()
+    if candidate.dtype != bool or not legal(candidate):
+        raise ValueError("Illegal D matrix")
+    identity = sha256(candidate.tobytes()).hexdigest()
+    candidate.setflags(write=False)
+    if old is None:
+        if runner.time != 0 or decide is not None or proposal.sigma != 0:
+            raise ValueError("Bootstrap requires a deterministic first placement")
+        action = "BOOTSTRAP"
+        before = candidate
+    else:
+        if old.dtype != bool or not legal(old) or not np.array_equal(old, runner.read_layout()):
+            raise ValueError("Stale previous deployment")
+        before = old.copy()
+        action = "REDEPLOY" if decide is None else decide(candidate)
+        if action not in ("KEEP", "REDEPLOY"):
+            raise ValueError("Invalid timing action")
+    if sha256(candidate.tobytes()).hexdigest() != identity:
+        raise ValueError("T changed the proposal")
+    layout = before if action == "KEEP" else candidate
+    changed = not np.array_equal(before, layout)
+    if changed or action == "BOOTSTRAP":
+        runner.set_layout(layout)
+    if runner.read_layout().tobytes() != layout.tobytes():
+        raise RuntimeError("Executed matrix differs from timing decision")
+    return Decision(proposal, action, layout.copy(), changed,
+                    float(holding_cost(layout) + switch_cost(before, layout)), identity)
+
+
+def phase(period):
+    """Zero-based 84+84 GS trial. Clock opportunities, never synthetic updates."""
+    if period < 0 or period >= 168:
+        raise ValueError("Outside D01 trial")
+    return dict(bootstrap=period == 0,
+                propose=period >= 84 or period % 4 == 0,
+                timing=period >= 84,
+                synchronize=(period+1) % 4 == 0)
+
+
+@dataclass(frozen=True)
+class Pair:
+    center: torch.Tensor
+    noise: torch.Tensor
+    sigma: float
+    positive: torch.Tensor
+    negative: torch.Tensor
+
+
+@torch.no_grad()
+def paired_proposals(actor, state, generator, sigma=.5):
+    """Offline only. Return both arms before observing any outcome."""
+    if not math.isfinite(sigma) or sigma <= 0 or generator is None:
+        raise ValueError("Pair requires an explicit generator and positive sigma")
+    center = actor(state)
+    noise = torch.randn(center.shape, device=center.device, generator=generator)
+    step = sigma*noise
+    a, b = actor.decode(torch.stack((center + step, center - step)))
+    return Pair(center, noise, sigma, a, b)
+
+
+def independent_return(layout, means, horizon):
+    """Fixed-H new cohorts, no switch or pre-existing cohort charge."""
+    if horizon < 1 or len(means) != horizon or not legal(layout):
+        raise ValueError("Incorrect deployment horizon or matrix")
+    if any(x is None or not math.isfinite(x) or x < 0 for x in means):
+        raise ValueError("Unsettled independent branch")
+    return sum(system_reward(x, holding_cost(layout)) for x in means)
+
+
+def _check_center(mean, center):
+    # In eval mode PyTorch uses different fused attention kernels under
+    # no_grad. Allow float32 roundoff, but reject stale behavior means.
+    if mean.shape != center.shape or not torch.allclose(mean.detach(), center, rtol=1e-6, atol=2e-6):
+        raise ValueError("Recompute with the same behavior parameters and state")
+
+
+def pair_loss(mean, pair, positive, negative):
+    """Minimize the negative score estimator. No gradient through noise or G."""
+    _check_center(mean, pair.center)
+    if positive is None or negative is None:
+        raise ValueError("Both real branches must settle")
+    a, b = [torch.as_tensor(x, device=mean.device, dtype=mean.dtype).detach()
+            for x in (positive, negative)]
+    if a.shape != b.shape or a.shape != pair.noise.shape[:-1] or not torch.isfinite(a-b).all():
+        raise ValueError("Missing or invalid paired feedback")
+    slope = (a-b) / (2*pair.sigma)
+    return -(slope * (mean * pair.noise.detach()).sum(-1)).mean()
+
+
+def joint_losses(mean, decision, value, target):
+    """Joint policy loss and separate pre-proposal critic regression."""
+    sample = decision.joint_sample
+    if sample is None or target is None or not math.isfinite(target):
+        raise ValueError("Need a sampled proposal and a valid joint target")
+    if mean.shape != sample.latent.shape or value.ndim != 0:
+        raise ValueError("Expected one pre-proposal baseline and one latent")
+    _check_center(mean, sample.center)
+    density = torch.distributions.Normal((mean - mean.detach()) + sample.center.detach(), sample.sigma)
+    logp = density.log_prob(sample.latent.detach()).sum()
+    y = value.new_tensor(float(target))
+    return -(y-value.detach())*logp, F.mse_loss(value, y)
+
+
+def block_target(credits, next_value, gamma=.99):
+    """Four GS bootstrap. At true termination include settlement credit first."""
+    if len(credits) != 4 or not all(math.isfinite(x) for x in (*credits, next_value)):
+        raise ValueError("A full block and a finite continuation value are required")
+    return sum(gamma**i * float(r) for i, r in enumerate((*credits, next_value)))
+
+
+class CohortCredit:
+    """Incremental time integral by arrival cohort, including terminal background flow.
+
+    For period k supply runner.cohort_ages(min(k+1, horizon)) at its right
+    boundary. Each observation is cumulative, never a partial cohort mean.
+    """
+    def __init__(self, horizon, gamma=.99):
+        if horizon < 1 or not 0 < gamma <= 1:
+            raise ValueError("Invalid horizon or discount")
+        self.horizon, self.gamma = horizon, gamma
+        self.last = np.empty((0, 4))
+        self.period = 0
+
+    def record(self, period, ages, cost):
+        k = self.period
+        a = np.asarray(ages, dtype=np.float64)
+        n = min(k+1, self.horizon)
+        if period != k or a.shape != (n, 4) or not np.isfinite(a).all() or (a < 0).any():
+            raise ValueError("Invalid cohort snapshot or boundary")
+        if not math.isfinite(cost) or cost < 0 or (k >= self.horizon and cost != 0):
+            raise ValueError("Invalid cost or charged background period")
+        count, pending, done, age = a.T
+        prev = self.last
+        m = len(prev)
+        if ((a[:, :2] != np.floor(a[:, :2])).any() or (pending > count).any()
+                or ((pending == 0) & (age != 0)).any()
+                or ((pending == count) & (done != 0)).any()
+                or not np.array_equal(prev[:, 0], count[:m])
+                or (pending[:m] > prev[:, 1]).any()
+                or (done[:m] < prev[:, 2]).any()
+                or ((prev[:, 1] == 0) & (done[:m] != prev[:, 2])).any()):
+            raise ValueError("Invalid or reopened arrival cohort")
+        integral = done + age
+        integral[:m] -= prev[:, 2] + prev[:, 3]
+        if (integral < -1e-8).any():
+            raise ValueError("Negative delay increment")
+        by_cohort = np.divide(integral, count, out=np.zeros(n), where=count > 0)
+        credit = -WEIGHTS['delay_weight'] * (self.gamma**(np.arange(n)-k) @ by_cohort) - cost
+        self.last = a.copy()
+        self.period += 1
+        return float(credit)
+
+    @property
+    def settled(self):
+        return self.period >= self.horizon and not self.last[:, 1].any()

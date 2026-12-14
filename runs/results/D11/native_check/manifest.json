@@ -1,0 +1,18 @@
+{
+  "sha": "3f1bb7b8753e8f2644ac4381604c7fff2d03613a",
+  "type": "synthetic_only",
+  "training": false,
+  "hashes": {
+    "state.json": "de93f2c8baa1efdc59ecb2a644d37b0c4524a136a573dd265e03909e8984d9a2",
+    "recovery.json": "56b8e91b8a36d6c9907a8ac8eeabb98085394f0561484b5111d5d342f69f1a91",
+    "physical.dll": "2bfce9e7662f5fb28d927308cdebaa88ab143557084688a8b3d2d351b0b3a8dd"
+  },
+  "sources": {
+    "comparison/physical.cpp": "b566b6e9ba80f17f0fc3eb5f308a5e866e9ae70f82ebdb5e58c6d7d6530b1280",
+    "comparison/env_acceptance.cpp": "d72b1d894788f88bf7adf4d1421707684947749f5581281d41c4aba75b7ba092",
+    "simulation/native/native_exact.cpp": "5656c86cadfa98369206c9fd681eb3ef993124495058af4e33f88aa33b60d12c",
+    "simulation/native/native_api.cpp": "ef29b7a1fa824e38d7f2183f476d10983f4fc033c32b65dc92b46c59150bb877",
+    "simulation/topology.py": "72dd218b788821151afd87500e55ee864ddc0e902cfebc797a0bd7720dda995f",
+    "agents/deployment/policy.py": "06efabb6dc9daa6d88897b3e6f7529b693c4c06c865ed7e6c9d5f43ecc039cf6"
+  }
+}

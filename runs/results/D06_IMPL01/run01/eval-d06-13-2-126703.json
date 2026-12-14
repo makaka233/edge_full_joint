@@ -1,0 +1,86 @@
+{
+  "arrivals": 957759,
+  "completed": 954813,
+  "outstanding": 2946,
+  "mean_ms": null,
+  "uplink_ms": null,
+  "first_wired_ms": null,
+  "interstage_ms": null,
+  "compute_ms": null,
+  "p95_ms_bin": null,
+  "p99_ms_bin": null,
+  "severe": true,
+  "peak": 2946,
+  "stop_s": 7396.271546590532,
+  "longest_over_s": 30.0,
+  "original_return": null,
+  "periods": 2,
+  "max_capacity_error": 2.8421709430404007e-13,
+  "work_error": 1.127773430198431e-10,
+  "time_error": 2.220446049250313e-16,
+  "dispatch_hash": "3062349708157220240",
+  "seed": 126703,
+  "tag": "eval-d06-13-2-126703",
+  "period_data": [
+    {
+      "period": 1,
+      "snapshot": "f031dd2b2489745fa6e0d0a50f7f0660870dca21121cf7eb4f2529e63d8e8bf1",
+      "keys": null,
+      "reuse": [
+        0
+      ],
+      "prior_pending": 0,
+      "branches": [
+        {
+          "elapsed": 7202.0,
+          "score": -8.611483345106414,
+          "mean_ms": 839.6482173842338,
+          "carry_s": 0.0,
+          "peak": 234,
+          "live": 78,
+          "tail_s": 2.0,
+          "severe": false,
+          "failure_sha": null,
+          "replicas": 86,
+          "matrix_sha": "11867fe30a691b7a25e6731054529b7927d8f5175268dbe21947982601d25e40"
+        }
+      ],
+      "seconds": 7202.0,
+      "extra_tail": 2.0
+    },
+    {
+      "period": 2,
+      "snapshot": "86b1e1e3d4593c8f5edea558a51a616a0c446530fe1e7929e259cd8045c9f17f",
+      "keys": null,
+      "reuse": [
+        0
+      ],
+      "prior_pending": 115,
+      "branches": [
+        {
+          "elapsed": 196.27154659053213,
+          "score": null,
+          "mean_ms": null,
+          "carry_s": null,
+          "peak": 2946,
+          "live": 2946,
+          "tail_s": 0.0,
+          "severe": true,
+          "failure_sha": "ea075f09936a3cccab1877f2ba4a74c3582147e0622a62e8da2696a96c5fef9d",
+          "replicas": 107,
+          "matrix_sha": "41ef568964f781e5daef7bd4701c3afa4d15882b78f1170f9e99c8f971fc2aed"
+        }
+      ],
+      "seconds": 196.27154659053213,
+      "extra_tail": 0.0
+    }
+  ],
+  "tapes": [
+    "b04abcc71658ff1c8d1ee993a88cbb24a3e29682bedc14302766efbaad769c4b",
+    "c34e7c037ffbed5e81abb088aacec28e7d5aafa80be52945e2d9ed27e4e484c6",
+    "05eaf8c33623d1d7c608e2f076846d222ac6f5c72e1d85e9f7139d6a6d0b8a5d",
+    "ccf86ca19ca064209b3f188767b712d02e85e9d6aba8c59f0fd41fd5d0c915f1"
+  ],
+  "seconds": 7398.271546590532,
+  "tail_s": 2.0
+}

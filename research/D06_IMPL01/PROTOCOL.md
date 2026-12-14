@@ -22,3 +22,72 @@ python -B main.py --build-dir "$r/build01" physical --d06 run --output "$r/run01
 ~~~
 
 仿真执行文件、模型权重和原生停算快照留在本地对应结果目录。发布可复查的代码、运行清单、状态与权重指纹、矩阵和统计。检查阶段首次旧布局键名不一致，第二次发现标准快照不含分段计时，已修复独立比较入口，第三次检查通过。
+
+## 核验与复现
+
+仿真版本 `09ec4ca41e43e5410d9733d7c0e137b17d77253a`。离线核验版本 `afd968e0ad0a87f9756e80da5af71b24eef05646`。后者只增加离线命令，可在同一检出中运行前述仿真。结果目录需要使用新名称，并将下列路径同步替换。保留原始目录用于查证。
+
+~~~powershell
+python -B -m pytest -q tests/native7200/test_d06.py tests/native7200/test_d01.py tests/native7200/test_d02.py tests/native7200/test_d03.py tests/native7200/test_env_implement.py tests/native7200/test_physical_state_metamorphic.py --basetemp "$r/tmp-regression02" -o "cache_dir=$r/pytest-regression02"
+python -B main.py --build-dir "$r/build01" physical --d06-review "$r/run01" --output "$r/verify01"
+~~~
+
+核验重新生成每条需求的四期字节流，检查真实提交矩阵、训练潜变量解码、反馈公式、实际分支及更新次数、已存停算现场和整期负载。核验程序不推进仿真。已公开的轻量文件可以独立做动作和反馈复核。没有本地 .chk 时，restored 计数和 failures 现场表为空。要复查现场需先重跑仿真。整期回算用的是完整外生带，含早停后未进入物理引擎的请求，只作离线解释。
+
+## 停算前缀与分需求对照
+
+以下为出结果后加做的只读算术核查，不参与模型或基线的选择。它对末次均值主路径按真实到达数截断，核对停算时间，计算每阶段在该前缀的工作量与其全部可用 CPU 时间之比。对照以相同长度的需求前缀计算。另对 A、B、强静态按需求方向分别取八个同长度期的均值。使用公开文件时没有 .pt 将跳过权重指纹核对。本地本轮实际检查了六份权重。
+
+~~~powershell
+@'
+from pathlib import Path
+from hashlib import sha256
+import json
+import numpy as np
+from simulation.demand_mix import MixDemand, H
+from simulation.topology import CPU, STAGE_SERVICE, WORK
+
+root = Path("runs/results/D06_IMPL01")
+f, v = root/"run01", root/"verify01"
+read = lambda path: json.loads(path.read_text(encoding="utf8"))
+review = read(v/"review.json")
+out = {k:review[k] for k in ("sha","run_sha")}
+prefix, grouped = {}, {}
+for path in f.glob("init*.pt"):
+    assert sha256(path.read_bytes()).hexdigest() == read(path.with_suffix(".json"))["sha256"]
+for seed in range(126701,126705):
+    d = MixDemand(seed)
+    tape = []
+    for j in range(2):
+        tape.append(d.read(j*H,(j+1)*H))
+        d.advance()
+    for init in (13,14):
+        tag = f"eval-d06-{init}-4-{seed}"
+        t = read(f/(tag+".json"))
+        k = t["periods"]-1
+        stem = f"{tag}-p{k+1}"
+        assert t["severe"] and sha256(tape[k].tobytes()).hexdigest()==t["tapes"][k]
+        n = t["arrivals"]-sum(map(len,tape[:k]))
+        rows = tape[k]
+        assert rows[n-1]["t"]<=t["stop_s"]<=rows[n]["t"]
+        dt = t["stop_s"]-k*H
+        counts = np.bincount(rows["svc"][:n],minlength=10)
+        work = counts[np.asarray(STAGE_SERVICE)]*np.asarray(WORK)
+        x = np.load(f/(tag+".npz"))[stem+"-x"]
+        capacity = x@np.asarray(CPU)*dt
+        ratios = work/capacity
+        i = int(np.argmax(ratios[0]))
+        prefix[stem] = dict(arrivals=n,seconds=dt,stage=i,service=int(STAGE_SERVICE[i]),
+            hosts=np.flatnonzero(x[0,i]).tolist(),work=float(work[i]),
+            available=float(capacity[0,i]),ratio=float(ratios[0,i]),
+            stage_max=ratios.max(1).tolist())
+    for name in ("A","B","strong"):
+        trial = read(f/f"eval-{name}-{seed}.json")
+        for j,p in enumerate(trial["period_data"]):
+            sign = "+" if (seed%2==1)==(j<2) else "-"
+            grouped.setdefault(name+sign,[]).append(p["branches"][0]["mean_ms"])
+out["stopped_prefix"] = prefix
+out["static_equal_period_ms"] = {key:float(np.mean(a)) for key,a in grouped.items()}
+(v/"prefix.json").write_text(json.dumps(out,indent=2)+"\n",encoding="utf8")
+'@ | python -B -
+~~~

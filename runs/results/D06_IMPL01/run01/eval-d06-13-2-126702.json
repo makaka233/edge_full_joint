@@ -1,0 +1,60 @@
+{
+  "arrivals": 26908,
+  "completed": 23998,
+  "outstanding": 2910,
+  "mean_ms": null,
+  "uplink_ms": null,
+  "first_wired_ms": null,
+  "interstage_ms": null,
+  "compute_ms": null,
+  "p95_ms_bin": null,
+  "p99_ms_bin": null,
+  "severe": true,
+  "peak": 2917,
+  "stop_s": 195.0198176334168,
+  "longest_over_s": 30.0,
+  "original_return": null,
+  "periods": 1,
+  "max_capacity_error": 2.2737367544323206e-13,
+  "work_error": 9.86233317235019e-12,
+  "time_error": 5.684341886080802e-14,
+  "dispatch_hash": "10361522353780492978",
+  "seed": 126702,
+  "tag": "eval-d06-13-2-126702",
+  "period_data": [
+    {
+      "period": 1,
+      "snapshot": "f031dd2b2489745fa6e0d0a50f7f0660870dca21121cf7eb4f2529e63d8e8bf1",
+      "keys": null,
+      "reuse": [
+        0
+      ],
+      "prior_pending": 0,
+      "branches": [
+        {
+          "elapsed": 195.0198176334168,
+          "score": null,
+          "mean_ms": null,
+          "carry_s": null,
+          "peak": 2917,
+          "live": 2910,
+          "tail_s": 0.0,
+          "severe": true,
+          "failure_sha": "5676ad5a7e25e10ff65e2b7440dbef72ed7f8e4d34ab1f7b06f6a2b74a7ba7fa",
+          "replicas": 86,
+          "matrix_sha": "11867fe30a691b7a25e6731054529b7927d8f5175268dbe21947982601d25e40"
+        }
+      ],
+      "seconds": 195.0198176334168,
+      "extra_tail": 0.0
+    }
+  ],
+  "tapes": [
+    "888113851cc47a9563f77bf3b7ecfaa67393cebd4292384f26b9c6708e20103b",
+    "4b03af4878455a79d17fc8aa2f4d240b790ec8e410eab4752dd17b17a82a3fab",
+    "c298520d0da81fb2b8b7010e02ae35bf28adc2906f2944b138fa29f170c15acd",
+    "ef8914596badc826799745202013da1ccdce3fa39f20db93211c273225b2a7d8"
+  ],
+  "seconds": 195.0198176334168,
+  "tail_s": 0.0
+}

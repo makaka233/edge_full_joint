@@ -1,0 +1,1577 @@
+{
+  "sha": "afd968e0ad0a87f9756e80da5af71b24eef05646",
+  "run_sha": "09ec4ca41e43e5410d9733d7c0e137b17d77253a",
+  "events": [
+    {
+      "tag": "train-13-126601",
+      "p": 1,
+      "flips": [
+        0,
+        20,
+        107
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.985651608661062,
+          0
+        ],
+        [
+          -0.5554452923809218,
+          0
+        ]
+      ],
+      "replicas": 83,
+      "remaining": 1,
+      "settled": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "tag": "train-13-126601",
+      "p": 2,
+      "flips": [
+        0,
+        23,
+        98
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -7.884055661827594e-05,
+          0
+        ],
+        [
+          -0.0023924180590555663,
+          0
+        ]
+      ],
+      "replicas": 111,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-13-126602",
+      "p": 1,
+      "flips": [
+        0,
+        13,
+        103
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -0.0016919398927962431,
+          0
+        ],
+        [
+          -0.02363462176469224,
+          0
+        ]
+      ],
+      "replicas": 89,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-13-126603",
+      "p": 1,
+      "flips": [
+        0,
+        24,
+        96
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -1.0,
+          -1
+        ],
+        [
+          -1.0,
+          -1
+        ]
+      ],
+      "replicas": 88,
+      "remaining": 1,
+      "settled": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "tag": "train-13-126604",
+      "p": 1,
+      "flips": [
+        0,
+        6,
+        107
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.0003247985334165482,
+          0
+        ],
+        [
+          0.2160844643816795,
+          0
+        ]
+      ],
+      "replicas": 88,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-13-126605",
+      "p": 1,
+      "flips": [
+        0,
+        17,
+        106
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -0.0004612311283005502,
+          0
+        ],
+        [
+          -1.0,
+          -1
+        ]
+      ],
+      "replicas": 84,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "tag": "train-13-126606",
+      "p": 1,
+      "flips": [
+        0,
+        26,
+        89
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          9.90592649572318e-05,
+          0
+        ],
+        [
+          0.008087333605037952,
+          0
+        ]
+      ],
+      "replicas": 82,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-13-126607",
+      "p": 1,
+      "flips": [
+        0,
+        12,
+        93
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          6.408751401634771e-06,
+          0
+        ],
+        [
+          -1.0,
+          -1
+        ]
+      ],
+      "replicas": 83,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "tag": "train-13-126608",
+      "p": 1,
+      "flips": [
+        0,
+        32,
+        107
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -1.0,
+          -1
+        ],
+        [
+          0.35316942684756397,
+          0
+        ]
+      ],
+      "replicas": 86,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126601",
+      "p": 1,
+      "flips": [
+        0,
+        9,
+        125
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.16458274410837884,
+          0
+        ],
+        [
+          0.6659761496997806,
+          0
+        ]
+      ],
+      "replicas": 97,
+      "remaining": 0,
+      "settled": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "tag": "train-14-126601",
+      "p": 2,
+      "flips": [
+        0,
+        21,
+        112
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.9827657031431352,
+          0
+        ],
+        [
+          1.0,
+          1
+        ]
+      ],
+      "replicas": 86,
+      "remaining": 0,
+      "settled": [
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126601",
+      "p": 3,
+      "flips": [
+        0,
+        21,
+        95
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          1.419150583902018e-06,
+          0
+        ],
+        [
+          0.009590013737743541,
+          0
+        ]
+      ],
+      "replicas": 93,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126602",
+      "p": 1,
+      "flips": [
+        0,
+        21,
+        97
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.018328392079057412,
+          0
+        ],
+        [
+          -0.016512709554131803,
+          0
+        ]
+      ],
+      "replicas": 93,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126603",
+      "p": 1,
+      "flips": [
+        0,
+        20,
+        117
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -0.021073614134962726,
+          0
+        ],
+        [
+          -0.21932809261316935,
+          0
+        ]
+      ],
+      "replicas": 92,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126604",
+      "p": 1,
+      "flips": [
+        0,
+        22,
+        108
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.2899802029587022,
+          0
+        ],
+        [
+          1.0,
+          1
+        ]
+      ],
+      "replicas": 95,
+      "remaining": 0,
+      "settled": [
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126604",
+      "p": 2,
+      "flips": [
+        0,
+        22,
+        89
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.015964228557604942,
+          0
+        ],
+        [
+          0.013814330399461464,
+          0
+        ]
+      ],
+      "replicas": 84,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126605",
+      "p": 1,
+      "flips": [
+        0,
+        28,
+        118
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -1.0,
+          -1
+        ],
+        [
+          0.03543548880109857,
+          0
+        ]
+      ],
+      "replicas": 92,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126606",
+      "p": 1,
+      "flips": [
+        0,
+        8,
+        109
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.30708020489282034,
+          0
+        ],
+        [
+          -0.47522628087992813,
+          0
+        ]
+      ],
+      "replicas": 94,
+      "remaining": 0,
+      "settled": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "tag": "train-14-126606",
+      "p": 2,
+      "flips": [
+        0,
+        17,
+        102
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          0.0002478757494455662,
+          0
+        ],
+        [
+          -0.020109090056894638,
+          0
+        ]
+      ],
+      "replicas": 94,
+      "remaining": 1,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126607",
+      "p": 1,
+      "flips": [
+        0,
+        18,
+        110
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          -6.465982352790028e-07,
+          0
+        ],
+        [
+          0.0031691904755186545,
+          0
+        ]
+      ],
+      "replicas": 95,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tag": "train-14-126608",
+      "p": 1,
+      "flips": [
+        0,
+        11,
+        113
+      ],
+      "weights": [
+        [
+          0.0,
+          0
+        ],
+        [
+          1.0960113611402367e-06,
+          0
+        ],
+        [
+          0.004130195490070418,
+          0
+        ]
+      ],
+      "replicas": 96,
+      "remaining": 0,
+      "settled": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "failures": {
+    "train-13-126601-p2-b0": {
+      "largest_stage": 7,
+      "largest_stage_work": 462.74865116068264,
+      "max_node_s": 61.69982015475769,
+      "max_link_s": 21.906137540453827
+    },
+    "train-13-126601-p2-b2": {
+      "largest_stage": 7,
+      "largest_stage_work": 465.64484800396195,
+      "max_node_s": 62.08597973386159,
+      "max_link_s": 22.13765789165921
+    },
+    "train-13-126601-p2-b3": {
+      "largest_stage": 7,
+      "largest_stage_work": 739.005397507061,
+      "max_node_s": 123.16756625117684,
+      "max_link_s": 0.0339126087832741
+    },
+    "train-13-126602-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1109.521929867932,
+      "max_node_s": 190.75129728492843,
+      "max_link_s": 0.2158574442586017
+    },
+    "train-13-126602-p1-b2": {
+      "largest_stage": 9,
+      "largest_stage_work": 1080.8505547040884,
+      "max_node_s": 185.08440607896486,
+      "max_link_s": 0.05872657529209725
+    },
+    "train-13-126602-p1-b3": {
+      "largest_stage": 15,
+      "largest_stage_work": 531.5955648067335,
+      "max_node_s": 81.78393304718976,
+      "max_link_s": 0.262734128403947
+    },
+    "train-13-126603-p1-b0": {
+      "largest_stage": 23,
+      "largest_stage_work": 792.4338893496142,
+      "max_node_s": 121.9129060537868,
+      "max_link_s": 0.02987609991954965
+    },
+    "train-13-126604-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 988.9243499025349,
+      "max_node_s": 82.48745771193407,
+      "max_link_s": 0.04153565338489047
+    },
+    "train-13-126604-p1-b2": {
+      "largest_stage": 9,
+      "largest_stage_work": 983.718872536249,
+      "max_node_s": 82.0103698425973,
+      "max_link_s": 0.1528055207012118
+    },
+    "train-13-126604-p1-b3": {
+      "largest_stage": 9,
+      "largest_stage_work": 539.329236936254,
+      "max_node_s": 89.88820615604233,
+      "max_link_s": 26.740535509736628
+    },
+    "train-13-126605-p1-b0": {
+      "largest_stage": 23,
+      "largest_stage_work": 737.4216429422023,
+      "max_node_s": 122.90360715703372,
+      "max_link_s": 6.717186418911284
+    },
+    "train-13-126605-p1-b2": {
+      "largest_stage": 23,
+      "largest_stage_work": 857.1430214948557,
+      "max_node_s": 144.0244592357573,
+      "max_link_s": 0.35639031405915206
+    },
+    "train-13-126606-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1238.2547818351607,
+      "max_node_s": 206.37579697252679,
+      "max_link_s": 0.14401906822679866
+    },
+    "train-13-126606-p1-b2": {
+      "largest_stage": 9,
+      "largest_stage_work": 1229.2710665110349,
+      "max_node_s": 204.87851108517248,
+      "max_link_s": 0.26122914275287634
+    },
+    "train-13-126606-p1-b3": {
+      "largest_stage": 9,
+      "largest_stage_work": 908.8664523567517,
+      "max_node_s": 151.7364622477374,
+      "max_link_s": 0.24639128756227455
+    },
+    "train-13-126607-p1-b0": {
+      "largest_stage": 23,
+      "largest_stage_work": 794.7267557799474,
+      "max_node_s": 122.26565473537653,
+      "max_link_s": 0.0703866445985728
+    },
+    "train-13-126607-p1-b2": {
+      "largest_stage": 23,
+      "largest_stage_work": 794.0683968523273,
+      "max_node_s": 122.16436874651188,
+      "max_link_s": 0.04368327717594708
+    },
+    "train-13-126608-p1-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 989.686473238125,
+      "max_node_s": 99.07764202392858,
+      "max_link_s": 0.08378587506954688
+    },
+    "train-13-126608-p1-b3": {
+      "largest_stage": 9,
+      "largest_stage_work": 1.6906462346857363,
+      "max_node_s": 0.2817743724476227,
+      "max_link_s": 54.99891785878321
+    },
+    "train-14-126601-p2-b3": {
+      "largest_stage": 15,
+      "largest_stage_work": 1145.059035473358,
+      "max_node_s": 190.84317257889302,
+      "max_link_s": 0.1270166776775783
+    },
+    "train-14-126601-p3-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 1060.2832722060184,
+      "max_node_s": 141.37110296080246,
+      "max_link_s": 0.06154143346274374
+    },
+    "train-14-126601-p3-b2": {
+      "largest_stage": 20,
+      "largest_stage_work": 1060.0598117780662,
+      "max_node_s": 141.34130823707548,
+      "max_link_s": 0.07682999560776986
+    },
+    "train-14-126601-p3-b3": {
+      "largest_stage": 3,
+      "largest_stage_work": 611.3104444061736,
+      "max_node_s": 108.03202693237567,
+      "max_link_s": 0.03931659777142511
+    },
+    "train-14-126602-p1-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 1065.2297246702271,
+      "max_node_s": 142.03062995603028,
+      "max_link_s": 0.10860513172166508
+    },
+    "train-14-126602-p1-b2": {
+      "largest_stage": 12,
+      "largest_stage_work": 1282.4562485696729,
+      "max_node_s": 160.3070310712091,
+      "max_link_s": 0.1998469417462298
+    },
+    "train-14-126602-p1-b3": {
+      "largest_stage": 12,
+      "largest_stage_work": 1198.662425729611,
+      "max_node_s": 119.8662425729611,
+      "max_link_s": 0.04086571173371824
+    },
+    "train-14-126603-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 989.1738153053096,
+      "max_node_s": 179.8497846009654,
+      "max_link_s": 0.05981751186994316
+    },
+    "train-14-126603-p1-b2": {
+      "largest_stage": 20,
+      "largest_stage_work": 1166.0270641877394,
+      "max_node_s": 194.3378440312899,
+      "max_link_s": 0.042953716752382715
+    },
+    "train-14-126603-p1-b3": {
+      "largest_stage": 4,
+      "largest_stage_work": 1164.916211495412,
+      "max_node_s": 145.6145264369265,
+      "max_link_s": 0.13208175478614767
+    },
+    "train-14-126604-p1-b3": {
+      "largest_stage": 12,
+      "largest_stage_work": 1284.3641710466609,
+      "max_node_s": 160.5455213808326,
+      "max_link_s": 0.04075778008354636
+    },
+    "train-14-126604-p2-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1278.2930222313746,
+      "max_node_s": 159.78662777892183,
+      "max_link_s": 0.07055558473028149
+    },
+    "train-14-126604-p2-b2": {
+      "largest_stage": 11,
+      "largest_stage_work": 439.43620415863336,
+      "max_node_s": 86.52955904559327,
+      "max_link_s": 0.19209619911980638
+    },
+    "train-14-126604-p2-b3": {
+      "largest_stage": 12,
+      "largest_stage_work": 858.3395093407842,
+      "max_node_s": 107.29243866759802,
+      "max_link_s": 2.5496177537786964
+    },
+    "train-14-126605-p1-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 1067.911000673928,
+      "max_node_s": 142.3881334231904,
+      "max_link_s": 0.0343836697908904
+    },
+    "train-14-126605-p1-b3": {
+      "largest_stage": 4,
+      "largest_stage_work": 972.095687958259,
+      "max_node_s": 146.17784457766263,
+      "max_link_s": 0.04476729257487662
+    },
+    "train-14-126606-p2-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 746.9924734899708,
+      "max_node_s": 124.49874558166181,
+      "max_link_s": 0.04636081122126967
+    },
+    "train-14-126606-p2-b2": {
+      "largest_stage": 20,
+      "largest_stage_work": 739.5540299425487,
+      "max_node_s": 123.25900499042478,
+      "max_link_s": 0.08150250525560532
+    },
+    "train-14-126606-p2-b3": {
+      "largest_stage": 18,
+      "largest_stage_work": 664.4508706197954,
+      "max_node_s": 110.7418117699659,
+      "max_link_s": 0.21436565539879618
+    },
+    "train-14-126607-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 717.8563165544485,
+      "max_node_s": 130.519330282627,
+      "max_link_s": 0.11971821998271759
+    },
+    "train-14-126607-p1-b2": {
+      "largest_stage": 27,
+      "largest_stage_work": 720.2679386311727,
+      "max_node_s": 130.95780702384957,
+      "max_link_s": 0.1649775595357282
+    },
+    "train-14-126607-p1-b3": {
+      "largest_stage": 27,
+      "largest_stage_work": 548.9218222610035,
+      "max_node_s": 99.80396768381883,
+      "max_link_s": 0.14079843278175375
+    },
+    "train-14-126608-p1-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1297.4112480475724,
+      "max_node_s": 162.17640600594655,
+      "max_link_s": 0.03265820086127076
+    },
+    "train-14-126608-p1-b2": {
+      "largest_stage": 12,
+      "largest_stage_work": 1298.1027189200993,
+      "max_node_s": 162.2628398650124,
+      "max_link_s": 0.04138476666948816
+    },
+    "train-14-126608-p1-b3": {
+      "largest_stage": 20,
+      "largest_stage_work": 617.0299081281532,
+      "max_node_s": 82.2706544170871,
+      "max_link_s": 0.06590253249565672
+    },
+    "eval-d02-13-126701-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 1025.5077037659119,
+      "max_node_s": 170.91795062765198,
+      "max_link_s": 0.034513005861244464
+    },
+    "eval-d02-13-126702-p1-b0": {
+      "largest_stage": 4,
+      "largest_stage_work": 1077.6246895113804,
+      "max_node_s": 195.9317617293419,
+      "max_link_s": 0.03080302099272775
+    },
+    "eval-d02-13-126703-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 1057.7991165342294,
+      "max_node_s": 176.2998527557049,
+      "max_link_s": 0.038756683515736204
+    },
+    "eval-d02-13-126704-p1-b0": {
+      "largest_stage": 4,
+      "largest_stage_work": 1075.0020878971675,
+      "max_node_s": 195.45492507221226,
+      "max_link_s": 0.037940328713272665
+    },
+    "eval-d02-14-126701-p1-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1113.0268637327279,
+      "max_node_s": 185.50447728878797,
+      "max_link_s": 0.06831765932823382
+    },
+    "eval-d02-14-126702-p1-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1107.002137101522,
+      "max_node_s": 184.500356183587,
+      "max_link_s": 0.11011862752016563
+    },
+    "eval-d02-14-126703-p1-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1123.660333537999,
+      "max_node_s": 187.27672225633316,
+      "max_link_s": 0.03446755837406678
+    },
+    "eval-d02-14-126704-p1-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1115.512483461324,
+      "max_node_s": 185.918747243554,
+      "max_link_s": 0.09218485617112854
+    },
+    "eval-d06-13-0-126701-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 554.736249044618,
+      "max_node_s": 73.96483320594908,
+      "max_link_s": 0.05509302653515778
+    },
+    "eval-d06-13-0-126702-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1258.232287061498,
+      "max_node_s": 209.70538117691635,
+      "max_link_s": 0.17536891368508434
+    },
+    "eval-d06-13-0-126703-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 926.9552623613557,
+      "max_node_s": 123.5940349815141,
+      "max_link_s": 0.07126576936993168
+    },
+    "eval-d06-13-0-126704-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1274.6860311449682,
+      "max_node_s": 212.4476718574947,
+      "max_link_s": 0.1602489768128861
+    },
+    "eval-d06-13-2-126701-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 554.1341329695239,
+      "max_node_s": 73.88455106260318,
+      "max_link_s": 0.047366752341874443
+    },
+    "eval-d06-13-2-126702-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1258.232287061498,
+      "max_node_s": 209.70538117691635,
+      "max_link_s": 0.17536891368508434
+    },
+    "eval-d06-13-2-126703-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 928.198302945909,
+      "max_node_s": 123.7597737261212,
+      "max_link_s": 0.07093613605002712
+    },
+    "eval-d06-13-2-126704-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1274.6860311449682,
+      "max_node_s": 212.4476718574947,
+      "max_link_s": 0.1602489768128861
+    },
+    "eval-d06-13-4-126701-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 554.1341329695239,
+      "max_node_s": 73.88455106260318,
+      "max_link_s": 0.047366752341874443
+    },
+    "eval-d06-13-4-126701-p2-b1": {
+      "largest_stage": 27,
+      "largest_stage_work": 902.5077227484882,
+      "max_node_s": 120.33436303313175,
+      "max_link_s": 0.0630490741090729
+    },
+    "eval-d06-13-4-126702-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1258.232287061498,
+      "max_node_s": 209.70538117691635,
+      "max_link_s": 0.17536891368508434
+    },
+    "eval-d06-13-4-126703-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 928.198302945909,
+      "max_node_s": 123.7597737261212,
+      "max_link_s": 0.07093613605002712
+    },
+    "eval-d06-13-4-126703-p2-b1": {
+      "largest_stage": 27,
+      "largest_stage_work": 930.2447168478423,
+      "max_node_s": 124.03262891304563,
+      "max_link_s": 0.055921048934923605
+    },
+    "eval-d06-13-4-126704-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1274.6860311449682,
+      "max_node_s": 212.4476718574947,
+      "max_link_s": 0.1602489768128861
+    },
+    "eval-d06-14-0-126701-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 960.530546056587,
+      "max_node_s": 174.641917464834,
+      "max_link_s": 0.027981244052371755
+    },
+    "eval-d06-14-0-126702-p2-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1285.0629459834433,
+      "max_node_s": 160.63286824793042,
+      "max_link_s": 0.07335175729093646
+    },
+    "eval-d06-14-0-126703-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 889.2405455359415,
+      "max_node_s": 161.68009918835298,
+      "max_link_s": 0.06762107939824742
+    },
+    "eval-d06-14-0-126704-p2-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 205.95499259903204,
+      "max_node_s": 34.32583209983867,
+      "max_link_s": 55.76623012670761
+    },
+    "eval-d06-14-2-126701-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 960.530546056587,
+      "max_node_s": 174.641917464834,
+      "max_link_s": 0.027981244052371755
+    },
+    "eval-d06-14-2-126702-p2-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1285.0629459834433,
+      "max_node_s": 160.63286824793042,
+      "max_link_s": 0.07335175729093646
+    },
+    "eval-d06-14-2-126703-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 889.2405455359415,
+      "max_node_s": 161.68009918835298,
+      "max_link_s": 0.06762107939824742
+    },
+    "eval-d06-14-2-126704-p2-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 205.95499259903204,
+      "max_node_s": 34.32583209983867,
+      "max_link_s": 55.76623012670761
+    },
+    "eval-d06-14-4-126701-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 959.7305404451774,
+      "max_node_s": 174.49646189912318,
+      "max_link_s": 0.04973779640905344
+    },
+    "eval-d06-14-4-126702-p2-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1283.1700912521333,
+      "max_node_s": 160.39626140651666,
+      "max_link_s": 0.04936143734123869
+    },
+    "eval-d06-14-4-126702-p2-b1": {
+      "largest_stage": 15,
+      "largest_stage_work": 1107.4804181271686,
+      "max_node_s": 184.58006968786142,
+      "max_link_s": 0.34247238061564306
+    },
+    "eval-d06-14-4-126703-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 888.935467161806,
+      "max_node_s": 161.62463039305564,
+      "max_link_s": 0.056021226838894565
+    },
+    "eval-d06-14-4-126704-p2-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 129.1452491645777,
+      "max_node_s": 21.524208194096285,
+      "max_link_s": 61.441280071569864
+    },
+    "eval-d06-14-4-126704-p2-b1": {
+      "largest_stage": 12,
+      "largest_stage_work": 1290.298036710587,
+      "max_node_s": 161.28725458882337,
+      "max_link_s": 0.061022782503185755
+    },
+    "eval-draw-13-126701-p1-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 1105.6507997028498,
+      "max_node_s": 147.42010662704664,
+      "max_link_s": 0.04009718470949778
+    },
+    "eval-draw-13-126702-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 826.4057950895894,
+      "max_node_s": 137.73429918159823,
+      "max_link_s": 2.1524923673382053
+    },
+    "eval-draw-13-126703-p2-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 683.6031733047167,
+      "max_node_s": 91.14708977396224,
+      "max_link_s": 0.06884433207561264
+    },
+    "eval-draw-13-126704-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1281.9019751484207,
+      "max_node_s": 213.65032919140344,
+      "max_link_s": 0.1483102591554374
+    },
+    "eval-draw-14-126701-p4-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1081.36283013789,
+      "max_node_s": 180.22713835631498,
+      "max_link_s": 0.05363509352670068
+    },
+    "eval-draw-14-126702-p1-b0": {
+      "largest_stage": 12,
+      "largest_stage_work": 1297.2401728694654,
+      "max_node_s": 162.15502160868317,
+      "max_link_s": 0.14840904889692536
+    },
+    "eval-draw-14-126703-p1-b0": {
+      "largest_stage": 20,
+      "largest_stage_work": 1072.222768374989,
+      "max_node_s": 142.9630357833319,
+      "max_link_s": 0.0850702978723821
+    },
+    "eval-draw-14-126704-p3-b0": {
+      "largest_stage": 15,
+      "largest_stage_work": 1085.2765883269062,
+      "max_node_s": 166.9656289733702,
+      "max_link_s": 0.08422062723340201
+    },
+    "eval-hold-13-126701-p3-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1247.8428254163682,
+      "max_node_s": 207.97380423606137,
+      "max_link_s": 0.20410842632373685
+    },
+    "eval-hold-13-126702-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1258.232287061498,
+      "max_node_s": 209.70538117691635,
+      "max_link_s": 0.17536891368508434
+    },
+    "eval-hold-13-126703-p3-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1279.3339355239596,
+      "max_node_s": 213.2223225873266,
+      "max_link_s": 0.2327286802998366
+    },
+    "eval-hold-13-126704-p1-b0": {
+      "largest_stage": 9,
+      "largest_stage_work": 1274.6860311449682,
+      "max_node_s": 212.4476718574947,
+      "max_link_s": 0.1602489768128861
+    },
+    "eval-hold-14-126701-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 959.7305404451774,
+      "max_node_s": 174.49646189912318,
+      "max_link_s": 0.04973779640905344
+    },
+    "eval-hold-14-126702-p3-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 940.5114628213765,
+      "max_node_s": 171.0020841493412,
+      "max_link_s": 0.10371702731683097
+    },
+    "eval-hold-14-126703-p1-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 888.935467161806,
+      "max_node_s": 161.62463039305564,
+      "max_link_s": 0.056021226838894565
+    },
+    "eval-hold-14-126704-p3-b0": {
+      "largest_stage": 27,
+      "largest_stage_work": 881.2218268711476,
+      "max_node_s": 160.22215034020866,
+      "max_link_s": 0.045802052604967114
+    }
+  },
+  "retrospective_loads": {
+    "eval-d06-13-4-126701-p1": [
+      {
+        "joint": 0.9442360000007161,
+        "error": 3.552713678800501e-15,
+        "restricted": {
+          "stages": [
+            0,
+            8,
+            17,
+            23
+          ],
+          "hosts": [
+            8,
+            22
+          ],
+          "work": 11.802950000008952,
+          "capacity": 12.5,
+          "ratio": 0.9442360000007162
+        }
+      }
+    ],
+    "eval-d06-13-4-126701-p2": [
+      {
+        "joint": 1.6107385185185181,
+        "error": 1.7763568394002505e-15,
+        "restricted": {
+          "stages": [
+            7
+          ],
+          "hosts": [
+            26
+          ],
+          "work": 12.080538888888892,
+          "capacity": 7.5,
+          "ratio": 1.610738518518519
+        }
+      },
+      {
+        "joint": 1.593902962962963,
+        "error": 3.9968028886505635e-15,
+        "restricted": {
+          "stages": [
+            27
+          ],
+          "hosts": [
+            16
+          ],
+          "work": 11.954272222222224,
+          "capacity": 7.5,
+          "ratio": 1.5939029629629633
+        }
+      },
+      {
+        "joint": 0.939868296297009,
+        "error": 1.7763568394002505e-15,
+        "restricted": {
+          "stages": [
+            0,
+            8,
+            17,
+            23
+          ],
+          "hosts": [
+            8,
+            22
+          ],
+          "work": 11.748353703712615,
+          "capacity": 12.5,
+          "ratio": 0.9398682962970092
+        }
+      }
+    ],
+    "eval-d06-13-4-126702-p1": [
+      {
+        "joint": 2.07736851851739,
+        "error": 3.552713678800501e-15,
+        "restricted": {
+          "stages": [
+            9
+          ],
+          "hosts": [
+            14
+          ],
+          "work": 12.464211111104339,
+          "capacity": 6.0,
+          "ratio": 2.07736851851739
+        }
+      }
+    ],
+    "eval-d06-13-4-126703-p1": [
+      {
+        "joint": 0.944554814815531,
+        "error": 2.220446049250313e-15,
+        "restricted": {
+          "stages": [
+            0,
+            8,
+            17,
+            23
+          ],
+          "hosts": [
+            8,
+            22
+          ],
+          "work": 11.80693518519414,
+          "capacity": 12.5,
+          "ratio": 0.9445548148155312
+        }
+      }
+    ],
+    "eval-d06-13-4-126703-p2": [
+      {
+        "joint": 1.5992370370370375,
+        "error": 3.552713678800501e-15,
+        "restricted": {
+          "stages": [
+            27
+          ],
+          "hosts": [
+            16
+          ],
+          "work": 11.99427777777778,
+          "capacity": 7.5,
+          "ratio": 1.5992370370370375
+        }
+      },
+      {
+        "joint": 1.5992370370370375,
+        "error": 7.105427357601002e-15,
+        "restricted": {
+          "stages": [
+            27
+          ],
+          "hosts": [
+            16
+          ],
+          "work": 11.99427777777778,
+          "capacity": 7.5,
+          "ratio": 1.5992370370370375
+        }
+      },
+      {
+        "joint": 0.9441284444451606,
+        "error": 2.6645352591003757e-15,
+        "restricted": {
+          "stages": [
+            0,
+            8,
+            17,
+            23
+          ],
+          "hosts": [
+            8,
+            22
+          ],
+          "work": 11.801605555564509,
+          "capacity": 12.5,
+          "ratio": 0.9441284444451606
+        }
+      }
+    ],
+    "eval-d06-13-4-126704-p1": [
+      {
+        "joint": 2.077396913579118,
+        "error": 3.552713678800501e-15,
+        "restricted": {
+          "stages": [
+            9
+          ],
+          "hosts": [
+            14
+          ],
+          "work": 12.464381481474708,
+          "capacity": 6.0,
+          "ratio": 2.077396913579118
+        }
+      }
+    ],
+    "eval-d06-14-4-126701-p1": [
+      {
+        "joint": 2.165443434343434,
+        "error": 1.7763568394002505e-15,
+        "restricted": {
+          "stages": [
+            27
+          ],
+          "hosts": [
+            11
+          ],
+          "work": 11.909938888888888,
+          "capacity": 5.5,
+          "ratio": 2.1654434343434343
+        }
+      }
+    ],
+    "eval-d06-14-4-126702-p1": [
+      {
+        "joint": 0.9212666666662236,
+        "error": 7.1228737194228996e-12,
+        "restricted": {
+          "stages": [
+            11
+          ],
+          "hosts": [
+            17
+          ],
+          "work": 5.5276,
+          "capacity": 6.0,
+          "ratio": 0.9212666666666666
+        }
+      }
+    ],
+    "eval-d06-14-4-126702-p2": [
+      {
+        "joint": 1.4970462962955762,
+        "error": 2.9664360477625594e-16,
+        "restricted": {
+          "stages": [
+            12
+          ],
+          "hosts": [
+            9
+          ],
+          "work": 11.97637037036461,
+          "capacity": 8.0,
+          "ratio": 1.4970462962955762
+        }
+      },
+      {
+        "joint": 1.3927956790130864,
+        "error": 1.7763568394002505e-15,
+        "restricted": {
+          "stages": [
+            15
+          ],
+          "hosts": [
+            14
+          ],
+          "work": 8.356774074078519,
+          "capacity": 6.0,
+          "ratio": 1.3927956790130864
+        }
+      },
+      {
+        "joint": 0.9212592592588162,
+        "error": 7.121089432419036e-12,
+        "restricted": {
+          "stages": [
+            11
+          ],
+          "hosts": [
+            17
+          ],
+          "work": 5.527555555555555,
+          "capacity": 6.0,
+          "ratio": 0.9212592592592591
+        }
+      }
+    ],
+    "eval-d06-14-4-126703-p1": [
+      {
+        "joint": 2.1722757575757576,
+        "error": 8.881784197001252e-16,
+        "restricted": {
+          "stages": [
+            27
+          ],
+          "hosts": [
+            11
+          ],
+          "work": 11.947516666666667,
+          "capacity": 5.5,
+          "ratio": 2.1722757575757576
+        }
+      }
+    ],
+    "eval-d06-14-4-126704-p1": [
+      {
+        "joint": 0.9212962962958533,
+        "error": 2.2154500456395e-11,
+        "restricted": {
+          "stages": [
+            11
+          ],
+          "hosts": [
+            17
+          ],
+          "work": 5.527777777777779,
+          "capacity": 6.0,
+          "ratio": 0.9212962962962964
+        }
+      }
+    ],
+    "eval-d06-14-4-126704-p2": [
+      {
+        "joint": 1.3805814814822157,
+        "error": 8.881784197001252e-16,
+        "restricted": {
+          "stages": [
+            15
+          ],
+          "hosts": [
+            14
+          ],
+          "work": 8.283488888893293,
+          "capacity": 6.0,
+          "ratio": 1.3805814814822155
+        }
+      },
+      {
+        "joint": 1.4970222222215028,
+        "error": 1.4832418759658004e-16,
+        "restricted": {
+          "stages": [
+            12
+          ],
+          "hosts": [
+            9
+          ],
+          "work": 11.976177777772023,
+          "capacity": 8.0,
+          "ratio": 1.4970222222215028
+        }
+      },
+      {
+        "joint": 0.9212444444440016,
+        "error": 4.4297898682543746e-13,
+        "restricted": {
+          "stages": [
+            11
+          ],
+          "hosts": [
+            17
+          ],
+          "work": 5.527466666666668,
+          "capacity": 6.0,
+          "ratio": 0.9212444444444446
+        }
+      }
+    ]
+  }
+}

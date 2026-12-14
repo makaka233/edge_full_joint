@@ -1,0 +1,28 @@
+{
+  "base": "518b05a14f9ad5bd3e448be3da22e4ee4903f0e0",
+  "sources": {
+    "comparison/physical.cpp": "0885d2e4822a635049e0c54dc32b1f44b8b12a0b7bcc73bccd16a7ee9e3929e6",
+    "comparison/physical.py": "520c2a43ff4591b0ddbb2c9dbc7e0680ec1b2b4f3de896dc935fd57be6043a26",
+    "comparison/run.py": "42d737333320db136d5c535438446e9bc0965388b99f0a2b16da6332580f4f51",
+    "configs/environment.yaml": "80c74a1c29ffa7c06a07721852d683b4f33137c95ea320603a751dc5d2f5b788",
+    "simulation/demand.py": "dfa5f4bdb6f1712544dc01088c9d4cd9b2beb2e2dd7e73db201a4beac207dcd4",
+    "simulation/environment.py": "fe9e4bdc507e5f26acf5919551a87b55fee6716a9685ad9b86c424eafa5fa82f",
+    "simulation/native/configuration.py": "f8af96ada27992f1f7176997b40944274b6e8808ab0d8076d5573a656f514197",
+    "simulation/native/contract.json": "c6d38b46f7ef165a740d03528eafdcf7e2aac33b225670a5645ff00bd0eb60dc",
+    "simulation/native/native_exact.cpp": "723478ffe4e6e17bee84dbc675f15c7f787c2f6c4c205c9cc690bffd5899362c",
+    "simulation/reward.py": "222a0afa00c6e25281ee8a041b4cc53afe31a7f66cd85125c20b750b4433f4de",
+    "tests/native7200/test_336_semantics.py": "8443b6493ec2fe4276e535a4bb3b781fc13edaed34e63f21340eba4ecb95d5d1",
+    "tests/native7200/test_config_audit.py": "68d7a0fbad8550cbb713244947ae1318049debde7ddb2b87cd31a0360468326d",
+    "tests/native7200/test_configuration.py": "32980f10594bf3c2f7d7cdc4a3b2476e5bc7d41ac80e7d2fa995e1f187dce14c",
+    "tests/native7200/test_physical_state_metamorphic.py": "96b0fe45f53487ebf7e400750be2bfb3b69492ad40757c40607497d19653ead1",
+    "tests/native7200/test_refactor_comparison.py": "0d62572b3aef40009c4480825458bf0c84699a46c7e1865938ceed3b635d5711",
+    "tests/native7200/test_training_records.py": "d33264e39165ba43f9a1c80907fec721f1a281aa7c97585e87d40193c54db8da",
+    "tests/test_comparison.py": "bfec14decd538d997c72d687ec3bad4d3dee8d4ac9837a634038423d1e3e31b0",
+    "tests/validation/compare_resume.py": "dd30dfa5d776dba0f4a31d54bfafc7cf17e72f1c660651b94cfaa7fa4be25f00",
+    "tests/validation/validate_official_metrics.py": "7456e69b3fe672bc7003fc0fd784dc839f018a1259e8c0b3a91429d4f064165f",
+    "training/checkpoint.py": "2736c97e242a49c1664570d483d49bd67669a2d66a443ec1f4f70d6630f3342b",
+    "training/evaluation.py": "a7933c4fb567462dca78bbbf536e26507045f5571ade39145e6711841637e399",
+    "training/trainer.py": "fbb22387be6c5c52d2e0cd06340dd4bd6a54d96c42d18c21c602cdb0a4e4074f"
+  },
+  "commit": "bdedc6a042a791661d7324d360a3b402ebca84a7"
+}

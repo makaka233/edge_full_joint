@@ -1,10 +1,10 @@
 # 协同边缘计算
 
-仿真构建已结束，物理参数和需求过程冻结。[最后一轮验证](research/FINAL_PHYSICS_20261214/AI_RESEARCH_REVIEW.md)复核了 15 个原窗口，新增 3 个完整窗口。参考部署未通过可靠性和对照目标，未启动正式训练。
+当前研究版本采用 [Finish-PF 和跨周期真实完成时延](research/FINISH_PF_20261214/AI_RESEARCH_REVIEW.md)。默认 `evolving` 需求在源头统一乘以 0.90。CPU 按 Finish-PF 分配，有线按剩余数据量平方根分配，无线均分。尚未进行正式训练。
 
 本轮采用固定 250 CU/s 版本，默认需求模式为 `evolving`。移动用户、固定设备和区域业务随物理时间演化。训练时可用 `--demand-seed` 固定外生需求。D、T 使用已到达请求的历史统计，S 保留 24 个物理特征，默认关闭直接加到 Q 值的人工资源评分。旧版 `variable` 等模式仅用于历史对照。
 
-物理配置沿用 [BALANCED_20261214 的 C 组](research/BALANCED_20261214/AI_RESEARCH_REVIEW.md)。[时延观察](research/LATENCY_OBSERVATION_20261214/AI_RESEARCH_REVIEW.md)移除了系统和调度阶段额外的 10 秒罚时及离线筛选的超时率门槛。常规运行仍在 1.5 秒取消未完成请求，所有请求按实际停留时间计分。原字段 `mean_penalized_s`、`e2e_penalized_ms` 保留兼容名称。只有单独的 `physical --observe-latency` 观察会持续执行至该批请求完成。新分支须重新编译，本机可用 `--build-dir runs/results/LATENCY_OBSERVATION_20261214/build`。
+常规训练、冻结评价和时延观察均按完成时间减去到达时间计分。请求跨期继续执行，全部完成后归入到达期。无超时率目标、强制取消或额外罚时。旧 CSV 列名 `e2e_penalized_ms` 现在记录全批真实完成均值。新版本必须重新编译，旧 V3 物理检查点不能续接 V4。本机验证构建为 `--build-dir runs/results/FINISH_PF_20261214/build02`。历史对照见[原环境](research/FINAL_PHYSICS_20261214/AI_RESEARCH_REVIEW.md)和[首次无截止观察](research/LATENCY_OBSERVATION_20261214/AI_RESEARCH_REVIEW.md)。
 
 [阶段容量与业务变化验证](research/CAPACITY_RISK_20261214/AI_RESEARCH_REVIEW.md)在 comparison 模块中比较旧部署、历史峰值和期望缺口三种离线规划。该验证不改变正式训练默认行为。请勿把诊断布局作为训练初始化。
 

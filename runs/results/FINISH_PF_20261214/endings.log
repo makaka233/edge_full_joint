@@ -1,0 +1,10 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+___________ test_slow_stages_complete_with_only_elapsed_stage_time ____________
+tests\native7200\test_336_semantics.py:241: in test_slow_stages_complete_with_only_elapsed_stage_time
+    assert min(s['reward'] for s in samples)<-1.5
+E   assert -1.4354180097579956 < -1.5
+E    +  where -1.4354180097579956 = min(<generator object test_slow_stages_complete_with_only_elapsed_stage_time.<locals>.<genexpr> at 0x000001E84F920AD0>)
+=========================== short test summary info ===========================
+FAILED tests/native7200/test_336_semantics.py::test_slow_stages_complete_with_only_elapsed_stage_time
+1 failed, 1 passed, 6 deselected in 1.93s

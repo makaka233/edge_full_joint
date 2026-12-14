@@ -2937,6 +2937,8 @@ def main():
                         help='Read and independently verify a completed ENV_IMPLEMENT01 run')
     checks.add_argument('--env-demand', choices=['pilot','check'],
                         help='ENV_DEMAND01: paired service mix and serviceability check')
+    checks.add_argument('--d06',choices=['check','run'],
+                        help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2974,6 +2976,9 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.d06:
+        from comparison.d06 import run
+        return run(out,args.d06)
     if args.env_demand:
         from comparison.env_mix import run
         return run(out,args.env_demand)

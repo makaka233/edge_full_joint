@@ -224,3 +224,39 @@ extern "C" FAST_API int review_snapshot(Monitor*m,const char*path){
     e.scheduler_callback=old;e.terminal_callback=envcheck::finish;
     return code;
 }
+
+// D06 comparisons fork only at a fully consumed period boundary. The engine
+// checkpoint deliberately excludes callback addresses and guard bookkeeping.
+extern "C" FAST_API Engine *review_engine(Monitor*m){return &m->engine;}
+extern "C" FAST_API Monitor *review_fork(const Monitor*src,const char*path){
+    if(src->mode!=0 || !src->engine.pending_arrivals.empty())return nullptr;
+    auto*m=new Monitor(src->mode,src->horizon);
+    try{
+        auto&e=m->engine;
+        e.restore_checkpoint(path);
+        if(e.now!=src->engine.now || fast_active(&e)!=src->live)
+            throw runtime_error("D06 fork state mismatch");
+        // The standard checkpoint carries the physical request fields but
+        // deliberately omits PLACEMENT_DIAGNOSTICS. Restore those counters
+        // from the still-frozen source before processing any further event.
+        for(auto &q:e.ring_requests)if(q.state==1){
+            const auto&prev=src->engine.ring_requests.at(size_t(q.id)%e.ring_requests.size());
+            if(q.id!=prev.id || prev.state!=1)throw runtime_error("D06 ring mismatch");
+            q.last_completion=prev.last_completion;
+            memcpy(q.elapsed,prev.elapsed,sizeof(q.elapsed));
+            memcpy(q.cpu_seconds,prev.cpu_seconds,sizeof(q.cpu_seconds));
+            memcpy(q.wired_seconds,prev.wired_seconds,sizeof(q.wired_seconds));
+            memcpy(q.host,prev.host,sizeof(q.host));
+        }
+        e.review_pick=envcheck::pick;
+        e.review_arrival=envcheck::arrival;
+        e.terminal_callback=envcheck::finish;
+        e.review_stop=src->engine.review_stop;
+        m->live=src->live;m->peak=src->peak;m->submitted=src->submitted;
+        m->since=src->since;m->longest=src->longest;m->error=src->error;
+        m->path_hash=src->path_hash;
+        for(int k=0;k<10;k++)m->classes[k]=src->classes[k];
+        memcpy(m->metrics,src->metrics,sizeof(m->metrics));
+        return m;
+    }catch(...){delete m;return nullptr;}
+}

@@ -8,6 +8,7 @@
 
 ~~~powershell
 $env:PYTHONUTF8='1'
+$env:FAST_NATIVE_BUILD_DIR="$PWD/runs/results/D06_IMPL01/build01"
 $env:OMP_NUM_THREADS='1'
 $env:OPENBLAS_NUM_THREADS='1'
 @'
@@ -93,3 +94,17 @@ report=dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).st
 print(stats)
 '@ | python -B -
 ~~~
+
+## 如何读复算结果
+
+`simulation.topology` 在导入时会检查原生动态库，故指定已经存在的 D06 构建路径。首次指向空的 D07 构建目录时导入终止。改指上述路径后按同一核验公式成功完成。这里未启动物理引擎或训练。已有 [JSON](../../runs/results/D07/audit01/capacity.json) 可直接核算下述比较，无需原生库。
+
+以 (trial, period) 为键，验证同组中 snapshot 相同，使用 arm 0 分别与 arm 2、3 比较。训练的 arm 1 在 21 个起点均与 0 相同，按实际执行编号去重。21 个决策实例里有 16 次首装，不能把它们当作 21 个独立的物理初态。负载较低一侧为算力指标偏好的一侧，负载差绝对值小于 1e-8 视作并列。两边都结清时以真实均值较低为好，一成一败取结清侧，两边都失败时只描述哪一侧维持更久。
+
+|两侧结局|比较次数|按完整需求比较的命中 / 并列 / 相反|按实际前缀比较的命中 / 并列 / 相反|
+|---|---:|---:|---:|
+|一成一败|8|8 / 0 / 0|8 / 0 / 0|
+|双结清|8|4 / 3 / 1|4 / 3 / 1|
+|双失败|26|11 / 10 / 5|18 / 0 / 8|
+
+双失败的两个前缀长度可能不同，不能把这项一致性当作同一到达窗口上的成功预测。全部结果是已发生的 D06 描述性统计。D07 方案尚待讨论，未对策略做任何训练或仿真。

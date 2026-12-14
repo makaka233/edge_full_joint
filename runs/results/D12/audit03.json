@@ -1,0 +1,136 @@
+[
+  {
+    "folder": "runs\\results\\D12\\eval-after-20261215-127211",
+    "execution_sha": "2f1dc5f61da3d100870c387a64cc911f2599bd05",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 126,
+        "logp": -323.1298828125,
+        "value": -0.17843003571033478,
+        "saved_rng_replay": true,
+        "matrix_sha": "dc329f927fb7e347ae83e431e81b03efe8f2e8a86a385ee0c4ed7486e273b8fc",
+        "checkpoint_sha": "146bc3a083292aec0da269c303a47ca7c4b7f8437d17035c633addcbdc3a6355"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 120,
+        "logp": -319.2694396972656,
+        "value": -0.3783811926841736,
+        "saved_rng_replay": true,
+        "matrix_sha": "b208c16cdee0d5c1902fbbe603b32cd7468679874b853453a290fc1c080b4809",
+        "checkpoint_sha": "bfb6b3a6ea4dad70ce4842083b435f0274cc74af75cecee919caeeedef961a68"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 125,
+        "logp": -340.0427551269531,
+        "value": -0.3817192316055298,
+        "saved_rng_replay": true,
+        "matrix_sha": "438e76576c6fd5c5b30033f2ca2eb974883c88fab4edcd560bb22be46bd53beb",
+        "checkpoint_sha": "76d7cd9b2135e72f0fd75588154738d471be741edc7eb9261c84bd8f804c8883"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 200212,
+      "peak": 202877,
+      "physical_s": 16530.0,
+      "max_capacity_error": 7.389644451905042e-13,
+      "max_time_error": 5.551115123125783e-17,
+      "work_error": 8.385541150346398e-10
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "f5df12bb5b4f39264f1ae803697974bded478907a38b2b79933989ccc2292735",
+      "manifest.json": "b10a3ee1f03aff674a3968b06ce8ae7e5aa2ab29bb295c152e036e47577c9c71",
+      "progress.json": "d26fe34ef778c3d4c43e1d66f959b83d173e9d6e68e7bf2dafbc8098408df039",
+      "summary.json": "850d902250bf8e9b761be15507e9995c7821e8d8e3263e78d49b4fe74c45c084"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-after-20261215-127212",
+    "execution_sha": "2f1dc5f61da3d100870c387a64cc911f2599bd05",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 126,
+        "logp": -323.12799072265625,
+        "value": -0.1942100077867508,
+        "saved_rng_replay": true,
+        "matrix_sha": "dc329f927fb7e347ae83e431e81b03efe8f2e8a86a385ee0c4ed7486e273b8fc",
+        "checkpoint_sha": "949ad08801ab00f0b2f069becebb74c8853344a785d85ff3b60485c6deb8f5b5"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 120,
+        "logp": -319.2686767578125,
+        "value": -0.3842115104198456,
+        "saved_rng_replay": true,
+        "matrix_sha": "b208c16cdee0d5c1902fbbe603b32cd7468679874b853453a290fc1c080b4809",
+        "checkpoint_sha": "e735e5ae67b406bd5bbe594c0e48c999ce838e697afbe222ebd4920eacbda2a1"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 125,
+        "logp": -340.04248046875,
+        "value": -0.3885776400566101,
+        "saved_rng_replay": true,
+        "matrix_sha": "438e76576c6fd5c5b30033f2ca2eb974883c88fab4edcd560bb22be46bd53beb",
+        "checkpoint_sha": "8239d8d48824cea7b769888e6374181620a9e4d5e55fe22a6050de3bcaa55466"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {},
+    "status": "interrupted_io",
+    "updates": null,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "interruption.json": "7c59027ee0ceb71da805c6d2cacb2da98efc53e5d2001307af0ce82dc9ffcd9b",
+      "live.json": "53dc74296db423ee8df4042d0d1b5c999368382205cce74b5ea5b5ff7186ab04",
+      "manifest.json": "7457a27c2176e8f92d65ec2cc5ff19ca9ce101cac19bf38f595acc226b8a50ac",
+      "progress.json": "80f04e48f52b0fac4d7ec4421f32de718f9f7b5bd1e22804060ac4cdfc89347a"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-after-20261215-127212-resume",
+    "execution_sha": "2710953651b1655e6b5c346949d22e89b5f9e49a",
+    "actions": [
+      {
+        "period": 3,
+        "trace_tokens": 128,
+        "logp": -356.5724792480469,
+        "value": -0.3871801197528839,
+        "saved_rng_replay": true,
+        "matrix_sha": "a983a1c4cf9463e05cd4635e576c11ecaa5007a59e3e8614452fc0bb745ee341",
+        "checkpoint_sha": "32edc88813fd923067c9ce354ee30783b597238050744284e5d58b6a452567c7"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 137438,
+      "peak": 137480,
+      "physical_s": 23370.0,
+      "max_capacity_error": 5.968558980384842e-13,
+      "max_time_error": 2.220446049250313e-16,
+      "work_error": 9.019869295912031e-10
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "14a25b65db0a474333e2425dcec8d85a29763d85aa5631db36ce3d844cc13534",
+      "manifest.json": "2a65083801bdc23fc244b578f29771488ea666be966e600433b530e26fb59828",
+      "progress.json": "bb160d3d8032527b66144131d2bd75a9fb7a4f37c302cbb1879817d8d8da0f4e",
+      "summary.json": "0bc5c1cb68ab592d1b6a865321850f8ccc71bae920e760cb604c129edf6aacd5"
+    }
+  }
+]

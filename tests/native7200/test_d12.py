@@ -119,3 +119,20 @@ def test_large_real_checkpoint_restores_all_jobs(lib):
         assert lib.review_state(s.handle,jobs.ctypes.data,None,None)==live
         assert np.bincount(jobs[:,8].astype(int)).max()>100000
     finally:s.close()
+
+
+def test_progress_write_survives_transient_windows_reader(tmp_path,monkeypatch):
+    import json
+    from pathlib import Path
+    from comparison.env_acceptance import write
+    if os.name!='nt':pytest.skip('Windows replacement sharing semantics')
+    path=tmp_path/'live.json';path.write_text('{"old":true}')
+    original=Path.replace;attempts=[]
+    def replace(source,target):
+        attempts.append(source)
+        if len(attempts)<3:raise PermissionError('simulated reader lock')
+        return original(source,target)
+    monkeypatch.setattr(Path,'replace',replace)
+    write(path,{'time_s':15000,'pending':54327})
+    assert json.loads(path.read_text())=={'time_s':15000,'pending':54327}
+    assert len(attempts)==3 and not path.with_suffix('.tmp').exists()

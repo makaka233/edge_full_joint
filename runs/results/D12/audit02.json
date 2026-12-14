@@ -1,0 +1,586 @@
+[
+  {
+    "folder": "runs\\results\\D12\\train-seed20261215",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 123,
+        "logp": -309.5177917480469,
+        "value": -0.03922108933329582,
+        "saved_rng_replay": true,
+        "matrix_sha": "962b5a3254d1968b64303cae75272062cf5346c0508b3b323d6a6e198511587a",
+        "checkpoint_sha": "145fa366b1e332000a8a90985694cb0a0a973d620b68793ac35fa1a4d33d4d2a"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 126,
+        "logp": -327.76068115234375,
+        "value": -0.1732860952615738,
+        "saved_rng_replay": true,
+        "matrix_sha": "d91f6045fb6fe8182113d90605f4336c765bd50d7ba928a4cd159ef7fa74cbf4",
+        "checkpoint_sha": "b4525be4878f76acb9eadbee7372a4f67dcea490e47befbf6337cf1271ad7af1"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 116,
+        "logp": -311.9483642578125,
+        "value": -0.2867172956466675,
+        "saved_rng_replay": true,
+        "matrix_sha": "873a06b3bb0fd8ad38b86cd3f90e1b4f55a4fb7f8763aa74a50ceac0b09fb9b6",
+        "checkpoint_sha": "5b479da6fdc7060db0cb81e3be00383e2227e06290aa0b23390745b26d7d0824"
+      },
+      {
+        "period": 3,
+        "trace_tokens": 127,
+        "logp": -338.62225341796875,
+        "value": -0.28520286083221436,
+        "saved_rng_replay": true,
+        "matrix_sha": "186a0136929492e3365dd8279f5e04b5c35e87023212198f84ec674b31f87848",
+        "checkpoint_sha": "44ca47df8b04da612c6b3901fc9380f2118dfac4980c4fdbd7a2c1d8ee75a90b"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 221249,
+      "peak": 256951,
+      "physical_s": 23190.0,
+      "max_capacity_error": 5.172751116333529e-12,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 1.3642420526593924e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 1,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "1fbcb3934448ba2875c88d89fe1782a453ec7565788dd3afe64e6db75ebd53e0",
+      "manifest.json": "856a8803f56629847b3784bfa0f6a881f2a610434a48340c549cb19c7283fce5",
+      "progress.json": "99d59c0ed30cf2a8f22585b915f26edc88ea8734de555f3976f033d913bb070c",
+      "summary.json": "65ba8df3ab042c9e0ed59674455bfcc2bff9744d7df200a6acf99bd0588feb5d"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\train-seed20261216",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 129,
+        "logp": -321.520751953125,
+        "value": 0.04421234130859375,
+        "saved_rng_replay": true,
+        "matrix_sha": "93c0ae8271e3f079977b272abd2c027c95e63fc33b5c836ffa0e552c5381c1c7",
+        "checkpoint_sha": "0c23c777bd3c1bc15a367fe079d0201aff4c8e7db944815525ac95ef3185994f"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 123,
+        "logp": -318.93743896484375,
+        "value": 0.05870300531387329,
+        "saved_rng_replay": true,
+        "matrix_sha": "29e6c852bf1d2d7c746c4f7594dceb3d3ebea6f3dc0f0516cc846a7a2ba8a162",
+        "checkpoint_sha": "978424623354b1562ce0e21dc5d0c31bca8af1228a9b32c9ac15fca649cce05c"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 128,
+        "logp": -336.3582458496094,
+        "value": -0.07023878395557404,
+        "saved_rng_replay": true,
+        "matrix_sha": "e766fb5149a0231b3b88fdbbee2f88447623f100716d3cdc38caff9eeb8a2a00",
+        "checkpoint_sha": "b76ff6f7c9ae26ced3fe2a99b8dda5e0ca9cd759782f03d0eacdd3b137ed382d"
+      },
+      {
+        "period": 3,
+        "trace_tokens": 122,
+        "logp": -311.12322998046875,
+        "value": -0.06993997097015381,
+        "saved_rng_replay": true,
+        "matrix_sha": "e0f2ac09d73be70cc36da39695f4580173ed032408c9cda2534c0f49b92d84d3",
+        "checkpoint_sha": "46a9cb95aeefaf5659c7cd5e1a3aedd5933f5d89429cb14e04cadbb5bc2ab8ee"
+      },
+      {
+        "period": 4,
+        "trace_tokens": 119,
+        "logp": -318.580322265625,
+        "value": -0.17860807478427887,
+        "saved_rng_replay": true,
+        "matrix_sha": "36ffbd2dd75f417cbb80a1c64f981d7e9745dc2caa8bc8eb8dd19627edab1573",
+        "checkpoint_sha": "f3605b6ee4f35883e7e8eb7cfdbb15cb369f664b0f9b9f73322b4f2cfafc76be"
+      },
+      {
+        "period": 5,
+        "trace_tokens": 116,
+        "logp": -313.52642822265625,
+        "value": -0.17755283415317535,
+        "saved_rng_replay": true,
+        "matrix_sha": "e00c9049c5ca1c6882c4f454f9b79f7821b270d117ef546bb018d057a68a6b36",
+        "checkpoint_sha": "d704cf12bda98cfc738e5c73b6d1cdd9b3f1823df9cc91045295889e12dc5865"
+      },
+      {
+        "period": 6,
+        "trace_tokens": 127,
+        "logp": -321.01165771484375,
+        "value": -0.26201558113098145,
+        "saved_rng_replay": true,
+        "matrix_sha": "e82adeb7e670dc04afd2240509bf1d705748e5892a14a0a831a8b1fc0ab26c26",
+        "checkpoint_sha": "310b113570d49af4005344dae05a0963641d022673267d25a5c10296d7edde49"
+      },
+      {
+        "period": 7,
+        "trace_tokens": 125,
+        "logp": -335.0799255371094,
+        "value": -0.2602258026599884,
+        "saved_rng_replay": true,
+        "matrix_sha": "c11f2f0fd0a3cbcc35c732bd27096a9024a0ba1b88fe4e164445871dfb56f9a9",
+        "checkpoint_sha": "ffd002c22332e973e4ca7ea574327c4a8ef078638ed0976be5872eac52354d21"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 59,
+      "peak": 139461,
+      "physical_s": 64800.0,
+      "max_capacity_error": 5.172751116333529e-12,
+      "max_time_error": 4.440892098500626e-16,
+      "work_error": 1.9751524860112113e-09,
+      "raw_rewards": [
+        -947.7083301508286,
+        -7298.922725776689,
+        -6269.819320736073,
+        -1009.3606952416286,
+        -8304.905418839975,
+        -9.094057901160776,
+        -4.255657610102952,
+        -732.4893765801353
+      ],
+      "discounted_reward": -23971.115368280607,
+      "redistribution_error": 0.0,
+      "cohorts": [
+        [
+          983958.0,
+          0.0,
+          93228401.85458645,
+          0.0
+        ],
+        [
+          982300.0,
+          0.0,
+          716943226.9820133,
+          0.0
+        ],
+        [
+          932557.0,
+          0.0,
+          584667124.6430202,
+          0.0
+        ],
+        [
+          931114.0,
+          0.0,
+          93954235.3955033,
+          0.0
+        ],
+        [
+          983241.0,
+          0.0,
+          816542392.8580513,
+          0.0
+        ],
+        [
+          983668.0,
+          0.0,
+          867077.4295100281,
+          0.0
+        ],
+        [
+          930396.0,
+          0.0,
+          368380.90954964916,
+          0.0
+        ],
+        [
+          933345.0,
+          0.0,
+          68337827.16616292,
+          0.0
+        ]
+      ]
+    },
+    "status": "settled",
+    "updates": 4,
+    "original_return": -24576.555582836594,
+    "mean_ms": 310016.8625946416,
+    "files": {
+      "live.json": "38940b666a7072ac3be440642b78121d9e7db946424cc98b3521d06c1ef81bc7",
+      "manifest.json": "425a4b9261d4adc1bf45d953010d4867a67443c80e34fd28b28d40c2fd3b50bc",
+      "progress.json": "2e0fb9e8527fc698bf50225822fd575203f2ad340fbf4f8360f72dcc17fa0175",
+      "summary.json": "628ffb20ee20a0dfe79061774812bd97f52d246c594005a63c0f3a30c386bae0"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\resume02-seed20261215",
+    "execution_sha": "2f1dc5f61da3d100870c387a64cc911f2599bd05",
+    "actions": [
+      {
+        "period": 4,
+        "trace_tokens": 114,
+        "logp": -302.4366149902344,
+        "value": -0.3848661482334137,
+        "saved_rng_replay": true,
+        "matrix_sha": "aa87b3d1b5dcd287d263c3189a7b07beaf8d0c9e801b55dbb688d7aeea583df1",
+        "checkpoint_sha": "2256bd9f8f4854f25af61d8b9cb360d9f463d58cebe4c58be0584af5e91c0e5c"
+      },
+      {
+        "period": 5,
+        "trace_tokens": 124,
+        "logp": -319.49639892578125,
+        "value": -0.3840790092945099,
+        "saved_rng_replay": true,
+        "matrix_sha": "f6351cc011fc5ffdf08cc914307e61fe46068393258b4cee9c6adee429813968",
+        "checkpoint_sha": "5ca42f8e88511ee2da384bd7c14b1df737d09807fe99f744a0f7f2e1e9df92d8"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 194082,
+      "peak": 256951,
+      "physical_s": 36870.0,
+      "max_capacity_error": 2.779643182293512e-11,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 1.1823431123048067e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 2,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "5f2bdc1c488497c9ffdd60311d990c940e334042448fab725d06caaeb0bec1d7",
+      "manifest.json": "46a0bdc05987891750a58c456d37f01f5190d8859679bd2580e5e79afcedb3d5",
+      "progress.json": "eb363b051af0d578a3648b9db5122bb949c31108cfcf3237d52130c459ebb39d",
+      "summary.json": "7a98d79f958c0813ce4da65d70c1939a1edb5ad0d7da49d889a0e6b54f860625"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-before-20261215-127211",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 123,
+        "logp": -309.5183410644531,
+        "value": -0.0410795584321022,
+        "saved_rng_replay": true,
+        "matrix_sha": "962b5a3254d1968b64303cae75272062cf5346c0508b3b323d6a6e198511587a",
+        "checkpoint_sha": "b36b932001f56955f12cffb6fd296c2cb283006b7d29262aa3d76dbbc5894a91"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 126,
+        "logp": -327.7607421875,
+        "value": -0.17153048515319824,
+        "saved_rng_replay": true,
+        "matrix_sha": "d91f6045fb6fe8182113d90605f4336c765bd50d7ba928a4cd159ef7fa74cbf4",
+        "checkpoint_sha": "08f5357ac8339c7a65cdfcfef1d853ecb89ba1bf7945f36325dae5e35faf1aa1"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 116,
+        "logp": -312.1015930175781,
+        "value": -0.1670655608177185,
+        "saved_rng_replay": true,
+        "matrix_sha": "873a06b3bb0fd8ad38b86cd3f90e1b4f55a4fb7f8763aa74a50ceac0b09fb9b6",
+        "checkpoint_sha": "83028cd2a2b4c806926ab912f92ad90708082207e064e5c879edc367f65482f1"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 166077,
+      "peak": 166082,
+      "physical_s": 19020.0,
+      "max_capacity_error": 1.2278178473934531e-11,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 2.0227162167429924e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "70cd0f8baad6b69c00c72998fbb6aef94ddcc5a86e19033634d78a752b21a3ce",
+      "manifest.json": "04962a4114d6d49addffc0164b0b2fb9181ea1ebe39d0220d523e8fb527925b1",
+      "progress.json": "390f2eb681c27d2da65e0478b898bf7077cff9f06511799aed666f9d3330553f",
+      "summary.json": "f2ed7a180746cca805bcf02d41a3ecf51e50052db390109dd1e732f341776639"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-before-20261215-127212",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 123,
+        "logp": -309.518798828125,
+        "value": -0.05450676381587982,
+        "saved_rng_replay": true,
+        "matrix_sha": "962b5a3254d1968b64303cae75272062cf5346c0508b3b323d6a6e198511587a",
+        "checkpoint_sha": "e2a39bb98816976761ea95d3a46b8701e9aefe22ea140d59fe9c0e7f14272bd5"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 126,
+        "logp": -327.7603759765625,
+        "value": -0.17885960638523102,
+        "saved_rng_replay": true,
+        "matrix_sha": "d91f6045fb6fe8182113d90605f4336c765bd50d7ba928a4cd159ef7fa74cbf4",
+        "checkpoint_sha": "acfaee2fb4795361af57a6e53385a6c5197682b5459b251aa04d200cd728d064"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 116,
+        "logp": -312.09710693359375,
+        "value": -0.17278285324573517,
+        "saved_rng_replay": true,
+        "matrix_sha": "873a06b3bb0fd8ad38b86cd3f90e1b4f55a4fb7f8763aa74a50ceac0b09fb9b6",
+        "checkpoint_sha": "ca1fb0f5e2c2f5bf82c76bc1217b0d0ad830ea9fbc3939bc3b99821ecb17f863"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 149097,
+      "peak": 149106,
+      "physical_s": 17670.0,
+      "max_capacity_error": 3.979039320256561e-13,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 1.5497789718210697e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "2ce0f2eb03aa70c8d7940f9a2bfd34e17dccc96ac2501f6ce7eebd02c500a5e2",
+      "manifest.json": "747568a3cda7a2326456e86f1edf663e45cc75f4a2d92763ecf4d075360aef90",
+      "progress.json": "d2c39c06e724aca7ff69eeb5137acb110299998bf8a4d383e02d7d5a58a9f934",
+      "summary.json": "d89c7eb05d3531cbd80c5d342c0fe4c4dc758b11403ed9d9189809ebfba5392c"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-before-20261216-127211",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 129,
+        "logp": -321.521484375,
+        "value": 0.04467744380235672,
+        "saved_rng_replay": true,
+        "matrix_sha": "93c0ae8271e3f079977b272abd2c027c95e63fc33b5c836ffa0e552c5381c1c7",
+        "checkpoint_sha": "3e03b37591c9cca6cf363e558eb38bf62e03683cf0cf1bff198e206eabcedfdd"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 123,
+        "logp": -318.93707275390625,
+        "value": 0.057512350380420685,
+        "saved_rng_replay": true,
+        "matrix_sha": "29e6c852bf1d2d7c746c4f7594dceb3d3ebea6f3dc0f0516cc846a7a2ba8a162",
+        "checkpoint_sha": "b92f61ab28ef10f19305c8a4d312d75778ca96d00ca67dc4af68fa9da12c6ffd"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 128,
+        "logp": -336.3576965332031,
+        "value": 0.05267900973558426,
+        "saved_rng_replay": true,
+        "matrix_sha": "e766fb5149a0231b3b88fdbbee2f88447623f100716d3cdc38caff9eeb8a2a00",
+        "checkpoint_sha": "86c166b523a615eb9eae98700ece6ef4d89706e3da46756fb19bd29bba2e93c3"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 14450,
+      "peak": 94199,
+      "physical_s": 18900.0,
+      "max_capacity_error": 3.410605131648481e-12,
+      "max_time_error": 1.8189894035458565e-12,
+      "work_error": 5.466972652357072e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "07113b17d37264a6e1efaab883923ca186e8b495e5e37d4c31c5cfb7604c5307",
+      "manifest.json": "31e207636d635e4ac9a2bbc023ddf6c6e8b5a8df4ce563ec2670b96f5a2ceca5",
+      "progress.json": "82c4b215e51fe2383932f3100c196519670b582cb9cf881336ea57a1f77fecbe",
+      "summary.json": "1c314c3bad948e0be0d46e01c8d010b1b2b43220c7f12ced8d56b0969a5abe59"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-before-20261216-127212",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 129,
+        "logp": -321.522216796875,
+        "value": 0.03893090784549713,
+        "saved_rng_replay": true,
+        "matrix_sha": "93c0ae8271e3f079977b272abd2c027c95e63fc33b5c836ffa0e552c5381c1c7",
+        "checkpoint_sha": "961871fd1e387167b60ffc12cf992b83c8b7b00f034cf65ffdd1fbd2e624a9f6"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 123,
+        "logp": -318.9371032714844,
+        "value": 0.05803706496953964,
+        "saved_rng_replay": true,
+        "matrix_sha": "29e6c852bf1d2d7c746c4f7594dceb3d3ebea6f3dc0f0516cc846a7a2ba8a162",
+        "checkpoint_sha": "ae5e53920510e4ea62321965c5e8f72eefd02b9eb92c1f3de32645e2672f743f"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 128,
+        "logp": -336.357666015625,
+        "value": 0.056711092591285706,
+        "saved_rng_replay": true,
+        "matrix_sha": "e766fb5149a0231b3b88fdbbee2f88447623f100716d3cdc38caff9eeb8a2a00",
+        "checkpoint_sha": "6ed1e00af921e4b63e9eb27c0e5b18cfad253106442881a73a450ae21eaee268"
+      },
+      {
+        "period": 3,
+        "trace_tokens": 124,
+        "logp": -316.0242919921875,
+        "value": 0.05671209841966629,
+        "saved_rng_replay": true,
+        "matrix_sha": "ae02d82f6f6899e09bf61c686e98a841b35b55eda45fdeef3cbb9be1d2913c02",
+        "checkpoint_sha": "96093fa1f6b31c59f314b182211d0cb176f18e7b6e4733a3c6f8a59727a73f0d"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 80746,
+      "peak": 110538,
+      "physical_s": 22830.0,
+      "max_capacity_error": 4.121147867408581e-13,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 1.82626536116004e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "31803a39052ae7dedb14bbfa55e39afbcedf007e7598cffd2dbb59d2ef73ea32",
+      "manifest.json": "ef414ef617e666bd7031244c96cf0813b950be7d0f7583251bb187cbe47ad4cb",
+      "progress.json": "61763dab433ae6341b7aee012d18f3842bcde469e225bd7bdeddc3d44b5e630a",
+      "summary.json": "b3f18f92027013160d15578a6077eafca24989807389eb7dea97af309e332116"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-after-20261216-127211",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 128,
+        "logp": -329.3631896972656,
+        "value": -0.21776239573955536,
+        "saved_rng_replay": true,
+        "matrix_sha": "aa45a5b77a41972748b2f8d3d35a322df8b323631ae8cb80a9606071277b9c7a",
+        "checkpoint_sha": "ed6d013a82a050ef93ab918eddff6a14e7b2b1a7ade9b735d654dd3e30ae56da"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 131,
+        "logp": -350.3442077636719,
+        "value": -0.3825226426124573,
+        "saved_rng_replay": true,
+        "matrix_sha": "f9bfbcb51b1c72bf15cb417496354c3b63b7b65fec03eba746cf493ab4ccb241",
+        "checkpoint_sha": "74c09cc52e6a83d4807b788c1e1a93a9db6b13c6cac8ecb6ffa72a997ed9c3c7"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 174084,
+      "peak": 176351,
+      "physical_s": 13260.0,
+      "max_capacity_error": 6.448175327022909e-13,
+      "max_time_error": 1.8189894035458565e-12,
+      "work_error": 2.9831426218152046e-09
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "b23e1fa5f0821b413dfcf75c19dd99e1fea846080230bfbdf1e4339326311e77",
+      "manifest.json": "2375f7d6e4ebaca498207165e6e5b1b9421f962efac1041efcbfc8df874fdc73",
+      "progress.json": "4ae70c7d2f88a54414c5da428e1efec3f2aff44658be0ddd6a7889193a84cf6f",
+      "summary.json": "4b28fc35e5264150ab68009cfcadc125dcc1018a7497c74a6aede698452bd038"
+    }
+  },
+  {
+    "folder": "runs\\results\\D12\\eval-after-20261216-127212",
+    "execution_sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+    "actions": [
+      {
+        "period": 0,
+        "trace_tokens": 128,
+        "logp": -329.36065673828125,
+        "value": -0.23289351165294647,
+        "saved_rng_replay": true,
+        "matrix_sha": "aa45a5b77a41972748b2f8d3d35a322df8b323631ae8cb80a9606071277b9c7a",
+        "checkpoint_sha": "ba85eee33b2b3fd3ccd8854e5309d97ec3252f655d15bd9ef7a46234b74873bf"
+      },
+      {
+        "period": 1,
+        "trace_tokens": 131,
+        "logp": -350.34368896484375,
+        "value": -0.38436925411224365,
+        "saved_rng_replay": true,
+        "matrix_sha": "f9bfbcb51b1c72bf15cb417496354c3b63b7b65fec03eba746cf493ab4ccb241",
+        "checkpoint_sha": "545d16a16220eef07cf7d5f34a739989ef881b73d63462de67fb355510e72a5a"
+      },
+      {
+        "period": 2,
+        "trace_tokens": 125,
+        "logp": -332.947265625,
+        "value": -0.38348388671875,
+        "saved_rng_replay": true,
+        "matrix_sha": "535860a1b7f2237e62ceef1b2e21a4895b7b71cf4e9785aa2e452230cebd76b0",
+        "checkpoint_sha": "f0e55f2a7a501accafb1101d77f071c43bfbc8a4b70dbc8f94618353c28e7b0a"
+      }
+    ],
+    "reader_library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build03\\physical.dll",
+    "reader_sha256": "4cfafb117fd7cc339891aaf54e497bdb3647d6654661c7ef139eba2cf8bfd277",
+    "accounting": {
+      "pending": 142639,
+      "peak": 145321,
+      "physical_s": 17100.0,
+      "max_capacity_error": 7.16227077646181e-12,
+      "max_time_error": 1.1102230246251565e-16,
+      "work_error": 1.0157236829400063e-08
+    },
+    "status": "paused_wall_budget",
+    "updates": 0,
+    "original_return": null,
+    "mean_ms": null,
+    "files": {
+      "live.json": "9f308d24bf854b7303b1807ff75f07d265217e532ee54ef1e543de22cefc04d2",
+      "manifest.json": "710fffbc91cd8214d674194876aa5ba7fe6432d10660cc13307a30faa0b8946b",
+      "progress.json": "6251a9eaa22480e76121a6a56c026606285b59e67c1c84eec446859721ee6d63",
+      "summary.json": "5e75cf7771f07947ffe42ae3c50b0e7a8e4fb87a178d8c7b246164a584125ee6"
+    }
+  }
+]

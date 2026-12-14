@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="6" time="1.601" timestamp="2026-12-15T01:39:18.230114+08:00" hostname="LAPTOP-N21I1M4J"><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_cpu_finish_pf_wired_sqrt_and_wireless_equal_on_real_events" time="0.092" /><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_long_lived_requests_survive_slot_collision_and_real_tail" time="0.032" /><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_real_physical_stress_keep_redeploy_cross_boundary_and_restore[False-13]" time="0.023"><failure message="RuntimeError: Invalid exact event state checkpoint">tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep0')
+seed = 13, stress = False
+
+    @pytest.mark.parametrize('seed',[13,14])
+    @pytest.mark.parametrize('stress',[False,True])
+    def test_real_physical_stress_keep_redeploy_cross_boundary_and_restore(tmp_path,seed,stress):
+        rng=np.random.default_rng(seed)
+        minimal=decode_scores_original(np.full((28,32),-10.))
+        alternative=decode_scores_original(rng.normal(0,.5,(28,32)))
+        assert minimal.sum()==28 and legal(minimal) and legal(alternative)
+        first,second=_arrivals(seed,stress)
+        primary=Runner('A')
+        sibling=Runner('A')
+        try:
+            primary.set_layout(minimal)
+            sibling.set_layout(minimal)
+            primary.arrivals(first)
+            sibling.arrivals(first)
+            # Same physical time with different advancement partitioning.
+            primary.advance(7200.)
+            sibling.advance(3599.0)
+            sibling.advance(7199.7)
+            sibling.advance(7200.)
+            _assert_same(_state(primary),_state(sibling))
+            path=tmp_path/f'stress_{seed}_{stress}.bin'
+            primary.save_physical(path)
+            restored=Runner('A')
+            try:
+&gt;               restored.restore_physical(path)
+
+tests\native7200\test_physical_state_metamorphic.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;simulation.environment.Runner object at 0x0000024B447070D0&gt;
+path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep0/stress_13_False.bin')
+
+    def restore_physical(self,path):
+        if LIB.fast_restore_state(self.handle,str(path).encode()):
+&gt;           raise RuntimeError('Invalid exact event state checkpoint')
+E           RuntimeError: Invalid exact event state checkpoint
+
+simulation\environment.py:102: RuntimeError</failure></testcase><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_real_physical_stress_keep_redeploy_cross_boundary_and_restore[False-14]" time="0.025"><failure message="RuntimeError: Invalid exact event state checkpoint">tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep1')
+seed = 14, stress = False
+
+    @pytest.mark.parametrize('seed',[13,14])
+    @pytest.mark.parametrize('stress',[False,True])
+    def test_real_physical_stress_keep_redeploy_cross_boundary_and_restore(tmp_path,seed,stress):
+        rng=np.random.default_rng(seed)
+        minimal=decode_scores_original(np.full((28,32),-10.))
+        alternative=decode_scores_original(rng.normal(0,.5,(28,32)))
+        assert minimal.sum()==28 and legal(minimal) and legal(alternative)
+        first,second=_arrivals(seed,stress)
+        primary=Runner('A')
+        sibling=Runner('A')
+        try:
+            primary.set_layout(minimal)
+            sibling.set_layout(minimal)
+            primary.arrivals(first)
+            sibling.arrivals(first)
+            # Same physical time with different advancement partitioning.
+            primary.advance(7200.)
+            sibling.advance(3599.0)
+            sibling.advance(7199.7)
+            sibling.advance(7200.)
+            _assert_same(_state(primary),_state(sibling))
+            path=tmp_path/f'stress_{seed}_{stress}.bin'
+            primary.save_physical(path)
+            restored=Runner('A')
+            try:
+&gt;               restored.restore_physical(path)
+
+tests\native7200\test_physical_state_metamorphic.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;simulation.environment.Runner object at 0x0000024B44755AD0&gt;
+path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep1/stress_14_False.bin')
+
+    def restore_physical(self,path):
+        if LIB.fast_restore_state(self.handle,str(path).encode()):
+&gt;           raise RuntimeError('Invalid exact event state checkpoint')
+E           RuntimeError: Invalid exact event state checkpoint
+
+simulation\environment.py:102: RuntimeError</failure></testcase><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_real_physical_stress_keep_redeploy_cross_boundary_and_restore[True-13]" time="0.028"><failure message="RuntimeError: Invalid exact event state checkpoint">tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep2')
+seed = 13, stress = True
+
+    @pytest.mark.parametrize('seed',[13,14])
+    @pytest.mark.parametrize('stress',[False,True])
+    def test_real_physical_stress_keep_redeploy_cross_boundary_and_restore(tmp_path,seed,stress):
+        rng=np.random.default_rng(seed)
+        minimal=decode_scores_original(np.full((28,32),-10.))
+        alternative=decode_scores_original(rng.normal(0,.5,(28,32)))
+        assert minimal.sum()==28 and legal(minimal) and legal(alternative)
+        first,second=_arrivals(seed,stress)
+        primary=Runner('A')
+        sibling=Runner('A')
+        try:
+            primary.set_layout(minimal)
+            sibling.set_layout(minimal)
+            primary.arrivals(first)
+            sibling.arrivals(first)
+            # Same physical time with different advancement partitioning.
+            primary.advance(7200.)
+            sibling.advance(3599.0)
+            sibling.advance(7199.7)
+            sibling.advance(7200.)
+            _assert_same(_state(primary),_state(sibling))
+            path=tmp_path/f'stress_{seed}_{stress}.bin'
+            primary.save_physical(path)
+            restored=Runner('A')
+            try:
+&gt;               restored.restore_physical(path)
+
+tests\native7200\test_physical_state_metamorphic.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;simulation.environment.Runner object at 0x0000024B44757650&gt;
+path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep2/stress_13_True.bin')
+
+    def restore_physical(self,path):
+        if LIB.fast_restore_state(self.handle,str(path).encode()):
+&gt;           raise RuntimeError('Invalid exact event state checkpoint')
+E           RuntimeError: Invalid exact event state checkpoint
+
+simulation\environment.py:102: RuntimeError</failure></testcase><testcase classname="tests.native7200.test_physical_state_metamorphic" name="test_real_physical_stress_keep_redeploy_cross_boundary_and_restore[True-14]" time="0.026"><failure message="RuntimeError: Invalid exact event state checkpoint">tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep3')
+seed = 14, stress = True
+
+    @pytest.mark.parametrize('seed',[13,14])
+    @pytest.mark.parametrize('stress',[False,True])
+    def test_real_physical_stress_keep_redeploy_cross_boundary_and_restore(tmp_path,seed,stress):
+        rng=np.random.default_rng(seed)
+        minimal=decode_scores_original(np.full((28,32),-10.))
+        alternative=decode_scores_original(rng.normal(0,.5,(28,32)))
+        assert minimal.sum()==28 and legal(minimal) and legal(alternative)
+        first,second=_arrivals(seed,stress)
+        primary=Runner('A')
+        sibling=Runner('A')
+        try:
+            primary.set_layout(minimal)
+            sibling.set_layout(minimal)
+            primary.arrivals(first)
+            sibling.arrivals(first)
+            # Same physical time with different advancement partitioning.
+            primary.advance(7200.)
+            sibling.advance(3599.0)
+            sibling.advance(7199.7)
+            sibling.advance(7200.)
+            _assert_same(_state(primary),_state(sibling))
+            path=tmp_path/f'stress_{seed}_{stress}.bin'
+            primary.save_physical(path)
+            restored=Runner('A')
+            try:
+&gt;               restored.restore_physical(path)
+
+tests\native7200\test_physical_state_metamorphic.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;simulation.environment.Runner object at 0x0000024B42E3D990&gt;
+path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests07/tmp/test_real_physical_stress_keep3/stress_14_True.bin')
+
+    def restore_physical(self,path):
+        if LIB.fast_restore_state(self.handle,str(path).encode()):
+&gt;           raise RuntimeError('Invalid exact event state checkpoint')
+E           RuntimeError: Invalid exact event state checkpoint
+
+simulation\environment.py:102: RuntimeError</failure></testcase></testsuite></testsuites>

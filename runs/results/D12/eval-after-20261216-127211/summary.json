@@ -1,0 +1,26 @@
+{
+  "status": "paused_wall_budget",
+  "sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+  "periods": 1,
+  "time_s": 13260.0,
+  "updates": 0,
+  "original_return": null,
+  "mean_ms": null,
+  "rows": [
+    {
+      "period": 0,
+      "time_s": 7200.0,
+      "reward_increment": -3636.4529789275534,
+      "pending": 94152,
+      "peak": 94153,
+      "overload_seconds": 7009.811028200096,
+      "copies": 100,
+      "update": null,
+      "actor_sha": "b1b4e5cba81ff64fe8ac15fed2f76d21db4ec48337e4c83ee033826bafce4d75"
+    }
+  ],
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\eval-after-20261216-127211\\paused.pt",
+  "final_hash": "b1b4e5cba81ff64fe8ac15fed2f76d21db4ec48337e4c83ee033826bafce4d75",
+  "initial_hash": "b1b4e5cba81ff64fe8ac15fed2f76d21db4ec48337e4c83ee033826bafce4d75",
+  "wall_seconds": 301.7820000000065
+}

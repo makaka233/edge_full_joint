@@ -1,0 +1,38 @@
+{
+  "rows": [
+    {
+      "period": 0,
+      "time_s": 7200.0,
+      "reward_increment": -755.0649985136951,
+      "pending": 20904,
+      "peak": 20904,
+      "overload_seconds": 6288.758610259506,
+      "copies": 101,
+      "update": null,
+      "actor_sha": "3fb2cae7c082f63894fe8f38e3c2b62c0c877f346d34e44ca828d9cb9f109096"
+    },
+    {
+      "period": 1,
+      "time_s": 14400.0,
+      "reward_increment": -3297.7814845374637,
+      "pending": 85866,
+      "peak": 85867,
+      "overload_seconds": 13488.758610259507,
+      "copies": 95,
+      "update": null,
+      "actor_sha": "3fb2cae7c082f63894fe8f38e3c2b62c0c877f346d34e44ca828d9cb9f109096"
+    },
+    {
+      "period": 2,
+      "time_s": 21600.0,
+      "reward_increment": -7734.040813976199,
+      "pending": 91182,
+      "peak": 110538,
+      "overload_seconds": 20688.758610259505,
+      "copies": 100,
+      "update": null,
+      "actor_sha": "3fb2cae7c082f63894fe8f38e3c2b62c0c877f346d34e44ca828d9cb9f109096"
+    }
+  ],
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\eval-before-20261216-127212\\boundary-3.pt"
+}

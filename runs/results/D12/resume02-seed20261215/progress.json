@@ -1,0 +1,144 @@
+{
+  "rows": [
+    {
+      "period": 0,
+      "time_s": 7200.0,
+      "reward_increment": -4.555722110740471,
+      "pending": 46,
+      "peak": 119,
+      "overload_seconds": 0.0,
+      "copies": 95,
+      "update": null,
+      "actor_sha": "87619264604ae2d56ea5a35a8a8aaaf58ad130c70e4b0dd5d35e78eed0ba6976"
+    },
+    {
+      "period": 1,
+      "time_s": 14400.0,
+      "reward_increment": -2408.658278422459,
+      "pending": 62295,
+      "peak": 62296,
+      "overload_seconds": 6918.910178688613,
+      "copies": 98,
+      "update": {
+        "update": 1,
+        "advantages": [
+          -2270.0250506795755,
+          -2408.6517771651884
+        ],
+        "targets": [
+          -2270.064271768909,
+          -2408.82506326045
+        ],
+        "epochs": [
+          {
+            "epoch": 0,
+            "loss": 1170.41357421875,
+            "kl": 0.0,
+            "ratios": [
+              1.0,
+              1.0
+            ],
+            "grad_norm": 5.993419647216797
+          },
+          {
+            "epoch": 1,
+            "loss": 1170.3802490234375,
+            "kl": 0.00022920966148376465,
+            "ratios": [
+              0.9703578948974609,
+              0.9954935908317566
+            ],
+            "grad_norm": 6.219744682312012
+          },
+          {
+            "epoch": 2,
+            "loss": 1170.3466796875,
+            "kl": 0.0009495913982391357,
+            "ratios": [
+              0.9403595924377441,
+              0.9903725981712341
+            ],
+            "grad_norm": 6.462413787841797
+          }
+        ]
+      },
+      "actor_sha": "50833b2bc1e4abf55325b9fcd5f47c81e5aaf26d6fb011cabc97c028531bbd5f"
+    },
+    {
+      "period": 2,
+      "time_s": 21600.0,
+      "reward_increment": -11356.848038125607,
+      "pending": 256938,
+      "peak": 256939,
+      "overload_seconds": 14118.910178688613,
+      "copies": 88,
+      "update": null,
+      "actor_sha": "50833b2bc1e4abf55325b9fcd5f47c81e5aaf26d6fb011cabc97c028531bbd5f"
+    },
+    {
+      "period": 3,
+      "time_s": 28800.0,
+      "reward_increment": -14811.58067367663,
+      "pending": 179076,
+      "peak": 256951,
+      "overload_seconds": 21318.910178688613,
+      "copies": 99,
+      "update": {
+        "update": 2,
+        "advantages": [
+          -25287.131441728827,
+          -14811.576576360067
+        ],
+        "targets": [
+          -25287.418159024473,
+          -14811.861779220899
+        ],
+        "epochs": [
+          {
+            "epoch": 0,
+            "loss": 10025.37109375,
+            "kl": 0.0,
+            "ratios": [
+              1.0,
+              1.0
+            ],
+            "grad_norm": 23.275943756103516
+          },
+          {
+            "epoch": 1,
+            "loss": 10025.353515625,
+            "kl": 1.6689300537109375e-06,
+            "ratios": [
+              0.9986885786056519,
+              1.0022608041763306
+            ],
+            "grad_norm": 23.200767517089844
+          },
+          {
+            "epoch": 2,
+            "loss": 10025.3193359375,
+            "kl": 0.0001932382583618164,
+            "ratios": [
+              0.9731454849243164,
+              0.9937937259674072
+            ],
+            "grad_norm": 22.80891990661621
+          }
+        ]
+      },
+      "actor_sha": "9190bfa048902bce4da1ac527625ba5285cd466317ccb44291b8467a092895ba"
+    },
+    {
+      "period": 4,
+      "time_s": 36000.0,
+      "reward_increment": -13458.289707232234,
+      "pending": 193583,
+      "peak": 256951,
+      "overload_seconds": 28518.910178688613,
+      "copies": 86,
+      "update": null,
+      "actor_sha": "9190bfa048902bce4da1ac527625ba5285cd466317ccb44291b8467a092895ba"
+    }
+  ],
+  "checkpoint": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\resume02-seed20261215\\boundary-5.pt"
+}

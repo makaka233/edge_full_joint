@@ -1,0 +1,35 @@
+{
+  "experiment": "D12",
+  "sha": "7df827e01fb37617d02cb6304ad5c2a6eb857855",
+  "library": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\build02\\physical.dll",
+  "dll_sha256": "3a4d71e0cae16e09bda2d5a2b040d648712a79fe8269c2a85ddb8213b42c8dda",
+  "seed": 20261216,
+  "traffic": 127212,
+  "horizon": 4,
+  "train": false,
+  "wall_budget": 300.0,
+  "initial_hash": "3fb2cae7c082f63894fe8f38e3c2b62c0c877f346d34e44ca828d9cb9f109096",
+  "resume": "None",
+  "configuration": {
+    "configs/environment.yaml": "50bf559dd3c9a18ae67687b49a440b355478dcda08f8437b802c46d246b124d2",
+    "configs/services.yaml": "60e60df4b1b94d6a5ec70ae11e6123eb0f34dfacbf9e4c59ae4ee1f67b5b2ece",
+    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540"
+  },
+  "base_library": {
+    "path": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D08_IMPL01\\build02\\fast_exact.dll",
+    "sha256": "808f3d5ed958438a37b596f0eaa0eb3954cb65c5f98c74817d118c45d6efd673"
+  },
+  "code": {
+    "agents/deployment/policy.py": "ef1f5b63f770b7e1e3e1f59c7c7bf6b0fb4e20d59a91419e5aee945c47942920",
+    "training/deployment.py": "82bdba8324772a61660ef1f605f7b1b34eae7f3a4e878af58b19fdd75505b5d5",
+    "comparison/d09.py": "e219c6c7f32206723165946abe1f63107834600132231a041a2e4a301cf69ac6",
+    "comparison/physical.py": "4f531c24d721d7956041889cbf30b35692d0c24cf8daa53000292e4c769983e2",
+    "comparison/physical.cpp": "b566b6e9ba80f17f0fc3eb5f308a5e866e9ae70f82ebdb5e58c6d7d6530b1280",
+    "comparison/env_acceptance.cpp": "aa3d3358b519da0deb1c32b59e16b32d1d01cf4311b54cb884159b2766cf84ff",
+    "simulation/demand.py": "bc2be29e316cea10bf5e4e012fe7bee10fa3e7fd293da2b43130d3c99f865bff",
+    "simulation/demand_mix.py": "f6188dc5c4b91119cd9f802c3bd632a33cf3092e726de290b9655d6cf64d2711",
+    "simulation/native/native_exact.cpp": "5656c86cadfa98369206c9fd681eb3ef993124495058af4e33f88aa33b60d12c",
+    "simulation/native/native_api.cpp": "ef29b7a1fa824e38d7f2183f476d10983f4fc033c32b65dc92b46c59150bb877",
+    "simulation/native/scenario.hpp": "952e08ac7b135a68b55e7a02d060d88877a264944b510f90757d054d487d4de5"
+  }
+}

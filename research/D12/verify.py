@@ -11,6 +11,7 @@ import torch
 
 from agents.deployment.policy import JointPlacementPPO
 from comparison.d09 import Physical,connect_continuous,full_state
+from simulation.reward import system_reward
 
 
 def verify(folder,reader=None):
@@ -35,16 +36,47 @@ def verify(folder,reader=None):
             obs=full_state(sim,saved['source'],saved['ledger'],saved['old'],p,saved['horizon'])
             net=JointPlacementPPO();net.load_state_dict(saved['actor'])
             action=np.load(file)
+            generator=torch.Generator();generator.set_state(saved['generator'])
             with torch.no_grad():
                 x,trace,logp,_,value=net.action(obs,trace=action['trace'])
+                drawn,drawn_trace,drawn_logp,_,_=net.action(obs,generator)
             np.testing.assert_array_equal(x,action['matrix'])
+            np.testing.assert_array_equal(drawn,action['matrix'])
+            np.testing.assert_array_equal(drawn_trace,action['trace'])
+            torch.testing.assert_close(logp,drawn_logp,rtol=0,atol=0)
             checked.append(dict(period=p,trace_tokens=len(trace),logp=float(logp),value=float(value),
+                saved_rng_replay=True,
                 matrix_sha=sha256(x.tobytes()).hexdigest(),checkpoint_sha=sha256(checkpoint.read_bytes()).hexdigest()))
         finally:sim.close()
     path=folder/'summary.json'
     result=json.loads(path.read_bytes()) if path.exists() else {}
+    interruption=folder/'interruption.json'
+    if not result and interruption.exists():
+        result=json.loads(interruption.read_bytes())
+    accounting={}
+    if result.get('checkpoint'):
+        final=Path(result['checkpoint']);saved=torch.load(final,weights_only=False)
+        h=lib.review_restore_training(os.fsencode(final.with_suffix('.chk')));assert h
+        sim=Physical(lib,h)
+        try:
+            stat=sim.stat()[0]
+            assert sim.now==result['time_s']
+            accounting=dict(pending=int(stat[1]),peak=int(stat[2]),physical_s=sim.now,
+                max_capacity_error=float(stat[4]),max_time_error=float(stat[5]),work_error=float(stat[8]))
+            if result['status']=='settled':
+                age=sim.ages(saved['horizon']);assert not age[:,1].any()
+                rewards=[float(system_reward(a[2]/a[0] if a[0] else 0.,c)) for a,c in zip(age,saved['costs'])]
+                weighted=sum(.99**p*r for p,r in enumerate(rewards))
+                redistributed=sum(.99**r['period']*r['reward_increment'] for r in saved['rows'])
+                assert np.isclose(weighted,redistributed,rtol=1e-9,atol=1e-8)
+                assert np.isclose(sum(rewards),result['original_return'])
+                assert np.isclose(1000*age[:,2].sum()/age[:,0].sum(),result['mean_ms'])
+                accounting.update(raw_rewards=rewards,discounted_reward=weighted,
+                    redistribution_error=redistributed-weighted,cohorts=age.tolist())
+        finally:sim.close()
     return dict(folder=str(folder),execution_sha=manifest['sha'],actions=checked,
                 reader_library=str(library),reader_sha256=sha256(library.read_bytes()).hexdigest(),
+                accounting=accounting,
                 status=result.get('status','running'),updates=result.get('updates'),
                 original_return=result.get('original_return'),mean_ms=result.get('mean_ms'),
                 files={p.name:sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="18" time="5.062" timestamp="2026-12-15T01:20:01.047581+08:00" hostname="LAPTOP-N21I1M4J"><testcase classname="tests.native7200.test_d12" name="test_incremental_credit_exact_with_long_tail" time="0.001" /><testcase classname="tests.native7200.test_d12" name="test_gae_bootstraps_cut_but_not_terminal" time="0.001" /><testcase classname="tests.native7200.test_d12" name="test_source_snapshot_has_no_future_events_and_correct_phase" time="0.014" /><testcase classname="tests.native7200.test_d12" name="test_native_continuation_restore_and_policy_likelihood" time="1.211"><failure message="AssertionError: assert -3 == 0&#10; +  where -3 = &lt;_FuncPtr object at 0x0000022288E8EB60&gt;(2347365066448, b'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\tests02\\tmp\\test_native_continuation_resto0\\continuous.chk')&#10; +    where &lt;_FuncPtr object at 0x0000022288E8EB60&gt; = &lt;CDLL 'C:\Users\1\Desktop\edge_full_joint\runs\results\D12\build01\physical.dll', handle 60a10000 at 0x222875aab90&gt;.review_save_training&#10; +    and   2347365066448 = &lt;comparison.d09.Physical object at 0x000002228C95E790&gt;.handle&#10; +    and   b'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\tests02\\tmp\\test_native_continuation_resto0\\continuous.chk' = &lt;function _fscodec.&lt;locals&gt;.fsencode at 0x00000222FC75E8E0&gt;(WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests02/tmp/test_native_continuation_resto0/continuous.chk'))&#10; +      where &lt;function _fscodec.&lt;locals&gt;.fsencode at 0x00000222FC75E8E0&gt; = os.fsencode">lib = &lt;CDLL 'C:\Users\1\Desktop\edge_full_joint\runs\results\D12\build01\physical.dll', handle 60a10000 at 0x222875aab90&gt;
+tmp_path = WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests02/tmp/test_native_continuation_resto0')
+
+    def test_native_continuation_restore_and_policy_likelihood(lib,tmp_path):
+        torch.set_num_threads(1)
+        learner=PlacementPPO(20261215)
+        d=MixDemand(127201);ledger=CohortCredit(8)
+        s=Physical(lib,lib.review_create(0,8));lib.review_continuous(s.handle)
+        restored=None
+        try:
+            obs=full_state(s,d,ledger,np.zeros((28,32),bool),0,8)
+            with torch.no_grad():x,trace,lp,_,_=learner.actor.action(obs,learner.generator)
+            assert legal(x)
+            replay,_,lp2,_,_=learner.actor.action(obs,trace=trace)
+            np.testing.assert_array_equal(x,replay)
+            torch.testing.assert_close(lp,lp2)
+            (-lp2).backward()
+            assert any(p.grad is not None and p.grad.abs().sum()&gt;0 for p in learner.actor.parameters())
+            s.deploy(x.astype('uint8'))
+            raw=np.array([(.01,i,4,3) for i in range(3000)],dtype=EVENTS)
+            s.step(arrivals(raw,0),31.)
+            assert not s.stopped and s.now==31.
+            assert s.stat()[0][2]&gt;=3000
+            path=tmp_path/'continuous.chk'
+&gt;           assert lib.review_save_training(s.handle,os.fsencode(path))==0
+E           AssertionError: assert -3 == 0
+E            +  where -3 = &lt;_FuncPtr object at 0x0000022288E8EB60&gt;(2347365066448, b'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\tests02\\tmp\\test_native_continuation_resto0\\continuous.chk')
+E            +    where &lt;_FuncPtr object at 0x0000022288E8EB60&gt; = &lt;CDLL 'C:\Users\1\Desktop\edge_full_joint\runs\results\D12\build01\physical.dll', handle 60a10000 at 0x222875aab90&gt;.review_save_training
+E            +    and   2347365066448 = &lt;comparison.d09.Physical object at 0x000002228C95E790&gt;.handle
+E            +    and   b'C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\D12\\tests02\\tmp\\test_native_continuation_resto0\\continuous.chk' = &lt;function _fscodec.&lt;locals&gt;.fsencode at 0x00000222FC75E8E0&gt;(WindowsPath('C:/Users/1/Desktop/edge_full_joint/runs/results/D12/tests02/tmp/test_native_continuation_resto0/continuous.chk'))
+E            +      where &lt;function _fscodec.&lt;locals&gt;.fsencode at 0x00000222FC75E8E0&gt; = os.fsencode
+
+tests\native7200\test_d12.py:76: AssertionError</failure></testcase><testcase classname="tests.native7200.test_d12" name="test_ppo_updates_factual_action_and_tail_preserves_policy" time="0.793" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[DirectMatrix39]" time="0.004" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[decode_gaussian_scores]" time="0.004" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[can_complete]" time="0.005" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[decode_scores_original]" time="0.004" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[DuelingS24]" time="0.003" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[RealStageS24]" time="0.005" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[StrictS]" time="0.009" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[Timing74]" time="0.003" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[DecisionCredit]" time="0.010" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[DSample]" time="0.003" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_computation_ast_matches_frozen_source[StrictP8]" time="0.012" /><testcase classname="tests.native7200.test_agent_migration" name="test_migrated_agent_definitions_are_owned_once_and_do_not_import_legacy_entry" time="0.062" /><testcase classname="tests.native7200.test_agent_migration" name="test_agent_construction_uses_canonical_classes_without_loading_native_engine" time="1.767" /></testsuite></testsuites>

@@ -338,14 +338,17 @@ class EvolvingDemand:
     """Source clocks run on physical time, independently of deployment and policy."""
     mode = 'evolving'
 
-    def __init__(self, seed, *, rate_scale=1., steps=168):
+    def __init__(self, seed, *, rate_scale=1., steps=168, profile='normal'):
+        if profile not in ('normal', 'stress'):
+            raise ValueError('Unknown evolving demand profile')
+        self.profile = profile
         if not 0 < rate_scale <= 1:
             raise ValueError('Bad demand scale')
         self.seed, self.rate_scale = int(seed), float(rate_scale)
         self.horizon = max(182, steps + 14)
         c = self.cfg = ENVIRONMENT['evolving']
         self.identity = hashlib.sha256(json.dumps(
-            [self.seed, self.rate_scale, c], sort_keys=True).encode()).hexdigest()
+            [self.seed, self.rate_scale, c, profile], sort_keys=True).encode()).hexdigest()
         self.people, self.business, self.traffic = (
             np.random.default_rng(stable_seed(seed, 'evolving', k))
             for k in ('sources', 'intensity', 'arrivals'))
@@ -371,9 +374,8 @@ class EvolvingDemand:
         self.fields = []
         for name, shape in [('regional', (4, 1)), ('service', (1, 10)), ('local', (4, 10))]:
             scale = c[name + '_hours'] * 3600
-            sd = c[name + '_log_sd']
-            self.fields.append((scale, sd, self.business.exponential(scale, shape),
-                                self.business.lognormal(-sd**2/2, sd, shape)))
+            self.fields.append((scale, name, self.business.exponential(scale, shape),
+                                self._draw_field(name, shape)))
         self.next_burst = self.business.exponential(c['burst_interval_hours']*3600)
         self.bursts = []
         self.period = 1
@@ -446,14 +448,20 @@ class EvolvingDemand:
         self.on[change] = r.random(change.sum()) < self.duty[change]
         self._move(self.mobile & renew(c['location_hours']))
 
+    def _draw_field(self, name, shape):
+        if self.profile == 'normal':
+            return self.business.uniform(*self.cfg[name + '_multiplier'], size=shape)
+        sd = self.cfg[name + '_log_sd']
+        return self.business.lognormal(-sd**2/2, sd, shape)
+
     def _intensity(self, t):
         c, r = self.cfg, self.business
         factor = np.ones((4, 10))
         until = np.inf
-        for scale, sd, due, values in self.fields:
+        for scale, name, due, values in self.fields:
             change = due <= t
             if change.any():
-                values[change] = r.lognormal(-sd**2/2, sd, change.sum())
+                values[change] = self._draw_field(name, change.sum())
                 due[change] = t + r.exponential(scale, change.sum())
             factor *= values
             until = min(until, due.min())
@@ -534,7 +542,9 @@ class EvolvingDemand:
         return (Arrival(*row) for row in zip(*(a[k].tolist() for k in EVENTS.names)))
 
 
-def create_demand(seed, mode, rate_scale, steps=168):
+def create_demand(seed, mode, rate_scale, steps=168, *, profile='normal'):
     if mode == 'evolving':
-        return EvolvingDemand(seed, rate_scale=rate_scale, steps=steps)
+        return EvolvingDemand(seed, rate_scale=rate_scale, steps=steps, profile=profile)
+    if profile != 'normal':
+        raise ValueError('Stress demand requires evolving mode')
     return FormalDemand(make_plan(seed, mode, training_steps=steps), seed, rate_scale=rate_scale)

@@ -175,6 +175,12 @@ public:
  int stage_sample_cap=4096;
  SchedulerCB scheduler_callback=nullptr;
  TerminalCB terminal_callback=nullptr;
+#ifdef ENV_ACCEPTANCE
+ // Instrumented comparison build only. Production event scheduling is unchanged.
+ int (*review_pick)(Engine&,int,int)=nullptr;
+ void (*review_arrival)(Engine&,int)=nullptr;
+ double review_stop=numeric_limits<double>::infinity();
+#endif
  vector<PeriodScore> periods;
  Engine(const string&layout){
   if(layout!="A"&&layout!="B")throw runtime_error("layout must A or B");
@@ -560,6 +566,9 @@ public:
    return best;
  }
  int pick(int rid,int stage){
+#ifdef ENV_ACCEPTANCE
+  if(review_pick)return review_pick(*this,rid,stage);
+#endif
   auto mark=profiling?Timer::now():Timer::time_point{};
   auto record=[&](int slot){
     const auto end=Timer::now();
@@ -744,6 +753,9 @@ public:
  }
  void arrival(int rid){
   Req&r=R(rid);if(r.state!=0)throw runtime_error("duplicate arrival");
+#ifdef ENV_ACCEPTANCE
+  if(review_arrival)review_arrival(*this,rid);
+#endif
   r.state=1;
   int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
   periods[p].arrived++;
@@ -981,6 +993,9 @@ public:
  void advance(double end){
   if(end<now)throw runtime_error("macro time decreased");
   while(!heap.empty()&&heap.top().at<=end){
+#ifdef ENV_ACCEPTANCE
+     if(review_stop<=heap.top().at){now=review_stop;return;}
+#endif
     Event e=heap.top();heap.pop();now=e.at;stats.events++;
     if(stats.events%3000000==0){
       std::cerr<<"NATIVE_EVENTS "<<stats.events<<" physical_now="<<std::setprecision(15)<<now
@@ -993,7 +1008,10 @@ public:
     }
     else throw runtime_error("bad event type");
   }
-  now=end;
+#ifdef ENV_ACCEPTANCE
+   if(review_stop<=end){now=review_stop;return;}
+#endif
+   now=end;
   if(compact_requests && std::abs(std::fmod(end,7200.))<1.e-7){
      // Client contract: all injected arrivals belong to the completed macro.
      // No event of type arrival can remain after the boundary.

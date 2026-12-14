@@ -29,7 +29,7 @@ PLAN = np.dtype([('t', 'd'), ('src', 'i4'), ('svc', 'i4')])
 ARMS = ['FD', 'SS', 'SD']
 
 
-def build(out):
+def build(out, *, acceptance=False):
     audit = validate_configuration()
     phys = audit['effective_configuration']['compiled_tables']
     # Independently check hop minimization and every routing cost, including ties.
@@ -49,7 +49,8 @@ def build(out):
     zig = RESULTS / 'NATIVE_7200S_WINDOWS/toolchain/ziglang/zig.exe'
     cc = [str(zig), 'c++'] if zig.exists() else [os.environ.get('CXX', 'g++')]
     target = out / ('physical.dll' if os.name == 'nt' else 'physical.so')
-    cmd = cc + ['-std=c++17', '-O3', '-shared', 'comparison/physical.cpp', '-o', str(target)]
+    source = 'comparison/env_acceptance.cpp' if acceptance else 'comparison/physical.cpp'
+    cmd = cc + ['-std=c++17', '-O3', '-shared', source, '-o', str(target)]
     if os.name != 'nt':
         cmd.append('-fPIC')
     subprocess.run(cmd, check=True)
@@ -2930,6 +2931,8 @@ def main():
                         help='Replay legacy D score changes offline, without any physical steps')
     checks.add_argument('--env-math', action='store_true',
                         help='Compute capacity and lifecycle bounds from archived counts only')
+    checks.add_argument('--env-acceptance', choices=['smoke','formal'],
+                        help='ENV_IMPLEMENT01: continuous ENV_SPEC01 controls with exact settlement')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2967,6 +2970,9 @@ def main():
         parser.error('Reference layouts are only used in paired selection')
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
+    if args.env_acceptance:
+        from comparison.env_acceptance import evaluate
+        return evaluate(out, args.env_acceptance)
     if args.env_math:
         from comparison.environment_math import run as math_review
         return math_review(out, flow_bound)

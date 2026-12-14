@@ -201,7 +201,10 @@ def audit(root=ROOT, build_dir=None):
         _require(len(set(directed)) == 104, "Duplicated links")
         paths, lengths, bandwidth = header("ROUTE"), header("ROUTE_L"), header("BANDWIDTH")
         _require(bandwidth == environment()['directed_bandwidth_mbps'], 'C++ and YAML link bandwidth differ')
-        _require(len(bandwidth) == 104 and all(v in (200, 300, 500) for v in bandwidth), "Directed bandwidth table changed")
+        _require(len(bandwidth) == 104 and all(
+            (v == 400 if a//8 != b//8 else v in (200, 300, 500))
+            for (a, b), v in zip(directed, bandwidth)), "Directed bandwidth table changed")
+        path_time = header("PATH_TIME")
         _require(len(paths) == len(lengths) == 32, "Route matrix dimensions changed")
         for u in range(32):
             _require(len(paths[u]) == len(lengths[u]) == 32, "Route row dimensions changed")
@@ -215,9 +218,11 @@ def audit(root=ROOT, build_dir=None):
                     _require(a == current, "C++ route does not follow configured topology")
                     current = b
                 _require(current == v and all(x == -1 for x in paths[u][v][n:]), "Wrong route endpoint/padding")
+                cost = sum(1/bandwidth[e] for e in paths[u][v][:n])
+                _require(abs(path_time[u][v]-cost) < 1e-12, "Wrong compiled route time")
         return {"undirected_edges": 52, "directed_resources": 104,
                 "checked": "every route follows the configured edge order and reaches its endpoint",
-                "not_checked": "independent shortest-path optimality or PATH_TIME rounding"}
+                "not_checked": "independent shortest-path optimality"}
     check("route_topology", routes)
 
     def outputs():

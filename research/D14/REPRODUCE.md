@@ -16,3 +16,20 @@ python -B main.py --build-dir runs/results/D12/basebuild01 physical --d14 relati
 评估使用 `--d14 <对应分支> --d12-eval --d12-checkpoint <终点.pt> --d12-seed 20261217 --d12-traffic 127411 --d12-periods 4 --d12-seconds 300`。共同初始对照用 baseline 初始检查点。
 
 原生检查点 `.chk`、`.chk.monitor` 与 `.pt` 必须成套保存，只加载可信本地文件。正式原始产物都在 runs/results/D14；重跑改目录名，不覆盖证据。若缺少本机二进制，按 D12 REPRODUCE 构建相同 C++ 源码再执行。
+
+本轮发生守恒报告数值误差后的实际恢复命令为：
+
+```powershell
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d14-recover runs/results/D14/train-baseline runs/results/D14/train-relational --d14-until 14100 --d12-library runs/results/D14/build01/physical.dll --output runs/results/D14/recovery-repro
+```
+
+恢复仅允许两份尚未更新、同周期、同物理状态的检查点，并核对原动作、原最后进度和新旧报告。build01 使用当前 comparison/env_acceptance.cpp，只修正报告中的守恒核算，C++ 事件内核和调度规则未改。原 DLL 保留在 D12/build03，恢复命令从原运行清单读取。成功后可从 recovery-repro/{baseline,relational}/paused.pt 分别接续；实际本轮结果在 resume-baseline、resume-relational，剩余预算见 recovery_budget.json。状态复制只复制已核对一致的物理前缀，各自模型/优化器/随机流仍独立保留。
+
+结果复核：
+
+```powershell
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d14-audit runs/results/D14/resume-baseline runs/results/D14/resume-relational --d12-library runs/results/D14/build01/physical.dll --output runs/results/D14/audit-repro
+python -B -m research.D14.summarize
+```
+
+独立算术回归源为 tests/native7200/conservation_report.cpp，编译运行应同时满足：旧报告误差超过 1e-6，稳定核算小于 1e-6，注入 0.01 的真实差额大于 0.009。报告修复不放宽误差阈值。

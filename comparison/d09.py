@@ -538,7 +538,7 @@ def audit_continuous_runs(out,folders,library):
             accounting=dict(time_s=sim.now,pending=int(stat[1]),peak=int(stat[2]),
                 capacity_error=float(stat[4]),time_error=float(stat[5]),work_error=float(stat[8]),
                 target_cohorts=age.tolist())
-            assert stat[4]<1e-7 and stat[5]<1e-7 and stat[8]<1e-5
+            assert stat[4]<1e-8 and stat[5]<1e-7 and stat[8]<1e-6
             if summary['status']=='settled':
                 assert not age[:,1].any()
                 rewards=[float(system_reward(a[2]/a[0] if a[0] else 0,c)) for a,c in zip(age,state['costs'])]

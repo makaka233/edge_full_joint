@@ -1,0 +1,594 @@
+{
+  "seed": 7403,
+  "plan": {
+    "day": 0,
+    "seconds": 7200,
+    "n": 1053872,
+    "requested": 0.5084448296296183,
+    "prior_rps": [
+      11.014027777777779,
+      5.3725,
+      38.19555555555556,
+      7.572916666666667,
+      7.269722222222223,
+      9.861944444444445,
+      5.381944444444445,
+      39.67930555555556,
+      21.44361111111111,
+      6.539444444444444
+    ],
+    "observed_rps": [
+      14.46513888888889,
+      5.606527777777778,
+      24.636944444444445,
+      7.434444444444445,
+      7.56875,
+      9.030555555555555,
+      4.814305555555555,
+      41.07416666666666,
+      25.195694444444445,
+      6.544583333333334
+    ],
+    "pilot_sha": "3fa3399c423f09524a542657ee9b2268bca7af356400cd89d315df05dd2edb3d"
+  },
+  "cohort": "8e064c79613372a25d0b147bf482e4d1b7b7a1a1427faa4a0dfc75e743cb3b4d",
+  "continuation": "4146f061054855c596e8ad3a84bcf75c24f4e0c97c45d5387d52a6b15cc144ed",
+  "short_trace": "9e6470b951fbb0a97bfe6257b51f760884f4ab674b6959f910c6b68e0eee8b5b",
+  "arms": {
+    "base-13-mean": {
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f",
+      "replicas": 117,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0953111111105158,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12
+        ]
+      },
+      "short_source": "base-13-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 616,
+        "errors": [
+          9.094947017729282e-13,
+          4.547473508864641e-13
+        ],
+        "holding": 0.19214035962603995,
+        "reward": -27.79630789769846,
+        "maximum": 11686.487199324843,
+        "mean": 2760.4167538072415,
+        "p99": 10588.410657253704,
+        "cpu": 2480.9884844748435,
+        "between": 230.6543741272693
+      },
+      "full_source": "archive",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 45713,
+        "elapsed": 330,
+        "pending": 2671
+      },
+      "holding": 0.19214035962603995,
+      "reward": null
+    },
+    "base-13-draw": {
+      "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+      "replicas": 113,
+      "prior": {
+        "ratio": 1.375549259258598,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "observed": {
+        "ratio": 1.4239044444437599,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "short_source": "base-13-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1267,
+        "errors": [
+          9.094947017729282e-13,
+          1.8758328224066645e-12
+        ],
+        "holding": 0.19346054375013055,
+        "reward": -77.25875136876037,
+        "maximum": 44953.39050028272,
+        "mean": 7706.529082501024,
+        "p99": 41781.05939643946,
+        "cpu": 7271.104675516852,
+        "between": 385.45344219646415
+      }
+    },
+    "local-13-mean": {
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78",
+      "replicas": 116,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0612091300606836,
+        "stages": [
+          7,
+          19,
+          24
+        ],
+        "hosts": [
+          6,
+          8,
+          31
+        ]
+      },
+      "short_source": "local-13-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 195,
+        "errors": [
+          1.4210854715202004e-14,
+          2.2737367544323206e-13
+        ],
+        "holding": 0.19425623156717747,
+        "reward": -11.044671892765408,
+        "maximum": 10258.95359216792,
+        "mean": 1085.0415661198228,
+        "p99": 6282.030320085975,
+        "cpu": 852.6419631215282,
+        "between": 182.86597041610545
+      },
+      "full_source": "local-13-mean",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 129968,
+        "elapsed": 930,
+        "pending": 2606
+      },
+      "holding": 0.19425623156717747,
+      "reward": null
+    },
+    "local-13-draw": {
+      "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+      "replicas": 113,
+      "prior": {
+        "ratio": 1.375549259258598,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "observed": {
+        "ratio": 1.4239044444437599,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "short_source": "base-13-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1267,
+        "errors": [
+          9.094947017729282e-13,
+          1.8758328224066645e-12
+        ],
+        "holding": 0.19346054375013055,
+        "reward": -77.25875136876037,
+        "maximum": 44953.39050028272,
+        "mean": 7706.529082501024,
+        "p99": 41781.05939643946,
+        "cpu": 7271.104675516852,
+        "between": 385.45344219646415
+      }
+    },
+    "peers-13-mean": {
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78",
+      "replicas": 116,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0612091300606836,
+        "stages": [
+          7,
+          19,
+          24
+        ],
+        "hosts": [
+          6,
+          8,
+          31
+        ]
+      },
+      "short_source": "local-13-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 195,
+        "errors": [
+          1.4210854715202004e-14,
+          2.2737367544323206e-13
+        ],
+        "holding": 0.19425623156717747,
+        "reward": -11.044671892765408,
+        "maximum": 10258.95359216792,
+        "mean": 1085.0415661198228,
+        "p99": 6282.030320085975,
+        "cpu": 852.6419631215282,
+        "between": 182.86597041610545
+      },
+      "full_source": "local-13-mean",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 129968,
+        "elapsed": 930,
+        "pending": 2606
+      },
+      "holding": 0.19425623156717747,
+      "reward": null
+    },
+    "peers-13-draw": {
+      "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+      "replicas": 113,
+      "prior": {
+        "ratio": 1.375549259258598,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "observed": {
+        "ratio": 1.4239044444437599,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "short_source": "base-13-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1267,
+        "errors": [
+          9.094947017729282e-13,
+          1.8758328224066645e-12
+        ],
+        "holding": 0.19346054375013055,
+        "reward": -77.25875136876037,
+        "maximum": 44953.39050028272,
+        "mean": 7706.529082501024,
+        "p99": 41781.05939643946,
+        "cpu": 7271.104675516852,
+        "between": 385.45344219646415
+      }
+    },
+    "base-14-mean": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "short_source": "base-14-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 992,
+        "errors": [
+          9.094947017729282e-13,
+          2.2737367544323206e-13
+        ],
+        "holding": 0.2027133370057631,
+        "reward": -53.645981901956596,
+        "maximum": 26411.52991030525,
+        "mean": 5344.326856495083,
+        "p99": 26313.05333936569,
+        "cpu": 5215.47104391871,
+        "between": 89.44363745898231
+      },
+      "full_source": "archive",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      },
+      "holding": 0.2027133370057631,
+      "reward": null
+    },
+    "base-14-draw": {
+      "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+      "replicas": 110,
+      "prior": {
+        "ratio": 1.8720492877482706,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.9378581196570663,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "short_source": "base-14-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1742,
+        "errors": [
+          0.0,
+          9.094947017729282e-13
+        ],
+        "holding": 0.19845395665722465,
+        "reward": -147.7494488490834,
+        "maximum": 72326.88049056841,
+        "mean": 14755.099489242615,
+        "p99": 68971.7270349314,
+        "cpu": 14443.692980174708,
+        "between": 275.46682977470584
+      }
+    },
+    "local-14-mean": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "short_source": "base-14-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 992,
+        "errors": [
+          9.094947017729282e-13,
+          2.2737367544323206e-13
+        ],
+        "holding": 0.2027133370057631,
+        "reward": -53.645981901956596,
+        "maximum": 26411.52991030525,
+        "mean": 5344.326856495083,
+        "p99": 26313.05333936569,
+        "cpu": 5215.47104391871,
+        "between": 89.44363745898231
+      },
+      "full_source": "archive",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      },
+      "holding": 0.2027133370057631,
+      "reward": null
+    },
+    "local-14-draw": {
+      "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+      "replicas": 110,
+      "prior": {
+        "ratio": 1.8720492877482706,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.9378581196570663,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "short_source": "base-14-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1742,
+        "errors": [
+          0.0,
+          9.094947017729282e-13
+        ],
+        "holding": 0.19845395665722465,
+        "reward": -147.7494488490834,
+        "maximum": 72326.88049056841,
+        "mean": 14755.099489242615,
+        "p99": 68971.7270349314,
+        "cpu": 14443.692980174708,
+        "between": 275.46682977470584
+      }
+    },
+    "peers-14-mean": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "short_source": "base-14-mean",
+      "short": {
+        "arrivals": 8308,
+        "pending": 992,
+        "errors": [
+          9.094947017729282e-13,
+          2.2737367544323206e-13
+        ],
+        "holding": 0.2027133370057631,
+        "reward": -53.645981901956596,
+        "maximum": 26411.52991030525,
+        "mean": 5344.326856495083,
+        "p99": 26313.05333936569,
+        "cpu": 5215.47104391871,
+        "between": 89.44363745898231
+      },
+      "full_source": "archive",
+      "full": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      },
+      "holding": 0.2027133370057631,
+      "reward": null
+    },
+    "peers-14-draw": {
+      "matrix": "4591258d49708bc8bdf013b01f7765a9138ff0fab13157f42655be66d881b0a8",
+      "replicas": 111,
+      "prior": {
+        "ratio": 1.8720492877482706,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.9378581196570663,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "short_source": "peers-14-draw",
+      "short": {
+        "arrivals": 8308,
+        "pending": 1747,
+        "errors": [
+          0.0,
+          8.526512829121202e-13
+        ],
+        "holding": 0.19698854098653754,
+        "reward": -147.81542760250085,
+        "maximum": 72286.77420944431,
+        "mean": 14761.843906151433,
+        "p99": 68985.62627838654,
+        "cpu": 14440.333283759848,
+        "between": 285.10251540963213
+      }
+    }
+  }
+}

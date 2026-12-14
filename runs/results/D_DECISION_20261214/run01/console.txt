@@ -1,0 +1,271 @@
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:537:1: warning: redeclaration of '_Unwind_DeleteException' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  537 | _Unwind_DeleteException(_Unwind_Exception *exception_object) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:63:13: note: previous declaration is here
+   63 | extern void _Unwind_DeleteException(_Unwind_Exception *exception_object);
+      |             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:41:1: warning: redeclaration of '_Unwind_Resume_or_Rethrow' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   41 | _Unwind_Resume_or_Rethrow(_Unwind_Exception *exception_object) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:107:5: note: previous declaration is here
+  107 |     _Unwind_Resume_or_Rethrow(_Unwind_Exception *exception_object);
+      |     ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:547:1: warning: redeclaration of '_Unwind_GetGR' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  547 | _Unwind_GetGR(struct _Unwind_Context *context, int index) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:66:18: note: previous declaration is here
+   66 | extern uintptr_t _Unwind_GetGR(struct _Unwind_Context *context, int index);
+      |                  ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:557:24: warning: redeclaration of '_Unwind_SetGR' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  557 | _LIBUNWIND_EXPORT void _Unwind_SetGR(struct _Unwind_Context *context, int index,
+      |                        ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:67:13: note: previous declaration is here
+   67 | extern void _Unwind_SetGR(struct _Unwind_Context *context, int index,
+      |             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:65:1: warning: redeclaration of '_Unwind_GetDataRelBase' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   65 | _Unwind_GetDataRelBase(struct _Unwind_Context *context) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:164:18: note: previous declaration is here
+  164 | extern uintptr_t _Unwind_GetDataRelBase(struct _Unwindruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:567:29: warning: redeclaration of '_Unwind_GetIP' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  567_Context | _LIB *coUNWIntND_EXPORTe xuintpttr_t _Un)
+wi      |                  ^
+nd_GetIP(struct _Unwind_Context *context) {
+      |                             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:69:18: note: previous declaration is here
+   69 | extern uintptr_t _Unwind_GetIP(struct _Unwind_Context *context);
+      |                  ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:78:1: warning: redeclaration of '_Unwind_GetTextRelBase' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   78 | _Unwind_GetTextRelBase(struct _Unwind_Context *context) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:166:18: note: previous declaration is here
+  166 | extern uintptr_t _Unwind_GetTextRelBase(struct _Unwind_Context *contruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1.c:579:24: ext)warning: redeclaration of '_Unwind_SetIP' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+System.Management.Automation.RemoteException
+        579|                  ^
+ | _LIBUNWIND_EXPORT void _Unwind_SetIP(struct _Unwind_Context *context,
+      |                        ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:70:13: note: previous declaration is here
+   70 | extern void _Unwind_SetIP(struct _Unwind_Context *, uintptr_t new_value);
+      |             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:87:25: warning: redeclaration of '_Unwind_FindEnclosingFunction' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   87 | _LIBUNWIND_EXPORT void *_Unwind_FindEnclosingFunction(void *pc) {
+      |                         ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:160:14: note: previous declaration is here
+  160 | extern void *_Unwind_FindEnclosingFunction(void *pc);
+      |              ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:133:1: warning: redeclaration of '_Unwind_Backtrace' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  133 | _Unwind_Backtrace(_Unwind_Trace_Fn callback, void *ref) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:115:28: note: previous declaration is here
+  115 | extern _Unwind_Reason_Code _Unwind_Backtrace(_Unwind_Trace_Fn, void *);
+      |                            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:212:31: warning: redeclaration of '_Unwind_Find_FDE' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  212 | _LIBUNWIND_EXPORT const void *_Unwind_Find_FDE(const void *pc,
+      |                               ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:152:20: note: previous declaration is here
+  152 | extern const void *_Unwind_Find_FDE(const void *pc, struct dwarf_eh_bases *);
+      |                    ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:233:29: warning: redeclaration of '_Unwind_GetCFA' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  233 | _LIBUNWIND_EXPORT uintptr_t _Unwind_GetCFA(struct _Unwind_Context *context) {
+      |                             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:120:18: note: previous declaration is here
+  120 | extern uintptr_t _Unwind_GetCFA(struct _Unwind_Context *);
+      |                  ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\UnwindLevel1-gcc-ext.c:246:29: warning: redeclaration of '_Unwind_GetIPInfo' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  246 | _LIBUNWIND_EXPORT uintptr_t _Unwind_GetIPInfo(struct _Unwind_Context *context,
+      |                             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:129:18: note: previous declaration is here
+  129 | extern uintptr_t _Unwind_GetIPInfo(struct _Unwind_Context *context,
+      |                  ^
+5 warnings generated.
+8 warnings generated.
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:59:1: warning: redeclaration of '_GCC_specific_handler' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   59 | _GCC_specific_handler(PEXCEPTION_RECORD ms_exc, PVOID frame, PCONTEXT ms_ctx,
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:197:30: note: previous declaration is here
+  197 | extern EXCEPTION_DISPOSITION _GCC_specific_handler(EXCEPTION_RECORD *exc,
+      |                              ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:38:36: warning: redeclaration of 'unw_local_addr_space' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   38 | _LIBUNWIND_EXPORT unw_addr_space_t unw_local_addr_space =
+      |                                    ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:134:25: note: previous declaration is here
+  134 | extern unw_addr_space_t unw_local_addr_space;
+      |                         ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:95:41: warning: redeclaration of 'unw_init_local' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+   95 | _LIBUNWIND_WEAK_ALIAS(__unw_init_local, unw_init_local)
+      |                                         ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:110:12: note: previous declaration is here
+  110 | extern int unw_init_local(unw_cursor_t *, unw_context_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:110:38: warning: redeclaration of 'unw_get_reg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  110 | _LIBUNWIND_WEAK_ALIAS(__unw_get_reg, unw_get_reg)
+      |                                      ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:112:12: note: previous declaration is here
+  112 | extern int unw_get_reg(unw_cursor_t *, unw_regnum_t, unw_word_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:142:38: warning: redeclaration of 'unw_set_reg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  142 | _LIBUNWIND_WEAK_ALIAS(__unw_set_reg, unw_set_reg)
+      |                                      ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:114:12: note: previous declaration is here
+  114 | extern int unw_set_reg(unw_cursor_t *, unw_regnum_t, unw_word_t) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:157:40: warning: redeclaration of 'unw_get_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  157 | _LIBUNWIND_WEAK_ALIAS(__unw_get_fpreg, unw_get_fpreg)
+      |                                        ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:113:12: note: previous declaration is here
+  113 | extern int unw_get_fpreg(unw_cursor_t *, unw_regnum_t, unw_fpreg_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:176:40: warning: redeclaration of 'unw_set_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  176 | _LIBUNWIND_WEAK_ALIAS(__unw_set_fpreg, unw_set_fpreg)
+      |                                        ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:115:12: note: previous declaration is here
+  115 | extern int unw_set_fpreg(unw_cursor_t *, unw_regnum_t, unw_fpreg_t)  LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:184:35: warning: redeclaration of 'unw_step' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  184 | _LIBUNWIND_WEAK_ALIAS(__unw_step, unw_step)
+      |                                   ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:111:12: note: previous declaration is here
+  111 | extern int unw_step(unw_cursor_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:352:1: warning: redeclaration of '_Unwind_RaiseException' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  352 | _Unwind_RaiseException(_Unwind_Exception *exception_object) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:60:5: note: previous declaration is here
+   60 |     _Unwind_RaiseException(_Unwind_Exception *exception_object);
+      |     ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:206:44: warning: redeclaration of 'unw_get_proc_info' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  206 | _LIBUNWIND_WEAK_ALIAS(__unw_get_proc_info, uruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:381nw:1: _warning: redeclaration of '_Unwind_Resume' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+get_p  r381oc_info)
+      |                                            ^
+ | _Unwind_Resumruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:128:12: note: previous declaration is here
+  128 | extern ine(_Unt unw_get_proc_info(unw_cursor_t *, unw_proc_info_t *) wind_Exception *exceptiLIon_object) BUNWIND{_
+AVAIL;
+      |            ^
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind_itanium.h:61:13: note: previous declaration is here
+   61 | extern void _Unwind_Resume(_Unwind_Exception *exception_object);
+      |             ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:219:37: warning: redeclaration of 'unw_resume' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  219 | _LIBUNWIND_WEAK_ALIAS(__unw_resume, unw_resume)
+      |                                     ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:116:12: note: previous declaration is here
+  116 | extern int unw_resume(unw_cursor_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:232:44: warning: redeclaration of 'unw_get_proc_name' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  232 | _LIBUNWIND_WEAK_ALIAS(__unw_get_proc_name, unw_get_proc_name)
+      |                                            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:131:12: note: previous declaration is here
+  131 | extern int unw_get_proc_name(unw_cursor_t *, char *, size_t, unw_word_t *) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:420:1: warning: redeclaration of '_Unwind_ForcedUnwind' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  420 | _Unwind_ForcedUnwind(_Unwind_Exception *exception_object,
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:85:5: note: previous declaration is here
+   85 |     _Unwind_Fruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:242:39:orcedUnwind(_Unwind_Exception  *exception_object,
+      |     ^
+warning: redeclaration of 'unw_is_fpreg' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  242 | _LIBUNWIND_WEAK_ALIAS(__unw_is_fpreg, unw_is_fpreg)
+      |                                       ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:129:12: note: previous declaration is here
+  129 | extern int unw_is_fpreg(unw_cursor_t *, unw_regnum_t) LIBUNWIND_AVAIL;
+      |            ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:438:1: warning: redeclaration of '_Unwind_GetLanguageSpecificData' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  438 | _Unwind_GetLanguageSpecificData(struct _Unwind_Context *context) {
+      | ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.h:78:5: note: previous declaration is here
+   78 |     _Unwind_GetLanguageSpecificruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:252:38: warning: redeclaration of 'unw_regname' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+D  a252 | _LIBUNWINtaD(struct _U_nwind_CWEontext A*conteK_Axt);L
+I      AS(__un|     ^
+w_regname, unw_regname)
+      |                                      ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:127:20: note: previous declaration is here
+  127 | extern const char *unw_regname(unw_cursor_t *, unw_regnum_t) LIBUNWIND_AVAIL;
+      |                    ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\Unwind-seh.cpp:450:1: warning: redeclaration of '_Unwind_GetRegionStart' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  450 | _Unwind_GetRegionStart(struct _Unwind_Context *runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\src\libunwind.cpp:261:46: warning: redeclaration of 'unw_is_signal_frame' should not add 'dllexport' attribute [-Wdll-attribute-on-redeclaration]
+  261 | _LIBUNWIND_WEAK_ALIAS(__unw_is_signal_frame, unw_is_signal_frame)
+      |                                              ^
+runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/libunwind.h:130:12: note: previous declaration is herec
+ontex  t)130 | exter n int unw_is_sign{
+      | ^
+aruns\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\lib\libunwind\include/unwind.hl_frame(unw_cur:76:18: note: previous declaration is here
+s   or_t *) LIB76 | eUNWINxtDe_AVAIL;
+      |            ^rn ui
+ntptr_t _Unwind_GetRegionStart(struct _Unwind_Context *context);
+      |                  ^
+13 warnings generated.
+6 warnings generated.
+local-13 8
+local-13 16
+local-13 24
+local-13 32
+local-13 40
+local-13 48
+peers-13 8
+peers-13 16
+peers-13 24
+peers-13 32
+peers-13 40
+peers-13 48
+local-14 8
+local-14 16
+local-14 24
+local-14 32
+local-14 40
+local-14 48
+peers-14 8
+peers-14 16
+peers-14 24
+peers-14 32
+peers-14 40
+peers-14 48
+NATIVE_EVENTS 3000000 physical_now=1453.91732221982 heap=603110 processed=171195
+NATIVE_EVENTS 6000000 physical_now=3039.71362386213 heap=421658 processed=352892
+NATIVE_EVENTS 9000000 physical_now=4628.42557491864 heap=240826 processed=532914
+NATIVE_EVENTS 12000000 physical_now=6851.15720831952 heap=32823 processed=739524
+8401 base-13-mean 1.008 budget
+NATIVE_EVENTS 3000000 physical_now=1469.76063751406 heap=601343 processed=172958
+NATIVE_EVENTS 6000000 physical_now=3077.48809839513 heap=417469 processed=357078
+NATIVE_EVENTS 9000000 physical_now=4683.12352708538 heap=234531 processed=539240
+NATIVE_EVENTS 12000000 physical_now=6951.6100581177 heap=23351 processed=748755
+8401 local-13-mean 1.008 budget
+8401 peers-13-mean 1.008 budget
+NATIVE_EVENTS 3000000 physical_now=1684.85474552022 heap=576488 processed=198074
+NATIVE_EVENTS 6000000 physical_now=3454.79350234756 heap=375169 processed=399397
+NATIVE_EVENTS 9000000 physical_now=5321.90695782115 heap=174002 processed=600569
+8401 base-14-mean 0.834 375.2566093551674
+8401 local-14-mean 0.834 375.2566093551674
+8401 peers-14-mean 0.834 375.2566093551674
+8402 base-13-mean 2.48 budget
+8402 local-13-mean 2.48 budget
+8402 peers-13-mean 2.48 budget
+8402 base-14-mean 1.526 budget
+8402 local-14-mean 1.526 budget
+8402 peers-14-mean 1.526 budget
+8403 base-13-mean 1.398 budget
+8403 local-13-mean 1.398 budget
+8403 peers-13-mean 1.398 budget
+NATIVE_EVENTS 3000000 physical_now=1480.43322383629 heap=763458 processed=200436
+NATIVE_EVENTS 6000000 physical_now=2943.69288204556 heap=563884 processed=400006
+NATIVE_EVENTS 9000000 physical_now=4450.72287111728 heap=361609 processed=602289
+NATIVE_EVENTS 12000000 physical_now=5992.20598552256 heap=156933 processed=806961
+8403 base-14-mean 0.759 349.74754974771935
+8403 local-14-mean 0.759 349.74754974771935
+8403 peers-14-mean 0.759 349.74754974771935
+7401 base-13-mean 0.739 421.86195327360497
+7401 local-13-mean 0.739 421.86195327360497
+7401 peers-13-mean 0.739 421.86195327360497
+7401 base-14-mean 1.287 budget
+7401 local-14-mean 1.287 budget
+7401 peers-14-mean 1.287 budget
+7402 base-13-mean 2.128 budget
+7402 local-13-mean 2.128 budget
+7402 peers-13-mean 2.128 budget
+7402 base-14-mean 4.965 budget
+7402 local-14-mean 4.965 budget
+7402 peers-14-mean 4.965 budget
+7403 base-13-mean 1.095 budget
+7403 local-13-mean 1.061 budget
+7403 peers-13-mean 1.061 budget
+7403 base-14-mean 1.326 budget
+7403 local-14-mean 1.326 budget
+7403 peers-14-mean 1.326 budget

@@ -100,3 +100,22 @@ def test_ppo_updates_factual_action_and_tail_preserves_policy(lib):
         with torch.no_grad():after=learner.actor.action(obs,trace=trace)[2]
         torch.testing.assert_close(before,after,rtol=0,atol=0)
     finally:s.close()
+
+
+def test_large_real_checkpoint_restores_all_jobs(lib):
+    import struct
+    path=os.environ.get('D12_LARGE_CHECKPOINT')
+    if not path:pytest.skip('Optional trusted large live checkpoint')
+    with open(path+'.monitor','rb') as stream:
+        version,mode,horizon,live,peak,submitted=struct.unpack('6i',stream.read(24))
+    assert version==12 and live>100000
+    handle=lib.review_restore_training(os.fsencode(path));assert handle
+    s=Physical(lib,handle)
+    try:
+        assert lib.review_state(s.handle,None,None,None)==live
+        ages=s.ages(int(s.now//7200)+1)
+        assert ages[:,1].sum()==live and ages[:,0].sum()==submitted
+        jobs=np.empty((live,16))
+        assert lib.review_state(s.handle,jobs.ctypes.data,None,None)==live
+        assert np.bincount(jobs[:,8].astype(int)).max()>100000
+    finally:s.close()

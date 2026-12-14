@@ -238,7 +238,24 @@ def run_continuous(out,args):
     if args.d12_resume:
         state=torch.load(args.d12_resume,weights_only=False)
         args.d12_seed=state['model_seed']
-        if state['library_sha']!=meta['dll_sha256']:raise ValueError('Resume library differs')
+        if state['library_sha']!=meta['dll_sha256']:
+            # Explicit compatibility proof for the D12 reader-bound correction.
+            # No event, reward, scheduling or file-format change is permitted.
+            native_files=('simulation/native/native_exact.cpp','simulation/native/native_api.cpp',
+                'simulation/native/scenario.hpp','comparison/env_acceptance.cpp','comparison/physical.cpp')
+            for name in native_files:
+                previous=subprocess.check_output(['git','show',state['sha']+':'+name])
+                if name.endswith('native_exact.cpp'):
+                    previous=previous.replace(b'read_vector(f,r.jobs,100000);',
+                        b'read_vector(f,r.jobs,compact_requests ? ring_requests.size() : requests.size());')
+                if previous.replace(b'\r\n',b'\n')!=(PROJECT/name).read_bytes().replace(b'\r\n',b'\n'):
+                    raise ValueError('Incompatible native resume source: '+name)
+            receipt=json.loads((library.parent/'manifest.json').read_bytes())
+            if receipt['dll_sha256']!=meta['dll_sha256']:raise ValueError('Unregistered reader upgrade')
+            for name in native_files[:3]:
+                if receipt['sources'][name]!=sha256((PROJECT/name).read_bytes()).hexdigest():
+                    raise ValueError('Reader upgrade build/source mismatch')
+            meta['resume_previous_library_sha256']=state['library_sha']
         horizon=state['horizon'];source=state['source'];ledger=state['ledger']
         learner.actor.load_state_dict(state['actor']);learner.optimizer.load_state_dict(state['optimizer'])
         learner.generator.set_state(state['generator']);learner.updates=state['updates']

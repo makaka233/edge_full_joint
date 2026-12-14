@@ -924,7 +924,7 @@ public:
      read_pod(f,r.cap);read_pod(f,r.last);
      read_pod(f,r.submitted);read_pod(f,r.served);read_pod(f,r.discarded);
      read_pod(f,r.submitted_comp);read_pod(f,r.served_comp);read_pod(f,r.discarded_comp);
-     read_pod(f,r.gen);read_vector(f,r.jobs,100000);
+     read_pod(f,r.gen);read_vector(f,r.jobs,compact_requests ? ring_requests.size() : requests.size());
    }
    uint64_t events;read_pod(f,events);
    if(events>2000000)throw runtime_error("checkpoint event heap too big");

@@ -1,0 +1,251 @@
+{
+  "sha": "5fc80434deefa56ef461db07e548e6046cdd247a",
+  "case": "stress-126401",
+  "arm": "whole",
+  "status": "severe",
+  "physical_s": 22810.248560073487,
+  "total_live": 2639,
+  "peak": 2651,
+  "longest_over_s": 30.0,
+  "max_capacity_error": 2.2737367544323206e-13,
+  "max_time_error": 5.551115123125783e-17,
+  "work_error": 7.76026354287751e-10,
+  "dispatches": 8422964,
+  "dispatch_hash": "11384791184662959146",
+  "overall": {
+    "arrivals": 2946298,
+    "completed": 2943659,
+    "outstanding": 2639,
+    "mean_ms": null,
+    "uplink_ms": null,
+    "first_wired_ms": null,
+    "interstage_ms": null,
+    "compute_ms": null,
+    "p95_ms_bin": null,
+    "p99_ms_bin": null
+  },
+  "classes": [
+    {
+      "arrivals": 108446,
+      "completed": 108446,
+      "outstanding": 0,
+      "mean_ms": 83.88618299012481,
+      "uplink_ms": 3.683431375245511,
+      "first_wired_ms": 9.769885607722216,
+      "interstage_ms": 1.678631668505282,
+      "compute_ms": 68.7542343386518,
+      "p95_ms_bin": 115,
+      "p99_ms_bin": 135
+    },
+    {
+      "arrivals": 219676,
+      "completed": 217063,
+      "outstanding": 2613,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 432880,
+      "completed": 432878,
+      "outstanding": 2,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 306511,
+      "completed": 306510,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 275965,
+      "completed": 275962,
+      "outstanding": 3,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 207624,
+      "completed": 207621,
+      "outstanding": 3,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 467694,
+      "completed": 467690,
+      "outstanding": 4,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 242991,
+      "completed": 242990,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 99356,
+      "completed": 99355,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 585155,
+      "completed": 585144,
+      "outstanding": 11,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    }
+  ],
+  "moves": 0,
+  "holding": 0.658452992430773,
+  "switch": 0.0,
+  "reward": null,
+  "periods": [
+    {
+      "period": 1,
+      "arrivals": 911664,
+      "completed": 911664,
+      "changed": false,
+      "replicas": 85,
+      "holding": 0.16461324810769326,
+      "switch": 0.0,
+      "mean_ms": 261.87463762776514,
+      "reward": -2.7833596243853447
+    },
+    {
+      "period": 2,
+      "arrivals": 924416,
+      "completed": 924416,
+      "changed": false,
+      "replicas": 85,
+      "holding": 0.16461324810769326,
+      "switch": 0.0,
+      "mean_ms": 250.5489989487903,
+      "reward": -2.6701032375955966
+    },
+    {
+      "period": 3,
+      "arrivals": 949969,
+      "completed": 949969,
+      "changed": false,
+      "replicas": 85,
+      "holding": 0.16461324810769326,
+      "switch": 0.0,
+      "mean_ms": 381.7786909020042,
+      "reward": -3.9824001571277354
+    },
+    {
+      "period": 4,
+      "arrivals": 160249,
+      "completed": 157610,
+      "changed": false,
+      "replicas": 85,
+      "holding": 0.16461324810769326,
+      "switch": 0.0,
+      "mean_ms": null,
+      "reward": null
+    }
+  ],
+  "stage_summary": {
+    "decisions": 8422964.0,
+    "choices": 8422964.0,
+    "gap_seconds": 342581.74714299385,
+    "internal": 5476667.0,
+    "same": 4101625.0,
+    "forced_remote": 0.0,
+    "both": 5476667.0,
+    "prefer_local": 4100120.0,
+    "prefer_remote": 1373068.0,
+    "local_gain_s": 231378.96002252397,
+    "remote_gain_s": 55007.87314767834,
+    "hops": 4886872.0,
+    "forced_local": 0.0,
+    "mbit_hops": 27467420.303334884
+  },
+  "means_by_resource": [
+    0.4474885492654386,
+    0.07785241188463217,
+    0.07464490613466673
+  ],
+  "peaks_by_resource": [
+    0.9221028463480937,
+    0.3527929501796746,
+    0.2065867963291244
+  ],
+  "inputs": [
+    {
+      "period": 1,
+      "through_s": 7200,
+      "offered_sha256": "ceee08a2c56766e799d8be5267d4a8ea3cd65652020b485b1c9c8dd50c6769a7",
+      "offered": 911664
+    },
+    {
+      "period": 2,
+      "through_s": 14400,
+      "offered_sha256": "875d715514c847ce3d484b07ecc15e36cecd7d4486b5439ad4e4467a0c5c0e70",
+      "offered": 924416
+    },
+    {
+      "period": 3,
+      "through_s": 21600,
+      "offered_sha256": "36b96f7d1c2b827a7d1a80ec46c5365cfa3188af23d3c326584a7431ee4c9f92",
+      "offered": 949969
+    },
+    {
+      "period": 4,
+      "through_s": 28800,
+      "offered_sha256": "4de34f57d54849a3cc56d68b25292550621b85179e425c7d1892af81e2dcb464",
+      "offered": 937968
+    }
+  ]
+}

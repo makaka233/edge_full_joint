@@ -1,0 +1,1305 @@
+{
+  "sha": "5fc80434deefa56ef461db07e548e6046cdd247a",
+  "case": "stress-126402",
+  "arm": "periodic",
+  "status": "severe",
+  "physical_s": 471180.76886577747,
+  "total_live": 2989,
+  "peak": 3004,
+  "longest_over_s": 30.0,
+  "max_capacity_error": 1.7053025658242404e-12,
+  "max_time_error": 2.7755575615628914e-17,
+  "work_error": 1.5265413821907714e-08,
+  "dispatches": 134372488,
+  "dispatch_hash": "4019486440315826610",
+  "overall": {
+    "arrivals": 48359406,
+    "completed": 48356417,
+    "outstanding": 2989,
+    "mean_ms": null,
+    "uplink_ms": null,
+    "first_wired_ms": null,
+    "interstage_ms": null,
+    "compute_ms": null,
+    "p95_ms_bin": null,
+    "p99_ms_bin": null
+  },
+  "classes": [
+    {
+      "arrivals": 4578657,
+      "completed": 4578656,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 3321541,
+      "completed": 3321540,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6432349,
+      "completed": 6431589,
+      "outstanding": 760,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6124020,
+      "completed": 6124019,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 3895665,
+      "completed": 3895663,
+      "outstanding": 2,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6069745,
+      "completed": 6069742,
+      "outstanding": 3,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 3495835,
+      "completed": 3495803,
+      "outstanding": 32,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6144885,
+      "completed": 6144884,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 4136698,
+      "completed": 4134514,
+      "outstanding": 2184,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 4160011,
+      "completed": 4160007,
+      "outstanding": 4,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    }
+  ],
+  "moves": 5,
+  "holding": 13.810507546313632,
+  "switch": 0.37859086355051313,
+  "reward": null,
+  "periods": [
+    {
+      "period": 1,
+      "arrivals": 666567,
+      "completed": 666567,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 206.19651465152384,
+      "reward": -2.2732660892348955
+    },
+    {
+      "period": 2,
+      "arrivals": 714905,
+      "completed": 714905,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 211.93680155285708,
+      "reward": -2.3306689582482276
+    },
+    {
+      "period": 3,
+      "arrivals": 703937,
+      "completed": 703937,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 212.9021848079643,
+      "reward": -2.3403227907993
+    },
+    {
+      "period": 4,
+      "arrivals": 716137,
+      "completed": 716137,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 214.83638080159344,
+      "reward": -2.3596647507355915
+    },
+    {
+      "period": 5,
+      "arrivals": 696241,
+      "completed": 696241,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 205.69267106339336,
+      "reward": -2.268227653353591
+    },
+    {
+      "period": 6,
+      "arrivals": 726284,
+      "completed": 726284,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 207.01076516370955,
+      "reward": -2.2814085943567526
+    },
+    {
+      "period": 7,
+      "arrivals": 726746,
+      "completed": 726746,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 217.60288356809656,
+      "reward": -2.387329778400623
+    },
+    {
+      "period": 8,
+      "arrivals": 681284,
+      "completed": 681284,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 203.29392639472798,
+      "reward": -2.2442402066669365
+    },
+    {
+      "period": 9,
+      "arrivals": 638547,
+      "completed": 638547,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 191.08088920137945,
+      "reward": -2.1221098347334517
+    },
+    {
+      "period": 10,
+      "arrivals": 612895,
+      "completed": 612895,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 187.23785061125633,
+      "reward": -2.083679448832221
+    },
+    {
+      "period": 11,
+      "arrivals": 643254,
+      "completed": 643254,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 184.8714146599662,
+      "reward": -2.0600150893193194
+    },
+    {
+      "period": 12,
+      "arrivals": 671997,
+      "completed": 671997,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 188.87164152658133,
+      "reward": -2.1000173579854704
+    },
+    {
+      "period": 13,
+      "arrivals": 714267,
+      "completed": 714267,
+      "changed": true,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.07063821549951946,
+      "mean_ms": 187.764126346389,
+      "reward": -2.1647039230971155
+    },
+    {
+      "period": 14,
+      "arrivals": 718224,
+      "completed": 718224,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 188.9675590424374,
+      "reward": -2.106100034558081
+    },
+    {
+      "period": 15,
+      "arrivals": 731375,
+      "completed": 731375,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 189.2103025362725,
+      "reward": -2.108527469496432
+    },
+    {
+      "period": 16,
+      "arrivals": 734445,
+      "completed": 734445,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 196.97157344348184,
+      "reward": -2.1861401785685253
+    },
+    {
+      "period": 17,
+      "arrivals": 726641,
+      "completed": 726641,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 190.22438595435645,
+      "reward": -2.1186683036772713
+    },
+    {
+      "period": 18,
+      "arrivals": 723519,
+      "completed": 723519,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 189.67954547677445,
+      "reward": -2.113219898901451
+    },
+    {
+      "period": 19,
+      "arrivals": 727842,
+      "completed": 727842,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 189.98396838121857,
+      "reward": -2.1162641279458922
+    },
+    {
+      "period": 20,
+      "arrivals": 716330,
+      "completed": 716330,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 189.16653956710525,
+      "reward": -2.108089839804759
+    },
+    {
+      "period": 21,
+      "arrivals": 725161,
+      "completed": 725161,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 200.5614555288956,
+      "reward": -2.2220389994226624
+    },
+    {
+      "period": 22,
+      "arrivals": 743884,
+      "completed": 743884,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 198.82354559086764,
+      "reward": -2.204659900042383
+    },
+    {
+      "period": 23,
+      "arrivals": 707306,
+      "completed": 707306,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 189.87911500361503,
+      "reward": -2.1152155941698565
+    },
+    {
+      "period": 24,
+      "arrivals": 701967,
+      "completed": 701967,
+      "changed": false,
+      "replicas": 96,
+      "holding": 0.21642444413370665,
+      "switch": 0.0,
+      "mean_ms": 185.91459221552822,
+      "reward": -2.075570366288989
+    },
+    {
+      "period": 25,
+      "arrivals": 710334,
+      "completed": 710334,
+      "changed": true,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.09386946535582393,
+      "mean_ms": 186.39815495654815,
+      "reward": -2.1652131558138032
+    },
+    {
+      "period": 26,
+      "arrivals": 727493,
+      "completed": 727493,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 188.66076754263608,
+      "reward": -2.0939698163188587
+    },
+    {
+      "period": 27,
+      "arrivals": 744493,
+      "completed": 744493,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 187.26029326287588,
+      "reward": -2.079965073521257
+    },
+    {
+      "period": 28,
+      "arrivals": 722003,
+      "completed": 722003,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 186.9350093135949,
+      "reward": -2.076712234028447
+    },
+    {
+      "period": 29,
+      "arrivals": 692143,
+      "completed": 692143,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 179.51098359156742,
+      "reward": -2.002471976808172
+    },
+    {
+      "period": 30,
+      "arrivals": 699402,
+      "completed": 699402,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 182.32155150211537,
+      "reward": -2.030577655913652
+    },
+    {
+      "period": 31,
+      "arrivals": 657164,
+      "completed": 657164,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 177.90002433115245,
+      "reward": -1.9863623842040228
+    },
+    {
+      "period": 32,
+      "arrivals": 685473,
+      "completed": 685473,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 180.4600628748893,
+      "reward": -2.011962769641391
+    },
+    {
+      "period": 33,
+      "arrivals": 710173,
+      "completed": 710173,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 184.16626384896807,
+      "reward": -2.049024779382179
+    },
+    {
+      "period": 34,
+      "arrivals": 709113,
+      "completed": 709113,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 193.38680366533094,
+      "reward": -2.1412301775458076
+    },
+    {
+      "period": 35,
+      "arrivals": 692752,
+      "completed": 692752,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 200.60366449774514,
+      "reward": -2.2133987858699493
+    },
+    {
+      "period": 36,
+      "arrivals": 676358,
+      "completed": 676358,
+      "changed": false,
+      "replicas": 97,
+      "holding": 0.20736214089249816,
+      "switch": 0.0,
+      "mean_ms": 188.31333224484547,
+      "reward": -2.090495463340953
+    },
+    {
+      "period": 37,
+      "arrivals": 695177,
+      "completed": 695177,
+      "changed": true,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.07746030704267179,
+      "mean_ms": 188.3682087337794,
+      "reward": -2.1724433371001224
+    },
+    {
+      "period": 38,
+      "arrivals": 731393,
+      "completed": 731393,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 188.54667265755353,
+      "reward": -2.096767669295193
+    },
+    {
+      "period": 39,
+      "arrivals": 739029,
+      "completed": 739029,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 200.70003588479585,
+      "reward": -2.2183013015676156
+    },
+    {
+      "period": 40,
+      "arrivals": 835312,
+      "completed": 835312,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 213.69719209385727,
+      "reward": -2.3482728636582295
+    },
+    {
+      "period": 41,
+      "arrivals": 787985,
+      "completed": 787985,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 202.96606917502257,
+      "reward": -2.240961634469883
+    },
+    {
+      "period": 42,
+      "arrivals": 762682,
+      "completed": 762682,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 202.90628241552307,
+      "reward": -2.240363766874888
+    },
+    {
+      "period": 43,
+      "arrivals": 780777,
+      "completed": 780777,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 208.36706152526102,
+      "reward": -2.2949715579722674
+    },
+    {
+      "period": 44,
+      "arrivals": 749741,
+      "completed": 749741,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 194.91609070076444,
+      "reward": -2.1604618497273016
+    },
+    {
+      "period": 45,
+      "arrivals": 747941,
+      "completed": 747941,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 200.44678285724078,
+      "reward": -2.2157687712920646
+    },
+    {
+      "period": 46,
+      "arrivals": 714591,
+      "completed": 714591,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 191.70550006621477,
+      "reward": -2.128355943381805
+    },
+    {
+      "period": 47,
+      "arrivals": 769290,
+      "completed": 769290,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 200.6175119279186,
+      "reward": -2.2174760619988434
+    },
+    {
+      "period": 48,
+      "arrivals": 765831,
+      "completed": 765831,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2113009427196572,
+      "switch": 0.0,
+      "mean_ms": 200.18161873782537,
+      "reward": -2.213117130097911
+    },
+    {
+      "period": 49,
+      "arrivals": 748647,
+      "completed": 748647,
+      "changed": true,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.06278001865572405,
+      "mean_ms": 194.72112901976723,
+      "reward": -2.2123452844917653
+    },
+    {
+      "period": 50,
+      "arrivals": 724298,
+      "completed": 724298,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 192.0334661629957,
+      "reward": -2.122688637268326
+    },
+    {
+      "period": 51,
+      "arrivals": 744157,
+      "completed": 744157,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 192.32045489508286,
+      "reward": -2.1255585245891977
+    },
+    {
+      "period": 52,
+      "arrivals": 741949,
+      "completed": 741949,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 200.83474981591968,
+      "reward": -2.210701473797566
+    },
+    {
+      "period": 53,
+      "arrivals": 736444,
+      "completed": 736444,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 190.64607024050335,
+      "reward": -2.1088146780434025
+    },
+    {
+      "period": 54,
+      "arrivals": 738908,
+      "completed": 738908,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 192.88219762973128,
+      "reward": -2.1311759519356817
+    },
+    {
+      "period": 55,
+      "arrivals": 760753,
+      "completed": 760753,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 197.52026580081622,
+      "reward": -2.177556633646531
+    },
+    {
+      "period": 56,
+      "arrivals": 798275,
+      "completed": 798275,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 204.89297319466203,
+      "reward": -2.251283707584989
+    },
+    {
+      "period": 57,
+      "arrivals": 806942,
+      "completed": 806942,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 264.2098523786099,
+      "reward": -2.8444524994244684
+    },
+    {
+      "period": 58,
+      "arrivals": 767733,
+      "completed": 767733,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 196.926738991973,
+      "reward": -2.171621365558099
+    },
+    {
+      "period": 59,
+      "arrivals": 786254,
+      "completed": 786254,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 203.37269676367586,
+      "reward": -2.2360809432751276
+    },
+    {
+      "period": 60,
+      "arrivals": 785361,
+      "completed": 785361,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2023539756383689,
+      "switch": 0.0,
+      "mean_ms": 202.80041479269775,
+      "reward": -2.2303581235653462
+    },
+    {
+      "period": 61,
+      "arrivals": 848271,
+      "completed": 848271,
+      "changed": true,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0738428569967739,
+      "mean_ms": 221.0161034639666,
+      "reward": -2.4882702571476027
+    },
+    {
+      "period": 62,
+      "arrivals": 865420,
+      "completed": 865420,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0,
+      "mean_ms": 225.96329770678818,
+      "reward": -2.4638993425790447
+    },
+    {
+      "period": 63,
+      "arrivals": 843549,
+      "completed": 843549,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0,
+      "mean_ms": 230.13509682527032,
+      "reward": -2.505617333763866
+    },
+    {
+      "period": 64,
+      "arrivals": 842690,
+      "completed": 842690,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0,
+      "mean_ms": 218.60367056356588,
+      "reward": -2.3903030711468216
+    },
+    {
+      "period": 65,
+      "arrivals": 989670,
+      "completed": 989670,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0,
+      "mean_ms": 278.85836326597877,
+      "reward": -2.99284999817095
+    },
+    {
+      "period": 66,
+      "arrivals": 453680,
+      "completed": 450691,
+      "changed": false,
+      "replicas": 102,
+      "holding": 0.2042663655111629,
+      "switch": 0.0,
+      "mean_ms": null,
+      "reward": null
+    }
+  ],
+  "stage_summary": {
+    "decisions": 134372488.0,
+    "choices": 130869922.0,
+    "gap_seconds": 4816939.758776272,
+    "internal": 86013085.0,
+    "same": 45933974.0,
+    "forced_remote": 34294494.0,
+    "both": 51212709.0,
+    "prefer_local": 45427561.0,
+    "prefer_remote": 5784198.0,
+    "local_gain_s": 2846809.119259697,
+    "remote_gain_s": 140411.57137037482,
+    "hops": 81356777.0,
+    "forced_local": 505882.0,
+    "mbit_hops": 375038848.99154854
+  },
+  "means_by_resource": [
+    0.3174192986806715,
+    0.048224420976653,
+    0.04716777725253454
+  ],
+  "peaks_by_resource": [
+    0.6582247378099968,
+    0.24093452430799112,
+    0.08417489320189933
+  ],
+  "inputs": [
+    {
+      "period": 1,
+      "through_s": 7200,
+      "offered_sha256": "1578f709c88d290b16a3a7f8971f3e7610cb6ecb92599a054b254aafddfc49cb",
+      "offered": 666567
+    },
+    {
+      "period": 2,
+      "through_s": 14400,
+      "offered_sha256": "02e2175857e1235b2aea49f394f2601d5c0c48565352dd859cdfad5fd0d914ea",
+      "offered": 714905
+    },
+    {
+      "period": 3,
+      "through_s": 21600,
+      "offered_sha256": "1e82833074e794532b0dcea3d9c85995189e2b26f6d2c1fa76450823674c9f5d",
+      "offered": 703937
+    },
+    {
+      "period": 4,
+      "through_s": 28800,
+      "offered_sha256": "b78f42ceab3342b022dcd058b9a4fd3aa47b9575aa9edc0b94af784bf9ed2e83",
+      "offered": 716137
+    },
+    {
+      "period": 5,
+      "through_s": 36000,
+      "offered_sha256": "ba051ec47c558f853f5a06dcaaf5f2d1dd03cae4117f6e378f73f192bacab565",
+      "offered": 696241
+    },
+    {
+      "period": 6,
+      "through_s": 43200,
+      "offered_sha256": "e76ed7289e5aa7f671d8a3d3de7cfebfbe80de41acec37d684bf2537a55c3d23",
+      "offered": 726284
+    },
+    {
+      "period": 7,
+      "through_s": 50400,
+      "offered_sha256": "8788ffeb3ea36e444fe54fc588ab7c456e5af84f093f4ee17d7cc44be7fae667",
+      "offered": 726746
+    },
+    {
+      "period": 8,
+      "through_s": 57600,
+      "offered_sha256": "639c5648ce4cad848fc603b37892404f6a2023955507d51a93097985a054ee33",
+      "offered": 681284
+    },
+    {
+      "period": 9,
+      "through_s": 64800,
+      "offered_sha256": "cb2caa7924dcf7893987158478d786362c9391098292a1f60b6776822e4c023f",
+      "offered": 638547
+    },
+    {
+      "period": 10,
+      "through_s": 72000,
+      "offered_sha256": "f9204b59f160daafe84a0a466eb066cab888ad589ff9d6168de5975fd238f325",
+      "offered": 612895
+    },
+    {
+      "period": 11,
+      "through_s": 79200,
+      "offered_sha256": "5cfeab05ea1715f2e2b478365780ad267c6614354e043d4109fb043f4283586c",
+      "offered": 643254
+    },
+    {
+      "period": 12,
+      "through_s": 86400,
+      "offered_sha256": "e90f4b5b3c2f2a2e132af6b0e8891365525c73eeb85beb4b3f000e865b9c16d8",
+      "offered": 671997
+    },
+    {
+      "period": 13,
+      "through_s": 93600,
+      "offered_sha256": "45a137dc73cc4a29ac8c3abdd8fcf8d94fd3249fa256c4217a9bf41186e1739a",
+      "offered": 714267
+    },
+    {
+      "period": 14,
+      "through_s": 100800,
+      "offered_sha256": "0c22727d4c43e46263beb0d37fdc660c7838bf01f92680669293d3f15f2e5891",
+      "offered": 718224
+    },
+    {
+      "period": 15,
+      "through_s": 108000,
+      "offered_sha256": "d6038be9b98bc8a820e7b8b70c86dd6accda85753729dcee69df92aa316fc835",
+      "offered": 731375
+    },
+    {
+      "period": 16,
+      "through_s": 115200,
+      "offered_sha256": "572c8f23d9270b214731b6fdfd1ede6e8b553515dedf3c00401c26553b76eaa7",
+      "offered": 734445
+    },
+    {
+      "period": 17,
+      "through_s": 122400,
+      "offered_sha256": "f7afcd5cca4ddcecf58357024b94a3b3f77aa91c66f944929f3cc565027ef32e",
+      "offered": 726641
+    },
+    {
+      "period": 18,
+      "through_s": 129600,
+      "offered_sha256": "ce168a2eec526f35f175bc0afaf825aa2d81028feaff0dbdba8cc09d1d6272c0",
+      "offered": 723519
+    },
+    {
+      "period": 19,
+      "through_s": 136800,
+      "offered_sha256": "796194e9abad1000700c43eaaf83c77ee491296d41552b631a90a9a0a1b3e3ea",
+      "offered": 727842
+    },
+    {
+      "period": 20,
+      "through_s": 144000,
+      "offered_sha256": "fd9077b6a40b246ec70a3c6d9c7b5472e21a4c3d05c25fc693276fdc92d3ddfb",
+      "offered": 716330
+    },
+    {
+      "period": 21,
+      "through_s": 151200,
+      "offered_sha256": "d1ee466b7006cb4d2c26fab9f2422f11093263ddea2ac084b9c4bd6cd5626e71",
+      "offered": 725161
+    },
+    {
+      "period": 22,
+      "through_s": 158400,
+      "offered_sha256": "31be068de95b1b23eeaf56cad8678f9104a973daac3c321d4076bb2b7cc01ecf",
+      "offered": 743884
+    },
+    {
+      "period": 23,
+      "through_s": 165600,
+      "offered_sha256": "97c098f659f9197097bc54b62b01a33c6f22ef2ae8f172a41896199221813aaf",
+      "offered": 707306
+    },
+    {
+      "period": 24,
+      "through_s": 172800,
+      "offered_sha256": "41abc5ccaa461cba341fbffcd835ff971799530032ec9875259ebd39da39e91d",
+      "offered": 701967
+    },
+    {
+      "period": 25,
+      "through_s": 180000,
+      "offered_sha256": "7f933b89feb46e7a939201d1112e6da1c7cdc1d25e9754ff1bbcaeb8ad806fdd",
+      "offered": 710334
+    },
+    {
+      "period": 26,
+      "through_s": 187200,
+      "offered_sha256": "2f7acd662ff99fc71e25f25928b37780525083723928f3f767f4275e5ddd4f3f",
+      "offered": 727493
+    },
+    {
+      "period": 27,
+      "through_s": 194400,
+      "offered_sha256": "9be990ee0013f3f6a6b6c42fd4d5200c3921cc3fc0cc3e737ffb347f13210b8d",
+      "offered": 744493
+    },
+    {
+      "period": 28,
+      "through_s": 201600,
+      "offered_sha256": "662baf6e3276356549ed8a49f3afbf1943d444ce39c4ccc2e7a9efbd5a67ddb5",
+      "offered": 722003
+    },
+    {
+      "period": 29,
+      "through_s": 208800,
+      "offered_sha256": "cad3aeba3e7476e56fe9f9f07cddf68e70ea490cee853093c673f2239b5c7e90",
+      "offered": 692143
+    },
+    {
+      "period": 30,
+      "through_s": 216000,
+      "offered_sha256": "2e00e1a80dbd88ff4999ba1c8d99121860567fea2d68c17d275afe75d5c91059",
+      "offered": 699402
+    },
+    {
+      "period": 31,
+      "through_s": 223200,
+      "offered_sha256": "da99d4ade95fb72e163b79b0eccc10995425affb58dd38457094afb30422423a",
+      "offered": 657164
+    },
+    {
+      "period": 32,
+      "through_s": 230400,
+      "offered_sha256": "861fe03af9ad0b7d58aff33bf84590943124439b25fe70c08cf0963604f3ab57",
+      "offered": 685473
+    },
+    {
+      "period": 33,
+      "through_s": 237600,
+      "offered_sha256": "e2fee573c6d1a10168b008f671f480f901e54ba36e2e314dd0626b0ede5a34dc",
+      "offered": 710173
+    },
+    {
+      "period": 34,
+      "through_s": 244800,
+      "offered_sha256": "7d4bf6c719590f5ac334210c048edad55325c0053187a17a3b9b646a8e3707e8",
+      "offered": 709113
+    },
+    {
+      "period": 35,
+      "through_s": 252000,
+      "offered_sha256": "ab9ea21c285e999e5bc6497c6597b95b8bacd767c6f3bf6119b3e748fee84510",
+      "offered": 692752
+    },
+    {
+      "period": 36,
+      "through_s": 259200,
+      "offered_sha256": "6bb27f85d1db29b103f443d864abd2aa2e30d9e174e0752e523aa81eca425954",
+      "offered": 676358
+    },
+    {
+      "period": 37,
+      "through_s": 266400,
+      "offered_sha256": "23098b55389f587d21e85c258dbfac8111449f9688e29f06ecfcaeee76176151",
+      "offered": 695177
+    },
+    {
+      "period": 38,
+      "through_s": 273600,
+      "offered_sha256": "b7b8e7e7bda7f692230104c4395b978a687a0bb86d359f4c160931c13958647f",
+      "offered": 731393
+    },
+    {
+      "period": 39,
+      "through_s": 280800,
+      "offered_sha256": "42edb0172dd64b8c3d5536ebf18d98de866308bd7f5930441ca4e34cc75e4085",
+      "offered": 739029
+    },
+    {
+      "period": 40,
+      "through_s": 288000,
+      "offered_sha256": "71da09a7a36dc38f0d0c7357bd9f19aecce936b56264541e9bbe78c554cc53db",
+      "offered": 835312
+    },
+    {
+      "period": 41,
+      "through_s": 295200,
+      "offered_sha256": "6c39e5e61f70336498a1246d3d59d8d82970b4d66ad2088f91ce4c2c236279d7",
+      "offered": 787985
+    },
+    {
+      "period": 42,
+      "through_s": 302400,
+      "offered_sha256": "2407b1dd69aa8e13d2cd502f8b046cad662105d5bb44e30dc0117e5ae1eedca5",
+      "offered": 762682
+    },
+    {
+      "period": 43,
+      "through_s": 309600,
+      "offered_sha256": "e53eec72d9bee5b683d25dd903a8f8f5310e34ea88bb44d3360697b3e0a7edec",
+      "offered": 780777
+    },
+    {
+      "period": 44,
+      "through_s": 316800,
+      "offered_sha256": "16e99efd695a6f68f0ffe3305f856d86f60d8d91d7ce0a947cd9cafa9dc396b8",
+      "offered": 749741
+    },
+    {
+      "period": 45,
+      "through_s": 324000,
+      "offered_sha256": "18ef6fc43f801e06ac472b38aa1e928ef24926f36f8a56190e7c28efc8710812",
+      "offered": 747941
+    },
+    {
+      "period": 46,
+      "through_s": 331200,
+      "offered_sha256": "79bbbd88e7291b3ed1dd38e3616e6004cdfc8af6f1fa42dda5ebeb683e8b966f",
+      "offered": 714591
+    },
+    {
+      "period": 47,
+      "through_s": 338400,
+      "offered_sha256": "c3adc90eee61c2e76daae853c5384d4dcf2e7872e133470f536c31b9c59c5c04",
+      "offered": 769290
+    },
+    {
+      "period": 48,
+      "through_s": 345600,
+      "offered_sha256": "889c73c1322c76bddaaa8e2ddd851efaa5c3ccdd6d769888c0cb6c0cae371aad",
+      "offered": 765831
+    },
+    {
+      "period": 49,
+      "through_s": 352800,
+      "offered_sha256": "54763a42248d88e27cea7e6c88ae5f7721d4edaa3cb05473aaf201d75e15915d",
+      "offered": 748647
+    },
+    {
+      "period": 50,
+      "through_s": 360000,
+      "offered_sha256": "c1b74f20559356cb3ca1ef1199ca744e41a8f99609c15423ab08d401c94640b1",
+      "offered": 724298
+    },
+    {
+      "period": 51,
+      "through_s": 367200,
+      "offered_sha256": "c596eaf377db6de0aa187817e812b1f63510528515cb537e9863198653fea986",
+      "offered": 744157
+    },
+    {
+      "period": 52,
+      "through_s": 374400,
+      "offered_sha256": "9862f2dafdf980b8ffd14f9b1444b405c421868ee06f4a84babbb8062946f21d",
+      "offered": 741949
+    },
+    {
+      "period": 53,
+      "through_s": 381600,
+      "offered_sha256": "bb9804f20272bdeeef73a49daaf6b2275024dd1677216fe7364db5638763b656",
+      "offered": 736444
+    },
+    {
+      "period": 54,
+      "through_s": 388800,
+      "offered_sha256": "aa5c79ae1da431d5cab79ddd553aa57dbe18e2c4eee6d0e088e113f689404c90",
+      "offered": 738908
+    },
+    {
+      "period": 55,
+      "through_s": 396000,
+      "offered_sha256": "408c8645ba8ecefaa1150799ddcfd5ffbe03f5c66fc8aa9250a2d0e08a65f61a",
+      "offered": 760753
+    },
+    {
+      "period": 56,
+      "through_s": 403200,
+      "offered_sha256": "b4d04c658681bf2fac08656701975cee77adb9d64cf53bc5441b7449021767ae",
+      "offered": 798275
+    },
+    {
+      "period": 57,
+      "through_s": 410400,
+      "offered_sha256": "a78adbb68f695afeeb14ae99035cf635d31c85506cd12534c42ca3118b34c840",
+      "offered": 806942
+    },
+    {
+      "period": 58,
+      "through_s": 417600,
+      "offered_sha256": "a19fc1f47be3af5b75384e28cb87aa80845a87c997fc9178fd152090f3e7c03f",
+      "offered": 767733
+    },
+    {
+      "period": 59,
+      "through_s": 424800,
+      "offered_sha256": "ebd920ba437a5b27c03da55a2aa942e4d2c97966fde4f09562609299cde94f79",
+      "offered": 786254
+    },
+    {
+      "period": 60,
+      "through_s": 432000,
+      "offered_sha256": "846ab220a5b53407796d97dc1421c5f0071f9c8af41829fd6e74495418a81a93",
+      "offered": 785361
+    },
+    {
+      "period": 61,
+      "through_s": 439200,
+      "offered_sha256": "1bc54ba52b0650459a4e3e8b35a0ee2da052dd7bac0dd98b31502184293e4dac",
+      "offered": 848271
+    },
+    {
+      "period": 62,
+      "through_s": 446400,
+      "offered_sha256": "71c4b14fbf9bf96a0c0ee54f253e68c0fd6d767b9ab215c759f57ef2b8341b9d",
+      "offered": 865420
+    },
+    {
+      "period": 63,
+      "through_s": 453600,
+      "offered_sha256": "fef2a41aa532dbcf220905ed0ff48c95388fc6ff3be59d93933a7840485100a8",
+      "offered": 843549
+    },
+    {
+      "period": 64,
+      "through_s": 460800,
+      "offered_sha256": "3b22d4b833bf94fabdd65fe4f495e051b96a5706e325eef17a8c05989afd2eff",
+      "offered": 842690
+    },
+    {
+      "period": 65,
+      "through_s": 468000,
+      "offered_sha256": "c3fe13555a9d665f69e2c3e628e22356d9817aea3d4629de93266d2956171438",
+      "offered": 989670
+    },
+    {
+      "period": 66,
+      "through_s": 475200,
+      "offered_sha256": "8ed2635ecb9a4a77fa75ba36ae5420990ba918ae8fa90750d4575d04085e7e60",
+      "offered": 1029351
+    }
+  ]
+}

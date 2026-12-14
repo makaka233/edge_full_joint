@@ -1,0 +1,229 @@
+{
+  "experiment": "ENV_IMPLEMENT01",
+  "versions": {
+    "smoke03": "5fc80434deefa56ef461db07e548e6046cdd247a",
+    "run01": "5fc80434deefa56ef461db07e548e6046cdd247a",
+    "pairs02": "693947414b75321897378cfe906b42aa13d71963",
+    "verify01": "1023221de513925938409d056d8711006e71962a"
+  },
+  "audit": "PASS",
+  "checks": [
+    {
+      "name": "authority_registry",
+      "status": "PASS",
+      "details": {
+        "files": 32,
+        "registry_sha256": "52a66f389f25e49334b8fe1f1112ee86634f1fda5d6841592ff5b5a3a414d3d5",
+        "policy": "No auto-seal or silent repair; change the reviewed contract explicitly"
+      }
+    },
+    {
+      "name": "physical_cpu",
+      "status": "PASS",
+      "details": {
+        "count": 32,
+        "comparison": "exact parsed double equality",
+        "unit": "CU/s"
+      }
+    },
+    {
+      "name": "physical_work",
+      "status": "PASS",
+      "details": {
+        "count": 28,
+        "comparison": "exact parsed double equality",
+        "unit": "CU"
+      }
+    },
+    {
+      "name": "physical_input",
+      "status": "PASS",
+      "details": {
+        "count": 28,
+        "comparison": "exact parsed double equality",
+        "unit": "Mbit"
+      }
+    },
+    {
+      "name": "service_mapping",
+      "status": "PASS",
+      "details": {
+        "services": 10,
+        "stages": 28
+      }
+    },
+    {
+      "name": "route_topology",
+      "status": "PASS",
+      "details": {
+        "undirected_edges": 52,
+        "directed_resources": 104,
+        "checked": "every route follows the configured edge order and reaches its endpoint",
+        "not_checked": "independent shortest-path optimality"
+      }
+    },
+    {
+      "name": "output_known_rounding",
+      "status": "PASS",
+      "details": {
+        "unit": "Mbit",
+        "comparison": "exact",
+        "cpp_minus_python_hex": {}
+      }
+    },
+    {
+      "name": "physical_time_sources",
+      "status": "PASS",
+      "details": {
+        "macro_seconds": 7200,
+        "settlement": "until_completion",
+        "cpu_allocation": "finish_pf",
+        "legacy_micro_seconds": 24,
+        "micro_seconds_used_for_native_duration": false
+      }
+    },
+    {
+      "name": "wireless_source",
+      "status": "PASS",
+      "details": {
+        "access_points": 32,
+        "capacity_per_ap_Mbps": 300,
+        "note": "Current candidate value; not the historical EXP115 AP table."
+      }
+    },
+    {
+      "name": "demand_metadata_usage",
+      "status": "PASS",
+      "details": {
+        "consumer": "simulation/demand.py",
+        "read_keys": [
+          "change_components",
+          "change_probabilities",
+          "daily_amplitude",
+          "macro_seconds",
+          "prehistory_slots",
+          "residence_log_sd",
+          "residence_median_hours",
+          "residual_ar",
+          "residual_stationary_sd"
+        ],
+        "keys_not_read_by_consumer": [
+          "decoder",
+          "micro_seconds",
+          "rate_matching",
+          "version"
+        ],
+        "scope": "Direct LONG[...] reads in this module, not an executable configuration replacement."
+      }
+    },
+    {
+      "name": "storage_cost_and_reward",
+      "status": "PASS",
+      "details": {
+        "storage_unit": "RAM GiB, SSD MB",
+        "fixed_formula_AST_equal": true
+      }
+    },
+    {
+      "name": "effective_parameter_export",
+      "status": "PASS",
+      "details": {
+        "all_YAML_fields_exported": true,
+        "demand_literals_exported": true,
+        "CLI_defaults_exported": true,
+        "no_module_execution": true
+      }
+    },
+    {
+      "name": "compiled_binary_identity",
+      "status": "PASS",
+      "details": {
+        "build_directory": "C:\\Users\\1\\Desktop\\edge_full_joint\\runs\\results\\ENV_IMPLEMENT01\\build01",
+        "manifest_sha256": "855869e57f08f4b7405bdcba73b080edd17051f4033f2ab944628865d9879372",
+        "compiled_sources": {
+          "native_api.cpp": "ef29b7a1fa824e38d7f2183f476d10983f4fc033c32b65dc92b46c59150bb877",
+          "native_exact.cpp": "abb5f7ab49dd2195ede3c75847d99a6f979cceb9bdc5bced7337603cb9db3785",
+          "scenario.hpp": "952e08ac7b135a68b55e7a02d060d88877a264944b510f90757d054d487d4de5"
+        },
+        "artifacts": {
+          "fast_exact.dll": "f9574a4fd3a1fa90a62d485eeb5d4b6c2aafdd9298ad304aa7ae107d38dcd18e",
+          "native_exact.exe": "d9ddfef70db5cceb35e424078aae942ada4d9d321c9d7adc22cd7c625ec585f4"
+        },
+        "zero_arrival_receipt": true,
+        "scalar_inference": true,
+        "optional_blas": null,
+        "scope": "Source/artifact identity, not full physical acceptance"
+      }
+    }
+  ],
+  "registered_files": 32,
+  "git_registry_mismatch": [],
+  "local_uncommitted_D05_registry_entries": [
+    "agents/deployment/actor.py",
+    "agents/deployment/parallel.py",
+    "training/deployment.py"
+  ],
+  "tests": {
+    "tests01": {
+      "tests": 238,
+      "failures": 6,
+      "skipped": 0,
+      "errors": 0,
+      "passed": 232,
+      "d05_local_tests": 6,
+      "failed_tests": [
+        "test_homogeneous_fluid_and_reference",
+        "test_one_oversubscribed_stage",
+        "test_no_motion_no_fee",
+        "test_archived_original_python_p9_request_outcomes_match_cpp[A]",
+        "test_archived_original_python_p9_request_outcomes_match_cpp[B]",
+        "test_native_p9_trace_self_consistency_and_no_perturbation"
+      ]
+    },
+    "focused01": {
+      "tests": 9,
+      "failures": 0,
+      "skipped": 0,
+      "errors": 0,
+      "passed": 9,
+      "d05_local_tests": 0,
+      "failed_tests": []
+    },
+    "tests02": {
+      "tests": 242,
+      "failures": 3,
+      "skipped": 0,
+      "errors": 0,
+      "passed": 239,
+      "d05_local_tests": 6,
+      "failed_tests": [
+        "test_archived_original_python_p9_request_outcomes_match_cpp[A]",
+        "test_archived_original_python_p9_request_outcomes_match_cpp[B]",
+        "test_native_p9_trace_self_consistency_and_no_perturbation"
+      ]
+    }
+  },
+  "historical_replay": [
+    {
+      "status": "FAIL",
+      "arm": "A",
+      "matched_request_records": 2067,
+      "difference_count": 2067,
+      "max_completion_time_error_seconds": 0.7672125789076247
+    },
+    {
+      "status": "FAIL",
+      "arm": "B",
+      "matched_request_records": 2067,
+      "difference_count": 2067,
+      "max_completion_time_error_seconds": 0.6906318410216272
+    }
+  ],
+  "historical_trace_records": 2322,
+  "historical_trace_minimum_exclusive": 3000,
+  "observed_max_error": {
+    "max_capacity_error": 4.831690603168681e-12,
+    "max_time_error": 8.881784197001252e-16,
+    "work_error": 1.506232365500182e-07
+  }
+}

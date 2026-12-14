@@ -1,0 +1,200 @@
+{
+  "sha": "5fc80434deefa56ef461db07e548e6046cdd247a",
+  "case": "stress-126403",
+  "arm": "whole",
+  "status": "severe",
+  "physical_s": 313.54978633141263,
+  "total_live": 2795,
+  "peak": 2801,
+  "longest_over_s": 30.0,
+  "max_capacity_error": 1.1368683772161603e-13,
+  "max_time_error": 5.551115123125783e-17,
+  "work_error": 1.2278178473934531e-11,
+  "dispatches": 119317,
+  "dispatch_hash": "1454485730149511299",
+  "overall": {
+    "arrivals": 43523,
+    "completed": 40728,
+    "outstanding": 2795,
+    "mean_ms": null,
+    "uplink_ms": null,
+    "first_wired_ms": null,
+    "interstage_ms": null,
+    "compute_ms": null,
+    "p95_ms_bin": null,
+    "p99_ms_bin": null
+  },
+  "classes": [
+    {
+      "arrivals": 5633,
+      "completed": 5631,
+      "outstanding": 2,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 5546,
+      "completed": 3988,
+      "outstanding": 1558,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 4880,
+      "completed": 4877,
+      "outstanding": 3,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 4643,
+      "completed": 4639,
+      "outstanding": 4,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 3067,
+      "completed": 3066,
+      "outstanding": 1,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6034,
+      "completed": 4822,
+      "outstanding": 1212,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 1152,
+      "completed": 1152,
+      "outstanding": 0,
+      "mean_ms": 167.94018462224759,
+      "uplink_ms": 29.5223790859837,
+      "first_wired_ms": 35.340806639798366,
+      "interstage_ms": 0.19608235802498486,
+      "compute_ms": 102.88091653844056,
+      "p95_ms_bin": 213,
+      "p99_ms_bin": 247
+    },
+    {
+      "arrivals": 2145,
+      "completed": 2145,
+      "outstanding": 0,
+      "mean_ms": 85.44210289430268,
+      "uplink_ms": 0.007361342654750105,
+      "first_wired_ms": 0.14657490224241201,
+      "interstage_ms": 2.1578842961713365,
+      "compute_ms": 83.13028235323418,
+      "p95_ms_bin": 141,
+      "p99_ms_bin": 178
+    },
+    {
+      "arrivals": 3453,
+      "completed": 3449,
+      "outstanding": 4,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    },
+    {
+      "arrivals": 6970,
+      "completed": 6959,
+      "outstanding": 11,
+      "mean_ms": null,
+      "uplink_ms": null,
+      "first_wired_ms": null,
+      "interstage_ms": null,
+      "compute_ms": null,
+      "p95_ms_bin": null,
+      "p99_ms_bin": null
+    }
+  ],
+  "moves": 0,
+  "holding": 0.16461324810769326,
+  "switch": 0.0,
+  "reward": null,
+  "periods": [
+    {
+      "period": 1,
+      "arrivals": 43523,
+      "completed": 40728,
+      "changed": false,
+      "replicas": 85,
+      "holding": 0.16461324810769326,
+      "switch": 0.0,
+      "mean_ms": null,
+      "reward": null
+    }
+  ],
+  "stage_summary": {
+    "decisions": 119317.0,
+    "choices": 119317.0,
+    "gap_seconds": 4908.8453292932,
+    "internal": 75796.0,
+    "same": 54643.0,
+    "forced_remote": 0.0,
+    "both": 75796.0,
+    "prefer_local": 54641.0,
+    "prefer_remote": 21148.0,
+    "local_gain_s": 2855.271901681525,
+    "remote_gain_s": 789.9360168622983,
+    "hops": 82675.0,
+    "forced_local": 0.0,
+    "mbit_hops": 504408.39168000815
+  },
+  "means_by_resource": [
+    0.44770916426722446,
+    0.0826273797675714,
+    0.06838953654851475
+  ],
+  "peaks_by_resource": [
+    0.999416812887203,
+    0.5603838675057546,
+    0.14477512698845543
+  ],
+  "inputs": [
+    {
+      "period": 1,
+      "through_s": 7200,
+      "offered_sha256": "06f44b599776208867f2858b0e069441b298c80ce36eeda7a89b68e7e47d758b",
+      "offered": 980151
+    }
+  ]
+}

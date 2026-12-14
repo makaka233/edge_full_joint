@@ -2232,6 +2232,113 @@ def d_quality(lib, out, controls, meta):
         del rows,extra
 
 
+def joint_binary_output(scores, stage=STAGE, node=NODE):
+    """Offline maximum-score action. Only coverage and physical storage enter."""
+    from scipy.optimize import Bounds, LinearConstraint, milp
+    from time import perf_counter
+    z = np.asarray(scores,float)
+    k,n = len(stage),len(node)
+    if z.shape!=(k,n) or not np.isfinite(z).all():
+        raise ValueError('Expected one finite score per stage and site')
+    start = perf_counter()
+    # Row-major entries: all sites of one stage are consecutive.
+    cover = np.kron(np.eye(k),np.ones((1,n)))
+    usage = np.kron(stage.T,np.eye(n))
+    result = milp(-z.ravel(),integrality=1,bounds=Bounds(0,1),
+                  constraints=[LinearConstraint(cover,1,np.inf),
+                               LinearConstraint(usage,-np.inf,node.T.ravel())],
+                  options=dict(time_limit=8.,mip_rel_gap=0.))
+    info = dict(status=result.status,message=result.message,seconds=perf_counter()-start)
+    if not result.success:
+        return None,info
+    x = result.x.reshape(z.shape)
+    rounded = np.rint(x)
+    if (not np.isfinite(x).all() or np.max(abs(x-rounded))>1e-6 or
+            not np.isin(rounded,[0,1]).all() or not rounded.any(1).all()
+            or np.any(rounded.T@stage > node+1e-7)):
+        raise ValueError('Invalid solver solution')
+    score = float((rounded*z).sum())
+    np.testing.assert_allclose([score,score],[-result.fun,-result.mip_dual_bound],rtol=1e-9,atol=1e-6)
+    info.update(score=score,bound=-result.mip_dual_bound,gap=result.mip_gap)
+    return rounded.astype(np.uint8),info
+
+
+def d_score_margin(old, reference, z, mean, bias):
+    """Positive favors the old matrix. Attribute the difference on a fixed pair."""
+    delta = old.astype(float)-reference
+    def margin(v):
+        return float(np.sum(np.asarray(v,float)*delta))
+    diff = margin(z)
+    distance = max(0.,diff)/np.linalg.norm(delta) if delta.any() else 0.
+    row = margin(z.mean(axis=1,keepdims=True))
+    return dict(total=diff,bias=margin(bias),network=margin(mean-bias),noise=margin(z-mean),
+                stage=row,position=diff-row,min_l2_for_reference=float(distance))
+
+
+def d_output_audit(source,out):
+    """Replay fixed D_QUALITY logits without running physics or choosing by CPU."""
+    import scipy
+    import torch
+    from agents.deployment.policy import decode_scores_original
+    from agents.timing.policy import StrictP8
+    from simulation.reward import legal
+    inputs = {}
+    def read(name):
+        path = source/name
+        inputs[name] = sha256(path.read_bytes()).hexdigest()
+        return path
+    meta = json.loads(read('manifest.json').read_text())
+    if (meta['study']!='d-quality' or meta['sha']!='a9c7593eae44dc8d1ad39a3d35af000aee2ec8fb'
+            or meta['sources']!=validate_configuration()['source_sha256']
+            or tuple(meta['seeds'])!=PF_SEEDS or meta['inits']!=[13,14] or meta['updates']):
+        raise ValueError('Expected unchanged D_QUALITY inputs')
+    rows,matrices = [],{}
+    for seed in PF_SEEDS:
+        case = json.loads(read(f'quality-{seed}.json').read_text())
+        if case['seed']!=seed:
+            raise ValueError('Wrong demand case')
+        with np.load(read(f'actions-{seed}.npz'),allow_pickle=False) as data:
+            def matrix(key):
+                x = data[key]
+                validate(x,False)
+                if sha256(x.tobytes()).hexdigest()!=case['arms'][key]['matrix']:
+                    raise ValueError('Archived matrix mismatch')
+                return x
+            ref = matrix('planned')
+            for init in meta['inits']:
+                actor = StrictP8(init)
+                bias = actor.d.cell_bias.detach().numpy().astype(float)
+                raw = torch.from_numpy(data[f'i{init}_scores'])
+                sample = raw+actor.sigma*torch.randn(raw.shape,generator=actor.torch_rng)
+                np.testing.assert_array_equal(sample.numpy(),data[f'i{init}_latent'])
+                mu = raw.numpy().astype(float).reshape(28,32)
+                for mode,z in [('mean',mu),('draw',sample.numpy().astype(float).reshape(28,32))]:
+                    key = f'i{init}_{mode}'
+                    old = matrix(key)
+                    np.testing.assert_array_equal(decode_scores_original(z),old)
+                    joint,solver = joint_binary_output(z)
+                    row = dict(seed=seed,init=init,mode=mode,threshold_legal=bool(legal(z>0)),
+                               margin=d_score_margin(old,ref,z,mu,bias),solver=solver,
+                               old=case['arms'][key],reference=case['arms']['planned'],joint=None)
+                    if joint is not None:
+                        validate(joint,False)
+                        gain = float(((joint.astype(float)-old)*z).sum())
+                        if gain < -1e-6:
+                            raise ValueError('Maximum below known feasible score')
+                        matrices[f's{seed}_{key}'] = joint
+                        row['joint'] = dict(matrix=sha256(joint.tobytes()).hexdigest(),
+                            flips=int((joint!=old).sum()),replicas=int(joint.sum()),score_gain=gain,
+                            prior=_supply(joint,case['history']['prior_rps']),
+                            observed=_supply(joint,case['history']['observed_rps']))
+                    rows.append(row)
+                    print(seed,init,mode,solver['status'],round(solver['seconds'],3),flush=True)
+    report = dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                  inputs=inputs,source=meta['sha'],scipy=scipy.__version__,torch=torch.__version__,
+                  numpy=np.__version__,physical_gs=0,training_gs=0,rows=rows)
+    np.savez_compressed(out/'joint.npz',**matrices)
+    (out/'audit.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -2243,6 +2350,7 @@ def main():
     checks.add_argument('--pf-value',action='store_true')
     checks.add_argument('--pf-summary',type=Path,metavar='VALUE_DIR')
     checks.add_argument('--d-quality',type=Path,metavar='CONTROLS_JSON')
+    checks.add_argument('--d-output',type=Path,metavar='QUALITY_DIR')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2282,6 +2390,8 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     if args.audit_d:
         return deployment_audit(*args.audit_d,out,bias_ablation=args.ablate_d_bias)
+    if args.d_output:
+        return d_output_audit(args.d_output,out)
     if args.pf_summary:
         return pf_summary(args.pf_summary,out)
     if args.regional_report:

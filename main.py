@@ -201,6 +201,7 @@ evaluate --checkpoint FILE --output FILE     Frozen single-window evaluation
 compare [--input FILE --output FILE]          List schemes or pair existing evaluation records
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
 physical --d-quality CONTROLS --output DIR   Score first D proposals on matched full PF cohorts
+physical --d-output QUALITY_DIR --output DIR   Compare joint binary outputs on archived scores, no GS
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
@@ -227,7 +228,8 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'physical_seconds_per_GS': 7200,
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', *COMMANDS}
-                or (args.action == 'physical' and option_value(options, '--audit-d') is None)),
+                or (args.action == 'physical' and all(option_value(options, flag) is None
+                    for flag in ('--audit-d','--d-output')))),
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)

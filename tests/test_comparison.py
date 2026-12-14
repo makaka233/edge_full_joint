@@ -442,3 +442,50 @@ def test_d_controls_require_matrix_identity_and_matched_physics():
             _d_match(dict(g,**mismatch),g)
     with pytest.raises(AssertionError):
         _d_match(dict(g,p99=599.),g)
+
+
+def test_joint_output_matches_enumeration_with_shared_ram_and_ssd():
+    from comparison.physical import joint_binary_output
+    stage = np.array([[2,1],[1,2],[1,1]])
+    node = np.array([[2,3],[3,2],[2,2]])
+    feasible = []
+    for bits in product((0,1),repeat=9):
+        x = np.array(bits).reshape(3,3)
+        if x.any(1).all() and np.all(x.T@stage<=node):
+            feasible.append(x)
+    assert len(feasible)>1
+    for scores in np.random.default_rng(17).normal(size=(8,3,3)):
+        x,info = joint_binary_output(scores,stage,node)
+        assert info['status']==0 and any(np.array_equal(x,y) for y in feasible)
+        assert info['score']==pytest.approx(max((y*scores).sum() for y in feasible))
+    assert joint_binary_output(scores,stage,node*0)[0] is None
+    with pytest.raises(ValueError):
+        joint_binary_output(scores*np.nan,stage,node)
+
+
+def test_joint_output_can_express_any_given_legal_matrix():
+    from comparison.physical import initial,joint_binary_output
+    from agents.deployment.policy import decode_scores_original
+    for target in [initial(41),decode_scores_original(np.ones(896))]:
+        z = 2.*target-1
+        x,info = joint_binary_output(z)
+        assert info['status']==0
+        np.testing.assert_array_equal(x,target)
+        np.testing.assert_array_equal(decode_scores_original(z),target)
+
+
+def test_d_margin_components_and_minimum_change():
+    from comparison.physical import d_score_margin
+    a = np.eye(3,dtype=np.uint8)
+    b = np.ones_like(a)
+    mean = np.arange(9.).reshape(3,3)
+    z = mean-11.
+    m = d_score_margin(a,b,z,mean,mean*.1)
+    assert m['total']>0
+    assert m['total']==pytest.approx(m['bias']+m['network']+m['noise'])
+    assert m['total']==pytest.approx(m['stage']+m['position'])
+    diff = a.astype(float)-b
+    moved = z-m['min_l2_for_reference']*diff/np.linalg.norm(diff)
+    assert (moved*diff).sum()==pytest.approx(0.)
+    for old,ref in [(b,a),(a,a)]:
+        assert d_score_margin(old,ref,z,mean,mean)['min_l2_for_reference']==0

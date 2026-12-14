@@ -142,3 +142,11 @@ def test_config_audit_preview_has_no_physical_execution():
         with contextlib.redirect_stdout(stream):
             assert entry.main(['--dry-run', 'audit-config']) == 0
     assert json.loads(stream.getvalue())['physical_execution_possible'] is False
+
+
+def test_d_output_replay_is_offline():
+    stream = io.StringIO()
+    with contextlib.redirect_stdout(stream):
+        assert entry.main(['--dry-run','physical','--d-output','prior',
+                           '--output','runs/results/D_OUTPUT_20261214/check'])==0
+    assert json.loads(stream.getvalue())['physical_execution_possible'] is False

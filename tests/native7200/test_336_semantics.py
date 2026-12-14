@@ -242,7 +242,7 @@ def test_stage_cancellation_charges_only_elapsed_stage_time():
 
 
 def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_path):
-    """Actual 7200-s boundary; 120 real deadline cancellations, no proxy Reward."""
+    """Mixed completions and cancellations across a real 7200-s boundary."""
     from simulation.environment import Runner
     from agents.deployment.policy import decode_scores_original
     from simulation.reward import legal
@@ -291,8 +291,14 @@ def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_pa
             assert a==b
             assert a['pending']==0
             assert a['arrived']==a['completed']+a['timed_out']==120
-            assert a['timed_out']==120
-            assert abs(a['mean_penalized_s']-1.5)<1.e-9  # actual queue residence, no surcharge
+            # BALANCED_20261214, verified with the pre-change DLL on these same 120 requests.
+            assert (a['completed'],a['timed_out'])==(85,35)
+            assert r.macro_detail(0)==resumed.macro_detail(0)
+            arrived,pending,completed_sum=r.macro_detail(0)
+            assert (arrived,pending)==(120,0)
+            assert abs(completed_sum-84.00827305637085)<1.e-7
+            expected=(completed_sum+1.5*a['timed_out'])/arrived
+            assert abs(a['mean_penalized_s']-expected)<1.e-9
             assert r.verify()['code']==resumed.verify()['code']==0
             assert r.active()==resumed.active()==0
             assert r.statistics()==resumed.statistics()

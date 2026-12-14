@@ -1,0 +1,30 @@
+{
+  "baseline": {
+    "artifacts": {
+      "fast_exact.dll": "1424e120dabc0ce970d1ca4120d7dd8db1dad6c07701aef52b19f769da09da81",
+      "native_exact.exe": "9edf44210e62e165c21b9cef16e66cd94c607b99cc89d1b413b2a878f009479c"
+    },
+    "counts": [
+      120,
+      85,
+      35,
+      0
+    ],
+    "mean_s": 4.054235608803091,
+    "completed_sum_s": 84.00827305637085
+  },
+  "active": {
+    "artifacts": {
+      "fast_exact.dll": "c71134eef7eae71acfe8f791305c8d210ba3a9069570c9c25dc67702a18e8b21",
+      "native_exact.exe": "8b37d17e782f1ad60e63f68aaab1dac9ef6decdb7e2198beeeed25ad6f2076b6"
+    },
+    "counts": [
+      120,
+      85,
+      35,
+      0
+    ],
+    "mean_s": 1.1375689421364237,
+    "completed_sum_s": 84.00827305637085
+  }
+}

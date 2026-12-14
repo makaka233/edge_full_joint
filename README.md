@@ -4,7 +4,7 @@
 
 本轮采用固定 250 CU/s 版本，默认需求模式为 `evolving`。移动用户、固定设备和区域业务随物理时间演化。训练时可用 `--demand-seed` 固定外生需求。D、T 使用已到达请求的历史统计，S 保留 24 个物理特征，默认关闭直接加到 Q 值的人工资源评分。旧版 `variable` 等模式仅用于历史对照。
 
-当前研究分支使用 [BALANCED_20261214 的 C 组](research/BALANCED_20261214/AI_RESEARCH_REVIEW.md)，在固定 250 CU/s 下验证约 52% 的到达负荷。物理参数、筛选结果、独立回放与复现命令均记录在该报告中。完成时延和阶段间通信占比达到目标，超时和部署对照未通过完整验收。该版本用于研究诊断，未启动正式训练。本机已核验的构建目录为 `runs/results/BALANCED_20261214/build`，执行依赖 C++ 的命令时用 `--build-dir` 指定。
+物理配置沿用 [BALANCED_20261214 的 C 组](research/BALANCED_20261214/AI_RESEARCH_REVIEW.md)。[时延观察](research/LATENCY_OBSERVATION_20261214/AI_RESEARCH_REVIEW.md)移除了系统和调度阶段额外的 10 秒罚时及离线筛选的超时率门槛。常规运行仍在 1.5 秒取消未完成请求，所有请求按实际停留时间计分。原字段 `mean_penalized_s`、`e2e_penalized_ms` 保留兼容名称。只有单独的 `physical --observe-latency` 观察会持续执行至该批请求完成。新分支须重新编译，本机可用 `--build-dir runs/results/LATENCY_OBSERVATION_20261214/build`。
 
 [阶段容量与业务变化验证](research/CAPACITY_RISK_20261214/AI_RESEARCH_REVIEW.md)在 comparison 模块中比较旧部署、历史峰值和期望缺口三种离线规划。该验证不改变正式训练默认行为。请勿把诊断布局作为训练初始化。
 

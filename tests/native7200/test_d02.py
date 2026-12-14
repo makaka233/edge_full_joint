@@ -9,10 +9,16 @@ import main
 from agents.deployment.actor import D02Actor, DeploymentActor
 from agents.deployment.parallel import ParallelPlacement, ResidualPlacement
 from comparison.d01 import initial_state, inverse_example
-from comparison.d02 import explore, PAIRS, models
+from comparison.d02 import explore, H, PAIRS, models
+from simulation.demand import H as DEMAND_PERIOD
 from simulation.environment import Runner
 from simulation.reward import legal
 from training.deployment import paired_proposals, pair_loss, submit, joint_losses
+
+
+def test_physical_period_uses_integer_replay_boundaries():
+    assert H == DEMAND_PERIOD == 7200
+    assert len(range(30, H+1, 30)) == 240
 
 
 def test_launch_has_no_physics_without_flag(tmp_path, monkeypatch, capsys):

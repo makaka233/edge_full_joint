@@ -16,8 +16,7 @@ import torch
 from agents.deployment.actor import D02Actor
 from agents.deployment.parallel import ResidualPlacement
 from comparison.d01 import initial_state, inverse_example, require
-from comparison.physical import _d_history, _supply, build, joint_windows, pf_replay
-from simulation.demand import H
+from comparison.physical import H, _d_history, _supply, build, joint_windows, pf_replay
 from simulation.environment import Runner, RUNTIME_IDENTITY
 from simulation.native.paths import PROJECT, RESULTS
 from simulation.reward import holding_cost, legal, switch_cost, system_reward

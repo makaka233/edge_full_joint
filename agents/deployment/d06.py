@@ -29,6 +29,37 @@ class Matrix(ResidualPlacement):
         r = self.fit*(x.sum(-1,keepdim=True)/self.fit.sum(-1,keepdim=True))
         return torch.stack((g,r-g,x-r),dim=-3)
 
+    def _match(self, together, alpha, beta):
+        # ParallelPlacement._coverage's nested prefix match, starting at
+        # D06's locked votes instead of recomputing D01's preferred hosts.
+        shared = together.any(-2)
+        single = ~together.any(-1)
+
+        # Within-group singleton rank. Rank ties break by original index.
+        order = alpha.argsort(descending=True, stable=True)
+        rank = order.argsort()
+        before = rank.unsqueeze(-2) <= rank.unsqueeze(-1)
+        peers = self.group_id[:, None] == self.group_id
+        r = (before & peers & single.unsqueeze(-2)).sum(-1)
+
+        # Prefix matching in decreasing beta order. For each prefix of
+        # hosts, F_g = Q_g + min(0, min_{l<=g}(C_l-Q_l)), Q_g=sum_{k<=g} q_k.
+        q = (single.unsqueeze(-2) & self.member).sum(-1)
+        total = q.cumsum(-1).unsqueeze(-1)
+        pos = beta.argsort(descending=True, stable=True)
+        free = self.groups & ~shared.unsqueeze(-2)
+        c = free.gather(-1, pos.unsqueeze(-2).expand_as(free)).cumsum(-1)
+        f = total + (c-total).cummin(-2).values.clamp_max(0)
+        d = f.diff(dim=-2, prepend=torch.zeros_like(f[..., :1, :]))
+        prefixes = d.index_select(-2, self.group_id)
+        hit = (prefixes == r[..., None]) & (r[..., None] > 0)
+        hit &= prefixes.diff(dim=-1, prepend=torch.zeros_like(prefixes[..., :1])) > 0
+        placed = hit.gather(-1, pos.argsort().unsqueeze(-2).expand_as(hit))
+        witness = together | (single[..., None] & placed)
+        if not (witness.sum(-1) == 1).all():
+            raise RuntimeError("Coverage invariant failed")
+        return witness
+
     def _scores(self,latent):
         if latent.shape[-2:] != self.fit.shape or not torch.isfinite(latent).all():
             raise ValueError('expected finite stage-node scores')

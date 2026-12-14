@@ -96,8 +96,12 @@ class Matrix(ResidualPlacement):
 
 class Features(nn.Module):
     """Fixed physical tensors. No seed, phase, latent mode or future input."""
-    def __init__(self):
+    def __init__(self,pressure=False):
         super().__init__()
+        self.pressure = pressure
+        if pressure:
+            from simulation.demand_mix import BASE
+            self.register_buffer('nominal',torch.tensor(BASE,dtype=torch.float32),persistent=False)
         chain = [(i,j) for c in SERVICES for i,j in zip(c,c[1:])]
         links = [(i,j) for a,b,_ in P['edges'] for i,j in ((a,b),(b,a))]
         text = (PROJECT/'simulation/native/scenario.hpp').read_text(encoding='utf8')
@@ -146,6 +150,10 @@ class Features(nn.Module):
         pair = torch.stack((o.old,local[0].log1p(),local[1].log1p(),ingress.log1p(),
                    o.cpu.log1p(),o.inflight.log1p(),(self.work[:,None]/self.capacity).log1p(),
                    *(self.size[:,None]/self.storage).unbind(-1)),-1)
+        if self.pressure:
+            requested = rate[0] if n else self.nominal[self.service]
+            demand = requested[:,None]*self.work[:,None]/self.capacity
+            pair = torch.cat((pair,demand.log1p()[...,None]),dim=-1)
         cost = flow[:,None,None]*self.path+path_load
         return global_x,stage,node,pair,self.chain,edges,self.links,wire,cost
 
@@ -160,7 +168,7 @@ class Global(nn.Module):
 
 
 class Spatial(nn.Module):
-    def __init__(self,d,heads,layers,location,shape):
+    def __init__(self,d,heads,layers,location,shape,pressure=False):
         super().__init__()
         self.location = location
         self.stage = nn.Linear(16,d)
@@ -178,6 +186,12 @@ class Spatial(nn.Module):
             self.bias = nn.Parameter(torch.zeros(shape[0],1))
         self.norm = nn.LayerNorm(d)
         self.out = nn.Linear(d,1)
+        if location and pressure:
+            # Keep every existing draw and parameter unchanged. This is the
+            # tenth input column, expressed separately for checkpoint reuse.
+            self.pressure_weight = nn.Parameter(torch.zeros(d))
+        else:
+            self.register_parameter('pressure_weight',None)
 
     def forward(self,f,fit):
         _,s,h,pair,chain,edges,links,wire,cost = f
@@ -187,7 +201,10 @@ class Spatial(nn.Module):
         x = s+attention(self.cross,s,h)
         if self.location:
             y = h+attention(self.reverse,h,s)
-            cells = self.norm(x[:,None]+y+self.pair(pair))
+            cells = x[:,None]+y+self.pair(pair[...,:9])
+            if self.pressure_weight is not None:
+                cells = cells+pair[...,9,None]*self.pressure_weight
+            cells = self.norm(cells)
             for layer in self.mix:
                 cells = layer(cells,chain,cost)
             raw = (self.out(cells).squeeze(-1)+self.bias).double()*fit
@@ -197,12 +214,12 @@ class Spatial(nn.Module):
 
 
 class Actor(nn.Module):
-    def __init__(self,d=128,heads=4,layers=2):
+    def __init__(self,d=128,heads=4,layers=2,*,pressure=False):
         super().__init__()
         self.decode = Matrix()
-        self.features = Features()
+        self.features = Features(pressure=pressure)
         self.blocks = nn.ModuleList([Global(d),Spatial(d,heads,layers,False,self.decode.fit.shape),
-                                     Spatial(d,heads,layers,True,self.decode.fit.shape)])
+                                     Spatial(d,heads,layers,True,self.decode.fit.shape,pressure=pressure)])
 
     def forward(self,obs):
         f = self.features(obs)

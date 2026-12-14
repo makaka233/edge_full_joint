@@ -25,7 +25,7 @@ python -B main.py --build-dir "$r/build01" physical --d06 run --output "$r/run01
 
 ## 核验与复现
 
-仿真版本 `09ec4ca41e43e5410d9733d7c0e137b17d77253a`。离线核验版本 `afd968e0ad0a87f9756e80da5af71b24eef05646`。后者只增加离线命令，可在同一检出中运行前述仿真。结果目录需要使用新名称，并将下列路径同步替换。保留原始目录用于查证。
+请使用本分支 `782b8a5185630b745a0c9a2a5cce016c3978d240` 或之后的版本复跑。仿真实际版本 `09ec4ca41e43e5410d9733d7c0e137b17d77253a` 与离线核验版本 `afd968e0ad0a87f9756e80da5af71b24eef05646` 当时都继承了工作区未提交的匹配方法，发布版本已将相同方法独立放入 D06。结果目录需要使用新名称，并将下列路径同步替换。保留原始目录用于查证。
 
 ~~~powershell
 python -B -m pytest -q tests/native7200/test_d06.py tests/native7200/test_d01.py tests/native7200/test_d02.py tests/native7200/test_d03.py tests/native7200/test_env_implement.py tests/native7200/test_physical_state_metamorphic.py --basetemp "$r/tmp-regression02" -o "cache_dir=$r/pytest-regression02"

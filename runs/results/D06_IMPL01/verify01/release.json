@@ -1,0 +1,25 @@
+{
+  "sha": "782b8a5185630b745a0c9a2a5cce016c3978d240",
+  "run_sha": "09ec4ca41e43e5410d9733d7c0e137b17d77253a",
+  "modules": [
+    "agents.deployment.parallel",
+    "agents.deployment.actor",
+    "training.deployment",
+    "agents.deployment.d06",
+    "training.d06",
+    "comparison.d06",
+    "comparison.d06_physical"
+  ],
+  "init_fingerprints_matched": 4,
+  "matching_same_ast": true,
+  "matched_actions": 98,
+  "test_modules": [
+    "tests/native7200/test_d06.py",
+    "tests/native7200/test_d01.py",
+    "tests/native7200/test_d02.py",
+    "tests/native7200/test_d03.py",
+    "tests/native7200/test_env_implement.py",
+    "tests/native7200/test_physical_state_metamorphic.py"
+  ],
+  "pytest_exit": 0
+}

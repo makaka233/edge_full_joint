@@ -1,0 +1,1501 @@
+{
+  "sha": "8af6cc87d901ec63fbd44b8f75434db3a12a91f1",
+  "verified_files": 121,
+  "review_sha": "e3ea265d9668de7dfefd49951e71f1b3c681535d",
+  "manifest_sha256": "4d68af8090053d0f7929d4e7264480519ffd0cf2da587cbf836921651f79a1b2",
+  "centers_sha256": "5256f6963212c1466268089d5d37fa51ee72d79c76aa38e643b689e8626af0e9",
+  "chart_sha256": "889b989932c8e47877ec9705d61918554fc91221dc40214ada6157786ea62493",
+  "audit_sha256": "3c050d478c2c986227131197f5f378b94230f925e6c7680ec3bf396906712aa4",
+  "test_xml_sha256": "174f25423b384592b960c4b5a0c1d6337c46fa2757929ba8ec9fc914d4aac629",
+  "test_count": 142,
+  "configuration": "PASS",
+  "train_arms": 144,
+  "evaluation_prefixes": 76,
+  "checked_masks": 1911,
+  "decisions": {
+    "13": {
+      "late_spread": 0.010416666666666668,
+      "plateau": true,
+      "fast_start": false,
+      "matched": false,
+      "dynamic_gain": null,
+      "effective_fast": false,
+      "near_constant_initial": false,
+      "early_history_loss": false,
+      "near_constant_steps": [],
+      "noise_contraction_steps": []
+    },
+    "14": {
+      "late_spread": 0.16718749999999993,
+      "plateau": false,
+      "fast_start": false,
+      "matched": false,
+      "dynamic_gain": null,
+      "effective_fast": false,
+      "near_constant_initial": false,
+      "early_history_loss": false,
+      "near_constant_steps": [],
+      "noise_contraction_steps": []
+    }
+  },
+  "training": {
+    "13": {
+      "updates": 11,
+      "by_demand": {
+        "7401": {
+          "n": 24,
+          "paired_first_ties": 1,
+          "reached": 2,
+          "settled": 1,
+          "passed": [
+            96,
+            480,
+            9,
+            299,
+            2,
+            7,
+            4,
+            3,
+            3,
+            7,
+            7,
+            2,
+            5,
+            2,
+            4,
+            2,
+            3,
+            4,
+            3,
+            4,
+            7,
+            2,
+            2,
+            2
+          ]
+        },
+        "8402": {
+          "n": 24,
+          "paired_first_ties": 12,
+          "reached": 0,
+          "settled": 0,
+          "passed": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "93151": {
+          "n": 12,
+          "paired_first_ties": 0,
+          "reached": 1,
+          "settled": 0,
+          "passed": [
+            6,
+            259,
+            5,
+            11,
+            3,
+            6,
+            36,
+            4,
+            3,
+            5,
+            5,
+            7
+          ]
+        },
+        "93152": {
+          "n": 12,
+          "paired_first_ties": 5,
+          "reached": 0,
+          "settled": 0,
+          "passed": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "step": 1,
+          "startup": 0.29201388888888885,
+          "norm": 1021.2118530273438,
+          "reached": 2,
+          "copies": [
+            99,
+            97,
+            98,
+            95,
+            97,
+            98
+          ]
+        },
+        {
+          "step": 2,
+          "startup": 0.10798611111111112,
+          "norm": 118.77961730957031,
+          "reached": 1,
+          "copies": [
+            63,
+            57,
+            54,
+            60,
+            55,
+            54
+          ]
+        },
+        {
+          "step": 3,
+          "startup": 0.008680555555555554,
+          "norm": 5.036217212677002,
+          "reached": 0,
+          "copies": [
+            29,
+            34,
+            31,
+            33,
+            33,
+            31
+          ]
+        },
+        {
+          "step": 4,
+          "startup": 0.0031249999999999997,
+          "norm": 0.3959803879261017,
+          "reached": 0,
+          "copies": [
+            28,
+            30,
+            28,
+            29,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 5,
+          "startup": 0.006597222222222222,
+          "norm": 3.485372304916382,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 6,
+          "startup": 0.0038194444444444443,
+          "norm": 1.9695717096328735,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            29,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 7,
+          "startup": 0.016319444444444445,
+          "norm": 16.063068389892578,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 8,
+          "startup": 0.002777777777777778,
+          "norm": 1.2505991458892822,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            29,
+            28
+          ]
+        },
+        {
+          "step": 9,
+          "startup": 0.005208333333333333,
+          "norm": 1.1767033338546753,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 10,
+          "startup": 0.0031249999999999997,
+          "norm": 0.6222890019416809,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 11,
+          "startup": 0.007291666666666666,
+          "norm": 1.3179038763046265,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            29,
+            28,
+            28
+          ]
+        },
+        {
+          "step": 12,
+          "startup": 0.0020833333333333333,
+          "norm": 0.0,
+          "reached": 0,
+          "copies": [
+            28,
+            28,
+            28,
+            28,
+            28,
+            28
+          ]
+        }
+      ]
+    },
+    "14": {
+      "updates": 12,
+      "by_demand": {
+        "7401": {
+          "n": 24,
+          "paired_first_ties": 0,
+          "reached": 23,
+          "settled": 16,
+          "passed": [
+            480,
+            480,
+            480,
+            480,
+            281,
+            480,
+            480,
+            480,
+            480,
+            480,
+            480,
+            246,
+            480,
+            327,
+            480,
+            248,
+            360,
+            110,
+            480,
+            480,
+            250,
+            480,
+            480,
+            245
+          ]
+        },
+        "8402": {
+          "n": 24,
+          "paired_first_ties": 6,
+          "reached": 0,
+          "settled": 0,
+          "passed": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            1,
+            1,
+            4,
+            1,
+            3,
+            1,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            1,
+            0
+          ]
+        },
+        "93151": {
+          "n": 12,
+          "paired_first_ties": 0,
+          "reached": 10,
+          "settled": 7,
+          "passed": [
+            247,
+            480,
+            480,
+            8,
+            480,
+            246,
+            249,
+            480,
+            480,
+            480,
+            480,
+            6
+          ]
+        },
+        "93152": {
+          "n": 12,
+          "paired_first_ties": 0,
+          "reached": 3,
+          "settled": 0,
+          "passed": [
+            17,
+            2,
+            243,
+            241,
+            2,
+            243,
+            4,
+            36,
+            139,
+            22,
+            3,
+            8
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "step": 1,
+          "startup": 0.5864583333333333,
+          "norm": 105.07710266113281,
+          "reached": 4,
+          "copies": [
+            87,
+            91,
+            90,
+            87,
+            93,
+            90
+          ]
+        },
+        {
+          "step": 2,
+          "startup": 0.340625,
+          "norm": 19.238405227661133,
+          "reached": 2,
+          "copies": [
+            92,
+            95,
+            89,
+            92,
+            91,
+            101
+          ]
+        },
+        {
+          "step": 3,
+          "startup": 0.434375,
+          "norm": 651.9736938476562,
+          "reached": 3,
+          "copies": [
+            95,
+            92,
+            88,
+            94,
+            91,
+            90
+          ]
+        },
+        {
+          "step": 4,
+          "startup": 0.5024305555555556,
+          "norm": 7.237433910369873,
+          "reached": 4,
+          "copies": [
+            93,
+            88,
+            92,
+            95,
+            88,
+            91
+          ]
+        },
+        {
+          "step": 5,
+          "startup": 0.5861111111111111,
+          "norm": 271.3306579589844,
+          "reached": 4,
+          "copies": [
+            93,
+            90,
+            85,
+            88,
+            95,
+            89
+          ]
+        },
+        {
+          "step": 6,
+          "startup": 0.33888888888888885,
+          "norm": 175.08120727539062,
+          "reached": 3,
+          "copies": [
+            87,
+            90,
+            87,
+            86,
+            92,
+            90
+          ]
+        },
+        {
+          "step": 7,
+          "startup": 0.5347222222222222,
+          "norm": 315.9148254394531,
+          "reached": 4,
+          "copies": [
+            92,
+            84,
+            91,
+            90,
+            91,
+            83
+          ]
+        },
+        {
+          "step": 8,
+          "startup": 0.2677083333333333,
+          "norm": 133.53875732421875,
+          "reached": 2,
+          "copies": [
+            88,
+            86,
+            91,
+            91,
+            85,
+            93
+          ]
+        },
+        {
+          "step": 9,
+          "startup": 0.49722222222222223,
+          "norm": 186.1041259765625,
+          "reached": 3,
+          "copies": [
+            87,
+            87,
+            87,
+            91,
+            89,
+            86
+          ]
+        },
+        {
+          "step": 10,
+          "startup": 0.3899305555555555,
+          "norm": 65.02896118164062,
+          "reached": 2,
+          "copies": [
+            80,
+            86,
+            85,
+            91,
+            88,
+            86
+          ]
+        },
+        {
+          "step": 11,
+          "startup": 0.42326388888888894,
+          "norm": 303.3941345214844,
+          "reached": 3,
+          "copies": [
+            90,
+            95,
+            91,
+            89,
+            87,
+            88
+          ]
+        },
+        {
+          "step": 12,
+          "startup": 0.25590277777777776,
+          "norm": 155.98129272460938,
+          "reached": 2,
+          "copies": [
+            92,
+            91,
+            87,
+            86,
+            87,
+            89
+          ]
+        }
+      ]
+    }
+  },
+  "validation": {
+    "static": {
+      "n": 4,
+      "startup": 1.0,
+      "reached_second": 4,
+      "settled": 4,
+      "reward": -12.542833841642736,
+      "weighted_ms": 508.77293391141313
+    },
+    "results": [
+      {
+        "init": 13,
+        "step": 0,
+        "copies": 100,
+        "exact_layouts": 4,
+        "history_bits": 64.16666666666667,
+        "noise_bits": 110.625,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.03697916666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.03697916666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.13385416666666666,
+          "reached_second": 1,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.5166666666666666,
+          "reached_second": 4,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 100,
+          "from_start": 0,
+          "from_previous": null,
+          "copies_with_initial_v": 100,
+          "copies_with_initial_bias": 100,
+          "mean_v": 0.5098363744410952,
+          "max_v": 2.94773006439209,
+          "positive_v": 665,
+          "expected_positive_v": 640.4837805832213,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0,
+          "negative_shifts": 0,
+          "avg_shift": 0.0,
+          "common_shift_energy_fraction": null
+        },
+        "probe": {
+          "mean_copies": [
+            103,
+            103,
+            102,
+            105
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 96,
+          "max_copies": 112,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 13,
+        "step": 1,
+        "copies": 44,
+        "exact_layouts": 4,
+        "history_bits": 59.0,
+        "noise_bits": 90.22656249999999,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.014583333333333332,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.014583333333333332,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 44,
+          "from_start": 116,
+          "from_previous": 116,
+          "copies_with_initial_v": 101,
+          "copies_with_initial_bias": 44,
+          "mean_v": -1.4626442617071527,
+          "max_v": 0.7773364782333374,
+          "positive_v": 22,
+          "expected_positive_v": 44.336556404548624,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0003000497817993164,
+          "negative_shifts": 896,
+          "avg_shift": -1.9724806361482479,
+          "common_shift_energy_fraction": 0.984179103795658
+        },
+        "probe": {
+          "mean_copies": [
+            64,
+            71,
+            67,
+            68
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 62,
+          "max_copies": 87,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 13,
+        "step": 3,
+        "copies": 28,
+        "exact_layouts": 4,
+        "history_bits": 52.0,
+        "noise_bits": 54.1484375,
+        "varying_stages": 6.75,
+        "mean": {
+          "n": 4,
+          "startup": 0.005729166666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.005729166666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.004166666666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.5057291666666667,
+          "reached_second": 4,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 28,
+          "from_start": 124,
+          "from_previous": 70,
+          "copies_with_initial_v": 99,
+          "copies_with_initial_bias": 28,
+          "mean_v": -3.053908396113132,
+          "max_v": -0.6303787231445312,
+          "positive_v": 0,
+          "expected_positive_v": 0.34607877933600484,
+          "prob_any_extra_upper": 0.34607877933600484,
+          "bias_drift_max": 0.0008987486362457275,
+          "negative_shifts": 896,
+          "avg_shift": -3.563744770554227,
+          "common_shift_energy_fraction": 0.9887072317328878
+        },
+        "probe": {
+          "mean_copies": [
+            28,
+            28,
+            28,
+            28
+          ],
+          "draws_at_minimum": 75,
+          "draw_count": 128,
+          "min_copies": 28,
+          "max_copies": 31,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 13,
+        "step": 6,
+        "copies": 28,
+        "exact_layouts": 4,
+        "history_bits": 49.666666666666664,
+        "noise_bits": 54.21875,
+        "varying_stages": 1.75,
+        "mean": {
+          "n": 4,
+          "startup": 0.014583333333333334,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.014583333333333334,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 28,
+          "from_start": 124,
+          "from_previous": 52,
+          "copies_with_initial_v": 100,
+          "copies_with_initial_bias": 28,
+          "mean_v": -3.326372444629669,
+          "max_v": -0.8550295829772949,
+          "positive_v": 0,
+          "expected_positive_v": 0.1173170109460274,
+          "prob_any_extra_upper": 0.1173170109460274,
+          "bias_drift_max": 0.0016732215881347656,
+          "negative_shifts": 896,
+          "avg_shift": -3.8362088190707646,
+          "common_shift_energy_fraction": 0.9886613399041705
+        },
+        "probe": {
+          "mean_copies": [
+            28,
+            28,
+            28,
+            28
+          ],
+          "draws_at_minimum": 113,
+          "draw_count": 128,
+          "min_copies": 28,
+          "max_copies": 30,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 13,
+        "step": 9,
+        "copies": 28,
+        "exact_layouts": 4,
+        "history_bits": 50.666666666666664,
+        "noise_bits": 54.0546875,
+        "varying_stages": 0.75,
+        "mean": {
+          "n": 4,
+          "startup": 0.013020833333333332,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.013020833333333332,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 28,
+          "from_start": 116,
+          "from_previous": 40,
+          "copies_with_initial_v": 98,
+          "copies_with_initial_bias": 28,
+          "mean_v": -3.542021066615624,
+          "max_v": -1.0833988189697266,
+          "positive_v": 0,
+          "expected_positive_v": 0.0354838527691241,
+          "prob_any_extra_upper": 0.0354838527691241,
+          "bias_drift_max": 0.0022485852241516113,
+          "negative_shifts": 896,
+          "avg_shift": -4.051857441056719,
+          "common_shift_energy_fraction": 0.9908486151182259
+        },
+        "probe": {
+          "mean_copies": [
+            28,
+            28,
+            28,
+            28
+          ],
+          "draws_at_minimum": 123,
+          "draw_count": 128,
+          "min_copies": 28,
+          "max_copies": 29,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 13,
+        "step": 12,
+        "copies": 28,
+        "exact_layouts": 4,
+        "history_bits": 49.0,
+        "noise_bits": 54.05468750000001,
+        "varying_stages": 0.25,
+        "mean": {
+          "n": 4,
+          "startup": 0.004166666666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.004166666666666667,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.0046875,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.5046875,
+          "reached_second": 4,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 28,
+          "from_start": 126,
+          "from_previous": 50,
+          "copies_with_initial_v": 97,
+          "copies_with_initial_bias": 28,
+          "mean_v": -3.7025506058707833,
+          "max_v": -1.2496986389160156,
+          "positive_v": 0,
+          "expected_positive_v": 0.013311231511533614,
+          "prob_any_extra_upper": 0.013311231511533614,
+          "bias_drift_max": 0.002583920955657959,
+          "negative_shifts": 896,
+          "avg_shift": -4.212386980311878,
+          "common_shift_energy_fraction": 0.991876557486624
+        },
+        "probe": {
+          "mean_copies": [
+            28,
+            28,
+            28,
+            28
+          ],
+          "draws_at_minimum": 127,
+          "draw_count": 128,
+          "min_copies": 28,
+          "max_copies": 29,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 0,
+        "copies": 98,
+        "exact_layouts": 4,
+        "history_bits": 58.666666666666664,
+        "noise_bits": 109.43750000000001,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.019791666666666666,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.019791666666666666,
+          "reached_second": 0,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.51875,
+          "reached_second": 3,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.7604166666666666,
+          "reached_second": 4,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 98,
+          "from_start": 0,
+          "from_previous": null,
+          "copies_with_initial_v": 98,
+          "copies_with_initial_bias": 98,
+          "mean_v": 0.24172575686783862,
+          "max_v": 2.657036542892456,
+          "positive_v": 545,
+          "expected_positive_v": 536.6196866755583,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0,
+          "negative_shifts": 0,
+          "avg_shift": 0.0,
+          "common_shift_energy_fraction": null
+        },
+        "probe": {
+          "mean_copies": [
+            97,
+            94,
+            95,
+            98
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 78,
+          "max_copies": 99,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 1,
+        "copies": 98,
+        "exact_layouts": 4,
+        "history_bits": 52.333333333333336,
+        "noise_bits": 112.2734375,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.5192708333333332,
+          "reached_second": 2,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.5192708333333332,
+          "reached_second": 2,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 98,
+          "from_start": 78,
+          "from_previous": 78,
+          "copies_with_initial_v": 101,
+          "copies_with_initial_bias": 98,
+          "mean_v": 0.41798221240086214,
+          "max_v": 2.685992479324341,
+          "positive_v": 622,
+          "expected_positive_v": 600.606213609957,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0003000497817993164,
+          "negative_shifts": 2,
+          "avg_shift": 0.17625645553302352,
+          "common_shift_energy_fraction": 0.8377225303943291
+        },
+        "probe": {
+          "mean_copies": [
+            98,
+            95,
+            98,
+            101
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 83,
+          "max_copies": 100,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 3,
+        "copies": 97,
+        "exact_layouts": 4,
+        "history_bits": 58.0,
+        "noise_bits": 111.6015625,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.5171874999999999,
+          "reached_second": 2,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.5171874999999999,
+          "reached_second": 2,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.39895833333333336,
+          "reached_second": 3,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.6458333333333334,
+          "reached_second": 4,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 97,
+          "from_start": 65,
+          "from_previous": 57,
+          "copies_with_initial_v": 99,
+          "copies_with_initial_bias": 97,
+          "mean_v": 0.6113742985263733,
+          "max_v": 2.7888128757476807,
+          "positive_v": 693,
+          "expected_positive_v": 662.5664137703643,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0008989870548248291,
+          "negative_shifts": 0,
+          "avg_shift": 0.36964854165853467,
+          "common_shift_energy_fraction": 0.9100187991729911
+        },
+        "probe": {
+          "mean_copies": [
+            98,
+            99,
+            96,
+            97
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 81,
+          "max_copies": 99,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 6,
+        "copies": 95,
+        "exact_layouts": 4,
+        "history_bits": 61.0,
+        "noise_bits": 106.53906249999999,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.3536458333333333,
+          "reached_second": 1,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.3536458333333333,
+          "reached_second": 1,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 95,
+          "from_start": 65,
+          "from_previous": 60,
+          "copies_with_initial_v": 100,
+          "copies_with_initial_bias": 95,
+          "mean_v": 1.2612704569141246,
+          "max_v": 3.485596179962158,
+          "positive_v": 838,
+          "expected_positive_v": 810.9884948379174,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0016816258430480957,
+          "negative_shifts": 0,
+          "avg_shift": 1.019544700046286,
+          "common_shift_energy_fraction": 0.9823850275823235
+        },
+        "probe": {
+          "mean_copies": [
+            96,
+            95,
+            94,
+            95
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 78,
+          "max_copies": 96,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 9,
+        "copies": 90,
+        "exact_layouts": 4,
+        "history_bits": 67.83333333333333,
+        "noise_bits": 105.515625,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.40625,
+          "reached_second": 2,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.5125,
+          "reached_second": 2,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 90,
+          "from_start": 70,
+          "from_previous": 59,
+          "copies_with_initial_v": 99,
+          "copies_with_initial_bias": 90,
+          "mean_v": 2.8579101094177792,
+          "max_v": 5.19112491607666,
+          "positive_v": 895,
+          "expected_positive_v": 894.254963509278,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.002324044704437256,
+          "negative_shifts": 0,
+          "avg_shift": 2.6161843525499404,
+          "common_shift_energy_fraction": 0.9952163521841508
+        },
+        "probe": {
+          "mean_copies": [
+            90,
+            91,
+            88,
+            90
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 77,
+          "max_copies": 94,
+          "mean_unique_draws": 32.0
+        }
+      },
+      {
+        "init": 14,
+        "step": 12,
+        "copies": 92,
+        "exact_layouts": 4,
+        "history_bits": 63.833333333333336,
+        "noise_bits": 107.0625,
+        "varying_stages": 28.0,
+        "mean": {
+          "n": 4,
+          "startup": 0.5208333333333333,
+          "reached_second": 3,
+          "settled": 1,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "hold": {
+          "n": 4,
+          "startup": 0.6666666666666666,
+          "reached_second": 3,
+          "settled": 2,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "sample": {
+          "n": 4,
+          "startup": 0.4859375,
+          "reached_second": 3,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "common_prefix": {
+          "n": 4,
+          "startup": 0.521875,
+          "reached_second": 4,
+          "settled": 0,
+          "reward": null,
+          "weighted_ms": null
+        },
+        "cold": {
+          "copies": 92,
+          "from_start": 66,
+          "from_previous": 36,
+          "copies_with_initial_v": 100,
+          "copies_with_initial_bias": 92,
+          "mean_v": 2.9312293188912526,
+          "max_v": 5.232055187225342,
+          "positive_v": 895,
+          "expected_positive_v": 894.8005622250239,
+          "prob_any_extra_upper": 1.0,
+          "bias_drift_max": 0.0029713064432144165,
+          "negative_shifts": 0,
+          "avg_shift": 2.6895035620234142,
+          "common_shift_energy_fraction": 0.9962805151952151
+        },
+        "probe": {
+          "mean_copies": [
+            89,
+            93,
+            92,
+            89
+          ],
+          "draws_at_minimum": 0,
+          "draw_count": 128,
+          "min_copies": 78,
+          "max_copies": 96,
+          "mean_unique_draws": 32.0
+        }
+      }
+    ]
+  },
+  "tests": [
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[DirectMatrix39]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[decode_gaussian_scores]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[can_complete]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[decode_scores_original]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[DuelingS24]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[RealStageS24]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[StrictS]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[Timing74]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[DecisionCredit]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[DSample]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_computation_ast_matches_frozen_source[StrictP8]",
+    "tests.native7200.test_agent_migration.test_migrated_agent_definitions_are_owned_once_and_do_not_import_legacy_entry",
+    "tests.native7200.test_agent_migration.test_agent_construction_uses_canonical_classes_without_loading_native_engine",
+    "tests.native7200.test_config_audit.test_current_sources_pass_without_loading_native",
+    "tests.native7200.test_config_audit.test_physical_parameter_drift_fails[cpu]",
+    "tests.native7200.test_config_audit.test_physical_parameter_drift_fails[work]",
+    "tests.native7200.test_config_audit.test_physical_parameter_drift_fails[input]",
+    "tests.native7200.test_config_audit.test_topology_drift_fails",
+    "tests.native7200.test_config_audit.test_service_order_drift_fails",
+    "tests.native7200.test_config_audit.test_source_drift_fails[simulation/native/scenario.hpp-0.00031999999999999997-0.0003200000000000001-output_known_rounding]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[simulation/topology.py-[ss]*8e-6-[ss]*9e-6-output_known_rounding]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[configs/environment.yaml-\"macro_seconds\": 7200-\"macro_seconds\": 24-physical_time_sources]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[simulation/native/native_exact.cpp-j.remaining/CPU_REFERENCE_WORK-j.remaining*CPU_REFERENCE_WORK-physical_time_sources]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[configs/environment.yaml-until_completion-cancel-physical_time_sources]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[training/trainer.py-r.complete_cohorts-r.advance-physical_time_sources]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[configs/environment.yaml-\"ap_mbps\": 300-\"ap_mbps\": 100-wireless_source]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[configs/training.yaml-\"delay_weight\": 10-\"delay_weight\": 11-storage_cost_and_reward]",
+    "tests.native7200.test_config_audit.test_source_drift_fails[simulation/native/native_exact.cpp-resources[136+i].cap=300.-resources[136+i].cap=100.-wireless_source]",
+    "tests.native7200.test_config_audit.test_missing_source_is_explicit_failure",
+    "tests.native7200.test_config_audit.test_cli_stdout_is_read_only_and_stdlib_only",
+    "tests.native7200.test_config_audit.test_cli_output_never_overwrites_existing_file",
+    "tests.native7200.test_config_audit.test_optimized_python_does_not_disable_validation",
+    "tests.native7200.test_configuration.test_configuration_is_standard_library_only_and_complete",
+    "tests.native7200.test_configuration.test_effective_values_and_units_are_exported_without_recalculation",
+    "tests.native7200.test_configuration.test_registered_parameter_drift_is_rejected_without_resealing[configs/training.yaml-\"holding_weight\": 0.08-\"holding_weight\": 0.09]",
+    "tests.native7200.test_configuration.test_registered_parameter_drift_is_rejected_without_resealing[configs/services.yaml-0.001024-0.001025]",
+    "tests.native7200.test_configuration.test_registered_parameter_drift_is_rejected_without_resealing[configs/environment.yaml-\"regional_hours\": 72-\"regional_hours\": 73]",
+    "tests.native7200.test_configuration.test_registered_parameter_drift_is_rejected_without_resealing[configs/environment.yaml-\"hot_region_gain\": 1.65-\"hot_region_gain\": 1.66]",
+    "tests.native7200.test_configuration.test_registered_parameter_drift_is_rejected_without_resealing[configs/environment.yaml-\"initial\": 3500-\"initial\": 3501]",
+    "tests.native7200.test_configuration.test_registry_cannot_omit_or_redirect_a_consumer[missing]",
+    "tests.native7200.test_configuration.test_registry_cannot_omit_or_redirect_a_consumer[extra]",
+    "tests.native7200.test_configuration.test_registry_cannot_omit_or_redirect_a_consumer[bad_sha]",
+    "tests.native7200.test_configuration.test_missing_contract_never_auto_generates_one",
+    "tests.native7200.test_configuration.test_intact_synthetic_build_receipt_can_be_hashed_without_loading",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[status]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[compiler]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[source]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[artifact]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[missing_manifest]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[extra_artifact]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[missing_mode]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[blas_missing]",
+    "tests.native7200.test_configuration.test_partial_or_stale_native_build_is_rejected[scalar_with_blas]",
+    "tests.native7200.test_configuration.test_blas_receipt_requires_the_recorded_dependency_bytes",
+    "tests.native7200.test_configuration.test_runtime_gate_checks_configuration_before_binary",
+    "tests.native7200.test_d01.test_launcher_is_scoped_and_fresh",
+    "tests.native7200.test_d01.test_unsupported_proof_domain_rejected[a0-b0]",
+    "tests.native7200.test_d01.test_unsupported_proof_domain_rejected[a1-b1]",
+    "tests.native7200.test_d01.test_unsupported_proof_domain_rejected[a2-b2]",
+    "tests.native7200.test_d01.test_nested_support_with_shared_and_single_witnesses",
+    "tests.native7200.test_d01.test_random_full_scale_ties_and_malformed_input",
+    "tests.native7200.test_d01.test_closed_history_only_and_snapshot_isolation",
+    "tests.native7200.test_d01.test_sparse_clock_and_gradient_contracts",
+    "tests.native7200.test_d01.test_keep_and_identical_redeploy_credit",
+    "tests.native7200.test_d01.test_tampering_does_not_install_candidate",
+    "tests.native7200.test_d01.test_pair_orientation_stopping_and_frozen_behavior",
+    "tests.native7200.test_d01.test_cohort_tail_zero_arrivals_and_invalid_reopening",
+    "tests.native7200.test_d02.test_physical_period_uses_integer_replay_boundaries",
+    "tests.native7200.test_d02.test_launch_has_no_physics_without_flag",
+    "tests.native7200.test_d02.test_complete_tiny_support_and_arbitrary_batch_dims",
+    "tests.native7200.test_d02.test_excluded_oversize_and_nearby_lower_scores_do_not_charge",
+    "tests.native7200.test_d02.test_prefix_no_sequential_backfill_and_ties[budget0]",
+    "tests.native7200.test_d02.test_prefix_no_sequential_backfill_and_ties[budget1]",
+    "tests.native7200.test_d02.test_original_bits_preserved_for_identical_latents",
+    "tests.native7200.test_d02.test_factorial_initialization_and_coverage",
+    "tests.native7200.test_d02.test_quantity_explores_under_frozen_coverage_with_no_cpu_filter",
+    "tests.native7200.test_d02.test_d02_pair_and_joint_credit_and_engine_identity",
+    "tests.native7200.test_d03.test_d03_split_and_dispatch",
+    "tests.native7200.test_d03.test_d03_credit_keeps_failed_arm_and_only_actual_second_score",
+    "tests.native7200.test_d03.test_d03_no_partial_mean",
+    "tests.native7200.test_d03.test_d03_live_request_snapshot_and_settlement",
+    "tests.native7200.test_migration_boundaries.test_runtime_imports_have_no_research_or_script_dependency",
+    "tests.native7200.test_migration_boundaries.test_inspection_map_uses_canonical_class_without_global_aliases",
+    "tests.native7200.test_migration_boundaries.test_unknown_legacy_class_is_not_guessed",
+    "tests.native7200.test_migration_boundaries.test_training_restore_cannot_use_inspection_unpickler",
+    "tests.native7200.test_training_records.test_original_arithmetic_and_arrival_owner[BOOTSTRAP]",
+    "tests.native7200.test_training_records.test_original_arithmetic_and_arrival_owner[KEEP]",
+    "tests.native7200.test_training_records.test_original_arithmetic_and_arrival_owner[REDEPLOY]",
+    "tests.native7200.test_training_records.test_delayed_credit_uses_saved_layout_pair_not_live_layout",
+    "tests.native7200.test_training_records.test_failed_credit_is_not_recorded",
+    "tests.native7200.test_training_records.test_csv_order_and_precision_are_preserved",
+    "tests.native7200.test_training_records.test_missing_or_duplicate_credit_cannot_write_final_ledger[periods0]",
+    "tests.native7200.test_training_records.test_missing_or_duplicate_credit_cannot_write_final_ledger[periods1]",
+    "tests.native7200.test_training_records.test_missing_or_duplicate_credit_cannot_write_final_ledger[periods2]",
+    "tests.native7200.test_training_records.test_engineering_output_never_changes_reward_history",
+    "tests.native7200.test_training_records.test_no_credit_until_every_request_completes[1-0]",
+    "tests.native7200.test_training_records.test_no_credit_until_every_request_completes[0-1]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[train]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[prepare]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[check]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[resume]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[evaluate]",
+    "tests.test_native_entry.test_help_never_imports_or_executes_simulator[audit-config]",
+    "tests.test_native_entry.test_status_never_dispatches_and_retains_blocked_identity",
+    "tests.test_native_entry.test_dry_run_has_no_output_or_environment_side_effects",
+    "tests.test_native_entry.test_output_rejects_ambiguous_or_unscoped_paths[options0]",
+    "tests.test_native_entry.test_output_rejects_ambiguous_or_unscoped_paths[options1]",
+    "tests.test_native_entry.test_output_rejects_ambiguous_or_unscoped_paths[options2]",
+    "tests.test_native_entry.test_output_rejects_ambiguous_or_unscoped_paths[options3]",
+    "tests.test_native_entry.test_new_training_does_not_overwrite_existing_results",
+    "tests.test_native_entry.test_resume_cannot_silently_start_fresh",
+    "tests.test_native_entry.test_child_parser_abbreviations_cannot_bypass_entry_protection[--out]",
+    "tests.test_native_entry.test_child_parser_abbreviations_cannot_bypass_entry_protection[--out=../outside]",
+    "tests.test_native_entry.test_child_parser_abbreviations_cannot_bypass_entry_protection[--res]",
+    "tests.test_native_entry.test_checked_output_is_the_absolute_path_passed_to_child",
+    "tests.test_native_entry.test_windows_preflight_delegates_to_resource_entry_without_native_load",
+    "tests.test_native_entry.test_evaluation_d_flag_is_not_abbreviated_dry_run",
+    "tests.test_native_entry.test_explicit_build_directory_only_changes_child_environment",
+    "tests.test_native_entry.test_config_audit_needs_no_native_binary_and_defaults_to_stdout",
+    "tests.test_native_entry.test_config_audit_report_has_normal_output_protection",
+    "tests.test_native_entry.test_config_audit_preview_has_no_physical_execution",
+    "tests.test_native_entry.test_d_output_replay_is_offline[--d-output]",
+    "tests.test_native_entry.test_d_output_replay_is_offline[--d-transfer]",
+    "tests.test_native_platform.test_linux_cgroup_memory_and_cpu_limits_win_over_host",
+    "tests.test_native_platform.test_unknown_host_memory_cannot_be_rescued_by_cgroup_limit",
+    "tests.test_native_platform.test_windows_checks_available_memory_not_only_installed_ram",
+    "tests.test_native_platform.test_windows_unknown_available_memory_is_not_ready",
+    "tests.test_native_platform.test_ready_describes_resources_only",
+    "tests.test_native_platform.test_bad_thresholds_fail_before_creating_output[-1]",
+    "tests.test_native_platform.test_bad_thresholds_fail_before_creating_output[nan]",
+    "tests.test_native_platform.test_bad_thresholds_fail_before_creating_output[inf]",
+    "tests.test_native_platform.test_win32_query_validates_api_result[1-17179869184-6442450944-expected0]",
+    "tests.test_native_platform.test_win32_query_validates_api_result[0-17179869184-6442450944-None]",
+    "tests.test_native_platform.test_win32_query_validates_api_result[1-0-0-None]",
+    "tests.test_native_platform.test_win32_query_validates_api_result[1-17179869184-18253611008-None]",
+    "tests.test_project_layout.test_compare_does_not_require_native_build",
+    "tests.test_project_layout.test_compare_cannot_overwrite_existing_output",
+    "tests.test_project_layout.test_compare_requires_paired_arguments[options0]",
+    "tests.test_project_layout.test_compare_requires_paired_arguments[options1]",
+    "tests.test_project_layout.test_compare_requires_paired_arguments[options2]",
+    "tests.test_project_layout.test_formal_acceptance_requires_explicit_destination",
+    "tests.test_project_layout.test_reference_config_is_separate_from_runtime"
+  ]
+}

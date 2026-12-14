@@ -1,0 +1,485 @@
+{
+  "sha": "e3ea265d9668de7dfefd49951e71f1b3c681535d",
+  "rows": [
+    {
+      "init": 13,
+      "k": 0,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.19912703335285187
+    },
+    {
+      "init": 13,
+      "k": 0,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 817,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.20539140701293945
+    },
+    {
+      "init": 13,
+      "k": 0,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 830,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.1862705647945404
+    },
+    {
+      "init": 13,
+      "k": 1,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.19466757774353027
+    },
+    {
+      "init": 13,
+      "k": 1,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.2197907716035843
+    },
+    {
+      "init": 13,
+      "k": 1,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.19810931384563446
+    },
+    {
+      "init": 13,
+      "k": 3,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.16228899359703064
+    },
+    {
+      "init": 13,
+      "k": 3,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 835,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.1421372890472412
+    },
+    {
+      "init": 13,
+      "k": 3,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.14147795736789703
+    },
+    {
+      "init": 13,
+      "k": 6,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.19146226346492767
+    },
+    {
+      "init": 13,
+      "k": 6,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.18117676675319672
+    },
+    {
+      "init": 13,
+      "k": 6,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.1819813847541809
+    },
+    {
+      "init": 13,
+      "k": 9,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.25389641523361206
+    },
+    {
+      "init": 13,
+      "k": 9,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.24883052706718445
+    },
+    {
+      "init": 13,
+      "k": 9,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.24930371344089508
+    },
+    {
+      "init": 13,
+      "k": 12,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.30272114276885986
+    },
+    {
+      "init": 13,
+      "k": 12,
+      "obs": "train-13-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.293770432472229
+    },
+    {
+      "init": 13,
+      "k": 12,
+      "obs": "train-13-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.2946668863296509
+    },
+    {
+      "init": 14,
+      "k": 0,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 836,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.17433390021324158
+    },
+    {
+      "init": 14,
+      "k": 0,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 799,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.221604585647583
+    },
+    {
+      "init": 14,
+      "k": 0,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 804,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.22187413275241852
+    },
+    {
+      "init": 14,
+      "k": 0,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 796,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.22705358266830444
+    },
+    {
+      "init": 14,
+      "k": 0,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 801,
+      "rows_positive": 28,
+      "elig": 0,
+      "sd": 0.22628554701805115
+    },
+    {
+      "init": 14,
+      "k": 1,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.3312818706035614
+    },
+    {
+      "init": 14,
+      "k": 1,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 128,
+      "rows_positive": 8,
+      "elig": 0,
+      "sd": 0.385511577129364
+    },
+    {
+      "init": 14,
+      "k": 1,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 129,
+      "rows_positive": 8,
+      "elig": 0,
+      "sd": 0.3858396112918854
+    },
+    {
+      "init": 14,
+      "k": 1,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 147,
+      "rows_positive": 7,
+      "elig": 0,
+      "sd": 0.3942077159881592
+    },
+    {
+      "init": 14,
+      "k": 1,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 151,
+      "rows_positive": 8,
+      "elig": 0,
+      "sd": 0.3949953019618988
+    },
+    {
+      "init": 14,
+      "k": 3,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.31144633889198303
+    },
+    {
+      "init": 14,
+      "k": 3,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.39209237694740295
+    },
+    {
+      "init": 14,
+      "k": 3,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.3918946087360382
+    },
+    {
+      "init": 14,
+      "k": 3,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.4004179835319519
+    },
+    {
+      "init": 14,
+      "k": 3,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.40152642130851746
+    },
+    {
+      "init": 14,
+      "k": 6,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.21489594876766205
+    },
+    {
+      "init": 14,
+      "k": 6,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.29453304409980774
+    },
+    {
+      "init": 14,
+      "k": 6,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.2941374182701111
+    },
+    {
+      "init": 14,
+      "k": 6,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.30093690752983093
+    },
+    {
+      "init": 14,
+      "k": 6,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.30202582478523254
+    },
+    {
+      "init": 14,
+      "k": 9,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.20363864302635193
+    },
+    {
+      "init": 14,
+      "k": 9,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.3006477355957031
+    },
+    {
+      "init": 14,
+      "k": 9,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.3011099696159363
+    },
+    {
+      "init": 14,
+      "k": 9,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.30317625403404236
+    },
+    {
+      "init": 14,
+      "k": 9,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.30601024627685547
+    },
+    {
+      "init": 14,
+      "k": 12,
+      "obs": "cold",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.11245574057102203
+    },
+    {
+      "init": 14,
+      "k": 12,
+      "obs": "train-14-1-7401-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.1781182587146759
+    },
+    {
+      "init": 14,
+      "k": 12,
+      "obs": "train-14-1-7401--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.1790575534105301
+    },
+    {
+      "init": 14,
+      "k": 12,
+      "obs": "train-14-1-93151-+1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.1746453046798706
+    },
+    {
+      "init": 14,
+      "k": 12,
+      "obs": "train-14-1-93151--1",
+      "feasible": 836,
+      "positive_fit": 0,
+      "rows_positive": 0,
+      "elig": 0,
+      "sd": 0.17704281210899353
+    }
+  ]
+}

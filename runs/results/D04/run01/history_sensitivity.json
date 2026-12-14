@@ -1,0 +1,1435 @@
+{
+  "sha": "e3ea265d9668de7dfefd49951e71f1b3c681535d",
+  "weights": [
+    {
+      "init": 13,
+      "step": 0,
+      "changed_rows": [],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "changed_rows": [],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "changed_rows": [
+        0,
+        1
+      ],
+      "largest_lag_2_to_84": 0.0
+    }
+  ],
+  "real": [
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "none",
+      "n": 2,
+      "bit_range": [
+        69,
+        77
+      ],
+      "bits": 73.0,
+      "stages": 13.5,
+      "base": 101.5,
+      "new": 100.5,
+      "count_abs": 2.0,
+      "output_rms": 0.3780968657994147,
+      "v_shift": 0.1640859187983941
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "half",
+      "n": 2,
+      "bit_range": [
+        51,
+        59
+      ],
+      "bits": 55.0,
+      "stages": 13.0,
+      "base": 101.5,
+      "new": 106.5,
+      "count_abs": 5.0,
+      "output_rms": 0.04738966087326689,
+      "v_shift": 0.004069275565728146
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "other",
+      "n": 2,
+      "bit_range": [
+        58,
+        70
+      ],
+      "bits": 64.0,
+      "stages": 13.0,
+      "base": 101.5,
+      "new": 104.5,
+      "count_abs": 3.0,
+      "output_rms": 0.06609333742369473,
+      "v_shift": 0.003477430364000611
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "none",
+      "n": 2,
+      "bit_range": [
+        72,
+        75
+      ],
+      "bits": 73.5,
+      "stages": 12.0,
+      "base": 64.0,
+      "new": 46.5,
+      "count_abs": 17.5,
+      "output_rms": 0.420933043591856,
+      "v_shift": 0.2509060135842966
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "half",
+      "n": 2,
+      "bit_range": [
+        56,
+        57
+      ],
+      "bits": 56.5,
+      "stages": 8.0,
+      "base": 64.0,
+      "new": 66.5,
+      "count_abs": 2.5,
+      "output_rms": 0.06738443869890756,
+      "v_shift": 0.030304646003060043
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "other",
+      "n": 2,
+      "bit_range": [
+        60,
+        64
+      ],
+      "bits": 62.0,
+      "stages": 10.5,
+      "base": 64.0,
+      "new": 67.0,
+      "count_abs": 3.0,
+      "output_rms": 0.09623862303329225,
+      "v_shift": 0.04334644066901611
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "none",
+      "n": 2,
+      "bit_range": [
+        48,
+        52
+      ],
+      "bits": 50.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.13504271015607133,
+      "v_shift": 0.10281391328732882
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "half",
+      "n": 2,
+      "bit_range": [
+        46,
+        46
+      ],
+      "bits": 46.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.0329687863150702,
+      "v_shift": 0.025868587861103673
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "other",
+      "n": 2,
+      "bit_range": [
+        48,
+        50
+      ],
+      "bits": 49.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.049926689307541336,
+      "v_shift": 0.039354140271565745
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "none",
+      "n": 2,
+      "bit_range": [
+        48,
+        48
+      ],
+      "bits": 48.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.09626044475022634,
+      "v_shift": 0.02557791117578745
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "half",
+      "n": 2,
+      "bit_range": [
+        34,
+        48
+      ],
+      "bits": 41.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.01434276969651925,
+      "v_shift": 0.0017634316879723752
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "other",
+      "n": 2,
+      "bit_range": [
+        44,
+        54
+      ],
+      "bits": 49.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.0233080474413171,
+      "v_shift": 0.0027803281721259865
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "none",
+      "n": 4,
+      "bit_range": [
+        51,
+        67
+      ],
+      "bits": 63.0,
+      "stages": 13.75,
+      "base": 96.5,
+      "new": 98.0,
+      "count_abs": 2.0,
+      "output_rms": 0.239989972528295,
+      "v_shift": 0.27576097666107147
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "half",
+      "n": 4,
+      "bit_range": [
+        50,
+        56
+      ],
+      "bits": 52.5,
+      "stages": 11.0,
+      "base": 96.5,
+      "new": 98.0,
+      "count_abs": 1.5,
+      "output_rms": 0.027410119106386528,
+      "v_shift": 0.011653634455017579
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "other",
+      "n": 4,
+      "bit_range": [
+        56,
+        68
+      ],
+      "bits": 63.25,
+      "stages": 12.25,
+      "base": 96.5,
+      "new": 96.25,
+      "count_abs": 1.75,
+      "output_rms": 0.04406968961524112,
+      "v_shift": 0.014184382687484945
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "none",
+      "n": 4,
+      "bit_range": [
+        49,
+        69
+      ],
+      "bits": 59.0,
+      "stages": 12.75,
+      "base": 98.25,
+      "new": 97.75,
+      "count_abs": 1.5,
+      "output_rms": 0.323222928263066,
+      "v_shift": 0.44736826624099585
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "half",
+      "n": 4,
+      "bit_range": [
+        22,
+        49
+      ],
+      "bits": 37.25,
+      "stages": 6.75,
+      "base": 98.25,
+      "new": 97.0,
+      "count_abs": 1.25,
+      "output_rms": 0.030070740212002307,
+      "v_shift": 0.019563912817602613
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "other",
+      "n": 4,
+      "bit_range": [
+        38,
+        64
+      ],
+      "bits": 51.5,
+      "stages": 10.75,
+      "base": 98.25,
+      "new": 96.75,
+      "count_abs": 2.0,
+      "output_rms": 0.04685856023676588,
+      "v_shift": 0.024640938681094276
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "none",
+      "n": 4,
+      "bit_range": [
+        53,
+        61
+      ],
+      "bits": 56.5,
+      "stages": 10.75,
+      "base": 94.0,
+      "new": 96.0,
+      "count_abs": 2.0,
+      "output_rms": 0.35040647613390496,
+      "v_shift": 0.4566947305025419
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "half",
+      "n": 4,
+      "bit_range": [
+        30,
+        48
+      ],
+      "bits": 37.5,
+      "stages": 7.5,
+      "base": 94.0,
+      "new": 94.0,
+      "count_abs": 0.5,
+      "output_rms": 0.03774025056702214,
+      "v_shift": 0.025518212284103874
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "other",
+      "n": 4,
+      "bit_range": [
+        36,
+        60
+      ],
+      "bits": 46.0,
+      "stages": 10.0,
+      "base": 94.0,
+      "new": 94.0,
+      "count_abs": 1.0,
+      "output_rms": 0.05759540124480162,
+      "v_shift": 0.03363131394235097
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "none",
+      "n": 4,
+      "bit_range": [
+        64,
+        86
+      ],
+      "bits": 74.25,
+      "stages": 16.5,
+      "base": 88.5,
+      "new": 90.75,
+      "count_abs": 2.25,
+      "output_rms": 0.5418242582440004,
+      "v_shift": 0.7384525064678331
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "half",
+      "n": 4,
+      "bit_range": [
+        50,
+        58
+      ],
+      "bits": 52.75,
+      "stages": 13.0,
+      "base": 88.5,
+      "new": 87.25,
+      "count_abs": 1.25,
+      "output_rms": 0.05485080714078266,
+      "v_shift": 0.05459428412307586
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "other",
+      "n": 4,
+      "bit_range": [
+        55,
+        75
+      ],
+      "bits": 65.5,
+      "stages": 16.75,
+      "base": 88.5,
+      "new": 86.5,
+      "count_abs": 2.0,
+      "output_rms": 0.08148848145473729,
+      "v_shift": 0.0769332010531798
+    }
+  ],
+  "windows": [
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        34,
+        65
+      ],
+      "bits": 52.28125,
+      "stages": 11.5,
+      "base": 103.53125,
+      "new": 103.0625,
+      "count_abs": 1.59375,
+      "output_rms": 0.05625467655458076,
+      "v_shift": 0.0252357370219605
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        45,
+        67
+      ],
+      "bits": 54.875,
+      "stages": 11.875,
+      "base": 103.53125,
+      "new": 103.46875,
+      "count_abs": 1.5,
+      "output_rms": 0.05951237304110532,
+      "v_shift": 0.032967150269931675
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        42,
+        69
+      ],
+      "bits": 56.0,
+      "stages": 12.0,
+      "base": 103.53125,
+      "new": 103.78125,
+      "count_abs": 1.5,
+      "output_rms": 0.028616242057725314,
+      "v_shift": 0.01271100129503923
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        43,
+        75
+      ],
+      "bits": 60.625,
+      "stages": 12.75,
+      "base": 103.53125,
+      "new": 103.59375,
+      "count_abs": 1.625,
+      "output_rms": 0.05425616204560661,
+      "v_shift": 0.004666712988442409
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        33,
+        67
+      ],
+      "bits": 48.90625,
+      "stages": 10.6875,
+      "base": 103.53125,
+      "new": 103.9375,
+      "count_abs": 1.46875,
+      "output_rms": 0.014744392399324256,
+      "v_shift": 0.006845088831531549
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        34,
+        69
+      ],
+      "bits": 51.90625,
+      "stages": 10.9375,
+      "base": 103.53125,
+      "new": 104.25,
+      "count_abs": 1.78125,
+      "output_rms": 0.028169807181045996,
+      "v_shift": 0.0028020773362576233
+    },
+    {
+      "init": 13,
+      "step": 0,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        2,
+        29
+      ],
+      "bits": 15.875,
+      "stages": 4.5,
+      "base": 103.53125,
+      "new": 103.59375,
+      "count_abs": 0.625,
+      "output_rms": 0.0018383471674646664,
+      "v_shift": 0.0009122050692634989
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        39,
+        67
+      ],
+      "bits": 50.375,
+      "stages": 8.75,
+      "base": 83.59375,
+      "new": 79.84375,
+      "count_abs": 4.25,
+      "output_rms": 0.057850994066022496,
+      "v_shift": 0.04832105626701377
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        55,
+        78
+      ],
+      "bits": 66.625,
+      "stages": 15.1875,
+      "base": 83.59375,
+      "new": 67.09375,
+      "count_abs": 16.5,
+      "output_rms": 0.16751393638721085,
+      "v_shift": 0.22808228208824793
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        44,
+        62
+      ],
+      "bits": 52.125,
+      "stages": 8.78125,
+      "base": 83.59375,
+      "new": 83.21875,
+      "count_abs": 2.5,
+      "output_rms": 0.027768187756190263,
+      "v_shift": 0.012375634310176662
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        44,
+        68
+      ],
+      "bits": 56.34375,
+      "stages": 9.78125,
+      "base": 83.59375,
+      "new": 83.5,
+      "count_abs": 2.09375,
+      "output_rms": 0.07724755125600988,
+      "v_shift": 0.020611173571004268
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        36,
+        56
+      ],
+      "bits": 45.6875,
+      "stages": 7.1875,
+      "base": 83.59375,
+      "new": 83.34375,
+      "count_abs": 1.9375,
+      "output_rms": 0.014264178811043814,
+      "v_shift": 0.00632416027760233
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        32,
+        62
+      ],
+      "bits": 47.03125,
+      "stages": 7.53125,
+      "base": 83.59375,
+      "new": 84.6875,
+      "count_abs": 2.09375,
+      "output_rms": 0.04025710487310597,
+      "v_shift": 0.012443457537821296
+    },
+    {
+      "init": 13,
+      "step": 1,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        5,
+        28
+      ],
+      "bits": 16.78125,
+      "stages": 3.0625,
+      "base": 83.59375,
+      "new": 83.625,
+      "count_abs": 1.09375,
+      "output_rms": 0.0018211366109876378,
+      "v_shift": 0.0009456643134139345
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        38,
+        52
+      ],
+      "bits": 46.5,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.022056255887720942,
+      "v_shift": 0.017242107078865438
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        42,
+        56
+      ],
+      "bits": 51.375,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.14440687833842344,
+      "v_shift": 0.18067977633992477
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        38,
+        52
+      ],
+      "bits": 46.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.02213034554286735,
+      "v_shift": 0.007146234183372664
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        34,
+        54
+      ],
+      "bits": 47.3125,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.05449004491464151,
+      "v_shift": 0.02926355852728843
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        34,
+        50
+      ],
+      "bits": 42.25,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.011241973329286888,
+      "v_shift": 0.003281480703403109
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        30,
+        50
+      ],
+      "bits": 41.3125,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.02783066956783353,
+      "v_shift": 0.016759785736212507
+    },
+    {
+      "init": 13,
+      "step": 3,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        4,
+        28
+      ],
+      "bits": 14.125,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.0013569047216387482,
+      "v_shift": 0.0005140812053079052
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        36,
+        54
+      ],
+      "bits": 44.5,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.01981127807128031,
+      "v_shift": 0.026635728360685916
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        38,
+        56
+      ],
+      "bits": 48.75,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.06082053039321207,
+      "v_shift": 0.05635049555400786
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        38,
+        56
+      ],
+      "bits": 47.0,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.009435292109935732,
+      "v_shift": 0.0024891947811868575
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        30,
+        56
+      ],
+      "bits": 49.5625,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.02839811822991449,
+      "v_shift": 0.007028009800706059
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        28,
+        50
+      ],
+      "bits": 40.9375,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.004785371008781129,
+      "v_shift": 0.0012764276470988989
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        26,
+        52
+      ],
+      "bits": 42.1875,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.014341012119349818,
+      "v_shift": 0.003523631640876244
+    },
+    {
+      "init": 13,
+      "step": 12,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        0,
+        24
+      ],
+      "bits": 13.875,
+      "stages": 0.0,
+      "base": 28.0,
+      "new": 28.0,
+      "count_abs": 0.0,
+      "output_rms": 0.00065785523556775,
+      "v_shift": 0.00032048983432884725
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        10,
+        58
+      ],
+      "bits": 42.96875,
+      "stages": 10.0,
+      "base": 97.96875,
+      "new": 97.875,
+      "count_abs": 1.40625,
+      "output_rms": 0.022091135858522494,
+      "v_shift": 0.013408289733787018
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        36,
+        65
+      ],
+      "bits": 50.59375,
+      "stages": 10.53125,
+      "base": 97.96875,
+      "new": 97.4375,
+      "count_abs": 1.09375,
+      "output_rms": 0.035516241031623,
+      "v_shift": 0.0260273234285283
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        38,
+        63
+      ],
+      "bits": 52.21875,
+      "stages": 11.25,
+      "base": 97.96875,
+      "new": 98.25,
+      "count_abs": 1.40625,
+      "output_rms": 0.020593707807614103,
+      "v_shift": 0.0030341874992935963
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        40,
+        61
+      ],
+      "bits": 51.15625,
+      "stages": 11.40625,
+      "base": 97.96875,
+      "new": 98.0625,
+      "count_abs": 1.21875,
+      "output_rms": 0.04419914215626507,
+      "v_shift": 0.007170639279446992
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        25,
+        55
+      ],
+      "bits": 40.65625,
+      "stages": 8.75,
+      "base": 97.96875,
+      "new": 98.0,
+      "count_abs": 1.15625,
+      "output_rms": 0.010560502898330926,
+      "v_shift": 0.0015193324183095619
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        13,
+        59
+      ],
+      "bits": 37.375,
+      "stages": 8.1875,
+      "base": 97.96875,
+      "new": 98.40625,
+      "count_abs": 1.1875,
+      "output_rms": 0.022983075676880474,
+      "v_shift": 0.005405574433808623
+    },
+    {
+      "init": 14,
+      "step": 0,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        0,
+        29
+      ],
+      "bits": 16.625,
+      "stages": 3.96875,
+      "base": 97.96875,
+      "new": 97.96875,
+      "count_abs": 0.5,
+      "output_rms": 0.002188441165467785,
+      "v_shift": 0.0011477988324364624
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        24,
+        56
+      ],
+      "bits": 39.875,
+      "stages": 8.5625,
+      "base": 97.34375,
+      "new": 97.53125,
+      "count_abs": 1.25,
+      "output_rms": 0.01897614649481995,
+      "v_shift": 0.007504790614555239
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        31,
+        60
+      ],
+      "bits": 46.78125,
+      "stages": 9.0625,
+      "base": 97.34375,
+      "new": 97.1875,
+      "count_abs": 1.65625,
+      "output_rms": 0.07616380390536288,
+      "v_shift": 0.09562575957056652
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        37,
+        64
+      ],
+      "bits": 48.625,
+      "stages": 9.0625,
+      "base": 97.34375,
+      "new": 97.84375,
+      "count_abs": 1.5625,
+      "output_rms": 0.01936475019068417,
+      "v_shift": 0.003138323047177697
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        25,
+        65
+      ],
+      "bits": 46.1875,
+      "stages": 9.75,
+      "base": 97.34375,
+      "new": 97.71875,
+      "count_abs": 1.4375,
+      "output_rms": 0.05196618429051894,
+      "v_shift": 0.015119776213530096
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        27,
+        52
+      ],
+      "bits": 39.65625,
+      "stages": 8.125,
+      "base": 97.34375,
+      "new": 97.4375,
+      "count_abs": 1.15625,
+      "output_rms": 0.009938652348047732,
+      "v_shift": 0.0014417081604156984
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        14,
+        48
+      ],
+      "bits": 31.34375,
+      "stages": 6.84375,
+      "base": 97.34375,
+      "new": 97.6875,
+      "count_abs": 1.03125,
+      "output_rms": 0.026752806183634906,
+      "v_shift": 0.009621937175767568
+    },
+    {
+      "init": 14,
+      "step": 1,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        0,
+        40
+      ],
+      "bits": 19.3125,
+      "stages": 4.625,
+      "base": 97.34375,
+      "new": 97.28125,
+      "count_abs": 0.9375,
+      "output_rms": 0.0020777105002040357,
+      "v_shift": 0.0010913415666006392
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        30,
+        58
+      ],
+      "bits": 43.84375,
+      "stages": 8.46875,
+      "base": 97.3125,
+      "new": 96.40625,
+      "count_abs": 1.40625,
+      "output_rms": 0.027573359749723445,
+      "v_shift": 0.0257653508849996
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        38,
+        66
+      ],
+      "bits": 51.125,
+      "stages": 10.5,
+      "base": 97.3125,
+      "new": 96.0625,
+      "count_abs": 1.875,
+      "output_rms": 0.1265313360600694,
+      "v_shift": 0.14796348775114765
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        40,
+        67
+      ],
+      "bits": 52.28125,
+      "stages": 10.34375,
+      "base": 97.3125,
+      "new": 96.96875,
+      "count_abs": 1.84375,
+      "output_rms": 0.017784633116999418,
+      "v_shift": 0.004305780136681797
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        29,
+        77
+      ],
+      "bits": 50.40625,
+      "stages": 12.09375,
+      "base": 97.3125,
+      "new": 96.53125,
+      "count_abs": 1.71875,
+      "output_rms": 0.05832001858776724,
+      "v_shift": 0.021330213738305508
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        32,
+        55
+      ],
+      "bits": 41.875,
+      "stages": 7.4375,
+      "base": 97.3125,
+      "new": 97.3125,
+      "count_abs": 1.3125,
+      "output_rms": 0.009062937270277637,
+      "v_shift": 0.0022843285547813658
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        14,
+        52
+      ],
+      "bits": 34.0625,
+      "stages": 7.875,
+      "base": 97.3125,
+      "new": 97.375,
+      "count_abs": 1.3125,
+      "output_rms": 0.02977957930708806,
+      "v_shift": 0.012744209177786354
+    },
+    {
+      "init": 14,
+      "step": 3,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        4,
+        33
+      ],
+      "bits": 17.84375,
+      "stages": 3.9375,
+      "base": 97.3125,
+      "new": 97.28125,
+      "count_abs": 0.59375,
+      "output_rms": 0.0018463590757820695,
+      "v_shift": 0.0009408231085866906
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "truncate12",
+      "n": 32,
+      "bit_range": [
+        31,
+        56
+      ],
+      "bits": 44.21875,
+      "stages": 8.625,
+      "base": 90.0625,
+      "new": 89.96875,
+      "count_abs": 1.28125,
+      "output_rms": 0.043213893774173735,
+      "v_shift": 0.05757639652334287
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "truncate1",
+      "n": 32,
+      "bit_range": [
+        35,
+        62
+      ],
+      "bits": 47.65625,
+      "stages": 10.03125,
+      "base": 90.0625,
+      "new": 89.96875,
+      "count_abs": 1.71875,
+      "output_rms": 0.13475315928105458,
+      "v_shift": 0.1898500064500175
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "swap83",
+      "n": 32,
+      "bit_range": [
+        45,
+        66
+      ],
+      "bits": 53.34375,
+      "stages": 10.5625,
+      "base": 90.0625,
+      "new": 89.34375,
+      "count_abs": 1.59375,
+      "output_rms": 0.015002011185538015,
+      "v_shift": 0.004115568320100595
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "swap1",
+      "n": 32,
+      "bit_range": [
+        46,
+        66
+      ],
+      "bits": 55.96875,
+      "stages": 13.71875,
+      "base": 90.0625,
+      "new": 89.03125,
+      "count_abs": 1.53125,
+      "output_rms": 0.07024906390853097,
+      "v_shift": 0.04393093191486384
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "half83",
+      "n": 32,
+      "bit_range": [
+        33,
+        63
+      ],
+      "bits": 46.0,
+      "stages": 9.0625,
+      "base": 90.0625,
+      "new": 90.0,
+      "count_abs": 1.4375,
+      "output_rms": 0.007657479534376531,
+      "v_shift": 0.0022693250295040862
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "half1",
+      "n": 32,
+      "bit_range": [
+        21,
+        61
+      ],
+      "bits": 42.9375,
+      "stages": 10.875,
+      "base": 90.0625,
+      "new": 90.375,
+      "count_abs": 1.3125,
+      "output_rms": 0.03645284413774085,
+      "v_shift": 0.02516772787203081
+    },
+    {
+      "init": 14,
+      "step": 12,
+      "mode": "reverse83",
+      "n": 32,
+      "bit_range": [
+        7,
+        44
+      ],
+      "bits": 22.1875,
+      "stages": 5.0,
+      "base": 90.0625,
+      "new": 90.3125,
+      "count_abs": 0.8125,
+      "output_rms": 0.001588934633740761,
+      "v_shift": 0.0007211257720233075
+    }
+  ]
+}

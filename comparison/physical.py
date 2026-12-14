@@ -2339,6 +2339,163 @@ def d_output_audit(source,out):
     (out/'audit.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
 
 
+def _d_pressure_window(lib, x, rows):
+    """Work submitted by t=60, including live jobs. Never score a partial cohort."""
+    validate(x,False)
+    engine = lib.fast_create(0)
+    if not engine:
+        raise MemoryError()
+    try:
+        lib.diagnostic_load_aware(engine)
+        check(lib.fast_set_layout(engine,x.ctypes.data))
+        check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
+        check(lib.fast_advance(engine,60.))
+        offered,detail,err = np.empty(168),np.empty(3),np.empty(2)
+        lib.diagnostic_load(engine,offered.ctypes.data)
+        check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+        check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+        if detail[0]!=len(rows) or not np.isfinite(offered).all() or (offered<0).any():
+            raise ValueError('Invalid pressure observation')
+        return dict(arrivals=len(rows),pending=int(detail[1]),errors=err.tolist(),
+                    cpu=offered[:32].tolist(),wired=offered[32:136].tolist())
+    finally:
+        lib.fast_destroy(engine)
+
+
+def _pressure_cases(seed, source):
+    from agents.deployment.policy import decode_scores_original
+    if seed in PF_SEEDS:
+        case = json.loads((source/f'quality-{seed}.json').read_text())
+        with np.load(source/f'actions-{seed}.npz',allow_pickle=False) as data:
+            for init in (13,14):
+                key = f'i{init}_mean'
+                x = data[key]
+                if sha256(x.tobytes()).hexdigest()!=case['arms'][key]['matrix']:
+                    raise ValueError('Mismatched external matrix')
+                yield key,x
+        return
+    for j in range(4):
+        x = decode_scores_original(np.random.default_rng(100*seed+j).normal(size=896))
+        kept = np.arange(32)%2==j%2
+        change = (np.arange(28)%2==j//2)&x[:,kept].any(1)
+        y = x.copy()
+        y[np.ix_(change,~kept)] = False
+        yield f'{j}-base',x
+        yield f'{j}-intervention',y
+
+
+def pressure_errors(features, target, predicted, records):
+    """Each observed site counts once. Pair only identical local inputs."""
+    def average(values,mask):
+        n = mask.sum(0)
+        return ((values*mask).sum(0)[n>0]/n[n>0]).mean()
+    out = {}
+    for i,record in enumerate(records):
+        seed = record['seed']
+        if seed<8201 and seed not in PF_SEEDS:
+            continue
+        group = out.setdefault(seed,dict(node=[],change=[],null_change=[]))
+        absent = features[i,:,:,11]==0
+        group['node'].append(float(average(abs(predicted[i]-target[i]),absent)))
+        if record['case'].endswith('-intervention'):
+            if records[i-1]['trace']!=record['trace']:
+                raise ValueError('Unpaired traffic')
+            kept = np.arange(32)%2==int(record['case'][0])%2
+            mask = absent & kept & (features[i]==features[i-1]).all(-1)
+            if not np.array_equal(mask.any(0),kept):
+                raise ValueError('Missing matched positions')
+            change = target[i]-target[i-1]
+            forecast = predicted[i]-predicted[i-1]
+            group['change'].append(float(average(abs(change-forecast),mask)))
+            group['null_change'].append(float(average(abs(change),mask)))
+    return {s:{k:float(np.mean(v)) for k,v in g.items() if v} for s,g in out.items()}
+
+
+def _pressure_probe(f, targets, records, init, peers):
+    import torch
+    from agents.timing.policy import StrictP8
+    from agents.deployment.policy import CompetitionMatrix39
+    torch.manual_seed(init)
+    net = CompetitionMatrix39(StrictP8(init).d,peers=peers)
+    net.base.requires_grad_(False)
+    net.score.requires_grad_(False)
+    params = [p for p in net.parameters() if p.requires_grad]
+    opt = torch.optim.Adam(params,lr=.003)
+    train = np.flatnonzero([8101<=r['seed']<=8108 for r in records])
+    rng = np.random.default_rng(init)
+    y = torch.log1p(torch.tensor(targets,dtype=torch.float32))
+    losses = []
+    for _ in range(240):
+        idx = rng.choice(train,8,replace=False)
+        batch = f[idx]
+        prediction = net.context(batch)[...,-1]
+        weight = (batch[...,11]==0).float()
+        loss = (((prediction-y[idx,None,:])**2*weight).sum(1)/weight.sum(1)).mean()
+        if not torch.isfinite(loss):
+            raise FloatingPointError('Nonfinite pressure loss')
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(loss.item())
+    with torch.no_grad():
+        pred = torch.cat([net.context(x)[...,-1] for x in f.split(8)])
+        pressure = pred.clamp_min(0).expm1().numpy()
+        for features in f:
+            if not torch.equal(net(features),net.base(features)):
+                raise ValueError('Diagnostic labels leaked into D scores')
+    return dict(parameters=sum(p.numel() for p in params),loss=losses,
+                errors=pressure_errors(f.numpy(),targets,pressure,records)),pressure,net
+
+
+def d_competition(lib,out,source,meta):
+    import torch
+    from simulation.demand import EvolvingDemand
+    from simulation.topology import placement_features
+    torch.set_num_threads(1)
+    history,matrices,features,records = [],[],[],[]
+    seeds = [*range(8101,8109),*range(8201,8205),*PF_SEEDS]
+    meta.update(study='d-competition',seeds=seeds,seconds=60,torch=torch.__version__,
+                numpy=np.__version__,training_gs=0)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2))
+    for seed in seeds:
+        demand = EvolvingDemand(seed)
+        past = demand.read(0,H)
+        demand.advance()
+        history.append(demand.history[-1])
+        # Materialize every model input before reading the next arrival.
+        cases = [(key,np.ascontiguousarray(x,np.uint8),placement_features(x,demand))
+                 for key,x in _pressure_cases(seed,source)]
+        events = demand.read(H,H+60)
+        rows = np.zeros(len(events),ARR)
+        for key in events.dtype.names:
+            rows[key] = events[key]
+        rows['t'] -= H
+        rows['id'] = np.arange(len(rows))
+        trace = sha256(rows.tobytes()).hexdigest()
+        prior = sha256(past.tobytes()).hexdigest()
+        for key,x,f in cases:
+            g = _d_pressure_window(lib,x,rows)
+            matrices.append(x)
+            features.append(f)
+            records.append(dict(seed=seed,case=key,prior=prior,trace=trace,
+                                matrix=sha256(x.tobytes()).hexdigest(),**g))
+        print(seed,len(events),len(cases),flush=True)
+        (out/'observations.json').write_text(json.dumps(records,allow_nan=False))
+    f = torch.stack(features)
+    targets = np.array([r['cpu'] for r in records])
+    np.savez_compressed(out/'inputs.npz',history=history,matrices=matrices,features=f.numpy())
+    reports,predictions = {},{}
+    for init in (13,14):
+        for arm in ('local','peers'):
+            key = f'{arm}-{init}'
+            r,p,net = _pressure_probe(f,targets,records,init,arm=='peers')
+            reports[key],predictions[key] = r,p
+            torch.save(net.state_dict(),out/f'probe-{key}.pt')
+            print(key,r['parameters'],flush=True)
+    np.savez_compressed(out/'predictions.npz',**predictions)
+    (out/'metrics.json').write_text(json.dumps(reports,indent=2,allow_nan=False))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -2351,6 +2508,7 @@ def main():
     checks.add_argument('--pf-summary',type=Path,metavar='VALUE_DIR')
     checks.add_argument('--d-quality',type=Path,metavar='CONTROLS_JSON')
     checks.add_argument('--d-output',type=Path,metavar='QUALITY_DIR')
+    checks.add_argument('--d-competition',type=Path,metavar='QUALITY_DIR')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2428,6 +2586,8 @@ def main():
         return pf_value(lib,out,meta)
     if args.d_quality:
         return d_quality(lib,out,args.d_quality,meta)
+    if args.d_competition:
+        return d_competition(lib,out,args.d_competition,meta)
     if args.observe_latency:
         return observe_latency(lib,out,args.observe_latency,meta)
     if args.balanced_holdout:

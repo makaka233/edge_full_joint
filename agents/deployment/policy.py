@@ -31,6 +31,56 @@ class DirectMatrix39(nn.Module):
         return (self.cell_bias+(self.skip(features)+self.network(features)).squeeze(-1)-self.finish).flatten()
 
 
+class CompetitionMatrix39(nn.Module):
+    """Opt-in D branch. No change to the DirectMatrix39 training default."""
+    def __init__(self, base, *, peers=True):
+        super().__init__()
+        self.base = base
+        self.peers = peers
+        self.gate = nn.Sequential(nn.Linear(41, 16), nn.SiLU(), nn.Linear(16, 8), nn.Sigmoid())
+        self.encode = nn.Sequential(nn.Linear(49, 24), nn.SiLU(), nn.Linear(24, 16), nn.SiLU())
+        self.pressure = nn.Linear(16, 1)
+        self.score = nn.Linear(17, 2)
+        # Both arms start with the exact same action distribution as the base.
+        nn.init.zeros_(self.score.weight)
+        nn.init.zeros_(self.score.bias)
+
+    def messages(self, f):
+        """Use only prior placement and the original observation channels."""
+        if f.shape[-3:] != (28, 32, 39):
+            raise ValueError('Expected placement features (...,28,32,39)')
+        x, cpu = f[..., 11], 20*f[..., 5]
+        demand = (2*f[..., 0])*(8*f[..., 9])
+        if self.peers:
+            supply = (x*cpu).sum(-1, keepdim=True)
+        else:
+            # Local ablation has replica counts, but cannot see remote CPUs.
+            supply = 32*f[..., 12]*cpu
+        alternative = (supply-x*cpu).clamp_min(0.)
+        claim = demand/torch.where(supply>0, supply, torch.ones_like(supply))
+        claim = torch.where(supply>0, claim, 0.)
+        local = torch.cat((f, torch.log1p(torch.stack((alternative/20, claim), -1))), -1)
+        gate = self.gate(local)
+        if not self.peers:
+            return alternative, claim, gate*claim.unsqueeze(-1)
+        load = x*claim
+        message = gate*load.unsqueeze(-1)
+        return (alternative, load.sum(-2, keepdim=True)-load,
+                message.sum(-3, keepdim=True)-message)
+
+    def context(self, f):
+        other, pressure, peers = self.messages(f)
+        physical = torch.cat((torch.stack((other/20, pressure), -1), peers), -1)
+        hidden = self.encode(torch.cat((f, torch.log1p(physical)), -1))
+        return torch.cat((hidden, self.pressure(hidden)), -1)
+
+    def forward(self, features):
+        base = self.base(features)
+        stage, site = self.score(self.context(features)).unbind(-1)
+        delta = stage.mean(-1, keepdim=True)+(site-site.mean(-1, keepdim=True))
+        return base+delta.flatten()
+
+
 def decode_gaussian_scores(scores):
     """Original DirectMatrixPolicy.decode_scores coverage-first RAM/SSD projection.
 

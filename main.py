@@ -202,6 +202,7 @@ compare [--input FILE --output FILE]          List schemes or pair existing eval
 physical --output DIR                        Offline placement comparison, builds its own diagnostic DLL
 physical --d-quality CONTROLS --output DIR   Score first D proposals on matched full PF cohorts
 physical --d-output QUALITY_DIR --output DIR   Compare joint binary outputs on archived scores, no GS
+physical --d-competition QUALITY_DIR --output DIR   Measure D competition sensing on short paired windows
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)

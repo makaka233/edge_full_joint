@@ -109,6 +109,65 @@ def test_d_decoder_is_coverage_ram_ssd_only():
     assert x.shape==(28,32)
     assert x.any(axis=1).all()
 
+
+def test_competition_sums_match_capacity_and_change_only_with_peers():
+    from agents.deployment.policy import CompetitionMatrix39
+    from comparison.physical import _pressure_cases
+    from simulation.topology import CPU, WORK, STAGE_SERVICE
+    from simulation.demand import EvolvingDemand, H
+    demand = EvolvingDemand(8101)
+    demand.read(0,H)
+    demand.advance()
+    cases = list(_pressure_cases(8101,None))
+    x,y = [m for key,m in cases[:2]]
+    assert legal(x) and legal(y)
+    a,b = placement_features(x,demand),placement_features(y,demand)
+    net = CompetitionMatrix39(StrictP8(13).d)
+    other,pressure,_ = net.messages(a)
+    work = demand.history[-1].sum(0)[STAGE_SERVICE]*WORK/H
+    claim = (x.T*(work/(x@CPU))).T
+    np.testing.assert_allclose((x@CPU)[:,None]-x*CPU,other.numpy(),atol=1e-5)
+    np.testing.assert_allclose(claim.sum(0)-claim,pressure.numpy(),atol=1e-6)
+    assert claim.sum(0)@CPU==pytest.approx(work.sum())
+    same = (a==b).all(-1)&(a[...,11]==0)
+    local = CompetitionMatrix39(StrictP8(13).d,peers=False)
+    assert sum(p.numel() for p in net.parameters())==sum(p.numel() for p in local.parameters())
+    assert torch.equal(local.context(a)[same],local.context(b)[same])
+    assert (pressure[same]-net.messages(b)[1][same]).abs().max()>.01
+    torch.testing.assert_close(net.context(torch.stack([a,b]))[0],net.context(a))
+
+
+def test_competition_is_action_compatible_and_reachable_from_policy_gradient():
+    from agents.deployment.policy import CompetitionMatrix39
+    from simulation.demand import EvolvingDemand, H
+    base = StrictP8(14)
+    demand = EvolvingDemand(8102)
+    blank = placement_features(np.zeros((28,32),bool),demand)
+    demand.read(0,H)
+    demand.advance()
+    old = decode_scores_original(base.d(blank).detach().numpy())
+    f = placement_features(old,demand)
+    net = CompetitionMatrix39(base.d)
+    assert torch.equal(net(blank),base.d(blank))
+    assert torch.equal(net(f),base.d(f))
+    noise = torch.randn(896,generator=torch.Generator().manual_seed(14))
+    draw = (net(f)+base.sigma*noise).detach()
+    np.testing.assert_array_equal(decode_scores_original(draw.numpy()),base.propose(f,1))
+    # Two score-function steps with a unit test advantage; no training data.
+    opt = torch.optim.Adam(net.parameters(),lr=.003)
+    for _ in range(2):
+        opt.zero_grad()
+        mu = net(f)
+        draw = mu.detach()+base.sigma*noise
+        loss = -torch.distributions.Normal(mu,base.sigma).log_prob(draw).mean()
+        loss.backward()
+        for module in [net.score,net.gate,net.encode,net.pressure]:
+            assert all(torch.isfinite(p.grad).all() for p in module.parameters())
+        opt.step()
+    for module in [net.score,net.gate,net.encode,net.pressure]:
+        assert sum(p.grad.abs().sum() for p in module.parameters())>0
+    assert legal(decode_scores_original(net(f).detach().numpy()))
+
 @pytest.mark.parametrize("installs", [(), (1,), (1, 8)])
 def test_first_d_block_with_trainer_delayed_settlement(installs):
     # Clock fixture only. Like trainer.training, settle p-1 before finish_period(p).

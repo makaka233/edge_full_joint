@@ -1560,7 +1560,7 @@ def _pooled_d_scores(rows):
                 **{k:sum(r['n']*r[k] for r in rows)/n for k in ('capped_ms','native_ms')})
 
 
-def _d_probes(demand, plan, seed):
+def _d_probes(demand, plan, seed, bias_ablation=False):
     import torch
     from agents.timing.policy import StrictP8
     from agents.deployment.policy import decode_scores_original
@@ -1575,6 +1575,18 @@ def _d_probes(demand, plan, seed):
         scores = agent.d(features)
         mean = decode_scores_original(scores.numpy())
         sampled = agent.propose(features,1)
+        if bias_ablation:
+            # Intervention only on the next proposal. Keep the true bootstrap
+            # and reproduce the exact exploration vector from its seeded stream.
+            from copy import deepcopy
+            noise = agent.sigma*torch.randn(scores.shape,generator=torch.Generator().manual_seed(seed))
+            if not torch.equal(scores+noise,agent.proposals[1].latent):
+                raise ValueError('Exploration stream mismatch')
+            local = deepcopy(agent.d)
+            local.cell_bias.zero_()
+            scores = local(features)
+            mean = decode_scores_original(scores.numpy())
+            sampled = decode_scores_original((scores+noise).numpy())
     if agent.d_updates or not all(legal(x) for x in (old,mean,sampled)):
         raise ValueError('Unexpected update or invalid matrix')
     def measure(x):
@@ -1582,11 +1594,11 @@ def _d_probes(demand, plan, seed):
                     prior=_supply(x,plan['prior_rps']), observed=_supply(x,plan['observed_rps']))
     return dict(init=seed, bootstrap=measure(old), mean=measure(mean), sampled=measure(sampled),
                 sample_flips=int((sampled!=mean).sum()), mean_flips_from_boot=int((old!=mean).sum()),
-                bias_sd=float(agent.d.cell_bias.detach().std()),
-                feature_sd=float((scores-agent.d.cell_bias.detach().flatten()).std())), (old,mean,sampled)
+                bias_sd=0. if bias_ablation else float(agent.d.cell_bias.detach().std()),
+                feature_sd=float((scores if bias_ablation else scores-agent.d.cell_bias.detach().flatten()).std())), (old,mean,sampled)
 
 
-def deployment_audit(source, holdout, out):
+def deployment_audit(source, holdout, out, *, bias_ablation=False):
     """Reprice archived outcomes and measure the first real D proposal. No simulator steps."""
     import torch
     from simulation.demand import EvolvingDemand
@@ -1643,7 +1655,7 @@ def deployment_audit(source, holdout, out):
         np.testing.assert_array_equal(history.history[-1].sum(0)/H,plan['prior_rps'])
         del requests
         for init in TRAINING['seeds']:
-            probe, values = _d_probes((EvolvingDemand(seed),history),plan,init)
+            probe, values = _d_probes((EvolvingDemand(seed),history),plan,init,bias_ablation)
             probes.append(dict(demand=seed,**probe))
             matrices[f'i{init}_d{seed}'] = np.stack(values)
     comparisons = []
@@ -1661,7 +1673,7 @@ def deployment_audit(source, holdout, out):
     report = dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                   source=manifest['sha'], inputs=inputs, torch=torch.__version__, numpy=np.__version__,
                   prior_15=pooled, fresh_3=fresh, strong_static_source=previous['sha'],
-                  physical_gs=0, training_gs=0, cohort_scores=cohorts, proposals=probes,
+                  bias_ablation=bias_ablation, physical_gs=0, training_gs=0, cohort_scores=cohorts, proposals=probes,
                   demand_changes=comparisons)
     np.savez_compressed(out/'actions.npz',**matrices)
     (out/'audit.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n',encoding='utf-8')
@@ -1686,6 +1698,7 @@ def main():
     checks.add_argument('--final-check',type=Path,metavar='PRIOR_HOLDOUT')
     checks.add_argument('--audit-d',type=Path,nargs=2,metavar=('FINAL_CHECK','PRIOR_HOLDOUT'),
                         help='Reprice archived results and inspect untrained D, no simulation')
+    parser.add_argument('--ablate-d-bias',action='store_true',help='Audit only, on a temporary D copy')
     checks.add_argument('--match-holdout',type=Path,metavar='SCREEN_DIR')
     parser.add_argument('--recheck',type=Path,metavar='BALANCED_HOLDOUT')
     checks.add_argument('--balanced-holdout',type=Path,metavar='SCREEN_DIR')
@@ -1698,6 +1711,8 @@ def main():
     checks.add_argument('--capacity-check',type=Path)
     checks.add_argument('--cross-check',type=Path,help='Freeze each SD layout on the first holdout seed')
     args = parser.parse_args()
+    if args.ablate_d_bias and not args.audit_d:
+        parser.error('--ablate-d-bias requires --audit-d')
     if args.recheck and not args.match_holdout:
         parser.error('Use --recheck with --match-holdout')
     if (args.regional_load=='holdout') != bool(args.regional_screen):
@@ -1709,7 +1724,7 @@ def main():
     out = args.output
     out.mkdir(parents=True,exist_ok=False)
     if args.audit_d:
-        return deployment_audit(*args.audit_d,out)
+        return deployment_audit(*args.audit_d,out,bias_ablation=args.ablate_d_bias)
     if args.regional_report:
         prior = json.loads((args.regional_report/'manifest.json').read_text())
         if prior['physical_config']!=E or prior['services']!=S or prior['study']!='holdout':

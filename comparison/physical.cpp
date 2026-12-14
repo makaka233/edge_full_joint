@@ -23,6 +23,19 @@ extern "C" FAST_API void diagnostic_load_aware(void *handle) {
     fast_set_callbacks(handle,load_aware,nullptr);
 }
 
+// D05. Keep the completion observer on the calling thread. The worker owns
+// one live engine at a time and unbinds its output before closing the trial.
+static thread_local double *observed_finish = nullptr;
+static thread_local int observed_size = 0;
+extern "C" FAST_API void observe_buffer(double *dest, int size) {
+    observed_finish=dest;
+    observed_size=size;
+}
+extern "C" FAST_API void observe_finish(int owner, double when, int cancelled) {
+    if(owner>=0 && owner<observed_size)
+        observed_finish[owner]=cancelled ? -1. : when;
+}
+
 // Offered work up to this boundary. Reading counters never settles a live job.
 extern "C" FAST_API void diagnostic_load(void *handle, double *load) {
     const auto &e=*static_cast<Engine*>(handle);

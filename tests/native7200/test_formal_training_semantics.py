@@ -109,6 +109,37 @@ def test_d_decoder_is_coverage_ram_ssd_only():
     assert x.shape==(28,32)
     assert x.any(axis=1).all()
 
+@pytest.mark.parametrize("installs", [(), (1,), (1, 8)])
+def test_first_d_block_with_trainer_delayed_settlement(installs):
+    # Clock fixture only. Like trainer.training, settle p-1 before finish_period(p).
+    agent = StrictP8(13)
+    f = torch.zeros((28,32,39))
+    with torch.no_grad():
+        old = decode_scores_original(agent.d(f).numpy())
+    obs = np.zeros(74,np.float32)
+    actions = ['BOOTSTRAP']
+    agent.finish_period(0)
+    for p in range(1,10):
+        candidate = agent.propose(f,p)
+        action = 'REDEPLOY' if p in installs else 'KEEP'
+        actions.append(action)
+        agent.observe_decision(p,action,obs,candidate,old)
+        if p in installs:
+            assert not np.array_equal(candidate,old)
+            old = candidate
+        agent.settle(p-1,actions[p-1],-1.)
+        report = agent.finish_period(p)
+        if p<9:
+            assert not report['D_updates'] and not agent.d_updates
+    assert agent.d_updates==int(bool(installs))
+    assert report['D_updates'][0]['used']==len(installs)
+    if installs:
+        expected = [sum(agent.gamma**j for j in range(9-p)) for p in installs]
+        assert agent.d_baseline==pytest.approx(-np.mean(expected))
+    else:
+        assert agent.d_baseline is None
+
+
 def test_p8_original_32gs_warmup_8gs_credit_and_no_keep_credit():
     # Fictitious unit-only rewards; no fake physical performance claimed.
     m=StrictP8(13)

@@ -1,0 +1,587 @@
+{
+  "seed": 7403,
+  "trace": "bca1e4b4690261eb73d4a38210842bdea2120e8536c7f74de098d436d980c0fb",
+  "history": {
+    "day": 0,
+    "seconds": 7200,
+    "n": 1053872,
+    "requested": 0.5084448296296183,
+    "prior_rps": [
+      11.014027777777779,
+      5.3725,
+      38.19555555555556,
+      7.572916666666667,
+      7.269722222222223,
+      9.861944444444445,
+      5.381944444444445,
+      39.67930555555556,
+      21.44361111111111,
+      6.539444444444444
+    ],
+    "observed_rps": [
+      14.46513888888889,
+      5.606527777777778,
+      24.636944444444445,
+      7.434444444444445,
+      7.56875,
+      9.030555555555555,
+      4.814305555555555,
+      41.07416666666666,
+      25.195694444444445,
+      6.544583333333334
+    ],
+    "pilot_sha": "3fa3399c423f09524a542657ee9b2268bca7af356400cd89d315df05dd2edb3d"
+  },
+  "swapped": 7401,
+  "cohort": "8e064c79613372a25d0b147bf482e4d1b7b7a1a1427faa4a0dfc75e743cb3b4d",
+  "continuation": "4146f061054855c596e8ad3a84bcf75c24f4e0c97c45d5387d52a6b15cc144ed",
+  "responses": {
+    "13": {
+      "row_rms": 0.007241619764102508,
+      "position_rms": 0.010661952832002872,
+      "norm": 0.3858004566090169,
+      "kl": 0.2976839846394519,
+      "tv_bound": 0.3003555428919724,
+      "sigma": 0.5,
+      "logp": -655.3690185546875,
+      "history_flips": 5,
+      "exploration_flips": 88
+    },
+    "14": {
+      "row_rms": 0.03169564461055174,
+      "position_rms": 0.006522120244096896,
+      "norm": 0.9686320963204468,
+      "kl": 1.8764962760442865,
+      "tv_bound": 0.6672712166853119,
+      "sigma": 0.5,
+      "logp": -663.3224487304688,
+      "history_flips": 0,
+      "exploration_flips": 92
+    }
+  },
+  "arms": {
+    "fixed_default": {
+      "matrix": "9ce45873f84f9e927e224b9fbe5fe5a1033e1d4b4eab5f032b1c5e87d52c186a",
+      "replicas": 102,
+      "aware": false,
+      "reused": null,
+      "prior": {
+        "ratio": 0.7639111111111112,
+        "stages": [
+          7
+        ],
+        "hosts": [
+          3,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 0.5539805194802854,
+        "stages": [
+          1,
+          12,
+          15,
+          20
+        ],
+        "hosts": [
+          4,
+          6,
+          9,
+          12,
+          21,
+          27,
+          28,
+          29
+        ]
+      },
+      "holding": 0.20910184736911724,
+      "value": -2.8753010305418805,
+      "physical": {
+        "complete": true,
+        "arrivals": 1053872,
+        "mean": 266.6199183172763,
+        "p95": 586.8960043789912,
+        "p99": 852.0017469835244,
+        "maximum": 2193.681076185385,
+        "above_1500": 133,
+        "pending": 33,
+        "max_pending": 63,
+        "extra_count": 208,
+        "last_after_boundary": 0.6028585936837771,
+        "errors": [
+          4.778577533670614e-11,
+          2.2737367544323206e-13
+        ],
+        "wireless": 14.923260310065055,
+        "first": 24.538181395942665,
+        "between": 44.33076662961957,
+        "cpu": 182.82770998164904,
+        "share": 0.1662695229576441
+      }
+    },
+    "fixed": {
+      "matrix": "9ce45873f84f9e927e224b9fbe5fe5a1033e1d4b4eab5f032b1c5e87d52c186a",
+      "replicas": 102,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 0.7639111111111112,
+        "stages": [
+          7
+        ],
+        "hosts": [
+          3,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 0.5539805194802854,
+        "stages": [
+          1,
+          12,
+          15,
+          20
+        ],
+        "hosts": [
+          4,
+          6,
+          9,
+          12,
+          21,
+          27,
+          28,
+          29
+        ]
+      },
+      "holding": 0.20910184736911724,
+      "value": -2.487292272640929,
+      "physical": {
+        "complete": true,
+        "arrivals": 1053872,
+        "mean": 227.8190425271812,
+        "p95": 462.36399883759975,
+        "p99": 599.1695046955332,
+        "maximum": 1318.1554126813353,
+        "above_1500": 0,
+        "pending": 28,
+        "max_pending": 54,
+        "extra_count": 208,
+        "last_after_boundary": 0.32623811223766097,
+        "errors": [
+          4.75264272381537e-11,
+          1.7053025658242404e-13
+        ],
+        "wireless": 14.923260310065055,
+        "first": 24.1219700782908,
+        "between": 41.58079431484916,
+        "cpu": 147.19301782397622,
+        "share": 0.1825167635400282
+      }
+    },
+    "planned_default": {
+      "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+      "replicas": 101,
+      "aware": false,
+      "reused": null,
+      "prior": {
+        "ratio": 0.579443827160179,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12,
+          13,
+          25
+        ]
+      },
+      "observed": {
+        "ratio": 0.5998132275129014,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12,
+          13,
+          25
+        ]
+      },
+      "holding": 0.21091839181160368,
+      "value": -2.6997690267638914,
+      "physical": {
+        "complete": true,
+        "arrivals": 1053872,
+        "mean": 248.8850634952288,
+        "p95": 511.5743170971655,
+        "p99": 708.4026291741433,
+        "maximum": 2905.044158025703,
+        "above_1500": 66,
+        "pending": 31,
+        "max_pending": 64,
+        "extra_count": 208,
+        "last_after_boundary": 0.5345984475288788,
+        "errors": [
+          7.387246370171852e-11,
+          1.7053025658242404e-13
+        ],
+        "wireless": 14.923260310065055,
+        "first": 23.83794707782282,
+        "between": 39.35848043273456,
+        "cpu": 170.76537567460636,
+        "share": 0.15813918231975008
+      }
+    },
+    "planned": {
+      "matrix": "1e0e2d92c064d7c826213e4f5c26eadc35eefcc648a24a0792164a8a37aa769e",
+      "replicas": 101,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 0.579443827160179,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12,
+          13,
+          25
+        ]
+      },
+      "observed": {
+        "ratio": 0.5998132275129014,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12,
+          13,
+          25
+        ]
+      },
+      "holding": 0.21091839181160368,
+      "value": -2.3875661956934287,
+      "physical": {
+        "complete": true,
+        "arrivals": 1053872,
+        "mean": 217.66478038818252,
+        "p95": 427.745528960213,
+        "p99": 565.1266007157028,
+        "maximum": 1494.2595817369693,
+        "above_1500": 0,
+        "pending": 25,
+        "max_pending": 56,
+        "extra_count": 208,
+        "last_after_boundary": 0.34601074711827096,
+        "errors": [
+          8.200284895565346e-11,
+          1.7053025658242404e-13
+        ],
+        "wireless": 14.923260310065055,
+        "first": 24.548930490929386,
+        "between": 38.119367742634935,
+        "cpu": 140.07322184455316,
+        "share": 0.17512878139795057
+      }
+    },
+    "i13_boot": {
+      "matrix": "0c09c815959628beebef09bfe3c9fcf00ff7d0685dbd9059d9a391ce2a4a5e78",
+      "replicas": 116,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0612091300606836,
+        "stages": [
+          7,
+          19,
+          24
+        ],
+        "hosts": [
+          6,
+          8,
+          31
+        ]
+      },
+      "holding": 0.19425623156717747,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 129968,
+        "elapsed": 930,
+        "pending": 2606
+      }
+    },
+    "i13_mean": {
+      "matrix": "3617c4aedaafc051872db98de2302176b9199d6c758238ccc895c60a7bc41b4f",
+      "replicas": 117,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0953111111105158,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          3,
+          12
+        ]
+      },
+      "holding": 0.19214035962603995,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 45713,
+        "elapsed": 330,
+        "pending": 2671
+      }
+    },
+    "i13_swap": {
+      "matrix": "0e2e8c60508b677063a49ae250e479d8edb51cedec9b5d71a59b8904338d16cd",
+      "replicas": 116,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.4397520833333335,
+        "stages": [
+          7,
+          19
+        ],
+        "hosts": [
+          6,
+          8
+        ]
+      },
+      "observed": {
+        "ratio": 1.0612091300606836,
+        "stages": [
+          7,
+          19,
+          24
+        ],
+        "hosts": [
+          6,
+          8,
+          31
+        ]
+      },
+      "holding": 0.1941551768796775,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 129968,
+        "elapsed": 930,
+        "pending": 2603
+      }
+    },
+    "i13_draw": {
+      "matrix": "1f52a1935b3681c4a2eb43876b37afc7526ec3b67bf957378e378daccf6bc7db",
+      "replicas": 113,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.375549259258598,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "observed": {
+        "ratio": 1.4239044444437599,
+        "stages": [
+          19,
+          20
+        ],
+        "hosts": [
+          12,
+          27
+        ]
+      },
+      "holding": 0.19346054375013055,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 16629,
+        "elapsed": 120,
+        "pending": 2665
+      }
+    },
+    "i14_boot": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "holding": 0.2027133370057631,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      }
+    },
+    "i14_mean": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "aware": true,
+      "reused": "i14_boot",
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "holding": 0.2027133370057631,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      }
+    },
+    "i14_swap": {
+      "matrix": "320ab9ebf5aba2c3dc545f729ea48afd72900dfc66d175ed548096d9fb0ac095",
+      "replicas": 114,
+      "aware": true,
+      "reused": "i14_boot",
+      "prior": {
+        "ratio": 1.2808758284593431,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.3259029239758875,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          20,
+          23
+        ]
+      },
+      "holding": 0.2027133370057631,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 20766,
+        "elapsed": 150,
+        "pending": 2616
+      }
+    },
+    "i14_draw": {
+      "matrix": "e117cb0642903674a2d2fdd9ac2a3d6fd94163841c7b28394b14016252fb2ca4",
+      "replicas": 110,
+      "aware": true,
+      "reused": null,
+      "prior": {
+        "ratio": 1.8720492877482706,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "observed": {
+        "ratio": 1.9378581196570663,
+        "stages": [
+          20
+        ],
+        "hosts": [
+          23
+        ]
+      },
+      "holding": 0.19845395665722465,
+      "value": null,
+      "physical": {
+        "complete": false,
+        "reason": "budget",
+        "arrivals": 1053872,
+        "admitted": 12422,
+        "elapsed": 90,
+        "pending": 2631
+      }
+    }
+  }
+}

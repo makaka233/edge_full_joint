@@ -360,3 +360,90 @@ def run_continuous(out,args):
         write(out/'summary.json',result);print(json.dumps({k:v for k,v in result.items() if k!='rows'}),flush=True)
         return result
     finally:sim.close()
+
+
+def audit_deployment(out,folder,library):
+    """D13: fixed-state, fixed-RNG policy diagnostics, without physical advance."""
+    import ctypes as C
+    import os
+    from unittest.mock import patch
+    from agents.deployment.policy import JointPlacementPPO
+    torch.set_num_threads(1)
+    lib=connect_continuous(C.CDLL(str(library.resolve())))
+    original_categorical=torch.distributions.Categorical
+    inputs={}
+    def saved(path):
+        inputs[str(path)]=sha256(path.read_bytes()).hexdigest()
+        return torch.load(path,weights_only=False)
+    def probe(actor,obs,generator=None,trace=None):
+        probs=[]
+        def categorical(*args,**kwargs):
+            dist=original_categorical(*args,**kwargs)
+            probs.append(dist.probs.detach().double().numpy())
+            return dist
+        with torch.no_grad(),patch('torch.distributions.Categorical',side_effect=categorical):
+            x,tokens,logp,_,_=actor.action(obs,generator,trace=trace)
+        return x,tokens,float(logp),probs
+    def describe(probs,x):
+        coverage=probs[:28]
+        normalized=[]
+        for p in coverage:
+            p=p[p>0]
+            if len(p)>1:normalized.append(float(-(p*np.log(p)).sum()/np.log(len(p))))
+        return dict(copies=int(x.sum()),copies_by_stage=x.sum(1).tolist(),
+            coverage_entropy_over_log_legal_mean=float(np.mean(normalized)),
+            coverage_max_probability_mean=float(np.mean([p.max() for p in coverage])),
+            first_extra_stop_probability=float(probs[28][-1]),tokens=len(probs))
+    rows=[]
+    for seed in (20261215,20261216):
+        final_dir=folder/('resume02-seed20261215' if seed==20261215 else 'train-seed20261216')
+        final_path=Path(json.loads((final_dir/'summary.json').read_bytes())['checkpoint'])
+        final=saved(final_path)
+        for traffic in (127211,127212):
+            source_dir=folder/f'eval-before-{seed}-{traffic}'
+            path=source_dir/'initial.pt';before=saved(path)
+            h=lib.review_restore_training(os.fsencode(path.with_suffix('.chk')))
+            if not h:raise RuntimeError('Cannot restore audit state')
+            sim=Physical(lib,h)
+            try:
+                now=sim.now
+                obs=full_state(sim,before['source'],before['ledger'],before['old'],0,before['horizon'])
+                nets=[]
+                for state in (before,final):
+                    actor=JointPlacementPPO();actor.load_state_dict(state['actor']);nets.append(actor)
+                gen=torch.Generator();gen.set_state(before['generator'])
+                x0,t0,lp0,p0=probe(nets[0],obs,gen)
+                gen.set_state(before['generator'])
+                x1,t1,lp1,p1=probe(nets[1],obs,gen)
+                replay,_,lp1_on_old,p1_old=probe(nets[1],obs,trace=t0)
+                np.testing.assert_array_equal(replay,x0)
+                for version,x in (('before',x0),('after',x1)):
+                    expected=np.load(folder/f'eval-{version}-{seed}-{traffic}'/'action-0.npz')['matrix']
+                    np.testing.assert_array_equal(x,expected)
+                conditional=[]
+                for p,q in zip(p0,p1_old):
+                    support=p>0
+                    assert np.array_equal(support,q>0)
+                    conditional.append(float((p[support]*(np.log(p[support])-np.log(q[support]))).sum()))
+                assert sim.now==now==0.
+                rows.append(dict(seed=seed,traffic=traffic,physical_advance_s=0,
+                    before=describe(p0,x0),after=describe(p1,x1),
+                    changed_cells=int(np.count_nonzero(x0!=x1)),
+                    changed_stages=int(np.count_nonzero(np.any(x0!=x1,axis=1))),
+                    logp_before_trace_before=lp0,logp_before_trace_after=lp1_on_old,
+                    conditional_kl_sum_on_one_before_trace_not_full_policy_kl=sum(conditional),
+                    first_decision_total_variation=float(.5*np.abs(p0[0]-p1[0]).sum()),
+                    saved_first_actions_reproduced=True))
+            finally:sim.close()
+    report=dict(experiment='D13',kind='deployment_diagnosis_no_training',
+        sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        library=str(library.resolve()),library_sha256=sha256(library.read_bytes()).hexdigest(),
+        input_checkpoints=inputs,
+        code={p:sha256((PROJECT/p).read_bytes()).hexdigest() for p in
+              ('comparison/d09.py','comparison/physical.py','agents/deployment/policy.py')},
+        limitations=['Four recorded initial states only; no latency or reward measurement.',
+            'Conditional KL along one trace is not an exact whole-policy KL.',
+            'Entropy and changed cells do not establish deployment quality.'],results=rows)
+    write(out/'diagnosis.json',report)
+    print(json.dumps(rows),flush=True)
+    return report

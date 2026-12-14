@@ -2942,6 +2942,8 @@ def main():
     checks.add_argument('--d09',action='store_true',
                         help='D09: short DirectMatrix training on MixDemand with fixed scheduling')
     checks.add_argument('--d12',action='store_true',help='D12: full-state autoregressive PPO, continuous physics')
+    checks.add_argument('--d13-audit',type=Path,help='D13: read-only deployment policy audit of a D12 results directory')
+    parser.add_argument('--d13-library',type=Path)
     parser.add_argument('--d12-seed',type=int,default=20261215)
     parser.add_argument('--d12-traffic',type=int,default=127201)
     parser.add_argument('--d12-periods',type=int,default=8)
@@ -2999,6 +3001,10 @@ def main():
     if args.d09:
         from comparison.d09 import run
         return run(out)
+    if args.d13_audit:
+        from comparison.d09 import audit_deployment
+        if not args.d13_library:parser.error('--d13-audit requires --d13-library')
+        return audit_deployment(out,args.d13_audit,args.d13_library)
     if args.d12:
         from comparison.d09 import run_continuous
         if args.d12_periods<1 or args.d12_seconds<=0:parser.error('Invalid D12 budget')

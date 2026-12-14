@@ -2109,28 +2109,40 @@ def _d_response(mean, other, sigma):
                 norm=norm, kl=.5*(norm/sigma)**2, tv_bound=erf(norm/(2*sqrt(2)*sigma)))
 
 
-def _d_actions(seed, case):
-    """One real actor and one draw. No access to the scoring cohort."""
+def _d_history(seed, plan):
+    """Reconstruct the previous arrival cohort without advancing the physical engine."""
+    from simulation.demand import EvolvingDemand
+    history = EvolvingDemand(seed)
+    requests = history.read(0,H)
+    history.advance()
+    sample = stratified_pilot(requests,np.random.default_rng(8000+seed),block=40)
+    if sha256(sample.tobytes()).hexdigest()!=plan['pilot_sha']:
+        raise ValueError('Previous cohort mismatch')
+    np.testing.assert_array_equal(history.history[-1].sum(0)/H,plan['prior_rps'])
+    return history
+
+
+def _d_first_mean(agent, demand_seed, history):
     import torch
     from simulation.demand import EvolvingDemand
     from simulation.topology import placement_features
-    from agents.timing.policy import StrictP8
     from agents.deployment.policy import decode_scores_original
-    history = EvolvingDemand(case['seed'])
-    requests = history.read(0,H)
-    history.advance()
-    sample = stratified_pilot(requests,np.random.default_rng(8000+case['seed']),block=40)
-    if sha256(sample.tobytes()).hexdigest()!=case['history']['pilot_sha']:
-        raise ValueError('Previous cohort mismatch')
-    np.testing.assert_array_equal(history.history[-1].sum(0)/H,case['history']['prior_rps'])
-    agent = StrictP8(seed)
     with torch.no_grad():
-        blank = placement_features(np.zeros((28,32),bool),EvolvingDemand(case['seed']))
+        blank = placement_features(np.zeros((28,32),bool),EvolvingDemand(demand_seed))
         boot = decode_scores_original(agent.d(blank).numpy())
         features = placement_features(boot,history)
         scores = agent.d(features).numpy()
         mean = decode_scores_original(scores)
-        draw = agent.propose(features,1)
+    return boot, features, scores, mean
+
+
+def _d_actions(seed, case):
+    """One real actor and one draw. No access to the scoring cohort."""
+    from agents.timing.policy import StrictP8
+    agent = StrictP8(seed)
+    history = _d_history(case['seed'],case['history'])
+    boot,features,scores,mean = _d_first_mean(agent,case['seed'],history)
+    draw = agent.propose(features,1)
     if agent.d_updates or agent.d_proposals!=1:
         raise RuntimeError('Expected first untrained proposal')
     return dict(boot=boot,mean=mean,draw=draw,scores=scores,latent=agent.proposals[1].latent.numpy(),
@@ -2712,6 +2724,190 @@ def d_decision(lib,out,source,meta):
     _decision_eval(lib,out,models)
 
 
+TRANSFER_ARCHIVE = '46676aa13c1702d09ba8d23ab5a6f89f88ebd87c'
+TRANSFER_COLUMNS = ('all', 0, 5, 6, 8, 9, 11)
+
+
+def _legacy_pair(pair):
+    """Verify one two-window finite difference in the historical cost convention."""
+    pos, neg = pair['plus'], pair['minus']
+    for key in ('trace', 'requests', 'prefix'):
+        if pos[key] != neg[key]:
+            raise ValueError(f'Legacy pair mismatch: {key}')
+    if len(pos['prefix']) != pair['opening'] - 1:
+        raise ValueError('Invalid historical opening')
+    masks = []
+    for arm in (pos, neg):
+        for key in ('trace', 'requests', 'holding', 'switching', 'penalized_ms', 'rewards_by_period'):
+            if len(arm[key]) != 2:
+                raise ValueError('Expected two historical windows')
+        reward = -0.01*np.asarray(arm['penalized_ms']) - arm['holding'] - arm['switching']
+        if not np.isfinite(reward).all() or arm['switching'][1] != 0:
+            raise ValueError('Invalid historical hold')
+        np.testing.assert_allclose(reward, arm['rewards_by_period'], rtol=0, atol=1e-9)
+        np.testing.assert_allclose(reward.mean(), arm['reward'], rtol=0, atol=1e-9)
+        mask = np.unpackbits(np.frombuffer(bytes.fromhex(arm['matrix']), np.uint8)).reshape(28, 32)
+        if not mask.any(1).all():
+            raise ValueError('Missing historical stage')
+        masks.append(mask)
+    delta = pos['reward'] - neg['reward']
+    if np.array_equal(*masks) and delta != 0.:
+        raise ValueError('Identical legacy actions with different rewards')
+    np.testing.assert_allclose(delta, pair['reward_delta'], rtol=0, atol=1e-9)
+    return dict(delta=delta, bits=int(np.count_nonzero(masks[0] != masks[1])),
+                copies=int(masks[0].sum()) - int(masks[1].sum()))
+
+
+def _legacy_steps():
+    """Read only the pinned training receipts. Never import or execute old code."""
+    files, steps, pairs, traces = {}, {}, [], set()
+    for seed in range(20261113, 20261118):
+        def read_rows(name):
+            path = f'runs/results/DST_cold_v2_4400/training/workers/paired/{seed}/{name}.jsonl'
+            data = subprocess.check_output(['git', 'show', f'{TRANSFER_ARCHIVE}:{path}'], cwd=PROJECT)
+            files[path] = sha256(data).hexdigest()
+            return [json.loads(line) for line in data.splitlines()]
+
+        updates = read_rows('online_deployment')[:4]
+        ledger = read_rows('direct_deployment_pairs')
+        if [u['gs'] for u in updates] != [32, 64, 112, 144]:
+            raise ValueError('Missing historical update')
+        for u in updates:
+            rows = [p for p in ledger if (p['cycle'], p['period']) == (u['cycle'], u['period'])]
+            if tuple(u['directions']) != TRANSFER_COLUMNS or len(rows) != 14 or len(u['cases']) != 2:
+                raise ValueError('Historical direction mismatch')
+            deltas = []
+            for j, row in enumerate(rows):
+                opening, col = divmod(j, 7)
+                feature = 'all' if row['feature'] is None else row['feature']
+                if (row['case'], row['opening'], feature) != (
+                        u['cases'][opening], opening+1, TRANSFER_COLUMNS[col]):
+                    raise ValueError('Wrong opening or feature')
+                result = _legacy_pair(row)
+                for key in ('prefix', 'requests', 'trace'):
+                    if row['plus'][key] != rows[7*opening]['plus'][key]:
+                        raise ValueError('Inconsistent historical context')
+                traces.add(tuple(row['plus']['trace']))
+                pairs.append(dict(seed=seed, gs=u['gs'], case=row['case'], opening=opening+1,
+                                  feature=feature, **result))
+                deltas.append(result['delta'])
+            np.testing.assert_allclose(np.reshape(deltas, (2, 7)), u['raw_reward_delta'], rtol=0, atol=1e-9)
+        slope = np.array([u['slope_step'] for u in updates])
+        finish = np.array([u['finish_step'] for u in updates])
+        if (slope.shape != (4, 39) or not np.isfinite(slope).all() or not np.isfinite(finish).all()
+                or np.any(slope[:, np.setdiff1d(np.arange(39), TRANSFER_COLUMNS[1:])])):
+            raise ValueError('Unexpected historical step')
+        steps[seed] = dict(slope=slope.sum(0).tolist(), finish=float(finish.sum()),
+                           auxiliary_windows=sum(u['auxiliary_physical_windows'] for u in updates))
+    summary = {}
+    for column in TRANSFER_COLUMNS:
+        group = [r for r in pairs if r['feature'] == column]
+        delta = np.array([r['delta'] for r in group])
+        summary[str(column)] = dict(positive=int((delta > 0).sum()), negative=int((delta < 0).sum()),
+                                    median_delta=float(np.median(delta)),
+                                    median_bits=float(np.median([r['bits'] for r in group])),
+                                    median_copies=float(np.median([r['copies'] for r in group])))
+    return dict(archive=TRANSFER_ARCHIVE, files=files, steps=steps, pairs=pairs,
+                unique_two_window_traces=len(traces), summary=summary)
+
+
+def _transfer_matrices(mean, features, steps):
+    """All interventions precede decoding. No target traffic, search or action repair."""
+    from agents.deployment.policy import decode_scores_original
+    z = np.asarray(mean, dtype=np.float64).reshape(28, 32)
+    cases = {'base': z, 'minus': z-.60, 'plus': z+.60, 'ceiling': z-z.min()+1.}
+    for seed, step in steps.items():
+        shift = features @ np.asarray(step['slope']) - step['finish']
+        row = shift.mean(axis=1, keepdims=True)
+        cases[f'full-{seed}'] = z + shift
+        cases[f'row-{seed}'] = z + row
+        cases[f'site-{seed}'] = z + (shift-row)
+    actions = {key: decode_scores_original(value) for key, value in cases.items()}
+    # At fixed order, the second pass extends the very same greedy prefix.
+    for a, b in (('minus', 'base'), ('base', 'plus'), ('plus', 'ceiling')):
+        if np.any(actions[a] & ~actions[b]):
+            raise ValueError('Broken threshold nesting')
+    return actions
+
+
+def _transfer_report(actions, plans):
+    from simulation.reward import holding_cost
+    details, summary, cache = [], {}, {}
+    for (init, seed), arms in actions.items():
+        for name, x in arms.items():
+            ident = sha256(x.tobytes()).hexdigest()
+            others = [s for s in plans if s != seed]
+            row = dict(init=init, seed=seed, arm=name, matrix=ident, copies=int(x.sum()),
+                       bits=int(np.count_nonzero(x != arms['base'])), holding=holding_cost(x),
+                       wrong_bits={s: int(np.count_nonzero(x != actions[init,s][name])) for s in others})
+            for period in ('prior', 'observed'):
+                def bound(y):
+                    key = (seed, period, y.tobytes())
+                    if key not in cache:
+                        cache[key] = _supply(y, plans[seed][period+'_rps'])
+                    return cache[key]
+                match = bound(x)
+                wrong = {s: bound(actions[init,s][name])['ratio'] for s in others}
+                row[period] = dict(**match, wrong=wrong, excess=max(0., match['ratio']-1.),
+                                   wrong_excess=float(np.mean([max(0., v-1.) for v in wrong.values()])))
+            details.append(row)
+    for name in sorted({r['arm'] for r in details}):
+        group = [r for r in details if r['arm'] == name]
+        stats = dict(n=len(group), mean_bits=float(np.mean([r['bits'] for r in group])),
+                     mean_copies=float(np.mean([r['copies'] for r in group])),
+                     mean_holding=float(np.mean([r['holding'] for r in group])),
+                     different_histories=sum(v > 0 for r in group for v in r['wrong_bits'].values()))
+        for period in ('prior', 'observed'):
+            cases = [r[period] for r in group]
+            stats[period] = dict(over=sum(c['ratio'] > 1+1e-8 for c in cases),
+                                 mean_excess=float(np.mean([c['excess'] for c in cases])),
+                                 wrong_excess=float(np.mean([c['wrong_excess'] for c in cases])))
+        summary[name] = stats
+    return dict(summary=summary, details=details)
+
+
+def d_transfer(source, out):
+    import torch
+    from agents.timing.policy import StrictP8
+    torch.set_num_threads(1)
+    legacy = _legacy_steps()
+    proof = json.loads((source.parent/'verification.json').read_bytes())
+    if proof['sha'] != '38c406eb7e180e4cb770090bbe93d9481754964b':
+        raise ValueError('Expected the registered D_DECISION evidence')
+    plans, actions, inputs, boots = {}, {}, {}, {}
+    for seed in (*PF_SEEDS, 8401, 8402, 8403):
+        path = source/f'eval-{seed}.json'
+        data = path.read_bytes()
+        inputs[path.name] = sha256(data).hexdigest()
+        case = json.loads(data)
+        if case['seed'] != seed or inputs[path.name] != proof['files']['run01/'+path.name]:
+            raise ValueError('Mismatched D_DECISION record')
+        plans[seed] = case['plan']
+        history = _d_history(seed, plans[seed])
+        for init in (13, 14):
+            boot, f, z, base = _d_first_mean(StrictP8(init), seed, history)
+            if not np.array_equal(boots.setdefault(init, boot), boot):
+                raise ValueError('Bootstrap differs across histories')
+            if sha256(base.tobytes()).hexdigest() != case['arms'][f'base-{init}-mean']['matrix']:
+                raise ValueError('Original deterministic action mismatch')
+            actions[init, seed] = _transfer_matrices(z, f.numpy(), legacy['steps'])
+    report = _transfer_report(actions, plans)
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PROJECT, text=True).strip()
+    matrices = {f'{i}-{s}-{name}': x for (i,s), arms in actions.items() for name,x in arms.items()}
+    np.savez_compressed(out/'actions.npz', **matrices)
+    for name, obj in [('legacy', legacy), ('audit', report)]:
+        (out/f'{name}.json').write_text(json.dumps(obj, indent=2, allow_nan=False)+'\n', encoding='utf-8')
+    meta = dict(study='D_TRANSFER_20261214', sha=commit, decision_sha=proof['sha'], inputs=inputs,
+                archive=TRANSFER_ARCHIVE, histories=len(plans), states=len(actions), records=len(matrices),
+                unique_matrices=len({x.tobytes() for x in matrices.values()}),
+                history_seconds=H*len(plans), physical_seconds=0, updates=0, torch=torch.__version__,
+                numpy=np.__version__, python=sys.version, files={
+                    name: sha256((out/name).read_bytes()).hexdigest()
+                    for name in ('actions.npz', 'legacy.json', 'audit.json')})
+    (out/'manifest.json').write_text(json.dumps(meta, indent=2)+'\n', encoding='utf-8')
+    print(json.dumps(meta, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output',type=Path,required=True)
@@ -2726,6 +2922,8 @@ def main():
     checks.add_argument('--d-output',type=Path,metavar='QUALITY_DIR')
     checks.add_argument('--d-competition',type=Path,metavar='QUALITY_DIR')
     checks.add_argument('--d-decision',type=Path,metavar='COMPETITION_DIR')
+    checks.add_argument('--d-transfer',type=Path,metavar='DECISION_DIR',
+                        help='Replay legacy D score changes offline, without any physical steps')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2767,6 +2965,8 @@ def main():
         return deployment_audit(*args.audit_d,out,bias_ablation=args.ablate_d_bias)
     if args.d_output:
         return d_output_audit(args.d_output,out)
+    if args.d_transfer:
+        return d_transfer(args.d_transfer,out)
     if args.pf_summary:
         return pf_summary(args.pf_summary,out)
     if args.regional_report:

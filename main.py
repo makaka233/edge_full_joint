@@ -204,6 +204,7 @@ physical --d-quality CONTROLS --output DIR   Score first D proposals on matched 
 physical --d-output QUALITY_DIR --output DIR   Compare joint binary outputs on archived scores, no GS
 physical --d-competition QUALITY_DIR --output DIR   Measure D competition sensing on short paired windows
 physical --d-decision COMPETITION_DIR --output DIR   Fit independent D heads and verify frozen actions
+physical --d-transfer DECISION_DIR --output DIR   Audit legacy D updates on known histories, no GS
 physical --audit-d CHECK HOLDOUT --output DIR   Probe deployment and reprice saved cohorts, no physical steps
 physical --observe-latency CHECK --output DIR   Observe 6401 to completion with continuing traffic
 acceptance --output DIR                       Full 168 and 336 GS for two seeds (expensive)
@@ -231,7 +232,7 @@ Use fresh paths below runs/results/<ID> and --dry-run for a preview.''')
             'acceptance_status': 'UNVERIFIED_BACKUP_BLOCKED',
             'physical_execution_possible': (args.action in {'check', 'smoke', 'acceptance', *COMMANDS}
                 or (args.action == 'physical' and all(option_value(options, flag) is None
-                    for flag in ('--audit-d','--d-output')))),
+                    for flag in ('--audit-d','--d-output','--d-transfer')))),
         }
         if args.dry_run:
             print(json.dumps(preview, ensure_ascii=False, indent=2), flush=True)

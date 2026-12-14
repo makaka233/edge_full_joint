@@ -12,6 +12,58 @@ from comparison import Constraints, CurrentWork, Inputs, aggregate, choose_node,
 from comparison import run
 
 
+def test_transfer_pairs_require_same_trace_and_actual_two_window_rewards():
+    from comparison.physical import _legacy_pair
+    common = dict(trace=['a', 'b'], requests=[4, 7], prefix=[], holding=[.1, .1],
+                  switching=[.2, 0.], matrix=np.packbits(np.eye(28,32,dtype=bool)).tobytes().hex())
+    pair = dict(opening=1, reward_delta=1.,
+                plus=dict(**common, penalized_ms=[200.,300.], rewards_by_period=[-2.3,-3.1], reward=-2.7),
+                minus=dict(**common, penalized_ms=[300.,400.], rewards_by_period=[-3.3,-4.1], reward=-3.7))
+    with pytest.raises(ValueError, match='Identical'):
+        _legacy_pair(pair)
+    larger = np.eye(28,32,dtype=bool)
+    larger[0,1] = True
+    pair['plus']['matrix'] = np.packbits(larger).tobytes().hex()
+    assert _legacy_pair(pair) == dict(bits=1, copies=1, delta=1.)
+    with pytest.raises(ValueError, match='trace'):
+        _legacy_pair(dict(pair, minus=dict(pair['minus'], trace=['a','changed'])))
+    with pytest.raises(AssertionError):
+        _legacy_pair(dict(pair, plus=dict(pair['plus'], reward=-2.6)))
+
+
+def test_transfer_is_pre_decode_and_threshold_ceiling_is_nested():
+    from agents.deployment.policy import decode_scores_original
+    from comparison.physical import _transfer_matrices
+    rng = np.random.default_rng(863)
+    z = rng.normal(size=(28,32))
+    f = rng.normal(size=(28,32,2))
+    steps = {13: dict(slope=[0.,1.],finish=.13)}
+    arms = _transfer_matrices(z, f, steps)
+    for offset in (-10., -.1, .7, 1.1, 10.):
+        assert not np.any(decode_scores_original(z+offset) & ~arms['ceiling'])
+    delta = f[:,:,1]-.13
+    row = delta.mean(1,keepdims=True)
+    for name,shift in [('full',delta), ('row',row), ('site',delta-row)]:
+        np.testing.assert_array_equal(arms[name+'-13'],decode_scores_original(z+shift))
+
+
+def test_transfer_wrong_history_keeps_target_work_and_model(monkeypatch):
+    from comparison import physical
+    def supply(x, rates):
+        return dict(ratio=rates[0] / float(x.sum()))
+    monkeypatch.setattr(physical, '_supply', supply)
+    plans = {1: dict(prior_rps=[56],observed_rps=[112]), 2: dict(prior_rps=[84],observed_rps=[28])}
+    base = np.eye(28,32,dtype=bool)
+    extra = base | np.roll(base,1,axis=1)
+    arms = {(13,1):dict(base=base), (13,2):dict(base=extra),
+            (14,1):dict(base=extra), (14,2):dict(base=base)}
+    report = physical._transfer_report(arms,plans)
+    first = report['details'][0]
+    assert first['prior']['wrong'] == {2:1.} and first['observed']['wrong'] == {2:2.}
+    assert first['observed']['excess'] == 3. and first['observed']['wrong_excess'] == 1.
+    assert report['summary']['base']['different_histories'] == 4
+
+
 def test_d_audit_distinguishes_scoring_from_physical_deadline():
     from comparison.physical import _deployment_scores
     g = dict(arrivals=4,completed=3,timeout=1,mean=200.,capped=525.,native=3025.,

@@ -1,0 +1,27 @@
+{
+  "sha": "7c3ee4f342437d3de748ef6138181cc1de146be9",
+  "verified_tapes": 4,
+  "distinct_requests": 15317380,
+  "peak": 81,
+  "min_period_advantage_ms": 21.376830862102963,
+  "observed_work_range_cu_s": [
+    116.5052685185258,
+    116.92234259259993
+  ],
+  "by_state": {
+    "1": {
+      "A_ms": 222.52628320599104,
+      "B_ms": 266.5695347957633,
+      "difference_ms": 44.04325158977224,
+      "faster_pct": 16.522237480557077,
+      "arrivals": 7453585
+    },
+    "-1": {
+      "A_ms": 230.32597829284302,
+      "B_ms": 205.80248937564207,
+      "difference_ms": 24.52348891720095,
+      "faster_pct": 10.647296105705056,
+      "arrivals": 7863795
+    }
+  }
+}

@@ -2939,6 +2939,8 @@ def main():
                         help='ENV_DEMAND01: paired service mix and serviceability check')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
+    checks.add_argument('--d06-review',type=Path,metavar='RUN',
+                        help='D06_IMPL01: check archived actions, input streams and feedback')
     checks.add_argument('--window-study', type=Path, metavar='TRACE_DIR')
     checks.add_argument('--deployment-value', type=Path, metavar='DEMAND_ROUND')
     checks.add_argument('--work-study', type=Path, metavar='TRACE_DIR')
@@ -2979,6 +2981,9 @@ def main():
     if args.d06:
         from comparison.d06 import run
         return run(out,args.d06)
+    if args.d06_review:
+        from comparison.d06_review import verify
+        return verify(args.d06_review,out)
     if args.env_demand:
         from comparison.env_mix import run
         return run(out,args.env_demand)

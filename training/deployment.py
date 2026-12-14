@@ -120,6 +120,29 @@ def pair_loss(mean, pair, positive, negative):
     return -(slope * (mean * pair.noise.detach()).sum(-1)).mean()
 
 
+def startup_pair_loss(mean, pair, passed, warm):
+    """Two-GS startup score estimator with a separate score at each decision.
+
+    passed counts consecutive 30-second checks in each arm. Only a surviving
+    arm has a second decision. Its own return-to-go multiplies its own signed
+    noise; the two second states generally differ. No completed-only filter.
+    """
+    if len(passed) != 2 or len(warm) != 2:
+        raise ValueError("Need both arms")
+    if any(type(k) is not int or not 0 <= k <= 480 for k in passed):
+        raise ValueError("Invalid number of passed startup checks")
+    loss = pair_loss(mean, pair, passed[0]/480, passed[1]/480)
+    for k, score in zip(passed, warm):
+        if (k >= 240) != (score is not None):
+            raise ValueError("Missing or spurious second decision")
+        if score is not None:
+            second_mean, signed_eps = score
+            if second_mean.shape != mean.shape or signed_eps.shape != mean.shape:
+                raise ValueError("Wrong second score shape")
+            loss = loss - ((k-240)/480) * (second_mean*signed_eps.detach()).sum() / (2*pair.sigma)
+    return loss
+
+
 def joint_losses(mean, decision, value, target):
     """Joint policy loss and separate pre-proposal critic regression."""
     sample = decision.joint_sample

@@ -4,7 +4,7 @@
 
 // Comparison only. Estimate dispatch to each eligible host from the existing
 // 24 observable features. Network transfer and CPU backlog can overlap.
-static int load_aware(int,double,int,const float *obs,const unsigned char *mask) {
+extern "C" FAST_API int load_aware(int,double,int,const float *obs,const unsigned char *mask) {
     int best=-1;
     double score=numeric_limits<double>::infinity();
     for(int n=0;n<32;n++) if(mask[n]){

@@ -222,6 +222,25 @@ def test_p8_t_168_boundary_is_true_terminal_without_d_clock_reset():
     assert m.d_updates==0  # test supplied no executed D candidates
 
 
+def test_stage_cancellation_charges_only_elapsed_stage_time():
+    from simulation.environment import Runner
+    from agents.deployment.policy import decode_scores_original
+    r=Runner('A')
+    try:
+        r.set_layout(decode_scores_original(np.full((28,32),-10.)))
+        r.set_native_s24(StrictS(13).online,seed=13)
+        r.arrivals([dict(arrival=.0002*i,id=i,user=i,access=i%32,service=i%10)
+                    for i in range(120)])
+        r.advance(2.)
+        samples,info=r.drain_samples24()
+        cancelled=[s for s in samples if s['timed_out']]
+        assert len(cancelled)==r.macro(0)['timed_out']>0
+        assert info['pending_stages']==0 and all(s['terminal'] for s in cancelled)
+        assert all(-1.5<=s['reward']<=0 for s in samples)
+    finally:
+        r.close()
+
+
 def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_path):
     """Actual 7200-s boundary; 120 real deadline cancellations, no proxy Reward."""
     from simulation.environment import Runner
@@ -273,7 +292,7 @@ def test_native_bad_legal_layout_cross_gs_deadline_and_full_state_restore(tmp_pa
             assert a['pending']==0
             assert a['arrived']==a['completed']+a['timed_out']==120
             assert a['timed_out']==120
-            assert a['mean_penalized_s']==11.5  # 1.5s cutoff + 10s penalty
+            assert abs(a['mean_penalized_s']-1.5)<1.e-9  # actual queue residence, no surcharge
             assert r.verify()['code']==resumed.verify()['code']==0
             assert r.active()==resumed.active()==0
             assert r.statistics()==resumed.statistics()

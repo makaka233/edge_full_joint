@@ -38,8 +38,8 @@ SOURCES = [*SOURCE_FILES, CONTRACT]
 
 METRIC_UNITS = {
     'gs': '7200 physical seconds; not a representative window',
-    'e2e_penalized_ms': 'milliseconds, all arrival-owned requests',
-    'mean_penalized_s': 'seconds, all arrival-owned requests',
+    'e2e_penalized_ms': 'legacy field, mean elapsed ms until completion or cancellation, no surcharge',
+    'mean_penalized_s': 'legacy field, mean elapsed seconds until completion or cancellation, no surcharge',
     'holding_cost': 'original normalized footprint cost per GS',
     'switch_cost': 'original normalized footprint change cost',
     'reward_raw': '-(10 * mean_penalized_s + holding_cost + switch_cost)',

@@ -54,7 +54,7 @@ def validate(folder,seed,steps,*,complete=True,rss_cap_gib=None):
         assert all(int(x['completed'])+int(x['timed_out'])==int(x['arrived']) for x in records)
         assert all(str(x['reward_source'])=='FULL_PHYSICAL_ARRIVAL_PERIOD' for x in records)
         assert all(math.isfinite(float(x['reward_raw'])) and math.isfinite(float(x['e2e_penalized_ms'])) for x in records)
-        assert all(0<=float(x['e2e_penalized_ms'])<=11500.+1e-6 for x in records)
+        assert all(0<=float(x['e2e_penalized_ms'])<=1500.+1e-6 for x in records)
         summary=json.loads((folder/f'seed{seed}_summary.json').read_text())
         assert summary['status']=='DONE'
         assert summary['traffic_scale']==1.,('Formal acceptance mixed with diagnostic traffic',seed)

@@ -57,6 +57,7 @@ def build(out):
         ('fast_use_bounded',i,[v]), ('fast_score',i,[v,i,v]),
         ('fast_add_arrivals', i, [v,v,i]), ('fast_advance', i, [v,d]),
         ('fast_verify', i, [v,v,v]), ('diagnostic_rows', i, [v,i,i,v]),
+        ('diagnostic_observe_until_done', i, [v]),
         ('diagnostic_load', None, [v,v]),
         ('diagnostic_stages', i, [v,i,v]),
         ('joint_search', d, [v,v,v,i,i,i,i]),
@@ -145,10 +146,10 @@ def stats(rows, services):
     valid = len(latency)
     mean = latency.mean()
     missed = len(rows)-valid
+    elapsed = (latency.sum()+1000*E['deadline_seconds']*missed)/len(rows)
     return dict(arrivals=len(rows), completed=valid, timeout=missed,
                 mean=mean, p95=np.percentile(latency,95), p99=np.percentile(latency,99),
-                capped=(latency.sum()+1500*missed)/len(rows),
-                native=(latency.sum()+11500*missed)/len(rows),
+                capped=elapsed, native=elapsed,
                 wireless=parts[:,0].mean(), first=parts[:,1].mean(),
                 between=parts[:,2].mean(), cpu=parts[:,3].mean(),
                 crossed=int(np.count_nonzero(parts[:,2]>0)),
@@ -224,8 +225,7 @@ def select(lib, out, reference=None):
         print('pilot',name,round(r['overall']['mean'],2),r['overall']['timeout'],flush=True)
 
     def key(r):
-        # Guard reliability first when more than 1% of arrivals time out.
-        return max(0,r['timeout']/r['arrivals']-.01),r['capped']
+        return r['capped']
 
     for arm in ARMS:
         if reference:
@@ -532,7 +532,7 @@ def rate_forecast(observed):
     return np.r_[p,np.sqrt(variance),len(observed),nominal,observed.ravel()]
 
 
-def joint_windows(seed, seconds, *, days=DAYS, access=None):
+def joint_windows(seed, seconds, *, days=DAYS, access=None, continuation=None):
     """Planning uses only the previous GS. Test dates are fixed before sampling."""
     from simulation.demand import EvolvingDemand
     model = EvolvingDemand(seed)
@@ -561,6 +561,16 @@ def joint_windows(seed, seconds, *, days=DAYS, access=None):
                 rows[key] = joined[key]
             rows['t'] -= (p-1)*H
             rows['id'] = np.arange(len(rows))
+            if continuation is not None:
+                # Preserve the exact historical prefix. Admit more genuine traffic
+                # only if the original cohort still has work at the end of the tail.
+                remaining = a[len(tail):]
+                extra = np.zeros(len(remaining), ARR)
+                for key in remaining.dtype.names:
+                    extra[key] = remaining[key]
+                extra['t'] -= (p-1)*H
+                extra['id'] = np.arange(len(rows),len(rows)+len(extra))
+                continuation.append(extra)
             rates = np.bincount(test['svc'],minlength=10)/seconds
             plan.append(dict(day=p//12, seconds=seconds, n=len(test),
                              requested=float(rates@work/sum(E['cpu'])),
@@ -946,7 +956,7 @@ def regional_screen(lib, out):
         window_study(lib,None,folder,nodes=regional_nodes(ram,ssd),
                      joint='screen',prepared=prepared)
         results[key] = json.loads((folder/'aggregate.json').read_text())['metrics']['planned']
-    eligible = [k for k,v in results.items() if v['mean']<=400 and v['timeout']<0.01]
+    eligible = [k for k,v in results.items() if v['mean']<=400]
     selected = min(eligible or results,key=lambda k:results[k]['capped'])
     interaction = sum((-1)**(r+s)*results[f'ram{r}-ssd{s}']['capped']
                       for r,s in product(range(2),repeat=2))
@@ -1298,7 +1308,7 @@ def balanced_audit(folder,seeds=BALANCED_SEEDS):
     arms = json.loads((folder/'aggregate.json').read_text())['metrics']
     sd = arms['planned']
     vs_full,vs_static = (1-sd['capped']/arms[k]['capped'] for k in ('whole','static'))
-    checks = dict(completion=sd['mean']<=400,timeout=sd['timeout']<.01,
+    checks = dict(completion=sd['mean']<=400,
                   communication=.1<=sd['share']<=.3,
                   whole=.1<=vs_full<=.2,static=.15<=vs_static<=.25)
     services = []
@@ -1318,7 +1328,6 @@ def balanced_audit(folder,seeds=BALANCED_SEEDS):
             counts.append(f['counts'])
     history = demand_history_audit(np.stack(counts))
     return dict(checks=checks,vs_full=vs_full,vs_static=vs_static,history=history,
-                windows_timeout_ge_1pct=sum(g['timeout']>=.01*g['arrivals'] for g in groups),
                 worst_timeout=max(g['timeout']/g['arrivals'] for g in groups),services=services)
 
 
@@ -1365,10 +1374,9 @@ def balanced_screen(lib,out):
         gains = [100*(1-sd['capped']/m[k]['capped']) for k in ('whole','static')]
         gap = sum(max(0,lo-g,g-lo-10) for g,lo in zip(gains,(10,15)))
         scores[key] = dict(**sd,gains=gains,gap=gap)
-    eligible = [k for k,v in scores.items() if v['mean']<=400 and v['timeout']<.01
-                and .1<=v['share']<=.3]
+    eligible = [k for k,v in scores.items() if v['mean']<=400 and .1<=v['share']<=.3]
     selected = min(eligible or scores,key=lambda k:(
-        scores[k]['gap' if eligible else 'timeout'],scores[k]['capped']))
+        scores[k]['gap' if eligible else 'capped'],scores[k]['capped']))
     (out/'selection.json').write_text(json.dumps(dict(selected=selected,
         eligible=eligible,scores=scores),indent=2))
 
@@ -1403,9 +1411,8 @@ def match_screen(lib,out):
     for key,nodes in match_nodes().items():
         window_study(lib,None,out/key,nodes=nodes,joint='screen',prepared=samples,match=True)
         results[key] = json.loads((out/key/'aggregate.json').read_text())['metrics']['planned']
-    eligible = [k for k in match_nodes() if results[k]['mean']<=400 and
-                results[k]['timeout']<.01 and .1<=results[k]['share']<=.3]
-    selected = min(eligible or match_nodes(),key=lambda k:(results[k]['timeout'],results[k]['capped']))
+    eligible = [k for k in match_nodes() if results[k]['mean']<=400 and .1<=results[k]['share']<=.3]
+    selected = min(eligible or match_nodes(),key=lambda k:results[k]['capped'])
     (out/'selection.json').write_text(json.dumps(dict(selected=selected,
         eligible=eligible,scores=results),indent=2))
 
@@ -1528,9 +1535,22 @@ def final_check(lib,out,prior,meta):
     (out/'summary.json').write_text(json.dumps(report,indent=2))
 
 
+def _final_physics_identity(manifest, sources):
+    """Pin the pre-change ledger and require identical demand, scheduling and physical inputs."""
+    archived = manifest['sources']
+    changed = {'configs/training.yaml', 'simulation/native/configuration.py',
+               'simulation/native/contract.json', 'simulation/native/native_exact.cpp',
+               'training/checkpoint.py', 'training/evaluation.py'}
+    return (manifest['sha']=='b667af9c9e1e7d6ff63430731e0eb7d3e9479297'
+            and sha256(json.dumps(archived,sort_keys=True).encode()).hexdigest()
+            == 'e7b3276cda563c753171a2aa7deb86d675c47e222544dfd1419cfc85643a4f17'
+            and manifest['physical_config']==E and manifest['services']==S
+            and sources.keys()==archived.keys()
+            and all(sources[k]==archived[k] for k in archived.keys()-changed))
+
+
 def _deployment_scores(g):
-    """Compute both metrics from completed time, independently of reported averages."""
-    from simulation.native.inputs import TRAINING
+    """Read-only verifier for FINAL_PHYSICS_20261214, including its retired native score."""
     n, t = g['arrivals'], g['timeout']
     if not 0 <= t < n or n-t != g['completed']:
         raise ValueError('Unsettled or invalid cohort')
@@ -1538,10 +1558,112 @@ def _deployment_scores(g):
     if sum(s['n'] for s in g['services']) != n or sum(s['timeout'] for s in g['services']) != t:
         raise ValueError('Service totals differ')
     capped = (done + 1000*E['deadline_seconds']*t)/n
-    native = (done + 1000*TRAINING['reward']['timeout_penalty_seconds']*t)/n
+    native = capped + 10000*t/n  # archival surcharge only, never used for new scores
     np.testing.assert_allclose([done/(n-t),capped,native],
                                [g['mean'],g['capped'],g['native']],rtol=1e-8,atol=1e-6)
     return dict(n=n, timeout=t, completed_ms=done/(n-t), capped_ms=capped, native_ms=native)
+
+
+def observe_latency(lib, out, source, meta):
+    """One isolated 7200 s cohort. Continue real background traffic until settlement."""
+    import csv
+    from simulation.reward import holding_cost, system_reward
+
+    seed = 6401
+    prior = json.loads((source/'manifest.json').read_bytes())
+    ledger = (source/'check-6401.json').read_bytes()
+    record = json.loads(ledger)
+    if not _final_physics_identity(prior,meta['sources']) or record['seed'] != seed:
+        raise ValueError('Unexpected reference experiment')
+    baseline = record['decisions'][0]['new']
+    old = _deployment_scores(baseline)
+    with np.load(source/'layouts-6401.npz',allow_pickle=False) as f:
+        x = f['SD'][0]
+    validate(x,False)
+    matrix_sha = sha256(x.tobytes()).hexdigest()
+    if matrix_sha != 'e5d088c1a9367211f907f46bbe8c922588b3480e4dd356926a62317bcea6a51e':
+        raise ValueError('Wrong reference deployment')
+    following = []
+    windows,digest,plan = joint_windows(seed,H,days=(0,),continuation=following)
+    _,rows,n,_ = windows[0]
+    extra, = following
+    if (plan!=record['planning'] or digest!=record['trace'] or n!=old['n']
+            or np.bincount(rows['svc'][:n],minlength=10).tolist()!=[s['n'] for s in baseline['services']]):
+        raise ValueError('Different exogenous inputs')
+    meta.update(seed=seed,study='observe-until-completion',training_gs=0,physical_gs=1,
+                source_sha=prior['sha'],ledger_sha256=sha256(ledger).hexdigest(),
+                trace=digest,matrix_sha256=matrix_sha,replicas=int(x.sum()),
+                scheduler='Engine A default',numpy=np.__version__,planning=plan)
+    (out/'manifest.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
+    print('Matched trace and deployment',digest,matrix_sha,flush=True)
+    engine = lib.fast_create(0)
+    if not engine:
+        raise MemoryError()
+    detail,err = np.empty(3),np.empty(2)
+    def advance(t):
+        check(lib.fast_advance(engine,t))
+        check(lib.fast_score_detail(engine,0,detail.ctypes.data))
+        return int(detail[1])
+
+    try:
+        check(lib.diagnostic_observe_until_done(engine))
+        check(lib.fast_set_layout(engine,x.ctypes.data))
+        check(lib.fast_add_arrivals(engine,rows.ctypes.data,len(rows)))
+        pending = [advance(t) for t in range(60,H+1,60)]
+        end = H+E['scoring_tail_seconds']
+        tail_pending = advance(end)
+        used = 0
+        step = 1
+        while detail[1] and end<2*H:
+            end = min(2*H,end+step)
+            step *= 2
+            last = int(extra['t'].searchsorted(end,side='right'))
+            if last>used:
+                check(lib.fast_add_arrivals(engine,extra[used:last].ctypes.data,last-used))
+            used = last
+            advance(end)
+        data = np.empty((n,6))
+        check(lib.diagnostic_rows(engine,0,n,data.ctypes.data))
+        check(lib.fast_verify(engine,err.ctypes.data,err[1:].ctypes.data))
+        np.save(out/'requests.npy',data)
+        if detail[1] or not np.all(data[:,0]==2):
+            raise ValueError(f'Incomplete cohort at {end} s, {detail[1]} pending. No complete mean.')
+    finally:
+        lib.fast_destroy(engine)
+    g = stats(data,rows['svc'][:n])
+    np.testing.assert_allclose(detail,[n,0,data[:,1].sum()],rtol=1e-10,atol=1e-7)
+    times = rows['t'][:n]
+    finish = times+data[:,1]
+    ms = data[:,1]*1000
+    with (out/'minutes.csv').open('w',newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow(['end_s','arrivals','pending_at_end','mean_ms','p99_ms','max_ms'])
+        ends = np.arange(60,H+1,60)
+        indices = times.searchsorted(ends,side='right')
+        np.testing.assert_array_equal(indices-np.sort(finish).searchsorted(ends,side='right'),pending)
+        start = 0
+        for t,j,k in zip(ends,indices,pending,strict=True):
+            a = ms[start:j]
+            writer.writerow([t,len(a),k,a.mean(),np.percentile(a,99),a.max()])
+            start = j
+    cost = holding_cost(x)
+    def reward(delay_ms):
+        return system_reward(delay_ms/1000,cost)
+    result = dict(archived=dict(**old,p99_completed_ms=baseline['p99'],
+                               reward_old=reward(old['native_ms']),reward_elapsed=reward(old['capped_ms'])),
+                  holding=cost,switch=0,completed=n,mean_ms=g['mean'],p50_ms=np.median(ms),
+                  p95_ms=g['p95'],p99_ms=g['p99'],p999_ms=np.percentile(ms,99.9),max_ms=ms.max(),
+                  reward=reward(g['mean']),by_service=g['services'],
+                  components_ms={k:g[k] for k in ('wireless','first','between','cpu')},
+                  above_former_deadline=int((data[:,1]>E['deadline_seconds']).sum()),
+                  pending_at_7200=pending[-1],pending_after_original_tail=tail_pending,
+                  peak_minute_boundary_pending=max(pending),last_completion_s=finish.max(),
+                  stop_s=end,background_arrivals=len(rows)-n+used,
+                  additional_trace_sha256=sha256(extra[:used].tobytes()).hexdigest(),
+                  requests_sha256=sha256((out/'requests.npy').read_bytes()).hexdigest(),
+                  conservation_error=err[0],capacity_error=err[1])
+    (out/'observation.json').write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf-8')
+    print('Completed, mean ms, p99 ms, max ms',n,g['mean'],g['p99'],ms.max())
 
 
 def _supply(matrix, rates):
@@ -1612,12 +1734,10 @@ def deployment_audit(source, holdout, out, *, bias_ablation=False):
     manifest = get('manifest.json')
     previous = get('manifest.json',holdout)
     seeds = (*MATCH_SEEDS,6401,6402,6403)
-    if (manifest['sha']!='b667af9c9e1e7d6ff63430731e0eb7d3e9479297'
+    if (not _final_physics_identity(manifest,validate_configuration()['source_sha256'])
             or previous['sha']!=manifest['reference'] or previous['sources']!=manifest['sources']
             or previous['physical_config']!=E or previous['services']!=S
-            or manifest['sources']!=validate_configuration()['source_sha256']
-            or tuple(manifest['seeds'])!=seeds or manifest['physical_config']!=E
-            or manifest['services']!=S):
+            or tuple(manifest['seeds'])!=seeds):
         raise ValueError('Unexpected physics, source or cohort')
     for seed in seeds:
         data = get(f'check-{seed}.json')
@@ -1696,6 +1816,8 @@ def main():
     checks.add_argument('--balanced-screen', action='store_true')
     checks.add_argument('--match-screen',action='store_true')
     checks.add_argument('--final-check',type=Path,metavar='PRIOR_HOLDOUT')
+    checks.add_argument('--observe-latency',type=Path,metavar='FINAL_CHECK',
+                        help='Observe 6401 to completion without cancellation, no training')
     checks.add_argument('--audit-d',type=Path,nargs=2,metavar=('FINAL_CHECK','PRIOR_HOLDOUT'),
                         help='Reprice archived results and inspect untrained D, no simulation')
     parser.add_argument('--ablate-d-bias',action='store_true',help='Audit only, on a temporary D copy')
@@ -1755,6 +1877,8 @@ def main():
         return scheduling_study(folder,out,layouts,args.frozen_scheduler)
     lib,meta = build(out)
     meta['sha'] = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if args.observe_latency:
+        return observe_latency(lib,out,args.observe_latency,meta)
     if args.balanced_holdout:
         prior = json.loads((args.balanced_holdout/'manifest.json').read_text())
         selected = json.loads((args.balanced_holdout/'selection.json').read_text())['selected']

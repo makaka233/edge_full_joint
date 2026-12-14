@@ -86,7 +86,7 @@ def test_real_physical_stress_keep_redeploy_cross_boundary_and_restore(tmp_path,
             for q in a['scores']:
                 assert q['pending']==0
                 assert q['arrived']==q['completed']+q['timed_out']
-                assert 0<=q['mean_penalized_s']<=11.5+1e-8
+                assert 0<=q['mean_penalized_s']<=1.5+1e-8
         finally:
             restored.close()
     finally:

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from simulation.native.paths import RESULTS
+from simulation.native.inputs import ENVIRONMENT
 
 PACKAGE = Path(__file__).parent / "exp116_frozen"
 SCHEMES = {
@@ -67,10 +68,11 @@ def native(rows):
                 and 0 < n == row["completed"] + row["timed_out"] and 28 <= row["replicas"] <= 896,
                 "Invalid native counts")
         ms, cost, reward = row["e2e_penalized_ms"], row["holding_cost"], row["raw_reward"]
-        # Completed requests take <= 1.5 seconds and every timeout contributes 11.5.
-        penalty = 11500 * row["timed_out"] / n
+        limit = 1000 * ENVIRONMENT["deadline_seconds"]
+        require(not row["timed_out"] or row.get("delay_metric") == "elapsed_to_completion_or_cancellation",
+                "Unknown or historical cancellation scoring")
         require(all(type(x) in (int, float) and math.isfinite(x) for x in (ms, cost, reward))
-                and penalty - 1e-5 <= ms <= penalty + 1500 * row["completed"] / n + 1e-5
+                and limit * row["timed_out"] / n - 1e-5 <= ms <= limit + 1e-5
                 and ms >= 0 and cost >= 0 and math.isclose(reward, -.01*ms - cost, abs_tol=1e-9),
                 "Invalid native delay, fee or reward")
         layout = row["replicas"], cost

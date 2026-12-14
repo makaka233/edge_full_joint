@@ -24,6 +24,22 @@ def test_d_audit_distinguishes_scoring_from_physical_deadline():
         _deployment_scores(dict(g,native=525.))
 
 
+def test_new_physical_scores_have_no_surcharge():
+    from comparison.physical import stats
+    rows = np.array([[2,.2,.02,.03,.05,.1]]*3 + [[3,1.5,0,0,0,0]])
+    g = stats(rows,np.zeros(4,dtype=int))
+    assert g['mean']==200 and g['capped']==g['native']==525
+    paired = native_rows()
+    paired[0].update(completed=9,timed_out=1)
+    with pytest.raises(ValueError,match='historical'):
+        run.native(paired)
+    paired[0]['delay_metric'] = 'elapsed_to_completion_or_cancellation'
+    run.native(paired)
+    paired[0].update(e2e_penalized_ms=1550,raw_reward=-15.7)
+    with pytest.raises(ValueError,match='delay'):
+        run.native(paired)
+
+
 def test_d_audit_detects_shared_capacity_shortage():
     from comparison.physical import _supply
     x = np.zeros((28,32),dtype=bool)

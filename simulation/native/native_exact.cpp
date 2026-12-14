@@ -142,6 +142,9 @@ public:
  double now=0;
  vector<Req> requests;
  bool compact_requests=false;
+#ifdef PLACEMENT_DIAGNOSTICS
+ bool observe_until_done=false;
+#endif
  vector<Req> ring_requests;
  vector<Input> pending_arrivals;
  uint64_t max_ring_slots=0;
@@ -244,6 +247,9 @@ public:
    rebuild_pressure();
  }
  void use_compact_requests(){
+#ifdef PLACEMENT_DIAGNOSTICS
+   if(observe_until_done)throw runtime_error("deadline-free observation requires full request storage");
+#endif
    if(!requests.empty())throw runtime_error("bounded requests must be enabled before any arrivals");
    compact_requests=true;
    ring_requests.assign(8192,Req{});
@@ -376,7 +382,7 @@ public:
    if(next_mask)std::memcpy(sample.next_mask,next_mask,sizeof(sample.next_mask));
    else std::memset(sample.next_mask,1,sizeof(sample.next_mask));
    sample.action=old.action;
-   sample.reward=float(-(when-old.ready+(timed_out?10.:0.)));
+   sample.reward=float(-(when-old.ready));
    sample.terminal=terminal?1:0;sample.stage=old.stage;sample.owner=owner;
    sample.policy_version=old.policy_version;sample.dispatch_period=old.dispatch_period;
    sample.timed_out=timed_out?1:0;
@@ -748,6 +754,9 @@ public:
   periods[p].arrived++;
   int first=STAGES[START[r.service]];
   add(136+r.access,INPUT[first],rid,0);
+#ifdef PLACEMENT_DIAGNOSTICS
+  if(observe_until_done){trace_request("arrival",rid);return;}
+#endif
   push(r.at+DEADLINE,1,-1,-1,rid);
   trace_request("arrival",rid);
  }
@@ -767,7 +776,7 @@ public:
   finish_stage_sample(rid,now,true);
   r.state=3;r.finish=now;stats.timeouts++;
   int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
-  periods[p].timed_out++;periods[p].delay_sum+=11.5;
+  periods[p].timed_out++;periods[p].delay_sum+=now-r.at;
   if(terminal_callback)terminal_callback(rid,now,1);
   if(trace_active()){
     trace_begin("timeout");trace_fd<<",\"time_s\":"<<now<<",\"rid\":"<<rid

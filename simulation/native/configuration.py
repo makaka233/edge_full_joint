@@ -290,7 +290,7 @@ def audit(root=ROOT, build_dir=None):
             values[name] = array
         weights = training()['reward']
         _require(weights == dict(holding_weight=.08, switch_weight=.04, removal_ratio=.25,
-                                 delay_weight=10, timeout_penalty_seconds=11.5), 'Frozen reward weights changed')
+                                 delay_weight=10), 'Frozen reward weights changed')
         formulas = {
             'legal': 'X.shape==(28,32) and X.any(axis=1).all() and (X.T@RAM_STAGE<=RAM_NODE+1e-6).all() and (X.T@SSD_STAGE<=SSD_NODE+1e-5).all()',
             'footprint': '2/32*np.sum((X.T@RAM_STAGE)/RAM_NODE+(X.T@SSD_STAGE)/SSD_NODE)',
@@ -310,18 +310,22 @@ def audit(root=ROOT, build_dir=None):
                          and any(isinstance(t, ast.Name) and t.id == 'reward' for t in n.targets)]
         frozen_expression = "system_reward(score['mean_penalized_s'],holding_cost(x))"
         _require(len(frozen_scores) == 1 and _same_expression(frozen_scores[0], ast.parse(frozen_expression, mode='eval').body), 'Frozen fixed-layout evaluation Reward changed')
-        penalty = re.findall(r'periods\[p\]\.delay_sum\s*\+=\s*([\d.]+);', source['simulation/native/native_exact.cpp'])
-        _require(penalty == ['11.5'], 'Original timeout penalty changed')
+        engine = re.sub(r'\s+', '', source['simulation/native/native_exact.cpp'])
+        _require(re.findall(r'periods\[p\]\.delay_sum\+=([^;]+);', engine) == ['now-r.at'] * 2,
+                 'Completion and cancellation must both count actual elapsed time')
+        _require(re.findall(r'sample\.reward=([^;]+);', engine) == ['float(-(when-old.ready))'],
+                 'Stage reward must count elapsed stage time only')
         effective['storage'] = dict(values=values, unit='RAM GiB, SSD MB', precision='as configured')
         effective['costs_and_reward'] = dict(
             footprint_resource_normalizer=2, node_normalizer=32,
+            delay_metric='elapsed_to_completion_or_cancellation',
             **weights,
             legal_ram_tolerance=1e-6, legal_ssd_tolerance=1e-5,
             expressions=formulas, training_reward_expression=expected,
             frozen_fixed_layout_reward_expression=frozen_expression,
             costs_unit='dimensionless normalized resource cost per macro period',
         )
-        return dict(storage_unit='RAM GiB, SSD MB', fixed_formula_AST_equal=True, timeout_penalty_seconds=11.5)
+        return dict(storage_unit='RAM GiB, SSD MB', fixed_formula_AST_equal=True)
     check('storage_cost_and_reward', storage_and_costs)
 
     def demand_parameters():

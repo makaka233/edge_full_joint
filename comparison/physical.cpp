@@ -1,6 +1,13 @@
-// Experiment-only bridge. Evaluation uses the original Engine, scheduler and deadline.
+// Experiment-only bridge. Only a fresh, full-storage observation may omit cancellation.
 #define PLACEMENT_DIAGNOSTICS
 #include "../simulation/native/native_api.cpp"
+
+extern "C" FAST_API int diagnostic_observe_until_done(void *handle) {
+    auto &e=*static_cast<Engine*>(handle);
+    if(e.compact_requests || !e.requests.empty() || e.now != 0) return -1;
+    e.observe_until_done=true;
+    return 0;
+}
 
 // Offered work up to this boundary. Reading counters never settles a live job.
 extern "C" FAST_API void diagnostic_load(void *handle, double *load) {

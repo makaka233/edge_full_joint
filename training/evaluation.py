@@ -77,6 +77,7 @@ def evaluate(
             eval_plan_seed=seed, original_plan_identity=demand.plan.identity,
             d=d_arm, s=s_arm, traffic_scale=rate,
             arrived=score['arrived'], completed=score['completed'], timed_out=score['timed_out'],
+            delay_metric='elapsed_to_completion_or_cancellation',
             e2e_penalized_ms=score['mean_penalized_s'] * 1000, raw_reward=reward,
             holding_cost=holding_cost(x), replicas=int(x.sum()),
             physical_seconds=H, wall_seconds=time.perf_counter() - start,

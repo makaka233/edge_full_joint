@@ -16,7 +16,6 @@
     "delay_weight": 10,
     "holding_weight": 0.08,
     "switch_weight": 0.04,
-    "removal_ratio": 0.25,
-    "timeout_penalty_seconds": 11.5
+    "removal_ratio": 0.25
   }
 }

@@ -157,6 +157,8 @@ def test_workload_critic_rejects_an_uncalibrated_horizon(observation):
 def test_independent_return_pair_increases_better_latent_density(observation):
     from training.deployment import GlobalScoreLearner
     learner=GlobalScoreLearner(1719);samples=[learner.sample(observation),learner.sample(observation)]
+    with pytest.raises(ValueError,match='Distinct independently'):
+        learner.update_pair([samples[0],samples[0]],[-2.,-5.])
     before=float(samples[0]['logp']-samples[1]['logp'])
     learner.update_pair(samples,[-2.,-5.])
     with torch.no_grad():

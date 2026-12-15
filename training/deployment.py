@@ -512,6 +512,8 @@ class GlobalScoreLearner:
         """
         if len(samples)!=2 or len(returns)!=2 or samples[0]['obs'] is not samples[1]['obs']:
             raise ValueError('Two independent samples from the same state required')
+        if torch.equal(samples[0]['latent'],samples[1]['latent']):
+            raise ValueError('Distinct independently sampled utilities required')
         paired=[dict(s,baseline=float(returns[1-i])) for i,s in enumerate(samples)]
         result=self.update(paired,returns)
         return dict(result,baseline_kind='independent leave-one-out',physical_samples=2)

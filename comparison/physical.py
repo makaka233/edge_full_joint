@@ -2948,6 +2948,7 @@ def main():
     checks.add_argument('--d17-check',action='store_true',help='D17: global allocation and complete-return value checks')
     checks.add_argument('--d17-paired',action='store_true',help='D17: anchored value and separately scaled action effects')
     checks.add_argument('--d17-bounded',action='store_true',help='D17: physically bounded workload value prototype')
+    checks.add_argument('--d17-gradient-check',action='store_true',help='D17: disposable score update from real paired complete returns')
     parser.add_argument('--d17-data',type=Path,help='Reuse trusted D17 complete-return data for a documented value diagnostic')
     parser.add_argument('--d17-validation',type=Path,help='Fresh held-out complete-return data for the frozen paired critic')
     parser.add_argument('--d17-frozen',type=Path,help='Evaluate saved paired critics without optimizer steps')
@@ -3065,6 +3066,9 @@ def main():
         from comparison.d09 import verify_global_value
         if not args.d12_library:parser.error('--d17-check requires --d12-library')
         return verify_global_value(out,args.d12_library,args.d17_data,args.d17_traffic,args.d17_global_layouts,args.d17_collect_only,args.d17_actions)
+    if args.d17_gradient_check:
+        from comparison.d09 import verify_real_return_gradient
+        return verify_real_return_gradient(out)
     if args.d17_bounded:
         from comparison.d09 import fit_workload_value
         if not args.d17_data:parser.error('--d17-bounded requires --d17-data')

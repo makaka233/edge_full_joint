@@ -503,3 +503,15 @@ class GlobalScoreLearner:
         norm=torch.nn.utils.clip_grad_norm_(self.policy.parameters(),.5,error_if_nonfinite=True)
         self.optimizer.step();self.version+=1
         return dict(loss=float(loss.detach()),gradient_norm=float(norm),version=self.version)
+
+    def update_pair(self,samples,returns):
+        """Independent same-state draws: each OTHER return is a valid baseline.
+
+        A shared external future is allowed. This is not subtraction of the
+        same action's fitted Q and is not a general off-policy pair estimator.
+        """
+        if len(samples)!=2 or len(returns)!=2 or samples[0]['obs'] is not samples[1]['obs']:
+            raise ValueError('Two independent samples from the same state required')
+        paired=[dict(s,baseline=float(returns[1-i])) for i,s in enumerate(samples)]
+        result=self.update(paired,returns)
+        return dict(result,baseline_kind='independent leave-one-out',physical_samples=2)

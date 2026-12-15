@@ -365,6 +365,38 @@ def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703
     return result
 
 
+def verify_real_return_gradient(out):
+    """One discarded optimizer step; no deployment or formal actor training."""
+    from training.deployment import GlobalScoreLearner
+    torch.set_num_threads(1)
+    root=PROJECT/'runs/results/D17/check01'
+    obs=torch.load(root/'prefix-127702-healthy.pt',weights_only=False)['obs']
+    data=torch.load(root/'dataset.pt',weights_only=False)
+    learner=GlobalScoreLearner(20261241);samples=[learner.sample(obs),learner.sample(obs)]
+    targets=[]
+    for i,s in enumerate(samples):
+        original=np.load(root/f'global{i}.npz')
+        np.testing.assert_array_equal(s['latent'].numpy(),original['latent'])
+        np.testing.assert_array_equal(s['matrix'],original['matrix'])
+        row=next(r for r in data['rows'] if r['seed']==127702 and r['history']=='healthy' and r['action']==f'global{i}')
+        assert row['pending']==0
+        targets.append(row['target'])
+    before=float(samples[0]['logp']-samples[1]['logp'])
+    update=learner.update_pair(samples,targets)
+    with torch.no_grad():
+        d=learner.policy.distribution(obs)
+        after=float(d.log_prob(samples[0]['latent']).sum()-d.log_prob(samples[1]['latent']).sum())
+    assert targets[0]>targets[1] and after>before
+    result=dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        mode='One disposable real-return mechanism update, weights not deployed or retained.',
+        dataset_sha256=sha256((root/'dataset.pt').read_bytes()).hexdigest(),targets=targets,
+        conditional_policy_replay_exact=True,latent_log_density_difference_before=before,
+        latent_log_density_difference_after=after,update=update,formal_actor_training=False,
+        interpretation='Better observed latent gained relative density; no matrix probability or performance-improvement claim.')
+    write(out/'results.json',result)
+    return result
+
+
 def fit_workload_value(out,data_path,extra_path=None,validation_path=None,frozen=None):
     """D17 final mechanism: hard current-work bound, separately trained effects."""
     from agents.deployment.policy import WorkloadValue

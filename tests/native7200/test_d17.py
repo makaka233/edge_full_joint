@@ -152,3 +152,14 @@ def test_workload_critic_rejects_an_uncalibrated_horizon(observation):
     from agents.deployment.policy import WorkloadValue
     with pytest.raises(ValueError,match='boundary 1 / horizon 3'):
         WorkloadValue.features(observation,np.zeros((28,32),bool))
+
+
+def test_independent_return_pair_increases_better_latent_density(observation):
+    from training.deployment import GlobalScoreLearner
+    learner=GlobalScoreLearner(1719);samples=[learner.sample(observation),learner.sample(observation)]
+    before=float(samples[0]['logp']-samples[1]['logp'])
+    learner.update_pair(samples,[-2.,-5.])
+    with torch.no_grad():
+        d=learner.policy.distribution(observation)
+        after=float(d.log_prob(samples[0]['latent']).sum()-d.log_prob(samples[1]['latent']).sum())
+    assert after>before

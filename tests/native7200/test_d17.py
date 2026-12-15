@@ -101,3 +101,28 @@ def test_value_features_depend_on_candidate_and_real_job_work(observation):
     obs['resources'][0,2]=20.
     busy=DeploymentValue.features(obs,a)
     assert busy.shape==empty.shape and np.isfinite(busy).all() and not np.array_equal(busy,empty)
+
+
+def test_contrast_anchor_and_common_value_cancellation():
+    from agents.deployment.policy import ContrastValue
+    torch.manual_seed(1706);model=ContrastValue(5)
+    f=torch.randn(3,5);ref=torch.randn(1,5).expand(3,-1)
+    model.base.calibrate_inputs(f);model.effect.calibrate_inputs(f)
+    _,zero=model(ref,ref)
+    torch.testing.assert_close(zero,torch.zeros_like(zero),rtol=0,atol=0)
+    before=model.value(f,ref,torch.zeros(3)).detach()
+    # A common backlog-value change cannot alter within-state action contrasts.
+    with torch.no_grad():model.base.net[-1].bias.add_(3.)
+    after=model.value(f,ref,torch.zeros(3)).detach()
+    torch.testing.assert_close(before-before[0],after-after[0],rtol=0,atol=1e-5)
+
+
+def test_contrast_features_have_fixed_shape_and_observe_current_source(observation):
+    from agents.deployment.policy import ContrastValue,GlobalPlacementPolicy
+    from copy import deepcopy
+    model=GlobalPlacementPolicy()
+    with torch.no_grad():x=model.action(observation,torch.Generator().manual_seed(1707))['matrix']
+    a=ContrastValue.features(observation,x)
+    changed=deepcopy(observation);changed['users'][:,7]=.5
+    b=ContrastValue.features(changed,x)
+    assert a.shape==b.shape and np.isfinite(a).all() and not np.array_equal(a,b)

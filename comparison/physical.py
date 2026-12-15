@@ -2945,6 +2945,8 @@ def main():
                         help='D15: read-only value and action-design diagnosis on recorded D14 inputs')
     checks.add_argument('--d16-check',action='store_true',
                         help='D16: canonical action and independent prefix-value mechanism checks only')
+    checks.add_argument('--d17-check',action='store_true',help='D17: global allocation and complete-return value checks')
+    parser.add_argument('--d17-data',type=Path,help='Reuse trusted D17 complete-return data for a documented value diagnostic')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
@@ -3050,6 +3052,10 @@ def main():
     if args.d15_storage_report:
         from comparison.env_mix import storage_verify
         return storage_verify(out,args.d15_storage_report)
+    if args.d17_check:
+        from comparison.d09 import verify_global_value
+        if not args.d12_library:parser.error('--d17-check requires --d12-library')
+        return verify_global_value(out,args.d12_library,args.d17_data)
     if args.d16_check:
         from comparison.d09 import verify_canonical_prototype
         if not args.d12_library:parser.error('--d16-check requires --d12-library')

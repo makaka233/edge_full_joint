@@ -469,3 +469,37 @@ class CanonicalActorCritic:
         self.policy.load_state_dict(state['policy']);self.critic.load_state_dict(state['critic'])
         self.policy_optimizer.load_state_dict(state['policy_optimizer']);self.value_optimizer.load_state_dict(state['value_optimizer'])
         self.generator.set_state(state['generator']);self.policy_version=state['policy_version']
+
+
+class GlobalScoreLearner:
+    """Score-gradient on the actual Gaussian latent, with a frozen state baseline.
+
+    An action-conditioned Q must not be subtracted as an uncorrected baseline.
+    This mechanism entry does not supply physical returns or run training.
+    """
+    def __init__(self,seed):
+        from agents.deployment.policy import GlobalPlacementPolicy
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed);self.policy=GlobalPlacementPolicy()
+        self.optimizer=torch.optim.Adam(self.policy.parameters(),lr=3e-4)
+        self.generator=torch.Generator().manual_seed(seed+127);self.version=0
+
+    @torch.no_grad()
+    def sample(self,obs,baseline=0.):
+        if not math.isfinite(baseline):raise ValueError('Finite pre-action state baseline required')
+        result=self.policy.action(obs,self.generator)
+        return dict(**result,obs=obs,baseline=float(baseline),version=self.version)
+
+    def update(self,samples,returns):
+        if not samples or len(samples)!=len(returns):raise ValueError('One complete return per sample')
+        losses=[]
+        for sample,target in zip(samples,returns):
+            if sample['version']!=self.version:raise ValueError('Off-policy latent sample')
+            if not math.isfinite(target):raise ValueError('Complete finite returns required')
+            logp=self.policy.distribution(sample['obs']).log_prob(sample['latent']).sum()
+            torch.testing.assert_close(logp.detach(),sample['logp'],rtol=1e-5,atol=1e-5)
+            losses.append(-logp*(target-sample['baseline']))
+        self.optimizer.zero_grad(set_to_none=True);loss=torch.stack(losses).mean();loss.backward()
+        norm=torch.nn.utils.clip_grad_norm_(self.policy.parameters(),.5,error_if_nonfinite=True)
+        self.optimizer.step();self.version+=1
+        return dict(loss=float(loss.detach()),gradient_norm=float(norm),version=self.version)

@@ -199,6 +199,167 @@ def connect_continuous(lib):
     return lib
 
 
+def verify_global_value(out,library,data_path=None):
+    """D17: complete counterfactual returns, held-out value and global actions."""
+    import ctypes as C
+    import os
+    import pickle
+    from copy import deepcopy
+    from agents.deployment.policy import GlobalPlacementPolicy,DeploymentValue
+    from training.deployment import CohortCredit
+    torch.set_num_threads(1)
+    sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    started=time.monotonic()
+    if data_path:
+        data=torch.load(data_path,weights_only=False)
+        rows=data['rows'];features=data['features'];actions=data['actions']
+    else:
+        lib=connect_continuous(C.CDLL(str(library.resolve())))
+        layouts=np.load(PROJECT/'runs/results/D15/validation01/layouts.npz')
+        staged=layouts['staged'].astype(bool);whole=layouts['whole'].astype(bool)
+        from simulation.topology import CPU
+        thin=staged.copy();eligible=np.flatnonzero(thin[27]);chosen=eligible[np.argmin(CPU[eligible])]
+        thin[27]=False;thin[27,chosen]=True
+        init=Physical(lib,lib.review_create(0,3));lib.review_continuous(init.handle)
+        try:
+            obs=full_state(init,MixDemand(127701),CohortCredit(3),np.zeros((28,32),bool),0,3,relations=True)
+            with torch.random.fork_rng(devices=[]):
+                torch.manual_seed(20261241);model=GlobalPlacementPolicy()
+            generator=torch.Generator().manual_seed(20261368)
+            actions={};certificates=[]
+            for i in range(2):
+                tick=time.monotonic()
+                with torch.no_grad():a=model.action(obs,generator)
+                with torch.no_grad():b=model.action(obs,latent=a['latent'])
+                np.testing.assert_array_equal(a['matrix'],b['matrix'])
+                torch.testing.assert_close(a['logp'],b['logp'],rtol=0,atol=0)
+                actions['global'+str(i)]=a['matrix']
+                np.savez_compressed(out/f'global{i}.npz',matrix=a['matrix'],latent=a['latent'].numpy())
+                certificates.append(dict(name='global'+str(i),copies=int(a['matrix'].sum()),
+                    counts=a['matrix'].sum(1).tolist(),seconds_including_replay=time.monotonic()-tick,
+                    latent_log_density=float(a['logp']),**a['certificate']))
+            write(out/'allocation.json',dict(sha=sha,actions=certificates))
+        finally:init.close()
+        actions=dict(staged=staged,whole=whole,**actions)
+        np.savez_compressed(out/'layouts.npz',**actions,bottleneck=thin)
+        rows=[];features=[]
+
+        def advance(sim,source,offset,end,digests=None):
+            while source.clock<end:
+                until=min(end,source.clock+300.)
+                raw=source.read(source.clock,until)
+                sim.step(arrivals(raw,offset),until);offset+=len(raw)
+                if sim.stopped or sim.now!=until:raise RuntimeError('Continuous branch failed')
+                if digests is not None:digests.update(raw.tobytes())
+            return offset
+
+        for seed in (127701,127702,127703):
+            for history,prefix in (('healthy',staged),('backlog',thin)):
+                sim=Physical(lib,lib.review_create(0,3));lib.review_continuous(sim.handle)
+                source=MixDemand(seed);ledger=CohortCredit(3)
+                try:
+                    sim.deploy(prefix.astype('uint8'));offset=advance(sim,source,0,H)
+                    ledger.record(0,sim.ages(1),holding_cost(prefix));source.advance()
+                    before=pickle.dumps(source)
+                    obs=full_state(sim,source,ledger,prefix,1,3,relations=True)
+                    assert pickle.dumps(source)==before
+                    checkpoint=out/f'prefix-{seed}-{history}.chk'
+                    if lib.review_save_training(sim.handle,os.fsencode(checkpoint)):raise OSError('State checkpoint')
+                    torch.save(dict(obs=obs,source=source,ledger=ledger,offset=offset,old=prefix),checkpoint.with_suffix('.pt'))
+                    initial_age=sim.ages(1).copy();initial_pending=sim.active()
+                finally:sim.close()
+                for name,x in actions.items():
+                    tick=time.monotonic();handle=lib.review_restore_training(os.fsencode(checkpoint))
+                    if not handle:raise OSError('Restore branch')
+                    branch=Physical(lib,handle);flow=deepcopy(source);credit=deepcopy(ledger);count=offset
+                    stream=sha256();credits=[];costs=[];previous=prefix
+                    try:
+                        for period,layout in ((1,x),(2,staged)):
+                            fee=float(holding_cost(layout)+switch_cost(previous,layout))
+                            branch.deploy(layout.astype('uint8'))
+                            count=advance(branch,flow,count,(period+1)*H,stream)
+                            r=credit.record(period,branch.ages(period+1),fee)
+                            credits.append(r);costs.append(fee);flow.advance();previous=layout
+                        future_hash=stream.hexdigest();tail_period=3
+                        while branch.ages(3)[:,1].any():
+                            # Actual background traffic continues; no pending guard or dropped jobs.
+                            until=min(flow.clock+1,flow.period*H)
+                            count=advance(branch,flow,count,until)
+                            if until==flow.period*H or not branch.ages(3)[:,1].any():
+                                credits.append(credit.record(tail_period,branch.ages(3),0.))
+                                tail_period+=1
+                                if until==flow.period*H:flow.advance()
+                        age=branch.ages(3)
+                        assert not age[:,1].any()
+                        target=sum(.99**i*r for i,r in enumerate(credits))
+                        cost=sum(.99**i*c for i,c in enumerate(costs))
+                        delay=10*sum(.99**(j-1)*(a[2]-(initial_age[0,2]+initial_age[0,3] if j==0 else 0.))/a[0]
+                                     for j,a in enumerate(age) if a[0])
+                        np.testing.assert_allclose(target,-delay-cost,rtol=1e-9,atol=1e-7)
+                        features.append(DeploymentValue.features(obs,x))
+                        rows.append(dict(seed=seed,history=history,action=name,initial_pending=initial_pending,
+                            target=float(target),delay=float(delay),cost=float(cost),target_arrivals=int(age[:,0].sum()),
+                            pending=0,settled_time=branch.now,credits=credits,costs=costs,
+                            future_hash=future_hash,seconds=time.monotonic()-tick))
+                        print('D17 branch',rows[-1],flush=True)
+                        write(out/'branches.json',dict(sha=sha,complete=False,rows=rows))
+                    finally:branch.close()
+        for seed in (127701,127702,127703):
+            hashes={r['future_hash'] for r in rows if r['seed']==seed}
+            assert len(hashes)==1,'Counterfactual future streams differ'
+        data=dict(sha=sha,rows=rows,features=np.array(features),actions=actions,
+                  library_sha256=sha256(library.read_bytes()).hexdigest())
+        torch.save(data,out/'dataset.pt');features=data['features']
+        write(out/'branches.json',dict(sha=sha,complete=True,rows=rows))
+    train=np.array([r['seed']!=127703 and r['action']!='global1' for r in rows])
+    f=torch.tensor(features,dtype=torch.float32)
+    y=torch.tensor([np.log1p(r['delay']) for r in rows],dtype=torch.float32)
+    targets=np.array([r['target'] for r in rows]);cost=torch.tensor([r['cost'] for r in rows])
+    denom=max(1.,float(targets[train].std()))
+    reports=[]
+    for seed in (20261242,20261243,20261244):
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed);critic=DeploymentValue(f.shape[1])
+        critic.calibrate_inputs(f[train]);optimizer=torch.optim.Adam(critic.parameters(),lr=.003)
+        losses=[]
+        for step in range(1000):
+            prediction=critic(f[train]);loss=(prediction-y[train]).square().mean()
+            optimizer.zero_grad(set_to_none=True);loss.backward()
+            torch.nn.utils.clip_grad_norm_(critic.parameters(),10.,error_if_nonfinite=True);optimizer.step()
+            if step in (0,99,499,999):losses.append(dict(step=step+1,log_delay_mse=float(loss.detach())))
+        with torch.no_grad():pred=critic.value(f,cost).numpy()
+        groups={}
+        for label,mask in dict(train=train,new_demand=np.array([r['seed']==127703 and r['action']!='global1' for r in rows]),
+            new_layout=np.array([r['seed']!=127703 and r['action']=='global1' for r in rows]),
+            both_new=np.array([r['seed']==127703 and r['action']=='global1' for r in rows])).items():
+            rmse=float(np.sqrt(np.mean((pred[mask]-targets[mask])**2)))
+            groups[label]=dict(n=int(mask.sum()),rmse=rmse,nrmse=rmse/denom)
+        contrasts=[]
+        for i,a in enumerate(rows):
+            for j,b in enumerate(rows[:i]):
+                deployment=a['seed']==b['seed'] and a['history']==b['history'] and a['action']!=b['action']
+                backlog=a['seed']==b['seed'] and a['action']==b['action'] and a['history']!=b['history']
+                if (deployment or backlog) and not (train[i] and train[j]):
+                    delta=targets[i]-targets[j];estimated=float(pred[i]-pred[j])
+                    contrasts.append(dict(a=i,b=j,kind='deployment' if deployment else 'backlog',
+                        actual=float(delta),predicted=estimated,correct=bool(delta*estimated>0)))
+        accuracy=sum(c['correct'] for c in contrasts)/len(contrasts)
+        reports.append(dict(seed=seed,history=losses,groups=groups,contrast_accuracy=accuracy,
+                            predictions=pred.tolist(),contrasts=contrasts,
+                            passed=all(g['nrmse']<=.1 for k,g in groups.items() if k!='train') and accuracy>=.9))
+        torch.save(dict(critic=critic.state_dict(),seed=seed,train=train),out/f'critic-{seed}.pt')
+        print('D17 value',seed,groups,'contrast',accuracy,flush=True)
+    result=dict(sha=sha,data_sha=data['sha'],formal_actor_updates=0,
+                physical_branches=len(rows),train_samples=int(train.sum()),heldout_samples=int((~train).sum()),
+                training_return_std=denom,value_reports=reports,all_passed=all(r['passed'] for r in reports),
+                wall_seconds=time.monotonic()-started,
+                limitations=['Finite frozen continuation Q, not universal optimal value or trained policy performance.',
+                    'One matched external realization per demand seed; no claim of exact expectation.',
+                    'Global allocation symmetry does not prove learned encoder equivariance.'])
+    write(out/'results.json',result)
+    return result
+
+
 def verify_canonical_prototype(out,library):
     """D16 mechanism experiment; reference-state collection, no learned rollout."""
     import ctypes as C

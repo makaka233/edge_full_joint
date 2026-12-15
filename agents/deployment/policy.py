@@ -533,3 +533,124 @@ class PrefixValue(nn.Module):
 
     def forward(self,obs,prefixes):
         return self.output(self.features(self.state_features(obs),prefixes))
+
+
+class GlobalAllocation:
+    """Joint binary optimization of one sampled utility matrix; no row order."""
+    def __init__(self,sizes,capacities):
+        from scipy.sparse import lil_matrix
+        from scipy.optimize import Bounds,LinearConstraint
+        self.sizes=np.asarray(sizes,float);self.capacities=np.asarray(capacities,float)
+        k,n=len(sizes),len(capacities);self.shape=(k,n)
+        a=lil_matrix((k+2*n,k*n))
+        for i in range(k):
+            a[i,i*n:(i+1)*n]=1
+            for j in range(n):
+                a[k+j,i*n+j]=sizes[i,0];a[k+n+j,i*n+j]=sizes[i,1]
+        allowed=(self.sizes[:,None]<=self.capacities[None]+1e-9).all(-1)
+        self.bounds=Bounds(0,allowed.ravel().astype(float))
+        self.constraints=LinearConstraint(a.tocsr(),np.r_[np.ones(k),np.full(2*n,-np.inf)],
+                                         np.r_[np.full(k,np.inf),self.capacities.T.ravel()])
+
+    def solve(self,scores):
+        from scipy.optimize import milp
+        scores=np.asarray(scores,float)
+        if scores.shape!=self.shape or not np.isfinite(scores).all():raise ValueError('Finite utility matrix required')
+        result=milp(-scores.ravel(),integrality=np.ones(scores.size),bounds=self.bounds,
+                    constraints=self.constraints,options={'mip_rel_gap':0.})
+        if result.status!=0 or not result.success:
+            raise RuntimeError('Uncertified global optimum: '+result.message)
+        x=np.rint(result.x).reshape(self.shape).astype(bool)
+        if not x.any(1).all() or (x.T@self.sizes>self.capacities+1e-6).any():
+            raise ArithmeticError('Invalid global allocation')
+        return x,dict(objective=float((x*scores).sum()),gap=float(result.mip_gap),
+                      nodes=int(result.mip_node_count))
+
+
+class GlobalPlacementPolicy(RelationalPlacementPPO):
+    """Gaussian latent policy pushed through a fixed global allocation map.
+
+    logp is the density of utilities, NEVER the probability of the matrix.
+    All legal matrices have positive support; no Gibbs/uniform claim.
+    """
+    def __init__(self,width=32):
+        super().__init__(width)
+        self.utility=nn.Sequential(nn.Linear(3*width,width),nn.SiLU(),nn.Linear(width,1))
+        nn.init.zeros_(self.utility[-1].weight);nn.init.zeros_(self.utility[-1].bias)
+        self.log_scale=nn.Parameter(torch.tensor(0.))
+        self.allocator=GlobalAllocation(np.column_stack((RAM_STAGE,SSD_STAGE)),np.column_stack((RAM_NODE,SSD_NODE)))
+
+    def distribution(self,obs):
+        stage,node,value=self.encode(obs)
+        related=self.construction_context(obs,stage,node,value)[0]
+        features=torch.cat((stage[:,None].expand(-1,32,-1),node[None].expand(28,-1,-1),
+                            related[:,None].expand(-1,32,-1)),-1)
+        mean=self.utility(features).squeeze(-1)
+        return torch.distributions.Normal(mean,self.log_scale.clamp(-3,3).exp())
+
+    def action(self,obs,generator=None,latent=None):
+        dist=self.distribution(obs)
+        if latent is None:latent=(dist.loc+dist.scale*torch.randn(dist.loc.shape,generator=generator)).detach()
+        else:latent=torch.as_tensor(latent,dtype=dist.loc.dtype).detach()
+        x,certificate=self.allocator.solve(latent.cpu().numpy())
+        return dict(matrix=x,latent=latent,logp=dist.log_prob(latent).sum(),certificate=certificate)
+
+
+class DeploymentValue(nn.Module):
+    """Action-conditioned finite-continuation value with trainable raw-feature MLP.
+
+    Input remains full current state. Deterministic aggregates are function
+    approximation features, not a replacement Markov state or queue truncation.
+    Known deployment charges are subtracted exactly; positive delay is learned.
+    """
+    def __init__(self,features):
+        super().__init__()
+        self.register_buffer('center',torch.zeros(features))
+        self.register_buffer('scale',torch.ones(features))
+        self.net=nn.Sequential(nn.Linear(features,96),nn.SiLU(),nn.Linear(96,64),nn.SiLU(),nn.Linear(64,1))
+
+    @staticmethod
+    def features(obs,x):
+        from simulation.topology import SERVICES
+        x=np.asarray(x,float);old=np.asarray(obs['stage'][:,5:],float)
+        work=obs['stage'][:,0];cpu=obs['node'][:,0]
+        queue=np.zeros((28,4));resource=np.zeros((168,3))
+        jobs=obs['jobs'];now=obs['meta'][0]
+        if len(jobs):
+            lookup=np.full((10,3),-1,int)
+            for service,chain in enumerate(SERVICES):lookup[service,:len(chain)]=chain
+            ids=lookup[jobs[:,4].astype(int),jobs[:,5].astype(int)]
+            res=jobs[:,8].astype(int)
+            remaining=np.maximum(0,jobs[:,13]-jobs[:,14]*(now-obs['resources'][res,2]))
+            age=np.maximum(0,now-jobs[:,2])
+            for j,v in enumerate((np.ones(len(jobs)),age,remaining,remaining*(res<32))):np.add.at(queue[:,j],ids,v)
+            for j,v in enumerate((np.ones(len(jobs)),remaining,age)):np.add.at(resource[:,j],res,v)
+        rates=obs['placement_rates'];demand=rates.sum(1)
+        capacity=x@cpu;oldcapacity=old@cpu
+        # Fixed positive denominators keep all overload magnitudes; no clipping.
+        stage=np.column_stack((x.sum(1),old.sum(1),capacity,oldcapacity,demand,
+             demand*work/np.maximum(capacity,1e-9),queue,
+             queue[:,0]*work/np.maximum(capacity,1e-9),queue[:,2]/np.maximum(capacity,1e-9)))
+        paths=obs['node'][:,32:64]
+        locality=(rates*(paths@x.T).T/np.maximum(x.sum(1)[:,None],1)).sum(1)
+        pair=[]
+        for chain in SERVICES:
+            for a,b in zip(chain[:-1],chain[1:]):
+                pair.extend([(x[a]*x[b]).sum(),x[a]@paths@x[b]/max(1.,x[a].sum()*x[b].sum())])
+        # Ledger rows vary with horizon; use fixed moments instead of padding.
+        ledger=np.asarray(obs['ledger'])
+        raw=np.r_[stage.ravel(),locality,pair,resource.ravel(),x.ravel(),old.ravel(),
+                  obs['demand'].ravel(),obs['clock'].ravel(),
+                  ledger.sum(0) if len(ledger) else np.zeros(5),obs['resources'][:,1],
+                  (x.T@np.column_stack((RAM_STAGE,SSD_STAGE))).ravel()]
+        return np.sign(raw)*np.log1p(np.abs(raw))
+
+    @torch.no_grad()
+    def calibrate_inputs(self,features):
+        self.center.copy_(features.mean(0));self.scale.copy_(features.std(0,unbiased=False).clamp_min(.1))
+
+    def forward(self,features):
+        return self.net((features-self.center)/self.scale).squeeze(-1)
+
+    def value(self,features,known_cost):
+        return -torch.expm1(self(features)).clamp_min(0)-known_cost

@@ -286,6 +286,7 @@ def storage_verify(out,folder):
         assert sha256(x.tobytes()).hexdigest()==manifest['layouts'][label]['sha256']
     checked=[]
     for case in data['cases']:
+        assert sha256((folder/f"source-{case['seed']}.pt").read_bytes()).hexdigest()==case['source_sha256']
         model=MixDemand(case['seed'],first=case['first']);digest=sha256();counts=np.zeros((4,10),dtype='int64')
         while model.clock<case['time_s']:
             if model.clock and model.clock==model.period*H:model.advance()

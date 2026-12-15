@@ -1,0 +1,21 @@
+{
+  "sha": "9129ec1a5b1aefae45499b8a1a527953ee03527b",
+  "mode": "One disposable real-return mechanism update, weights not deployed or retained.",
+  "dataset_sha256": "0802d63720a679f071ece2932092ec3c046a00ae6c0aaba517b70a67bbf7be8b",
+  "targets": [
+    -4.773181137353592,
+    -1414.3556464201288
+  ],
+  "conditional_policy_replay_exact": true,
+  "latent_log_density_difference_before": 30.484375,
+  "latent_log_density_difference_after": 30.5802001953125,
+  "update": {
+    "loss": -21485.125,
+    "gradient_norm": 61718.3984375,
+    "version": 1,
+    "baseline_kind": "independent leave-one-out",
+    "physical_samples": 2
+  },
+  "formal_actor_training": false,
+  "interpretation": "Better observed latent gained relative density; no matrix probability or performance-improvement claim."
+}

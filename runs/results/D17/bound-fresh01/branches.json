@@ -1,0 +1,282 @@
+{
+  "sha": "1fb85ae4d415a28c1612472cb30aaae6b3923715",
+  "complete": true,
+  "rows": [
+    {
+      "seed": 127706,
+      "history": "healthy",
+      "action": "staged",
+      "initial_pending": 21,
+      "target": -4.260865627930864,
+      "delay": 3.8513029775041185,
+      "cost": 0.40956265042674533,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2.022227649503405,
+        -2.2612082868093806,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.20581037709886701,
+        0.20581037709886701
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 6.672000000020489
+    },
+    {
+      "seed": 127706,
+      "history": "healthy",
+      "action": "global2",
+      "initial_pending": 21,
+      "target": -1412.2810730658175,
+      "delay": 1411.6752700883358,
+      "cost": 0.6058029774814417,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -1131.9313687535303,
+        -283.18147731091017,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.3105339319688028,
+        0.29825156112387774
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 47.18699999997625
+    },
+    {
+      "seed": 127706,
+      "history": "healthy",
+      "action": "global3",
+      "initial_pending": 21,
+      "target": -3583.866676929181,
+      "delay": 3583.250192133408,
+      "cost": 0.616484795772893,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2190.9133664317005,
+        -1407.0235037605996,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.3168296361861264,
+        0.30268197938057223
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 96.0
+    },
+    {
+      "seed": 127706,
+      "history": "backlog",
+      "action": "staged",
+      "initial_pending": 23,
+      "target": -4.262976111468762,
+      "delay": 3.851296001809626,
+      "cost": 0.41168010965913626,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2.024338133041303,
+        -2.2612082868093806,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.2079278363312579,
+        0.20581037709886701
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 6.76600000000326
+    },
+    {
+      "seed": 127706,
+      "history": "backlog",
+      "action": "global2",
+      "initial_pending": 23,
+      "target": -1412.2715482739557,
+      "delay": 1411.665118386287,
+      "cost": 0.6064298876686938,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -1131.9238867881506,
+        -283.1794138498171,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.3111608421560548,
+        0.29825156112387774
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 47.95299999997951
+    },
+    {
+      "seed": 127706,
+      "history": "backlog",
+      "action": "global3",
+      "initial_pending": 23,
+      "target": -3584.02128929376,
+      "delay": 3583.4041775878,
+      "cost": 0.617111705960145,
+      "target_arrivals": 2899983,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2191.007719392473,
+        -1407.0843718452534,
+        -4.262267745362899e-05
+      ],
+      "costs": [
+        0.3174565463733784,
+        0.30268197938057223
+      ],
+      "future_hash": "11fa825a9a1eeb1e9f00b09df1ec900dc5888de164f15c1f2af41c70528a4140",
+      "seconds": 172.0470000000205
+    },
+    {
+      "seed": 127707,
+      "history": "healthy",
+      "action": "staged",
+      "initial_pending": 27,
+      "target": -4.110808665670345,
+      "delay": 3.7012460152436,
+      "cost": 0.40956265042674533,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2.161162165330669,
+        -1.9693170743846904,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.20581037709886701,
+        0.20581037709886701
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 6.7189999999827705
+    },
+    {
+      "seed": 127707,
+      "history": "healthy",
+      "action": "global2",
+      "initial_pending": 27,
+      "target": -4.746330395046109,
+      "delay": 4.140527417564667,
+      "cost": 0.6058029774814417,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2.70515007311456,
+        -2.0617754800330466,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.3105339319688028,
+        0.29825156112387774
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 6.98399999999674
+    },
+    {
+      "seed": 127707,
+      "history": "healthy",
+      "action": "global3",
+      "initial_pending": 27,
+      "target": -4.6642991274179115,
+      "delay": 4.047814331645019,
+      "cost": 0.616484795772893,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -2.6187134201993842,
+        -2.0662253641613075,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.3168296361861264,
+        0.30268197938057223
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 6.8439999999827705
+    },
+    {
+      "seed": 127707,
+      "history": "backlog",
+      "action": "staged",
+      "initial_pending": 60533,
+      "target": -1809.9669849909728,
+      "delay": 1809.5553048813135,
+      "cost": 0.41168010965913626,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -1808.0173384906332,
+        -1.9693170743846904,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.2079278363312579,
+        0.20581037709886701
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 39.59399999998277
+    },
+    {
+      "seed": 127707,
+      "history": "backlog",
+      "action": "global2",
+      "initial_pending": 60533,
+      "target": -1810.5890137989447,
+      "delay": 1809.982583911276,
+      "cost": 0.6064298876686938,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -1808.5478334770132,
+        -2.0617754800330466,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.3111608421560548,
+        0.29825156112387774
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 37.26500000001397
+    },
+    {
+      "seed": 127707,
+      "history": "backlog",
+      "action": "global3",
+      "initial_pending": 60533,
+      "target": -1810.5376770747753,
+      "delay": 1809.920565368815,
+      "cost": 0.617111705960145,
+      "target_arrivals": 2846243,
+      "pending": 0,
+      "settled_time": 21601.0,
+      "credits": [
+        -1808.492091367557,
+        -2.0662253641613075,
+        -2.305550334978213e-05
+      ],
+      "costs": [
+        0.3174565463733784,
+        0.30268197938057223
+      ],
+      "future_hash": "205072e54ef14877ddd2e1830d55595b9e35cfff5777018cacd69fe4600e9af3",
+      "seconds": 38.75
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # 边缘计算仿真项目
 
+新研究员请先阅读[研究目的、研究内容与仿真引擎交接说明](research/REBUILD02/AI_RESEARCH_REVIEW.md)。
+
 项目重建起点。仅保留 `simulation/native/` 中的 C++17 仿真引擎源码。当前没有 Python 入口、需求生成器、训练或评价程序。
 
 | 文件 | 作用 |

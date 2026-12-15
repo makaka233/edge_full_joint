@@ -32,3 +32,25 @@ python -B -m pytest tests/native7200/test_d17.py tests/native7200/test_d16.py te
 ```
 
 没有 D12_LIBRARY 时真实状态检查会跳过。所有优化器单元检查都是一次性机制测试，不计为正式 actor 训练。连续物理检查中积压不会触发 terminal；标签必须等待全部目标请求结清，期间背景请求继续。不要将内部求解、梯度步数或重复分支的请求数当成新增独立物理样本。
+
+## 最终物理下界修订
+
+前两版失败记录全部保留。新协议见 WORKLOAD_PROTOCOL.md；实现/采集执行版为 `1fb85ae4d415a28c1612472cb30aaae6b3923715`。之后增加了时域误用拒绝检查，不改变本轮合法输入上的预测。
+
+```powershell
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d17-bounded --d17-data runs/results/D17/repro-development/dataset.pt --d17-extra-data runs/results/D17/repro-fresh/dataset.pt --output runs/results/D17/repro-bounded-freeze
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d17-check --d17-traffic 127706 127707 --d17-global-layouts 4 --d17-actions staged global2 global3 --d17-collect-only --d12-library runs/results/D15/validation01/physical.dll --output runs/results/D17/repro-bound-fresh
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d17-bounded --d17-data runs/results/D17/repro-development/dataset.pt --d17-extra-data runs/results/D17/repro-fresh/dataset.pt --d17-validation runs/results/D17/repro-bound-fresh/dataset.pt --d17-frozen runs/results/D17/repro-bounded-freeze --output runs/results/D17/repro-bounded-eval
+```
+
+原始对应目录 bounded-freeze01、bound-fresh01、bounded-eval01。最后的12条验证不参与前44条的训练、尺度或步数选择。三种子全部保留；指标阈值与前两版不同，不能倒称前两版通过。
+
+真实完整回报的一次性策略梯度检查：
+
+```powershell
+python -B main.py --build-dir runs/results/D12/basebuild01 physical --d17-gradient-check --output runs/results/D17/repro-gradient
+```
+
+该入口读取本机 check01 的既有两个完整分支，逐元素核对同一未更新策略在当前状态下重放的随机评分和矩阵。两个独立动作使用彼此回报作为留一基线，仅执行一次可丢弃更新；不部署、不保存更新后权重。它不是正式训练或矩阵概率提升的证据。需要本机原始 check01 产物，不能仅靠小型 JSON 重建状态。
+
+`python -B research/D17/summarize.py` 审计所有原始目录、冻结模型哈希、共同未来流和未完成请求数，并生成 audit.json/manifest.json，不运行仿真或优化器。

@@ -364,7 +364,7 @@ def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703
     return result
 
 
-def fit_contrast_value(out,data_path,validation_path=None):
+def fit_contrast_value(out,data_path,validation_path=None,frozen=None):
     """D17 paired-scale revision. Validation data never enter fitting/scaling."""
     from agents.deployment.policy import ContrastValue
     torch.set_num_threads(1)
@@ -390,18 +390,24 @@ def fit_contrast_value(out,data_path,validation_path=None):
     for seed in (20261252,20261253,20261254):
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(seed);model=ContrastValue(f.shape[1])
-        model.base.calibrate_inputs(ref[anchor]);model.effect.calibrate_inputs(torch.cat((f,ref)))
-        model.effect_scale.fill_(max(.01,float(effect_target.std(unbiased=False))))
-        optimizer=torch.optim.Adam(model.parameters(),lr=.001)
         history=[]
-        for step in range(1500):
-            b,a=model(f,ref)
-            loss=(b[anchor]-base_target[anchor]).square().mean()+((a-effect_target)/model.effect_scale).square().mean()
-            optimizer.zero_grad(set_to_none=True);loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(),10.,error_if_nonfinite=True);optimizer.step()
-            if step in (0,99,499,1499):history.append(dict(step=step+1,loss=float(loss.detach())))
-        checkpoint=out/f'contrast-{seed}.pt'
-        torch.save(dict(sha=sha,model=model.state_dict(),features=f.shape[1],train_data_sha256=sha256(data_path.read_bytes()).hexdigest()),checkpoint)
+        checkpoint=(frozen or out)/f'contrast-{seed}.pt'
+        if frozen:
+            saved=torch.load(checkpoint,weights_only=False)
+            assert saved['train_data_sha256']==sha256(data_path.read_bytes()).hexdigest()
+            assert saved['features']==f.shape[1]
+            model.load_state_dict(saved['model'])
+        else:
+            model.base.calibrate_inputs(ref[anchor]);model.effect.calibrate_inputs(torch.cat((f,ref)))
+            model.effect_scale.fill_(max(.01,float(effect_target.std(unbiased=False))))
+            optimizer=torch.optim.Adam(model.parameters(),lr=.001)
+            for step in range(1500):
+                b,a=model(f,ref)
+                loss=(b[anchor]-base_target[anchor]).square().mean()+((a-effect_target)/model.effect_scale).square().mean()
+                optimizer.zero_grad(set_to_none=True);loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(),10.,error_if_nonfinite=True);optimizer.step()
+                if step in (0,99,499,1499):history.append(dict(step=step+1,loss=float(loss.detach())))
+            torch.save(dict(sha=sha,model=model.state_dict(),features=f.shape[1],train_data_sha256=sha256(data_path.read_bytes()).hexdigest()),checkpoint)
         sets=[('development',rows,f,ref)]
         if validation_path:
             vr,vf,vref,_=read(validation_path);sets.append(('fresh',vr,vf,vref))
@@ -433,7 +439,7 @@ def fit_contrast_value(out,data_path,validation_path=None):
     result=dict(sha=sha,train_data=str(data_path),train_data_sha256=sha256(data_path.read_bytes()).hexdigest(),
         validation_data=str(validation_path) if validation_path else None,
         validation_data_sha256=sha256(validation_path.read_bytes()).hexdigest() if validation_path else None,
-        actor_updates=0,training_samples=len(rows),reports=reports)
+        actor_updates=0,value_optimizer_steps=0 if frozen else 3*1500,training_samples=len(rows),reports=reports)
     write(out/'results.json',result)
     return result
 

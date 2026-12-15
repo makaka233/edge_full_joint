@@ -2949,6 +2949,7 @@ def main():
     checks.add_argument('--d17-paired',action='store_true',help='D17: anchored value and separately scaled action effects')
     parser.add_argument('--d17-data',type=Path,help='Reuse trusted D17 complete-return data for a documented value diagnostic')
     parser.add_argument('--d17-validation',type=Path,help='Fresh held-out complete-return data for the frozen paired critic')
+    parser.add_argument('--d17-frozen',type=Path,help='Evaluate saved paired critics without optimizer steps')
     parser.add_argument('--d17-traffic',type=int,nargs='+',default=[127701,127702,127703])
     parser.add_argument('--d17-global-layouts',type=int,default=2)
     parser.add_argument('--d17-collect-only',action='store_true')
@@ -3064,7 +3065,7 @@ def main():
     if args.d17_paired:
         from comparison.d09 import fit_contrast_value
         if not args.d17_data:parser.error('--d17-paired requires --d17-data')
-        return fit_contrast_value(out,args.d17_data,args.d17_validation)
+        return fit_contrast_value(out,args.d17_data,args.d17_validation,args.d17_frozen)
     if args.d16_check:
         from comparison.d09 import verify_canonical_prototype
         if not args.d12_library:parser.error('--d16-check requires --d12-library')

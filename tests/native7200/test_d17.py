@@ -146,3 +146,9 @@ def test_value_cannot_violate_current_work_bound():
         torch.manual_seed(seed);model=WorkloadValue().double()
         features=torch.rand(20,6,dtype=torch.float64);features[:,0]*=10000
         assert torch.all(model(features)>=features[:,0])
+
+
+def test_workload_critic_rejects_an_uncalibrated_horizon(observation):
+    from agents.deployment.policy import WorkloadValue
+    with pytest.raises(ValueError,match='boundary 1 / horizon 3'):
+        WorkloadValue.features(observation,np.zeros((28,32),bool))

@@ -727,6 +727,8 @@ class WorkloadValue(nn.Module):
     @staticmethod
     def features(obs,x):
         from simulation.topology import SERVICES
+        if tuple(obs['clock'][:2])!=(1.,3.):
+            raise ValueError('Workload critic is calibrated only for D17 boundary 1 / horizon 3')
         rates=obs['placement_rates'];demand=rates.sum(1);work=obs['stage'][:,0]
         cpu=obs['node'][:,0];capacity=x@cpu;copies=x.sum(1)
         arrivals=sum(demand[c[0]] for c in SERVICES)

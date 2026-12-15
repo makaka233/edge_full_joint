@@ -1,0 +1,69 @@
+"""One centralized, CPU-based 46,546-parameter Actor-Critic (§35)."""
+import torch
+from torch import nn
+
+from .observation import Inputs
+
+
+def layer(inputs, outputs):
+    return nn.Sequential(nn.Linear(inputs, outputs), nn.ReLU())
+
+
+def scaled(values):
+    # Scale each static field by its catalog maximum.
+    return values / values.amax(0).clamp_min(1e-8)
+
+
+class DirectedLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.message = layer(66, 32)
+        self.update = layer(128, 64)
+
+    def forward(self, h, src, dst, edges):
+        def aggregate(sender, receiver):
+            msg = self.message(torch.cat((h[sender], edges), dim=1))
+            return h.new_zeros((len(h), 32)).index_add_(0, receiver, msg)
+
+        incoming = aggregate(src, dst)
+        outgoing = aggregate(dst, src)
+        return self.update(torch.cat((h, incoming, outgoing), dim=1))
+
+
+class AgentD(nn.Module):
+    def __init__(self, catalog):
+        super().__init__()
+        links = torch.as_tensor(catalog.links, dtype=torch.float32)
+        stages = torch.as_tensor(catalog.stages, dtype=torch.float32)
+        service = stages[:, 0].long()
+        stage_features = torch.cat((nn.functional.one_hot(service, 8), scaled(stages[:, 1:])), dim=1)
+        self.register_buffer("stage_features", stage_features)
+        self.register_buffer("service", service)
+        self.register_buffer("capacity", scaled(torch.as_tensor(catalog.nodes, dtype=torch.float32)))
+        self.register_buffer("src", links[:, 0].long())
+        self.register_buffer("dst", links[:, 1].long())
+        self.register_buffer("bandwidth", scaled(links[:, 2:]))
+        self.history = layer(48, 16)
+        self.node = layer(156, 64)
+        self.graph = nn.ModuleList([DirectedLayer(), DirectedLayer()])
+        self.stage = layer(15, 16)
+        self.actor = nn.Sequential(layer(161, 64), nn.Linear(64, 1))
+        self.critic = nn.Sequential(layer(64, 64), nn.Linear(64, 1))
+
+    def forward(self, obs: Inputs):
+        p = self.history(obs.history)
+        h = self.node(torch.cat((p.flatten(1), self.capacity, obs.old, obs.work), dim=1))
+        edges = torch.cat((self.bandwidth, obs.link), dim=1)
+        for graph_layer in self.graph:
+            h = graph_layer(h, self.src, self.dst, edges)
+        global_h = h.mean(0)
+        stage = self.stage(self.stage_features)
+        pairs = torch.cat((
+            h[:, None, :].expand(-1, 22, -1),
+            global_h.expand(32, 22, -1),
+            stage[None, :, :].expand(32, -1, -1),
+            p[:, self.service, :],
+            obs.old[:, :, None],
+        ), dim=2)
+        logits = self.actor(pairs).squeeze(-1).T.contiguous()
+        return logits, self.critic(global_h).squeeze(-1)

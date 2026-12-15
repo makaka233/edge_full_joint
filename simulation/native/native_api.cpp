@@ -220,6 +220,41 @@ FAST_API void fast_engine_statistics(void*x,uint64_t*out){
 }
 FAST_API uint64_t fast_decisions(void*x){return reinterpret_cast<Engine*>(x)->stats.decisions;}
 
+// Read-only inputs for Agent-D. Row indices match observe() and checked_layout().
+// nodes: CPU, RAM, SSD. links: source, destination, Mbps. stages: service,
+// position (zero-based), length, Gcycles, input/output Mbit, RAM, SSD.
+FAST_API int rebuild04_catalog(double* nodes,size_t nn,double* links,size_t ne,
+                              double* stages,size_t ns){
+ if(!nodes || !links || !stages || nn!=32*3 || ne!=104*3 || ns!=STAGE_COUNT*8)
+   return -1;
+ array<bool,104> seen{};
+ for(int v=0;v<32;++v){
+   nodes[3*v]=CPU[v];
+   nodes[3*v+1]=NODE_RAM[v];
+   nodes[3*v+2]=NODE_SSD[v];
+   for(int w=0;w<32;++w){
+     if(ROUTE_L[v][w]!=1)continue;
+     const int e=ROUTE[v][w][0];
+     if(e<0 || e>=104 || seen[e])return -2;
+     seen[e]=true;
+     links[3*e]=v;
+     links[3*e+1]=w;
+     links[3*e+2]=BANDWIDTH[e];
+   }
+ }
+ if(count(seen.begin(),seen.end(),true)!=104)return -2;
+ for(int s=0;s<SERVICE_COUNT;++s){
+   for(int p=0;p<LEN[s];++p){
+     const int k=STAGES[START[s]+p];
+     double* row=stages+8*k;
+     row[0]=s; row[1]=p; row[2]=LEN[s];
+     row[3]=WORK[k]; row[4]=INPUT[k]; row[5]=OUTPUT[k];
+     row[6]=STAGE_RAM[k]; row[7]=STAGE_SSD[k];
+   }
+ }
+ return 0;
+}
+
 // REBUILD03 online interface. Environment handles are distinct from fast_* Engine handles.
 FAST_API void* rebuild03_create(uint64_t seed,int periods){
  try{return new simulation::Environment(seed,periods);}catch(...){return nullptr;}

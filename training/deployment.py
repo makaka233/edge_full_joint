@@ -1,0 +1,195 @@
+"""REBUILD04 acceptance entry: one 2 x 12 step batch, never a second update."""
+import argparse
+import ctypes as ct
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from dataclasses import asdict
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+
+from agents.deployment.feasibility import Feasibility
+from agents.deployment.model import AgentD
+from agents.deployment.observation import encode
+from agents.deployment.policy import decode, path_log_prob
+from training.a2c import update
+from training.environment import Environment, load_library, read_catalog
+
+ROOT = Path("runs/results/REBUILD04")
+DLL = ROOT / "engine.dll"
+CONFIG = Path("configs/deployment.json")
+
+
+def peak_memory_mib():
+    if sys.platform == "win32":
+        class Counters(ct.Structure):
+            _fields_ = [("size", ct.c_uint32), ("faults", ct.c_uint32),
+                        ("peak", ct.c_size_t), ("other", ct.c_size_t * 7)]
+        info = Counters()
+        if not ct.windll.psapi.GetProcessMemoryInfo(ct.c_void_p(-1), ct.byref(info), ct.sizeof(info)):
+            raise ct.WinError()
+        return info.peak / 2**20
+    import resource
+    unit = 2**20 if sys.platform == "darwin" else 1024
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / unit
+
+
+def save_checkpoint(folder, epoch, model, optimizer, rngs, envs, records, manifest, metrics=None):
+    """Commit metadata last. An interrupted write leaves the earlier boundary intact."""
+    paths = []
+    for seed, env in zip(manifest["config"]["demand_seeds"], envs):
+        path = folder / f"seed{seed}-step{epoch:02}.state"
+        if metrics is None:
+            env.save(path)
+        paths.append(path.name)
+    checkpoint = dict(manifest=manifest, model=model.state_dict(), optimizer=optimizer.state_dict(),
+                      rngs=[rng.bit_generator.state for rng in rngs], torch_rng=torch.get_rng_state(),
+                      steps=records, paths=paths, boundary=[env.observe() for env in envs],
+                      reports=[asdict(env.report()) for env in envs], update=metrics)
+    tmp = folder / "pending.pt"
+    torch.save(checkpoint, tmp)
+    tmp.replace(folder / "checkpoint.pt")
+
+
+def restore(folder, model, optimizer, rngs, envs, manifest):
+    # Only local checkpoints produced by this run (contain NumPy observations).
+    saved = torch.load(folder / "checkpoint.pt", map_location="cpu", weights_only=False)
+    if manifest != saved["manifest"]:
+        raise ValueError("mismatched config, source, software versions or DLL")
+    model.load_state_dict(saved["model"])
+    optimizer.load_state_dict(saved["optimizer"])
+    torch.set_rng_state(saved["torch_rng"])
+    for i, (rng, env) in enumerate(zip(rngs, envs)):
+        rng.bit_generator.state = saved["rngs"][i]
+        env.restore(folder / saved["paths"][i])
+        raw, valid = env.observe()
+        old, n = saved["boundary"][i]
+        np.testing.assert_allclose(raw, old, rtol=1e-10, atol=1e-10, equal_nan=True)
+        if n != valid or asdict(env.report()) != saved["reports"][i]:
+            raise RuntimeError("boundary restoration mismatch")
+    return saved
+
+
+@torch.no_grad()
+def choose(env, model, rng, check):
+    start = perf_counter()
+    obs = env.observe()
+    scores, value = model(encode(*obs))
+    end_network = perf_counter()
+    decision = decode(scores.numpy(), check, rng)
+    log_prob = path_log_prob(scores, decision).item()
+    return dict(observation=obs, decision=asdict(decision), log_prob=log_prob, value=value.item(),
+                network_s=end_network - start, policy_s=perf_counter() - end_network)
+
+
+def advance(env, record, scale):
+    prev = env.report()
+    start = perf_counter()
+    done = env.step(record["decision"]["layout"])
+    seconds = perf_counter() - start
+    now = env.report()
+    if done or now.done or now.time != prev.time + 7200:
+        raise RuntimeError("expected a live boundary during first batch")
+    if now.arrived != now.pending + now.completed or now.area < prev.area:
+        raise RuntimeError("cohort accounting failure")
+    old = env.observe()[0][6144:6848].reshape(22, 32)
+    np.testing.assert_array_equal(old, record["decision"]["layout"])
+    record.update(simulation_s=seconds, cost=(now.area - prev.area) / scale, report=asdict(now))
+
+
+def summarize(record):
+    return {k: v for k, v in record.items() if k not in ("decision", "observation")} | {
+        "valid_bins": record["observation"][1],
+        "replicas": int(record["decision"]["layout"].sum()),
+        "free": int(record["decision"]["free"].sum())}
+
+
+def write_json(path, payload):
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def run(folder, resume=False, verify=False):
+    start = perf_counter()
+    torch.set_num_threads(1)
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    seeds = cfg["demand_seeds"]
+    if (len(set(seeds)) != 2 or len(seeds) != 2 or len(cfg["policy_seeds"]) != 2
+            or cfg["steps_per_env"] != 12 or cfg["window_periods"] != 84):
+        raise ValueError("REBUILD04 is limited to two distinct seeds and one 12-step segment")
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    manifest = dict(source_commit=sha, config=cfg, torch=str(torch.__version__),
+                    numpy=np.__version__, python=platform.python_version(),
+                    dll_sha256=hashlib.sha256(DLL.read_bytes()).hexdigest())
+    if not (resume or verify):
+        folder.mkdir(parents=True, exist_ok=False)
+        write_json(folder / "manifest.json", manifest)
+    else:
+        # Documentation-only commits may follow the source commit.
+        original = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        subprocess.run(["git", "diff", "--exit-code", "--quiet", original["source_commit"],
+                        "--", "training", "agents/deployment", "configs", "simulation/native"], check=True)
+        manifest["source_commit"] = original["source_commit"]
+
+    dll = load_library(DLL)
+    catalog = read_catalog(dll)
+    torch.manual_seed(cfg["model_seed"])
+    model = AgentD(catalog)
+    optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"])
+    rngs = [np.random.default_rng(seed) for seed in cfg["policy_seeds"]]
+    check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
+    with ExitStack() as stack:
+        envs = [stack.enter_context(Environment(dll, seed, cfg["window_periods"])) for seed in seeds]
+        if resume or verify:
+            saved = restore(folder, model, optimizer, rngs, envs, manifest)
+            records = saved["steps"]
+            print("Restored", len(records[0]), "periods per environment. Updated:", saved["update"] is not None)
+            if verify or saved["update"] is not None:
+                return
+        else:
+            records = [[], []]
+            torch.save(model.state_dict(), folder / "initial.pt")
+            save_checkpoint(folder, 0, model, optimizer, rngs, envs, records, manifest)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for index in range(len(records[0]), cfg["steps_per_env"]):
+                batch = [choose(env, model, rng, check) for env, rng in zip(envs, rngs)]
+                print(f"Period {index+1}: replicas", [int(r["decision"]["layout"].sum()) for r in batch], flush=True)
+                futures = [pool.submit(advance, env, step, cfg["cost_scale"])
+                           for env, step in zip(envs, batch)]
+                for i, future in enumerate(futures):
+                    future.result()
+                    records[i].append(batch[i])
+                    print(seeds[i], summarize(batch[i]), flush=True)
+                save_checkpoint(folder, index+1, model, optimizer, rngs, envs, records, manifest)
+
+        for env, steps in zip(envs, records):
+            np.testing.assert_allclose(sum(s["cost"] for s in steps) * cfg["cost_scale"],
+                                       env.report().area(), rtol=1e-12)
+        segments = [(steps, env.observe()) for env, steps in zip(envs, records)]
+        update_start = perf_counter()
+        metrics = update(model, optimizer, segments, cfg)
+        metrics["update_s"] = perf_counter() - update_start
+        metrics["peak_working_set_mib"] = peak_memory_mib()
+        metrics["invocation_s"] = perf_counter() - start
+        summary = dict(manifest=manifest, update=metrics, mean_delay_ms=None,
+                       trajectories={str(seed): list(map(summarize, steps))
+                                     for seed, steps in zip(seeds, records)})
+        write_json(folder / "results.json", summary)
+        save_checkpoint(folder, cfg["steps_per_env"], model, optimizer, rngs, envs,
+                        records, manifest, metrics)
+        print("Stopped after one update", metrics, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--resume", action="store_true", help="finish interrupted first batch only")
+    mode.add_argument("--verify", action="store_true", help="restore and check without advancing")
+    options = parser.parse_args()
+    run(ROOT / "seed41-42-r1", options.resume, options.verify)

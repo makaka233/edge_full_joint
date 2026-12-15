@@ -1,8 +1,22 @@
-# 边缘计算仿真项目 · REBUILD03
+# 边缘计算仿真与部署 · REBUILD04
 
-[研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [定稿和研究记录](toodo.md) · [本轮交接与验收](research/REBUILD03/AI_RESEARCH_REVIEW.md)
+[研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
-当前实现提供 32 节点、104 条有向链路、8 类服务、22 个阶段的连续时间离散事件环境。外部在首次请求前及每 7200 秒的决策边界提交完整布局。环境使用原 CPU、无线和有线分配器与固定的人工调度规则。未实现部署策略、重部署时机策略或训练器。
+现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD04 · 一次同步更新
+
+从项目根目录按[复现协议](research/REBUILD04/PROTOCOL.md)构建 DLL 并运行测试。部署训练使用同一原生环境。入口 `python -B -m training.deployment` 仅运行两条轨迹各 12 步，最多更新一次。计分窗为 84 个常规周期，首批结束时不报告最终平均时延。只用 `--verify` 可复核已有断点，不推进仿真。
+
+| 模块 | 职责 |
+|---|---|
+| [observation.py](agents/deployment/observation.py) 与 [model.py](agents/deployment/model.py) | 有效历史、两层有向消息传递、共享编码及独立 Actor 和 Critic |
+| [feasibility.py](agents/deployment/feasibility.py) 与 [policy.py](agents/deployment/policy.py) | 剩余覆盖可行性、条件采样与确定性决策 |
+| [environment.py](training/environment.py) | 绑定原有动态库和只读场景接口 |
+| [a2c.py](training/a2c.py) 与 [deployment.py](training/deployment.py) | 多步成本、同步更新、限步运行与检查点 |
+| [deployment.json](configs/deployment.json) | 固定首批种子和参数 |
+
+## REBUILD03 · 仿真引擎
 
 | 源文件 | 责任 |
 |---|---|
@@ -12,7 +26,7 @@
 | [environment.hpp](simulation/native/environment.hpp) | 周期推进、历史观测、时延核算和恢复 |
 | [native_api.cpp](simulation/native/native_api.cpp) | 原引擎底层接口和 REBUILD03 环境动态库接口 |
 
-## Windows 快速复现
+### Windows 环境单独复现
 
 在项目根目录执行。需要 Zig 0.13.0 或可用的 C++17 工具链。Python 仅用于从外部检验 DLL，使用标准库。下列命令使用项目机器上已有的 Zig。其他机器可将 `$zig` 改为本地可执行文件路径。每个目标只编译列出的单个翻译单元。
 

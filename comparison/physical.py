@@ -2939,6 +2939,8 @@ def main():
                         help='ENV_DEMAND01: paired service mix and serviceability check')
     checks.add_argument('--d15-storage', choices=['audit','run'],
                         help='D15: storage eligibility audit and continuous paired reference validation')
+    checks.add_argument('--d15-learning-audit', action='store_true',
+                        help='D15: read-only value and action-design diagnosis on recorded D14 inputs')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
@@ -3038,6 +3040,9 @@ def main():
     if args.d15_storage:
         from comparison.env_mix import storage_run
         return storage_run(out,args.d15_storage)
+    if args.d15_learning_audit:
+        from comparison.d09 import audit_learning_design
+        return audit_learning_design(out)
     if args.env_report:
         from comparison.env_report import verify
         return verify(args.env_report, out)

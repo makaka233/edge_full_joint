@@ -199,6 +199,56 @@ def connect_continuous(lib):
     return lib
 
 
+def audit_learning_design(out):
+    """D15: historical tensor diagnostics only, no simulator or optimizer step."""
+    import math
+    from pathlib import Path
+    from agents.deployment.policy import JointPlacementPPO,RelationalPlacementPPO
+    root=Path('runs/results/D14')
+    audit=json.loads((root/'audit-training/audit.json').read_bytes())
+    recorded={str(Path(k).resolve()):v['sha256'] for r in audit['results'] for k,v in r['artifacts'].items()}
+    result={}
+    torch.set_num_threads(1)
+    for arm,cls in [('baseline',JointPlacementPPO),('relational',RelationalPlacementPPO)]:
+        path=root/f'resume-{arm}'/'paused.pt';actual=sha256(path.read_bytes()).hexdigest()
+        if actual!=recorded[str(path.resolve())]:raise ValueError('Historical checkpoint hash changed')
+        saved=torch.load(path,weights_only=False);actor=cls();actor.load_state_dict(saved['actor'])
+        obs=saved['current']['obs']
+        _,_,value=actor.encode(obs)
+        selected=[(n,p) for n,p in actor.named_parameters() if n.startswith(('stage.','node.','joint.','relation.','relation_cell.','relation_stop.'))]
+        grads=torch.autograd.grad(value,[p for _,p in selected],allow_unused=True)
+        unused={group:all(g is None for (n,_),g in zip(selected,grads) if n.startswith(group+'.'))
+                for group in ('stage','node','joint')}
+        if arm=='relational':
+            unused.update({group:all(g is None for (n,_),g in zip(selected,grads) if n.startswith(group+'.'))
+                for group in ('relation','relation_cell','relation_stop')})
+        assert all(unused.values())
+        # Final tanh hidden units lie in [-1,1], for every possible input.
+        bound=float(actor.value[-1].weight.detach().abs().sum()+actor.value[-1].bias.detach().abs().sum())
+        rows=json.loads((root/f'resume-{arm}'/'summary.json').read_bytes())['rows']
+        targets=[v for r in rows if r['update'] for v in r['update']['targets']]
+        advantages=[v for r in rows if r['update'] for v in r['update']['advantages']]
+        aliases=[]
+        for period,matrix in enumerate(saved['layouts']):
+            count=np.asarray(matrix).sum(1)
+            aliases.append(dict(period=period,copies=int(count.sum()),
+                log10_sequences_same_matrix=float(sum(math.lgamma(int(n)+1) for n in count)/math.log(10))))
+        result[arm]=dict(checkpoint_sha256=actual,execution_sha=saved['sha'],updates=saved['updates'],
+            current_period=saved['current']['period'],value_on_recorded_state=float(value.detach()),
+            absolute_value_head_upper_bound=bound,targets=targets,advantages=advantages,
+            value_has_no_parameter_path_through=unused,matrix_alias_counts=aliases)
+    report=dict(analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        mode='Historical D14 arrays; no physical replay under D15 resources, no gradients applied.',
+        results=result,stop_reference={str(m):4/(m+4) for m in (32,16,8)},
+        stop_reference_note='Analytic zero-cell-logit reference with STOP bias log(4), not measured probabilities.',
+        alias_note='Every ordering of copies within each stage gives the same legal matrix; count is product of factorials.',
+        limitations=['No causal performance attribution from these structural diagnostics.',
+                     'An arbitrary action-independent baseline does not bias complete Monte Carlo policy gradients; bootstrapped values need separate analysis.'])
+    write(out/'diagnosis.json',report)
+    print(json.dumps(report),flush=True)
+    return report
+
+
 def full_state(sim,source,ledger,old,period,horizon,relations=False):
     """Full current arrays are the observation; no queue truncation/top-k."""
     from simulation.topology import CPU,WORK,INPUT,OUT,RAMSSD_STAGE,RAMSSD_NODE,STAGE_SERVICE,PATHS

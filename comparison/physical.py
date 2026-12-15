@@ -2937,6 +2937,8 @@ def main():
                         help='Read and independently verify a completed ENV_IMPLEMENT01 run')
     checks.add_argument('--env-demand', choices=['pilot','check'],
                         help='ENV_DEMAND01: paired service mix and serviceability check')
+    checks.add_argument('--d15-storage', choices=['audit','run'],
+                        help='D15: storage eligibility audit and continuous paired reference validation')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
@@ -3033,6 +3035,9 @@ def main():
     if args.env_demand:
         from comparison.env_mix import run
         return run(out,args.env_demand)
+    if args.d15_storage:
+        from comparison.env_mix import storage_run
+        return storage_run(out,args.d15_storage)
     if args.env_report:
         from comparison.env_report import verify
         return verify(args.env_report, out)

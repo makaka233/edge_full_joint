@@ -108,3 +108,156 @@ def run(out,mode):
     for row in records:
         print(row['seed'],row['first'],[(k,v['severe'],v['peak'],v['leg_ms'],v['prefix_ms'])
               for k,v in row['layouts'].items()],flush=True)
+
+
+def storage_audit():
+    """D15 static resource bounds; eligibility is not simultaneous throughput."""
+    import json
+    from comparison.physical import E,S,NODE,STAGE
+    baseline='2a2213cd976fb144a91b78015b4cf1872de88e86'
+    old=json.loads(subprocess.check_output(['git','show',baseline+':configs/environment.yaml']))
+    assert all(E[k]==v for k,v in old.items() if k!='ram_node')
+    cpu=np.asarray(E['cpu']);ram=NODE[:,0]
+    high=[];regions=[]
+    for region in range(4):
+        ids=list(range(8*region,8*region+8))
+        chosen=sorted(ids,key=lambda j:(-cpu[j],j))[:4]
+        high.extend(chosen)
+        assert all(ram[j]==(168 if j in chosen else 32) for j in ids)
+        regions.append(dict(region=region,high_nodes=sorted(chosen),ram=float(ram[ids].sum()),
+                            high_cpu=float(cpu[chosen].sum()),low_cpu=float(cpu[ids].sum()-cpu[chosen].sum())))
+    chains=np.array([STAGE[c].sum(0) for c in S['services']])
+    eligible=(NODE[None]>=chains[:,None]-1e-9).all(2)
+    old_node=np.column_stack((old['ram_node'],old['ssd_node']))
+    old_eligible=(old_node[None]>=chains[:,None]-1e-9).all(2)
+    assert ram.sum()==3200 and STAGE[:,0].max()<=32 and chains[:,0].min()>32
+    assert np.all(eligible.sum(1)<=16)
+    rows=[]
+    for service,mask in enumerate(eligible):
+        rows.append(dict(service=service,ram=float(chains[service,0]),ssd=float(chains[service,1]),
+            nodes=np.flatnonzero(mask).tolist(),count=int(mask.sum()),cpu_upper=float(cpu[mask].sum()),
+            per_region=[int(mask[8*j:8*j+8].sum()) for j in range(4)],
+            old_count=int(old_eligible[service].sum()),old_cpu_upper=float(cpu[old_eligible[service]].sum())))
+    union=eligible.any(0)
+    assert not union[ram==32].any()
+    return dict(baseline_sha=baseline,ram_total=float(ram.sum()),regions=regions,services=rows,
+        whole_union_nodes=np.flatnonzero(union).tolist(),whole_union_cpu=float(cpu[union].sum()),
+        all_cpu=float(cpu.sum()),small_node_cpu=float(cpu[ram==32].sum()),
+        old_ram=old['ram_node'],new_ram=E['ram_node'],ssd_unchanged=True,
+        stage_individually_eligible_nodes=((NODE[None]>=STAGE[:,None]-1e-9).all(2).sum(1)).tolist(),
+        interpretation='Individual and union capacity upper bounds, not additive service guarantees.')
+
+
+def storage_layouts(lib):
+    """Offline environment witnesses only; same starts and proposal budget."""
+    from comparison.physical import PLAN,initial,rate_forecast
+    from comparison.env_acceptance import plan
+    nominal=rate_forecast([np.ones(10)])[3:13]
+    rates=rate_forecast([nominal]);rng=np.random.default_rng(126300)
+    pilot=np.empty(1200,PLAN)
+    pilot['src']=rng.integers(32,size=len(pilot))
+    pilot['svc']=rng.choice(10,len(pilot),p=nominal/nominal.sum())
+    pilot['t']=rng.exponential(1/nominal.sum(),len(pilot)).cumsum()
+    starts=[initial(j) for j in (41,42,43)]
+    layouts={};scores={}
+    for label,whole in [('whole',True),('staged',False)]:
+        options=[plan(lib,x,pilot,rates,310+i,whole,4500) for i,x in enumerate(starts)]
+        scores[label]=[float(z[0]) for z in options]
+        layouts[label]=min(options,key=lambda z:z[0])[1]
+    return layouts,dict(scores=scores,planning_sha256=sha256(pilot.tobytes()).hexdigest(),
+                        planning_seed=126300,starts=[41,42,43],steps_per_start=4500)
+
+
+def storage_case(lib,layouts,seed,first,out):
+    import ctypes as C
+    import os
+    import time
+    import torch
+    from simulation.reward import holding_cost,system_reward
+    from comparison.physical import E
+    started=time.monotonic();model=MixDemand(seed,first=first);digest=sha256()
+    trial={k:Trial(lib,k,4,x) for k,x in layouts.items()}
+    counts=np.zeros((4,10),dtype=np.int64);offset=0;boundaries=[];status='running'
+    for a in trial.values():lib.review_continuous(a.handle)
+    try:
+        while True:
+            now=model.clock
+            if now>=4*H and all(all(a.cohort(p)[0]==a.cohort(p)[1] for p in range(4)) for a in trial.values()):
+                status='settled';break
+            if now>=5*H or time.monotonic()-started>=900:
+                status='paused_budget';break
+            if now and now==model.period*H:model.advance()
+            end=min(now+30,(model.period)*H)
+            rows=model.read(now,end);digest.update(rows.tobytes())
+            if now<4*H:counts[int(now//H)]+=np.bincount(rows['svc'],minlength=10)
+            batch=arrivals(rows,offset);offset+=len(batch)
+            for a in trial.values():
+                a.step(batch,end)
+                if a.stopped:raise RuntimeError('D15 continuous validation stopped on backlog')
+            if end%300==0:
+                stats={k:a.stat()[0] for k,a in trial.items()}
+                write(out/f'live-{seed}.json',dict(time_s=end,wall_seconds=time.monotonic()-started,
+                    pending={k:int(v[1]) for k,v in stats.items()}))
+            if end%H==0:
+                boundaries.append(dict(time_s=end,arms={k:a.boundary() for k,a in trial.items()}))
+                print('D15',seed,end,{k:v['outstanding'] for k,v in boundaries[-1]['arms'].items()},flush=True)
+        records={};small=np.array(E['ram_node'])==32
+        for label,a in trial.items():
+            stat,classes,_,busy=a.stat()
+            cohorts=np.array([a.cohort(p) if p*H<model.clock else np.zeros(3) for p in range(4)])
+            settled=model.clock>=4*H and np.array_equal(cohorts[:,0],cohorts[:,1])
+            np.testing.assert_array_equal(classes[:,0],counts.sum(0))
+            np.testing.assert_array_equal(cohorts[:,0],counts.sum(1))
+            np.testing.assert_allclose(cohorts[:,2].sum(),classes[:,2].sum(),rtol=1e-10)
+            periods=[]
+            if settled:
+                for p,row in enumerate(cohorts):
+                    mean=row[2]/row[0]
+                    periods.append(dict(period=p,arrivals=int(row[0]),mean_ms=float(mean*1000),
+                        reward=float(system_reward(mean,holding_cost(layouts[label])))))
+            path=out/f'final-{seed}-{label}.chk'
+            if lib.review_save_training(a.handle,os.fsencode(path)):raise OSError('D15 physical checkpoint')
+            records[label]=dict(settled=bool(settled),physical_s=float(stat[0]),pending=int(stat[1]),
+                peak=int(stat[2]),overload_seconds=float(stat[3]),capacity_error=float(stat[4]),
+                time_error=float(stat[5]),work_error=float(stat[8]),cohorts=cohorts.tolist(),
+                periods=periods,mean_ms=float(1000*cohorts[:,2].sum()/cohorts[:,0].sum()) if settled else None,
+                original_return=sum(p['reward'] for p in periods) if settled else None,
+                cpu_work=(busy[:32]*np.asarray(E['cpu'])).tolist(),
+                small_cpu_work=float((busy[:32]*np.asarray(E['cpu']))[small].sum()),
+                checkpoint=str(path),checkpoint_sha256=sha256(path.read_bytes()).hexdigest(),
+                monitor_sha256=sha256(path.with_suffix('.chk.monitor').read_bytes()).hexdigest())
+        source_path=out/f'source-{seed}.pt'
+        torch.save(dict(source=model,offset=offset,counts=counts,boundaries=boundaries,layouts=layouts),source_path)
+        result=dict(seed=seed,first=first,status=status,time_s=model.clock,wall_seconds=time.monotonic()-started,
+            tape_sha256=digest.hexdigest(),counts=counts.tolist(),boundaries=boundaries,arms=records,
+            source_sha256=sha256(source_path.read_bytes()).hexdigest())
+        write(out/f'result-{seed}.json',result)
+        return result
+    finally:
+        for a in trial.values():lib.review_delete(a.handle)
+
+
+def storage_run(out,mode):
+    import ctypes as C
+    from comparison.physical import E,S
+    from simulation.reward import holding_cost
+    audit=storage_audit();write(out/'storage.json',audit)
+    sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    if mode=='audit':
+        write(out/'manifest.json',dict(sha=sha,mode=mode,environment=E,services=S))
+        return audit
+    lib,meta=build(out,acceptance=True);bind(lib)
+    lib.review_continuous.argtypes=[C.c_void_p];lib.review_continuous.restype=None
+    lib.review_save_training.argtypes=[C.c_void_p,C.c_char_p];lib.review_save_training.restype=C.c_int
+    layouts,planning=storage_layouts(lib)
+    for label,x in layouts.items():validate(x,label=='whole')
+    np.savez_compressed(out/'layouts.npz',**layouts)
+    write(out/'manifest.json',dict(sha=sha,mode=mode,environment=E,services=S,planning=planning,
+        cases=[dict(seed=127501,first=1),dict(seed=127502,first=-1)],
+        layouts={k:dict(copies=int(x.sum()),holding=float(holding_cost(x)),
+                 hosts=np.flatnonzero(x.any(0)).tolist(),sha256=sha256(x.tobytes()).hexdigest()) for k,x in layouts.items()},**meta))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tasks=[pool.submit(storage_case,lib,layouts,seed,first,out) for seed,first in [(127501,1),(127502,-1)]]
+        cases=[t.result() for t in tasks]
+    write(out/'results.json',dict(sha=sha,cases=cases))
+    return cases

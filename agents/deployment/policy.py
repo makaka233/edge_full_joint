@@ -692,3 +692,59 @@ class ContrastValue(nn.Module):
         source=np.r_[users.mean(0),users.std(0),users.max(0)] if len(users) else np.zeros(63)
         extra=np.r_[interaction.ravel(),source]
         return np.r_[compact,np.sign(extra)*np.log1p(np.abs(extra))]
+
+
+class WorkloadValue(nn.Module):
+    """Nonnegative delay model above a proven current-work completion bound.
+
+    Calibrated for D17's frozen continuation. Congestion is a forecast feature,
+    not a hard feasibility constraint or a bound on future arrival work.
+    """
+    def __init__(self):
+        super().__init__()
+        self.coefficients=nn.Parameter(torch.zeros(2))
+        self.health=nn.Sequential(nn.Linear(4,8),nn.SiLU(),nn.Linear(8,1))
+
+    @staticmethod
+    def work_bound(obs):
+        jobs=obs['jobs'];resources=obs['resources'];period,horizon,_,gamma=obs['clock']
+        value=0.
+        for resource in np.unique(jobs[:,8]).astype(int):
+            selected=jobs[jobs[:,8]==resource]
+            cohorts=(selected[:,2]//7200).astype(int)
+            use=cohorts<int(horizon);selected=selected[use];cohorts=cohorts[use]
+            if not len(selected):continue
+            counts=obs['ledger'][cohorts,1]
+            if (counts<=0).any():raise ValueError('Unclosed or missing target cohort')
+            weights=10.*gamma**(cohorts-period)/counts
+            work=np.maximum(0,selected[:,13]-selected[:,14]*(obs['meta'][0]-resources[resource,2]))
+            # Smith's rule minimizes weighted completion time with all jobs
+            # available now on a dedicated resource, no downstream/new work.
+            order=np.argsort(work/weights,kind='stable')
+            value+=float((np.cumsum(work[order])/resources[resource,1]*weights[order]).sum())
+        return value
+
+    @staticmethod
+    def features(obs,x):
+        from simulation.topology import SERVICES
+        rates=obs['placement_rates'];demand=rates.sum(1);work=obs['stage'][:,0]
+        cpu=obs['node'][:,0];capacity=x@cpu;copies=x.sum(1)
+        arrivals=sum(demand[c[0]] for c in SERVICES)
+        ratio=demand*work/np.maximum(capacity,1e-9)
+        # Fluid overload pressure over the next 7200 s; NOT a true-delay label.
+        pressure=10*7200/(2*max(arrivals,1e-9))*np.sum(demand*np.maximum(ratio-1,0))
+        compute=np.sum(demand*work*copies/np.maximum(capacity,1e-9))/max(arrivals,1e-9)
+        paths=obs['node'][:,32:64];wire=0.
+        for chain in SERVICES:
+            first=chain[0];hosts=np.flatnonzero(x[first])
+            wire+=np.sum(rates[first]*paths[:,hosts].min(1))*obs['stage'][first,1]
+            for a,b in zip(chain[:-1],chain[1:]):
+                wire+=demand[a]*paths[np.ix_(np.flatnonzero(x[a]),np.flatnonzero(x[b]))].mean()*obs['stage'][a,2]
+        wire/=max(arrivals,1e-9)
+        load=np.sum(demand*work)/cpu.sum()
+        # Shared small feature network, no node/user identifiers or sparse job fingerprints.
+        return np.r_[WorkloadValue.work_bound(obs),pressure,np.log1p([compute,wire,load,arrivals/100.])]
+
+    def forward(self,features):
+        c=torch.nn.functional.softplus(self.coefficients)
+        return (1+c[0])*features[:,0]+c[1]*features[:,1]+torch.nn.functional.softplus(self.health(features[:,2:]).squeeze(-1))

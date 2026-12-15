@@ -127,3 +127,22 @@ def test_contrast_features_have_fixed_shape_and_observe_current_source(observati
     changed=deepcopy(observation);changed['users'][:,7]=.5
     b=ContrastValue.features(changed,x)
     assert a.shape==b.shape and np.isfinite(a).all() and not np.array_equal(a,b)
+
+
+def test_work_bound_matches_weighted_completion_optimum():
+    from agents.deployment.policy import WorkloadValue
+    jobs=np.zeros((3,16));jobs[:,2]=np.arange(3)*7200;jobs[:,13]=[2.,5.,1.]
+    resource=np.array([[0.,3.,21600.,0.,0.,0.]])
+    obs=dict(jobs=jobs,resources=resource,meta=np.array([21600.]),clock=np.array([3.,4.,0.,.9]),
+             ledger=np.array([[0,2,0,0,0],[1,5,0,0,0],[2,3,0,0,0]]))
+    weight=10*.9**(np.arange(3)-3)/obs['ledger'][:,1]
+    exact=min((np.cumsum(jobs[list(p),13])/3*weight[list(p)]).sum() for p in itertools.permutations(range(3)))
+    assert WorkloadValue.work_bound(obs)==pytest.approx(exact,rel=1e-12)
+
+
+def test_value_cannot_violate_current_work_bound():
+    from agents.deployment.policy import WorkloadValue
+    for seed in range(5):
+        torch.manual_seed(seed);model=WorkloadValue().double()
+        features=torch.rand(20,6,dtype=torch.float64);features[:,0]*=10000
+        assert torch.all(model(features)>=features[:,0])

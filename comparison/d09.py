@@ -199,7 +199,7 @@ def connect_continuous(lib):
     return lib
 
 
-def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703),global_layouts=2,collect_only=False):
+def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703),global_layouts=2,collect_only=False,selected_actions=None):
     """D17: complete counterfactual returns, held-out value and global actions."""
     import ctypes as C
     import os
@@ -241,6 +241,7 @@ def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703
             write(out/'allocation.json',dict(sha=sha,actions=certificates))
         finally:init.close()
         actions=dict(staged=staged,whole=whole,**actions)
+        if selected_actions:actions={k:actions[k] for k in selected_actions}
         np.savez_compressed(out/'layouts.npz',**actions,bottleneck=thin)
         rows=[];features=[]
 
@@ -360,6 +361,79 @@ def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703
                 limitations=['Finite frozen continuation Q, not universal optimal value or trained policy performance.',
                     'One matched external realization per demand seed; no claim of exact expectation.',
                     'Global allocation symmetry does not prove learned encoder equivariance.'])
+    write(out/'results.json',result)
+    return result
+
+
+def fit_workload_value(out,data_path,extra_path=None,validation_path=None,frozen=None):
+    """D17 final mechanism: hard current-work bound, separately trained effects."""
+    from agents.deployment.policy import WorkloadValue
+    torch.set_num_threads(1)
+    sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    def read(path):
+        d=torch.load(path,weights_only=False);cache={};features=[]
+        for row in d['rows']:
+            key=(row['seed'],row['history'])
+            if key not in cache:cache[key]=torch.load(path.parent/f'prefix-{key[0]}-{key[1]}.pt',weights_only=False)['obs']
+            features.append(WorkloadValue.features(cache[key],d['actions'][row['action']]))
+        f=torch.tensor(np.array(features),dtype=torch.float64)
+        assert all(row['delay']+1e-6>=float(f[i,0]) for i,row in enumerate(d['rows']))
+        return d['rows'],f
+    rows,f=read(data_path)
+    if extra_path:
+        er,ef=read(extra_path);rows+=er;f=torch.cat((f,ef))
+    y=torch.tensor([r['delay'] for r in rows],dtype=torch.float64)
+    refs={(r['seed'],r['history']):i for i,r in enumerate(rows) if r['action']=='staged'}
+    reference=torch.tensor([refs[(r['seed'],r['history'])] for r in rows])
+    fingerprints=[sha256(p.read_bytes()).hexdigest() for p in (data_path,extra_path) if p]
+    reports=[]
+    for seed in (20261262,20261263,20261264):
+        with torch.random.fork_rng(devices=[]):torch.manual_seed(seed);model=WorkloadValue().double()
+        checkpoint=(frozen or out)/f'workload-{seed}.pt';history=[]
+        if frozen:
+            saved=torch.load(checkpoint,weights_only=False)
+            assert saved['data_hashes']==fingerprints
+            model.load_state_dict(saved['model'])
+        else:
+            optimizer=torch.optim.Adam(model.parameters(),lr=.01)
+            for step in range(3000):
+                p=model(f)
+                loss=(torch.log1p(p)-torch.log1p(y)).square().mean()
+                loss+=((torch.asinh((p-p[reference])/.1)-torch.asinh((y-y[reference])/.1))**2).mean()
+                optimizer.zero_grad(set_to_none=True);loss.backward();optimizer.step()
+                if step in (0,999,2999):history.append(dict(step=step+1,loss=float(loss.detach())))
+            torch.save(dict(sha=sha,model=model.state_dict(),data_hashes=fingerprints),checkpoint)
+        sets=[('development',rows,f)]
+        if validation_path:
+            vr,vf=read(validation_path);sets.append(('fresh',vr,vf))
+        evaluations={}
+        for name,rs,ff in sets:
+            truth=np.array([r['target'] for r in rs]);cost=np.array([r['cost'] for r in rs])
+            with torch.no_grad():pred=-model(ff).numpy()-cost
+            assert (pred<=-ff[:,0].numpy()-cost+1e-7).all()
+            pairs=[]
+            for i,a in enumerate(rs):
+                for j,b in enumerate(rs[:i]):
+                    kind=('deployment' if a['seed']==b['seed'] and a['history']==b['history'] and a['action']!=b['action'] else
+                          'history' if a['seed']==b['seed'] and a['action']==b['action'] and a['history']!=b['history'] else None)
+                    if kind:
+                        delta=truth[i]-truth[j];estimate=pred[i]-pred[j]
+                        pairs.append(dict(a=i,b=j,kind=kind,actual=float(delta),predicted=float(estimate),correct=bool(delta*estimate>0)))
+            meaningful=[p for p in pairs if abs(p['actual'])>=.05]
+            relative=np.abs(pred-truth)/np.maximum(1.,np.abs(truth))
+            evaluations[name]=dict(predictions=pred.tolist(),truth=truth.tolist(),bounds=ff[:,0].tolist(),
+                rmse=float(np.sqrt(np.mean((pred-truth)**2))),max_relative_error=float(relative.max()),
+                mean_relative_error=float(relative.mean()),contrasts=pairs,
+                all_direction_accuracy=sum(p['correct'] for p in pairs)/len(pairs),
+                meaningful_direction_accuracy=sum(p['correct'] for p in meaningful)/len(meaningful),
+                passed=bool(relative.max()<=.1 and sum(p['correct'] for p in meaningful)/len(meaningful)>=.9))
+        reports.append(dict(seed=seed,history=history,coefficients=(torch.nn.functional.softplus(model.coefficients)+torch.tensor([1.,0.])).detach().tolist(),
+            evaluations=evaluations,checkpoint_sha256=sha256(checkpoint.read_bytes()).hexdigest()))
+        print('D17 workload',seed,{k:{x:v[x] for x in ('rmse','max_relative_error','meaningful_direction_accuracy','passed')} for k,v in evaluations.items()},flush=True)
+    result=dict(sha=sha,development_files=[str(p) for p in (data_path,extra_path) if p],data_hashes=fingerprints,
+        validation_path=str(validation_path) if validation_path else None,
+        validation_sha256=sha256(validation_path.read_bytes()).hexdigest() if validation_path else None,
+        actor_updates=0,value_optimizer_steps=0 if frozen else 9000,training_samples=len(rows),reports=reports)
     write(out/'results.json',result)
     return result
 

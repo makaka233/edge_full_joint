@@ -8,7 +8,8 @@ from agents.deployment.policy import GlobalAllocation
 
 def problem():
     size=np.array([[2.,1.],[1.,2.]])
-    cap=np.array([[3.,3.],[4.,3.],[3.,4.]])
+    # Both stages fit individually, but cannot share any node: RAM/SSD bind.
+    cap=np.array([[2.,2.],[3.,2.],[2.,3.]])
     legal=[np.array(b).reshape(2,3) for b in itertools.product((False,True),repeat=6)
            if np.array(b).reshape(2,3).any(1).all() and (np.array(b).reshape(2,3).T@size<=cap).all()]
     return size,cap,legal

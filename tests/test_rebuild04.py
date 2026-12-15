@@ -10,8 +10,8 @@ from agents.deployment.model import AgentD
 from agents.deployment.observation import encode
 from agents.deployment.policy import decode, path_log_prob
 from training.a2c import cost_targets, losses
-from training.deployment import DLL, peak_memory_mib
-from training.environment import Environment, load_library, read_catalog
+from training.deployment import DLL, peak_memory_mib, verify_area
+from training.environment import Environment, Report, load_library, read_catalog
 
 
 class DeploymentTests(unittest.TestCase):
@@ -97,6 +97,13 @@ class DeploymentTests(unittest.TestCase):
         for param in model.parameters():
             if param.grad is not None:
                 self.assertTrue(torch.isfinite(param.grad).all())
+
+    def test_end_of_segment(self):
+        report = Report(14400., 3, 2, 1, 7., 3., False)
+        steps = [{"cost": .3}, {"cost": .7}]
+        verify_area(steps, report, 10.)
+        with self.assertRaises(AssertionError):
+            verify_area(steps, report, 9.)
 
     def test_returns(self):
         self.assertEqual(cost_targets([2., 3.], 4.), [9., 7.])

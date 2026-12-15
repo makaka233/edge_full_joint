@@ -104,6 +104,11 @@ def advance(env, record, scale):
     record.update(simulation_s=seconds, cost=(now.area - prev.area) / scale, report=asdict(now))
 
 
+def verify_area(steps, report, scale):
+    np.testing.assert_allclose(sum(s["cost"] for s in steps) * scale,
+                               report.area, rtol=1e-12)
+
+
 def summarize(record):
     return {k: v for k, v in record.items() if k not in ("decision", "observation")} | {
         "valid_bins": record["observation"][1],
@@ -169,8 +174,7 @@ def run(folder, resume=False, verify=False):
                 save_checkpoint(folder, index+1, model, optimizer, rngs, envs, records, manifest)
 
         for env, steps in zip(envs, records):
-            np.testing.assert_allclose(sum(s["cost"] for s in steps) * cfg["cost_scale"],
-                                       env.report().area(), rtol=1e-12)
+            verify_area(steps, env.report(), cfg["cost_scale"])
         segments = [(steps, env.observe()) for env, steps in zip(envs, records)]
         update_start = perf_counter()
         metrics = update(model, optimizer, segments, cfg)

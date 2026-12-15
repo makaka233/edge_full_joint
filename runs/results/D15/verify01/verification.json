@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "analysis_sha": "831fb870d131c7ab151377623ef9cd38097f1de3",
+  "execution_sha": "9cf0130599e9a81832ca55a782f400a8ffd52185",
+  "source": "runs\\results\\D15\\validation01",
+  "verified": [
+    {
+      "seed": 127501,
+      "arm": "whole",
+      "settled": true,
+      "arrivals": 3830228,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 1.3877787807814457e-17,
+      "work_error": 2.2090951290465455e-10
+    },
+    {
+      "seed": 127501,
+      "arm": "staged",
+      "settled": true,
+      "arrivals": 3830228,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 1.2423129192029592e-10
+    },
+    {
+      "seed": 127502,
+      "arm": "whole",
+      "settled": true,
+      "arrivals": 3830442,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 2.41220377006357e-10
+    },
+    {
+      "seed": 127502,
+      "arm": "staged",
+      "settled": true,
+      "arrivals": 3830442,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 6.377831596182659e-11
+    }
+  ],
+  "arrival_partition_seconds": 600,
+  "original_partition_seconds": 30
+}

@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "analysis_sha": "fa87d0e212e6638d77d7a140d10dc3281ad4c8ee",
+  "execution_sha": "831fb870d131c7ab151377623ef9cd38097f1de3",
+  "source": "runs\\results\\D15\\mix01",
+  "verified": [
+    {
+      "seed": 127503,
+      "arm": "production",
+      "settled": true,
+      "arrivals": 3832325,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 5.551115123125783e-17,
+      "work_error": 1.0859935173357371e-10
+    },
+    {
+      "seed": 127503,
+      "arm": "metering",
+      "settled": true,
+      "arrivals": 3832325,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 1.4528644953770709e-10
+    },
+    {
+      "seed": 127504,
+      "arm": "production",
+      "settled": true,
+      "arrivals": 3831172,
+      "capacity_error": 2.2737367544323206e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 6.44995168386231e-11
+    },
+    {
+      "seed": 127504,
+      "arm": "metering",
+      "settled": true,
+      "arrivals": 3831172,
+      "capacity_error": 1.7053025658242404e-13,
+      "time_error": 2.7755575615628914e-17,
+      "work_error": 4.0023984126946743e-11
+    }
+  ],
+  "arrival_partition_seconds": 600,
+  "original_partition_seconds": 30
+}

@@ -32,7 +32,7 @@
 
 分阶段参照时延减少约 4.74%，但占用费用更高，原 Reward 改善远小于只看时延的印象。不是全局最优比较，不是训练前后比较，也不据此保证分阶段在任意需求上胜出。目标批次在 28830 秒全部结清；随后背景流的 26–33 个在途请求正常保留。
 
-原始 [results.json](../../runs/results/D15/validation01/results.json) 与 [manifest.json](../../runs/results/D15/validation01/manifest.json) 包含逐期指标、资源工作量和布局。独立复核重新生成外生流并恢复原生检查点：[verification.json](../../runs/results/D15/verify01/verification.json)。
+原始 [results.json](../../runs/results/D15/validation01/results.json) 与 [manifest.json](../../runs/results/D15/validation01/manifest.json) 包含逐期指标、资源工作量和布局。独立复核重新生成外生流、核对源状态哈希并恢复原生检查点：[verification.json](../../runs/results/D15/verify-final01/verification.json)。
 
 ## 3. 扩容后仍保留需求匹配价值
 
@@ -45,7 +45,7 @@
 
 两种顺序、所有对应周期均呈同方向排序，计入各自持有费后的原 Reward 排序也一致。没有让策略在轨迹中切换，不能把上述差值当成已测量的动态切换净收益；切换费用与跨期队列还需真实策略评价。
 
-两轮合计 15,324,167 个不同目标请求，成对参照共 30,648,334 次请求执行，八条物理分支全部结清。需求匹配 [results.json](../../runs/results/D15/mix01/results.json)、[manifest.json](../../runs/results/D15/mix01/manifest.json)、[独立复核](../../runs/results/D15/verify-mix01/verification.json)，综合 [summary.json](../../runs/results/D15/summary.json)。
+两轮合计 15,324,167 个不同目标请求，成对参照共 30,648,334 次请求执行，八条物理分支全部结清。需求匹配 [results.json](../../runs/results/D15/mix01/results.json)、[manifest.json](../../runs/results/D15/mix01/manifest.json)、[独立复核](../../runs/results/D15/verify-mix-final01/verification.json)，综合 [summary.json](../../runs/results/D15/summary.json)。
 
 ## 4. 算法研究得到的可核验结论
 
@@ -64,6 +64,7 @@
 - 首轮配置和物理执行：9cf0130599e9a81832ca55a782f400a8ffd52185。
 - 学习只读诊断：82ee3717，完整 SHA 见诊断回执。
 - 第二轮需求匹配与首次独立复核：831fb870d131c7ab151377623ef9cd38097f1de3。
+- 增加源状态文件哈希后的最终复核：fa87d0e2，完整 SHA 见 verify-final01、verify-mix-final01。提交前静态检查 audit01 的 manifest.sha 仅为当时 HEAD；正式配置身份以 validation01/mix01 的完整清单为准。
 - 54 项配置、动作、概率、连续学习回归通过，一项可选大检查点测试未启用：[tests02](../../runs/results/D15/tests02/junit.xml)。首次测试因临时目录父目录缺失发生设置错误，失败日志仍保留，未修改断言来通过检查。
 - 物理报告保持容量 1e-8、时间 1e-7、工作量 1e-6 的检查阈值；两轮八个最终检查点独立恢复核对，30 秒与 600 秒读取分段的到达指纹完全相同。
 

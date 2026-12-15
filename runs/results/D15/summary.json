@@ -1,0 +1,673 @@
+{
+  "storage": {
+    "baseline_sha": "2a2213cd976fb144a91b78015b4cf1872de88e86",
+    "ram_total": 3200.0,
+    "regions": [
+      {
+        "region": 0,
+        "high_nodes": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "ram": 800.0,
+        "high_cpu": 38.5,
+        "low_cpu": 24.0
+      },
+      {
+        "region": 1,
+        "high_nodes": [
+          9,
+          12,
+          13,
+          15
+        ],
+        "ram": 800.0,
+        "high_cpu": 38.5,
+        "low_cpu": 24.0
+      },
+      {
+        "region": 2,
+        "high_nodes": [
+          16,
+          18,
+          21,
+          23
+        ],
+        "ram": 800.0,
+        "high_cpu": 38.5,
+        "low_cpu": 24.0
+      },
+      {
+        "region": 3,
+        "high_nodes": [
+          26,
+          27,
+          28,
+          29
+        ],
+        "ram": 800.0,
+        "high_cpu": 38.5,
+        "low_cpu": 24.0
+      }
+    ],
+    "services": [
+      {
+        "service": 0,
+        "ram": 36.0,
+        "ssd": 134.32,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 28,
+        "old_cpu_upper": 228.0
+      },
+      {
+        "service": 1,
+        "ram": 52.0,
+        "ssd": 10762.720000000001,
+        "nodes": [
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          18,
+          21,
+          23,
+          27,
+          28,
+          29
+        ],
+        "count": 12,
+        "cpu_upper": 124.0,
+        "per_region": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "old_count": 12,
+        "old_cpu_upper": 96.0
+      },
+      {
+        "service": 2,
+        "ram": 44.0,
+        "ssd": 131.88516,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 20,
+        "old_cpu_upper": 178.0
+      },
+      {
+        "service": 3,
+        "ram": 36.0,
+        "ssd": 2.9176800000000003,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 28,
+        "old_cpu_upper": 228.0
+      },
+      {
+        "service": 4,
+        "ram": 48.0,
+        "ssd": 10908.460000000001,
+        "nodes": [
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          18,
+          21,
+          23,
+          27,
+          28,
+          29
+        ],
+        "count": 12,
+        "cpu_upper": 124.0,
+        "per_region": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "old_count": 16,
+        "old_cpu_upper": 148.0
+      },
+      {
+        "service": 5,
+        "ram": 52.0,
+        "ssd": 18.27,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 12,
+        "old_cpu_upper": 96.0
+      },
+      {
+        "service": 6,
+        "ram": 36.0,
+        "ssd": 21.6326,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 28,
+        "old_cpu_upper": 228.0
+      },
+      {
+        "service": 7,
+        "ram": 44.0,
+        "ssd": 10276.76,
+        "nodes": [
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          18,
+          21,
+          23,
+          27,
+          28,
+          29
+        ],
+        "count": 12,
+        "cpu_upper": 124.0,
+        "per_region": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "old_count": 16,
+        "old_cpu_upper": 148.0
+      },
+      {
+        "service": 8,
+        "ram": 48.0,
+        "ssd": 1020.12,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 20,
+        "old_cpu_upper": 178.0
+      },
+      {
+        "service": 9,
+        "ram": 40.0,
+        "ssd": 468.01288,
+        "nodes": [
+          1,
+          3,
+          4,
+          6,
+          9,
+          12,
+          13,
+          15,
+          16,
+          18,
+          21,
+          23,
+          26,
+          27,
+          28,
+          29
+        ],
+        "count": 16,
+        "cpu_upper": 154.0,
+        "per_region": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "old_count": 28,
+        "old_cpu_upper": 228.0
+      }
+    ],
+    "whole_union_nodes": [
+      1,
+      3,
+      4,
+      6,
+      9,
+      12,
+      13,
+      15,
+      16,
+      18,
+      21,
+      23,
+      26,
+      27,
+      28,
+      29
+    ],
+    "whole_union_cpu": 154.0,
+    "all_cpu": 250.0,
+    "small_node_cpu": 96.0,
+    "old_ram": [
+      40,
+      48,
+      56,
+      48,
+      56,
+      32,
+      80,
+      40,
+      56,
+      56,
+      40,
+      32,
+      80,
+      48,
+      40,
+      48,
+      48,
+      40,
+      56,
+      32,
+      56,
+      80,
+      40,
+      48,
+      40,
+      56,
+      48,
+      80,
+      56,
+      48,
+      40,
+      32
+    ],
+    "new_ram": [
+      32,
+      168,
+      32,
+      168,
+      168,
+      32,
+      168,
+      32,
+      32,
+      168,
+      32,
+      32,
+      168,
+      168,
+      32,
+      168,
+      168,
+      32,
+      168,
+      32,
+      32,
+      168,
+      32,
+      168,
+      32,
+      32,
+      168,
+      168,
+      168,
+      168,
+      32,
+      32
+    ],
+    "ssd_unchanged": true,
+    "stage_individually_eligible_nodes": [
+      32,
+      32,
+      32,
+      16,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      16,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      16,
+      20,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32,
+      32
+    ],
+    "interpretation": "Individual and union capacity upper bounds, not additive service guarantees."
+  },
+  "static_environment_references": {
+    "whole": {
+      "arrivals": 7660670,
+      "mean_ms": 198.5582214387307,
+      "mean_four_period_return": -8.46662156691538,
+      "peak": 78,
+      "small_cpu_work": 0.0,
+      "small_cpu_fraction": 0.0
+    },
+    "staged": {
+      "arrivals": 7660670,
+      "mean_ms": 189.14170870651984,
+      "mean_four_period_return": -8.400344110430813,
+      "peak": 65,
+      "small_cpu_work": 575406.2660343256,
+      "small_cpu_fraction": 0.0854950460995813
+    }
+  },
+  "matched_mix_references": {
+    "1": {
+      "production": {
+        "arrivals": 3729253,
+        "mean_ms": 185.97398539914803,
+        "mean_period_reward": -2.078921932277241
+      },
+      "metering": {
+        "arrivals": 3729253,
+        "mean_ms": 212.1193286455371,
+        "mean_period_reward": -2.3311288123007925
+      }
+    },
+    "-1": {
+      "production": {
+        "arrivals": 3934244,
+        "mean_ms": 182.1279257455506,
+        "mean_period_reward": -2.0404656421716316
+      },
+      "metering": {
+        "arrivals": 3934244,
+        "mean_ms": 175.77361520947744,
+        "mean_period_reward": -1.9676811016307363
+      }
+    }
+  },
+  "unique_scored_requests": 15324167,
+  "physical_executions": 30648334,
+  "learning_diagnosis": {
+    "analysis_sha": "82ee37178a8c7f264c2fc38a55d543a0ad0b6f02",
+    "mode": "Historical D14 arrays; no physical replay under D15 resources, no gradients applied.",
+    "results": {
+      "baseline": {
+        "checkpoint_sha256": "6a1c1c7690e94a9b22e0a9cc5324ddf0420d20f7cc82ae226b400fb7b3cdb4da",
+        "execution_sha": "bbbc1f9bda42cb3545797b52b02331b9bd194c40",
+        "updates": 2,
+        "current_period": 4,
+        "value_on_recorded_state": -0.16514569520950317,
+        "absolute_value_head_upper_bound": 2.9762070178985596,
+        "targets": [
+          -13050.497565782302,
+          -7849.99893083181,
+          -8102.531214466457,
+          -6928.567844632132
+        ],
+        "advantages": [
+          -13050.578963449829,
+          -7850.065335874816,
+          -8102.467307804291,
+          -6928.529389011724
+        ],
+        "value_has_no_parameter_path_through": {
+          "stage": true,
+          "node": true,
+          "joint": true
+        },
+        "matrix_alias_counts": [
+          {
+            "period": 0,
+            "copies": 102,
+            "log10_sequences_same_matrix": 36.84829310940267
+          },
+          {
+            "period": 1,
+            "copies": 89,
+            "log10_sequences_same_matrix": 28.48671490794444
+          },
+          {
+            "period": 2,
+            "copies": 96,
+            "log10_sequences_same_matrix": 33.96729669477361
+          },
+          {
+            "period": 3,
+            "copies": 93,
+            "log10_sequences_same_matrix": 32.490175440053946
+          },
+          {
+            "period": 4,
+            "copies": 98,
+            "log10_sequences_same_matrix": 33.07644116419867
+          }
+        ]
+      },
+      "relational": {
+        "checkpoint_sha256": "537413149a394443303921ec9bcc4787d67bf691362e07c0539f4c6b31ec98ff",
+        "execution_sha": "bbbc1f9bda42cb3545797b52b02331b9bd194c40",
+        "updates": 2,
+        "current_period": 4,
+        "value_on_recorded_state": -0.164851114153862,
+        "absolute_value_head_upper_bound": 2.9762043952941895,
+        "targets": [
+          -13050.497565782302,
+          -7849.99893083181,
+          -8102.531129442203,
+          -6928.567759327827
+        ],
+        "advantages": [
+          -13050.578963449829,
+          -7850.065335874816,
+          -8102.467298753607,
+          -6928.529400587318
+        ],
+        "value_has_no_parameter_path_through": {
+          "stage": true,
+          "node": true,
+          "joint": true,
+          "relation": true,
+          "relation_cell": true,
+          "relation_stop": true
+        },
+        "matrix_alias_counts": [
+          {
+            "period": 0,
+            "copies": 102,
+            "log10_sequences_same_matrix": 36.84829310940267
+          },
+          {
+            "period": 1,
+            "copies": 89,
+            "log10_sequences_same_matrix": 28.48671490794444
+          },
+          {
+            "period": 2,
+            "copies": 96,
+            "log10_sequences_same_matrix": 33.96729669477361
+          },
+          {
+            "period": 3,
+            "copies": 93,
+            "log10_sequences_same_matrix": 32.490175440053946
+          },
+          {
+            "period": 4,
+            "copies": 98,
+            "log10_sequences_same_matrix": 33.07644116419867
+          }
+        ]
+      }
+    },
+    "stop_reference": {
+      "32": 0.1111111111111111,
+      "16": 0.2,
+      "8": 0.3333333333333333
+    },
+    "stop_reference_note": "Analytic zero-cell-logit reference with STOP bias log(4), not measured probabilities.",
+    "alias_note": "Every ordering of copies within each stage gives the same legal matrix; count is product of factorials.",
+    "limitations": [
+      "No causal performance attribution from these structural diagnostics.",
+      "An arbitrary action-independent baseline does not bias complete Monte Carlo policy gradients; bootstrapped values need separate analysis."
+    ]
+  },
+  "limitations": [
+    "Offline planning references, not learned deployments.",
+    "Eligibility CPU is an upper bound; different services share the same CPUs.",
+    "Mix ranking reversal is not a measured dynamic switching gain.",
+    "Settlement covers target arrivals; ordinary background requests may still be live."
+  ]
+}

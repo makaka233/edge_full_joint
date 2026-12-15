@@ -1,1 +1,0 @@
-"""Redeployment timing."""

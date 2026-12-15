@@ -1,9 +1,0 @@
-{
-  "experiment": "D12",
-  "scope": "configuration unchanged from original research handoff",
-  "files": {
-    "configs/environment.yaml": "50bf559dd3c9a18ae67687b49a440b355478dcda08f8437b802c46d246b124d2",
-    "configs/services.yaml": "60e60df4b1b94d6a5ec70ae11e6123eb0f34dfacbf9e4c59ae4ee1f67b5b2ece",
-    "configs/training.yaml": "2e757cb166c262209cc6bf9a217b7191156825d896330ed3fc108fc752dfc540"
-  }
-}

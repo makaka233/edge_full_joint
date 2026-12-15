@@ -1,6 +1,3 @@
-// Opt-in compiled P9/V1 exact-event kernel for FROZEN LoadAwareHeuristic.
-// No short-window approximation: all arrivals, stages, resource sharing and cross-period completion.
-// The original Python P9 source is preserved. This kernel is NOT a validated learned-S runner.
 #include "scenario.hpp"
 #include <algorithm>
 #include <array>
@@ -32,10 +29,42 @@ extern "C" void scipy_cblas_sgemm(const CBLAS_LAYOUT, const CBLAS_TRANSPOSE, con
 using namespace std;
 using namespace model;
 // Finish-PF uses the minimum work in the active service catalog.
-constexpr double CPU_REFERENCE_WORK=*min_element(WORK,WORK+28);
+constexpr double CPU_REFERENCE_WORK=*min_element(WORK,WORK+STAGE_COUNT);
 static_assert(CPU_REFERENCE_WORK>0.);
-struct Input {double t; int32_t id;int64_t user;int32_t access,service;};
-struct Event {double at;uint64_t serial;int type,idx,gen,owner;};
+using RequestId = int64_t;
+using Layout = array<array<uint8_t,32>,STAGE_COUNT>;
+struct Input {double t; RequestId id; int64_t user; int32_t access,service;};
+
+Layout checked_layout(const uint8_t* data, size_t length) {
+  if (!data || length != LAYOUT_SIZE) throw runtime_error("expected 704 layout bytes");
+  Layout result{};
+  array<double,32> ram{}, ssd{};
+  for (int k=0; k<STAGE_COUNT; ++k) {
+    bool covered=false;
+    for (int v=0; v<32; ++v) {
+      auto bit=data[32*k+v];
+      if (bit>1) throw runtime_error("non-binary layout");
+      if (!bit) continue;
+      ram[v]+=STAGE_RAM[k];
+      ssd[v]+=STAGE_SSD[k];
+      if (ram[v]>NODE_RAM[v]) throw runtime_error("RAM exceeded at node "+to_string(v));
+      if (ssd[v]>NODE_SSD[v]) throw runtime_error("SSD exceeded at node "+to_string(v));
+      result[k][v]=1;
+      covered=true;
+    }
+    if (!covered) throw runtime_error("missing stage "+to_string(k+1));
+  }
+  return result;
+}
+
+Layout read_matrix(const string& path) {
+  ifstream in(path,ios::binary);
+  array<uint8_t,LAYOUT_SIZE> data{};
+  if (!in.read(reinterpret_cast<char*>(data.data()),data.size()) || in.peek()!=EOF)
+    throw runtime_error("expected a 704-byte matrix file: "+path);
+  return checked_layout(data.data(),data.size());
+}
+struct Event {double at;uint64_t serial;int type,idx;int64_t gen;RequestId owner;};
 // type 0=resource [priority 0], 2=arrival [priority 2]
 struct Later {
  bool operator()(const Event&a,const Event&b)const{
@@ -51,25 +80,25 @@ struct Req {
  unsigned char host[3]{};
 #endif
  double at=0,finish=-1;
- int32_t id=-1,access=-1,service=-1; int64_t user=-1;
- int stage=0,src=0,dest=-1,active_res=-1,active_job=-1,state=0;
+ RequestId id=-1; int32_t access=-1,service=-1; int64_t user=-1;
+ int stage=0,src=0,dest=-1,active_res=-1,state=0; int64_t active_job=-1;
  // state 0=not arrived, 1=active, 2=completed
 };
-struct Job {int owner,id,hop;double remaining,rate;};
+struct Job {RequestId owner; int64_t id; int hop;double remaining,rate;};
 struct Resource {double cap=0,last=0,submitted=0,served=0,discarded=0;
  double submitted_comp=0,served_comp=0,discarded_comp=0;
- int gen=0;vector<Job> jobs;
+ int64_t gen=0;vector<Job> jobs;
 };
 inline void kahan(double&total,double&corr,double increment){
  double y=increment-corr;double t=total+y;corr=(t-total)-y;total=t;
 }
 struct PeriodScore {int arrived=0,done=0,timed_out=0;double delay_sum=0.,completed_delay_sum=0.;};
-using SchedulerCB=int (*)(int,double,int,const float*,const unsigned char*);
-using TerminalCB=void (*)(int,double,int);
+using SchedulerCB=int (*)(RequestId,double,int,const float*,const unsigned char*);
+using TerminalCB=void (*)(RequestId,double,int);
 struct StageSample {
  float obs[768],next_obs[768];
  uint8_t mask[32],next_mask[32];
- int32_t action;float reward;int32_t terminal,stage,owner,policy_version,dispatch_period,timed_out;
+ int32_t action;float reward;int32_t terminal,stage,policy_version,dispatch_period,timed_out; RequestId owner;
 };
 struct PendingStage {
  float obs[768];uint8_t mask[32];int action,stage,policy_version,dispatch_period;
@@ -109,7 +138,7 @@ public:
  void trace_layout(double activated_at){
    if(!trace_active())return;
    trace_begin("layout");trace_fd<<",\"time_s\":"<<activated_at<<",\"mask\":\"";
-   for(int k=0;k<28;k++)for(int n=0;n<32;n++)trace_fd<<(eligible[k][n]?'1':'0');
+   for(int k=0;k<STAGE_COUNT;k++)for(int n=0;n<32;n++)trace_fd<<(eligible[k][n]?'1':'0');
    trace_fd<<'"';trace_finish();
  }
  void trace_kkt(int idx){
@@ -123,7 +152,7 @@ public:
    }
    trace_fd<<']';trace_finish();
  }
- void trace_request(const char*kind,int rid,int stage_override=-1,int node_override=-1){
+ void trace_request(const char*kind,RequestId rid,int stage_override=-1,int node_override=-1){
    if(!trace_active())return;
    const auto &r=R(rid);trace_begin(kind);
    trace_fd<<",\"time_s\":"<<now<<",\"rid\":"<<rid;
@@ -147,25 +176,26 @@ public:
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
  priority_queue<Event,vector<Event>,Later> heap;
- array<array<float,32>,28> next_full;
+ array<array<float,32>,STAGE_COUNT> next_full;
  // Derived only: rebuilt on layout changes and physical checkpoint restore.
- array<array<float,32>,28> next_comm;
+ array<array<float,32>,STAGE_COUNT> next_comm;
  struct Host {int node; double idle_seconds;};
- array<vector<Host>,28> hosts_by_speed;
- float node_pressure_log[32]{},stage_pressure_log[28]{};
- array<array<unsigned char,32>,28> eligible{};
- bool has_switch=false;double switch_at=7200.;string switch_layout="";bool switched=false;
+ array<vector<Host>,STAGE_COUNT> hosts_by_speed;
+ float node_pressure_log[32]{},stage_pressure_log[STAGE_COUNT]{};
+ Layout eligible{};
+ bool layout_ready=false;
+
  Stat stats;
  bool native_s_enabled=false,native_s24_enabled=false,stage_record_enabled=false;
  bool s_resource_q_prior=false;
  std::vector<float> native_s24_weights;
- double external_stage_work_per_second[28]{};
- double stage_pressure[28]{}, node_pressure[32]{},inflight_cpu_work[32]{};
+ double external_stage_work_per_second[STAGE_COUNT]{};
+ double stage_pressure[STAGE_COUNT]{}, node_pressure[32]{},inflight_cpu_work[32]{};
  bool callback_24_mode=false;
  float fc_weight[32][16]{},fc_bias[32]{},adv_weight[32]{},adv_bias=0;
  float explore_epsilon=0.f;std::mt19937_64 srng{123456};std::mt19937_64 stage_rng{0x71CB66C39EF2015AULL};
  std::uniform_real_distribution<double> unit{0.,1.};
- std::unordered_map<int,PendingStage> stage_pending;
+ std::unordered_map<RequestId,PendingStage> stage_pending;
  std::vector<StageSample> stage_reservoir;
  uint64_t stage_observed=0;
  uint64_t stage_total_observed=0;
@@ -177,41 +207,25 @@ public:
  TerminalCB terminal_callback=nullptr;
 #ifdef ENV_ACCEPTANCE
  // Instrumented comparison build only. Production event scheduling is unchanged.
- int (*review_pick)(Engine&,int,int)=nullptr;
- void (*review_arrival)(Engine&,int)=nullptr;
+ int (*review_pick)(Engine&,RequestId,int)=nullptr;
+ void (*review_arrival)(Engine&,RequestId)=nullptr;
  double review_stop=numeric_limits<double>::infinity();
 #endif
  vector<PeriodScore> periods;
- Engine(const string&layout){
-  if(layout!="A"&&layout!="B")throw runtime_error("layout must A or B");
-  set_layout(layout);
+ Engine(){
   for(int i=0;i<32;i++)resources[i].cap=CPU[i];
   for(int i=0;i<104;i++)resources[32+i].cap=BANDWIDTH[i];
   for(int i=0;i<32;i++)resources[136+i].cap=300.;
  }
- void set_layout(const string&layout){
-   if(layout!="A"&&layout!="B")throw runtime_error("layout must be A/B");
-   for(auto&row:eligible)row.fill(0);
-   for(int j=0;j<10;j++){
-     int n=(layout=="A"?A_HOSTS:B_HOSTS)[j];
-     for(int k=0;k<28;k++)eligible[k][n]=1;
-   }
+ void set_layout(const Layout& candidate){
+   static_assert(sizeof(Layout)==LAYOUT_SIZE);
+   eligible=checked_layout(reinterpret_cast<const uint8_t*>(&candidate),sizeof(candidate));
+   layout_ready=true;
    rebuild_next();
- }
- void set_matrix(const string&path){
-   ifstream in(path,ios::binary);if(!in)throw runtime_error("matrix not found: "+path);
-   char data[28*32];in.read(data,sizeof(data));if(in.gcount()!=sizeof(data))throw runtime_error("wrong matrix size");
-   for(int k=0;k<28;k++){
-     int c=0;for(int n=0;n<32;n++){
-        auto v=(unsigned char)data[k*32+n];if(v>1)throw runtime_error("invalid matrix entry");
-        eligible[k][n]=v;c+=v;
-     }
-     if(!c)throw runtime_error("uncovered stage");
-   }
-   rebuild_next();
+   trace_layout(now);
  }
  void set_stage_work_rates(const double* work){
-   for(int k=0;k<28;k++){
+   for(int k=0;k<STAGE_COUNT;k++){
      if(!std::isfinite(work[k])||work[k]<0)throw runtime_error("invalid stage workload rate");
      external_stage_work_per_second[k]=work[k];
    }
@@ -219,7 +233,7 @@ public:
  }
  void rebuild_pressure(){
    for(int n=0;n<32;n++)node_pressure[n]=0.;
-   for(int k=0;k<28;k++){
+   for(int k=0;k<STAGE_COUNT;k++){
      double total=0.;
      for(int n=0;n<32;n++)if(eligible[k][n])total+=CPU[n];
      stage_pressure[k]=external_stage_work_per_second[k]/max(total,1.e-12);
@@ -229,14 +243,14 @@ public:
    for(int n=0;n<32;n++)node_pressure_log[n]=float(log1p(max(node_pressure[n],0.)));
  }
  void rebuild_next(){
-   for(int stage=0;stage<28;stage++){
+   for(int stage=0;stage<STAGE_COUNT;stage++){
      auto&hosts=hosts_by_speed[stage];
      hosts.clear();
      for(int node=0;node<32;node++)if(eligible[stage][node])
        hosts.push_back({node,WORK[stage]/CPU[node]});
      sort(hosts.begin(),hosts.end(),[](Host a,Host b){return a.idle_seconds<b.idle_seconds;});
    }
-   for(int stage=0;stage<28;stage++)for(int src=0;src<32;src++){
+   for(int stage=0;stage<STAGE_COUNT;stage++)for(int src=0;src<32;src++){
      double best=numeric_limits<double>::infinity();
      float comm=numeric_limits<float>::infinity();
      for(const auto&host:hosts_by_speed[stage]){
@@ -255,10 +269,10 @@ public:
    ring_requests.assign(8192,Req{});
    max_ring_slots=ring_requests.size();
  }
- Req& R(int rid){
+ Req& R(RequestId rid){
    if(rid<0)throw runtime_error("negative request identity");
    if(!compact_requests){
-      if(rid>=int(requests.size())||requests[rid].id!=rid)throw runtime_error("request identity missing");
+      if(size_t(rid)>=requests.size()||requests[rid].id!=rid)throw runtime_error("request identity missing");
       return requests[rid];
    }
    Req&q=ring_requests[size_t(rid)%ring_requests.size()];
@@ -293,8 +307,8 @@ public:
    if(active_slot(q))throw runtime_error("ring overwrote active request");
    q=Req{};q.id=x.id;q.at=x.t;q.user=x.user;q.access=x.access;q.service=x.service;q.src=x.access;
  }
- uint64_t serial=0;int job_ctr=0;
- void push(double t,int type,int idx,int gen,int owner){
+ uint64_t serial=0;int64_t job_ctr=0;
+ void push(double t,int type,int idx,int64_t gen,RequestId owner){
   if(t<now-1.e-8)throw runtime_error("event time reversed");
   heap.push(Event{t,++serial,type,idx,gen,owner});
  }
@@ -330,17 +344,17 @@ public:
   push(now+max(dt,1.e-10),0,idx,r.gen,-1);
   trace_kkt(idx);
  }
- void add(int idx,double work,int owner,int hop){
+ void add(int idx,double work,RequestId owner,int hop){
   if(!(work>0))throw runtime_error("nonpositive resource work");
   settle(idx);
-  Resource&r=resources[idx];int jid=++job_ctr;
+  Resource&r=resources[idx];int64_t jid=++job_ctr;
   r.jobs.push_back(Job{owner,jid,hop,work,0.});
   kahan(r.submitted,r.submitted_comp,work);
   R(owner).active_res=idx;
   R(owner).active_job=jid;
   allocate(idx);
  }
- void resource_done(int idx,int generation){
+ void resource_done(int idx,int64_t generation){
   Resource&r=resources[idx];
   if(r.gen!=generation){stats.stale++;return;}
   settle(idx);
@@ -375,7 +389,7 @@ public:
   }
  }
  void offer_stage(const PendingStage&old,const float* next,const unsigned char*next_mask,
-                  double when,bool terminal,bool timed_out,int owner){
+                  double when,bool terminal,bool timed_out,RequestId owner){
    StageSample sample{};
    std::memcpy(sample.obs,old.obs,sizeof(sample.obs));
    if(next)std::memcpy(sample.next_obs,next,sizeof(sample.next_obs));
@@ -395,7 +409,7 @@ public:
      if(j<uint64_t(stage_sample_cap))stage_reservoir[size_t(j)]=sample;
    }
  }
- void finish_stage_sample(int rid,double when,bool timed_out){
+ void finish_stage_sample(RequestId rid,double when,bool timed_out){
    if(!stage_record_enabled)return;
    auto it=stage_pending.find(rid);
    if(it==stage_pending.end())throw runtime_error("missing source stage decision");
@@ -565,7 +579,7 @@ public:
    }
    return best;
  }
- int pick(int rid,int stage){
+ int pick(RequestId rid,int stage){
 #ifdef ENV_ACCEPTANCE
   if(review_pick)return review_pick(*this,rid,stage);
 #endif
@@ -643,7 +657,7 @@ public:
        f[5]=float(PATH_TIME[src][node]*INPUT[stage]);
        f[6]=float(src==node);f[7]=float(mask[node]);
        f[8]=float(WORK[stage]/2.);f[9]=float(INPUT[stage]/4.);
-       f[10]=dims==24?float(OUTPUT[stage]/4.):0.f;f[11]=float(stage/27.);
+       f[10]=dims==24?float(OUTPUT[stage]/4.):0.f;f[11]=float(stage/double(STAGE_COUNT-1));
        if(following>=0){f[12]=float(eligible[following][node]);
          f[13]=next_comm[following][node];f[14]=next_full[following][node];f[15]=1.f;
        }
@@ -712,20 +726,20 @@ public:
   stats.decisions++;
   return best;
  }
- void ready(int rid){
+ void ready(RequestId rid){
   Req&r=R(rid);if(r.state!=1)return;
   int stage=STAGES[START[r.service]+r.stage];
   const auto start=profiling?Timer::now():Timer::time_point{};
   r.dest=pick(rid,stage);
   if(profiling){
     pick_ns+=elapsed_ns(start);
-    for(int v:{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint32_t(v))*1099511628211ULL;
+    for(RequestId v:array<RequestId,3>{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint64_t(v))*1099511628211ULL;
   }
   inflight_cpu_work[r.dest]+=WORK[stage];
   transmit(rid,0);
   trace_request("dispatch",rid,stage);
  }
- void transmit(int rid,int hop){
+ void transmit(RequestId rid,int hop){
   Req&r=R(rid);if(r.state!=1)return;
   int src=r.src,dst=r.dest,stage=STAGES[START[r.service]+r.stage];
   if(hop>=ROUTE_L[src][dst]){
@@ -736,7 +750,7 @@ public:
   }
   else add(32+ROUTE[src][dst][hop],INPUT[stage],rid,hop);
  }
- void finish_stage(int rid){
+ void finish_stage(RequestId rid){
   Req&r=R(rid);if(r.state!=1)return;
   int original_stage=STAGES[START[r.service]+r.stage];
   int finished_node=r.dest;
@@ -751,7 +765,7 @@ public:
   else{r.stage++;ready(rid);}
   trace_request("stage_finish",rid,original_stage,finished_node);
  }
- void arrival(int rid){
+ void arrival(RequestId rid){
   Req&r=R(rid);if(r.state!=0)throw runtime_error("duplicate arrival");
 #ifdef ENV_ACCEPTANCE
   if(review_arrival)review_arrival(*this,rid);
@@ -763,7 +777,7 @@ public:
   add(136+r.access,INPUT[first],rid,0);
   trace_request("arrival",rid);
  }
- // V4 rejects older snapshots containing cancellation events and KKT CPU rates.
+ // REBUILD03 snapshots contain the new layout dimensions and 64-bit IDs.
  template<class T> static void write_pod(ofstream&f,const T&v){
    static_assert(std::is_trivially_copyable<T>::value,"POD state required");
    f.write(reinterpret_cast<const char*>(&v),sizeof(T));
@@ -849,12 +863,11 @@ public:
      throw runtime_error("callback pointers cannot be serialized");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="P9FMLFLOWV4CHK";
+   const char magic[16]="REBUILD03SIM01";
    f.write(magic,16);
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
-   write_pod(f,stats);write_pod(f,has_switch);write_pod(f,switch_at);
-   write_pod(f,switched);
+   write_pod(f,stats);write_pod(f,layout_ready);
    write_pod(f,native_s_enabled);write_pod(f,native_s24_enabled);
    write_pod(f,stage_record_enabled);write_pod(f,callback_24_mode);write_pod(f,s_resource_q_prior);
    write_pod(f,explore_epsilon);
@@ -881,11 +894,11 @@ public:
    while(!events.empty()){write_pod(f,events.top());events.pop();}
    uint64_t m=stage_pending.size();write_pod(f,m);
    // Long-lived transitions survive a restore. Hash bucket order is not state.
-   vector<int> owners;
+   vector<RequestId> owners;
    owners.reserve(m);
    for(const auto &kv:stage_pending)owners.push_back(kv.first);
    sort(owners.begin(),owners.end());
-   for(int id:owners){write_pod(f,id);write_pod(f,stage_pending.at(id));}
+   for(RequestId id:owners){write_pod(f,id);write_pod(f,stage_pending.at(id));}
    write_vector(f,stage_reservoir);write_pod(f,stage_observed);
    std::ostringstream os;os<<srng;
    string rng_state=os.str();uint64_t len=rng_state.size();write_pod(f,len);
@@ -901,16 +914,17 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"P9FMLFLOWV4CHK",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if((std::memcmp(header,"REBUILD03SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
-   read_pod(f,stats);read_pod(f,has_switch);read_pod(f,switch_at);
-   read_pod(f,switched);read_pod(f,native_s_enabled);read_pod(f,native_s24_enabled);
+   read_pod(f,stats);read_pod(f,layout_ready);
+   read_pod(f,native_s_enabled);read_pod(f,native_s24_enabled);
    read_pod(f,stage_record_enabled);read_pod(f,callback_24_mode);read_pod(f,s_resource_q_prior);
    read_pod(f,explore_epsilon);
    read_pod(f,policy_version);read_pod(f,collection_period);
    read_pod(f,stage_total_observed);read_pod(f,stage_total_terminal);read_pod(f,stage_total_timeout);
    f.read(reinterpret_cast<char*>(eligible.data()),sizeof(eligible));
+   if(layout_ready)checked_layout(reinterpret_cast<const uint8_t*>(&eligible),sizeof(eligible));
    f.read(reinterpret_cast<char*>(inflight_cpu_work),sizeof(inflight_cpu_work));
    f.read(reinterpret_cast<char*>(external_stage_work_per_second),sizeof(external_stage_work_per_second));
    f.read(reinterpret_cast<char*>(fc_weight),sizeof(fc_weight));
@@ -934,7 +948,7 @@ public:
    if(stage_count>100000)throw runtime_error("checkpoint stage pending too big");
    stage_pending.clear();
    for(uint64_t i=0;i<stage_count;i++){
-     int key;PendingStage item;read_pod(f,key);read_pod(f,item);
+     RequestId key;PendingStage item;read_pod(f,key);read_pod(f,item);
      stage_pending.emplace(key,item);
    }
    read_vector(f,stage_reservoir,4096);read_pod(f,stage_observed);
@@ -969,15 +983,18 @@ public:
  }
  void read_input(const string&path,double end){
   ifstream fin(path,ios::binary);if(!fin)throw runtime_error("cannot read input");
+  if(!layout_ready)throw runtime_error("set layout before arrivals");
   Input x;vector<Input> all;
   while(fin.read(reinterpret_cast<char*>(&x),sizeof(x))){
+    if(!isfinite(x.t)||x.t<0||x.id<0||x.id>INT32_MAX)throw runtime_error("invalid finite tape");
     all.push_back(x);
   }
+  if(fin.gcount()!=0)throw runtime_error("truncated finite tape");
   sort(all.begin(),all.end(),[](const Input&a,const Input&b){if(a.t!=b.t)return a.t<b.t;return a.id<b.id;});
-  int mx=-1;for(const auto&a:all)mx=max(mx,a.id);
-  requests.resize(mx+1);
+  // Finite REBUILD03 tapes have contiguous zero-based IDs.
+  requests.resize(all.size());
   for(const auto&a:all){
-    if(a.id<0||a.access<0||a.access>=32||a.service<0||a.service>=10)throw runtime_error("illegal arrival");
+    if(size_t(a.id)>=requests.size()||a.access<0||a.access>=32||a.service<0||a.service>=SERVICE_COUNT)throw runtime_error("illegal arrival");
     Req&q=requests[a.id];
     if(q.id!=-1)throw runtime_error("duplicate recorded id");
     q.id=a.id;q.at=a.t;q.user=a.user;q.access=a.access;q.service=a.service;q.src=a.access;
@@ -986,45 +1003,51 @@ public:
   cerr<<"read "<<all.size()<<" external arrivals from finite input tape, score before t="<<end<<"\n";
  }
  void add_batch(const Input*input,int count){
+  if(!layout_ready||count<0||(count&&!input))throw runtime_error("missing layout or arrivals");
   for(int j=0;j<count;j++){
     const auto &x=input[j];
-    if(x.id<0||x.access<0||x.access>=32||x.service<0||x.service>=10)
+    if(!isfinite(x.t)||x.t<now||x.id==INT64_MAX)throw runtime_error("invalid time or id");
+    if(x.id<0||x.access<0||x.access>=32||x.service<0||x.service>=SERVICE_COUNT)
       throw runtime_error("invalid external arrival");
     if(compact_requests){
        int index=int(pending_arrivals.size());
        pending_arrivals.push_back(x);
        push(x.t,2,-1,-1,index);
     }else{
-       if(x.id>=int(requests.size()))requests.resize(x.id+1);
+       if(size_t(x.id)>=requests.size())requests.resize(x.id+1);
        Req&q=requests[x.id];if(q.id!=-1)throw runtime_error("duplicate request id");
        q.id=x.id;q.at=x.t;q.user=x.user;q.access=x.access;q.service=x.service;q.src=x.access;
        push(x.t,2,-1,-1,x.id);
     }
   }
  }
- void advance(double end){
-  if(end<now)throw runtime_error("macro time decreased");
+ bool settled(int cohorts) const {
+   if(cohorts<=0)return false;
+   for(int p=0;p<cohorts && p<int(periods.size());++p)
+     if(periods[p].arrived!=periods[p].done)return false;
+   return true;
+ }
+ void advance(double end,int stop_after_cohorts=0){
+  if(!isfinite(end)||end<now)throw runtime_error("macro time decreased");
   while(!heap.empty()&&heap.top().at<=end){
 #ifdef ENV_ACCEPTANCE
      if(review_stop<=heap.top().at){now=review_stop;return;}
 #endif
     Event e=heap.top();heap.pop();now=e.at;stats.events++;
-    if(stats.events%3000000==0){
-      std::cerr<<"NATIVE_EVENTS "<<stats.events<<" physical_now="<<std::setprecision(15)<<now
-        <<" heap="<<heap.size()<<" processed="<<stats.completed+stats.timeouts<<"\n";
-    }
+    const auto before=stats.completed;
     if(e.type==0)resource_done(e.idx,e.gen);
     else if(e.type==2){
       if(compact_requests){const auto x=pending_arrivals.at(size_t(e.owner));activate_compact(x);arrival(x.id);}
       else arrival(e.owner);
     }
     else throw runtime_error("bad event type");
+    if(stop_after_cohorts && stats.completed!=before && settled(stop_after_cohorts))return;
   }
 #ifdef ENV_ACCEPTANCE
    if(review_stop<=end){now=review_stop;return;}
 #endif
    now=end;
-  if(compact_requests && std::abs(std::fmod(end,7200.))<1.e-7){
+  if(compact_requests && std::fmod(end,7200.)==0){
      // Client contract: all injected arrivals belong to the completed macro.
      // No event of type arrival can remain after the boundary.
      auto heap_copy=heap;
@@ -1040,12 +1063,7 @@ public:
   // The online DLL instead advances to explicit boundaries without draining.
   while(!heap.empty()){
     Event e=heap.top();heap.pop();now=e.at;stats.events++;
-    if(has_switch&&!switched&&e.at>switch_at){
-      // The first event after the macro switch must retain its TRUE event
-      // timestamp; rewinding 'now' to switch_at corrupts resource settling.
-      // Only layout eligibility changes at the switch, not any active jobs.
-      set_layout(switch_layout);switched=true;trace_layout(switch_at);
-    }
+
     if(e.type==0)resource_done(e.idx,e.gen);
     else if(e.type==2){
       if(compact_requests){const auto x=pending_arrivals.at(size_t(e.owner));activate_compact(x);arrival(x.id);}
@@ -1053,7 +1071,7 @@ public:
     }
     else throw runtime_error("bad event type");
   }
-  if(has_switch&&!switched&&switch_at<=end){now=max(now,switch_at);set_layout(switch_layout);switched=true;trace_layout(switch_at);}
+
   now=max(now,end);
   for(auto&r:resources){settle_resource_at(r);}
   for(const auto&r:resources){
@@ -1075,39 +1093,45 @@ public:
   }
  }
 };
+#include "environment.hpp"
+
 #ifndef FAST_ENGINE_LIBRARY
 int main(int argc,char**argv){
  try{
-  string pathin="",pathout="",layout="A",matin="",matnext="",switch_to="",trace_path="",manifest_path="";double end=7200;uint64_t trace_limit=50000;
+  int periods=0,tail_budget=1;
+  uint64_t seed=0;
+  string resume;
+  string pathin="",pathout="",matin="",trace_path="",manifest_path="";double end=7200;uint64_t trace_limit=50000;
   for(int i=1;i<argc;i++){
    string x=argv[i];if(i+1>=argc)throw runtime_error("missing flag value");
    if(x=="--in")pathin=argv[++i];
+   else if(x=="--periods")periods=stoi(argv[++i]);
+   else if(x=="--seed")seed=stoull(argv[++i]);
+   else if(x=="--tail-periods")tail_budget=stoi(argv[++i]);
+   else if(x=="--resume")resume=argv[++i];
    else if(x=="--out")pathout=argv[++i];
-   else if(x=="--layout")layout=argv[++i];
    else if(x=="--end")end=stod(argv[++i]);
    else if(x=="--matrix")matin=argv[++i];
-   else if(x=="--matrix-next")matnext=argv[++i];
-   else if(x=="--switch")switch_to=argv[++i];
    else if(x=="--trace")trace_path=argv[++i];
    else if(x=="--trace-manifest")manifest_path=argv[++i];
    else if(x=="--trace-limit")trace_limit=stoull(argv[++i]);
    else throw runtime_error("unknown argument "+x);
   }
-  if(pathin.empty()||pathout.empty())throw runtime_error("--in and --out required");
-  auto t0=chrono::steady_clock::now();Engine sim(layout);
-  if(!matin.empty())sim.set_matrix(matin);
+  if(periods!=0){
+    if(!pathin.empty() || !trace_path.empty())throw runtime_error("separate generated and tape inputs");
+    return simulation::run_environment(seed,periods,tail_budget,matin,pathout,resume);
+  }
+  if(pathin.empty()||pathout.empty()||!resume.empty())throw runtime_error("use --periods N or finite --in, with --matrix and --out");
+  auto t0=chrono::steady_clock::now();Engine sim;
   if(!trace_path.empty()){
     if(manifest_path.empty())throw runtime_error("--trace-manifest is required with --trace");
     sim.enable_trace(trace_path,manifest_path,trace_limit);
   }
-  if(!switch_to.empty()||!matnext.empty()){
-    sim.has_switch=true;sim.switch_layout=switch_to;
-    if(!matnext.empty())throw runtime_error("matrix-next not yet implemented; do not pretend switch worked");
-  }
+  sim.set_layout(read_matrix(matin));
   sim.read_input(pathin,end);sim.run(end);sim.write_output(pathout,end);
   if(sim.trace_fd.is_open())sim.trace_fd.flush();
   double t=chrono::duration<double>(chrono::steady_clock::now()-t0).count();
-  cout<<setprecision(16)<<"{\"layout\":\""<<layout<<"\",\"physical_seconds\":"<<end
+  cout<<setprecision(16)<<"{\"layout\":\"external\",\"physical_seconds\":"<<end
       <<",\"wall_seconds\":"<<t<<",\"events\":"<<sim.stats.events
       <<",\"decisions\":"<<sim.stats.decisions<<",\"completed\":"<<sim.stats.completed
       <<",\"timed_out\":"<<sim.stats.timeouts<<",\"stale\":"<<sim.stats.stale

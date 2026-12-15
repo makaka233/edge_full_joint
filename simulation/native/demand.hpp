@@ -1,0 +1,408 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+// REBUILD03 demand model, sections 3.6 and 3.7 of toodo.md.
+// All clocks here use seconds. No function reads deployment or resource state.
+namespace demand {
+constexpr double hour = 3600.0;
+constexpr int population[] = {1400, 1000, 800, 300};
+constexpr double preference[4][5] = {
+    {.36,.21,.18,.16,.09}, {.25,.22,.14,.32,.07},
+    {.25,.15,.31,.12,.17}, {.32,.22,.20,.20,.06}
+};
+constexpr double device_rate[] = {.4,.4,.1};
+// Device counts per even/odd access point in each region.
+constexpr int devices[4][2][3] = {
+    {{3,1,9}, {3,0,9}}, {{4,0,8}, {4,1,8}},
+    {{7,2,6}, {7,1,7}}, {{3,9,5}, {3,10,5}}
+};
+
+struct Random {
+    std::mt19937_64 engine;
+    explicit Random(uint64_t seed) : engine(seed) {}
+    double unit() {
+        // Open interval, including after rounding to double.
+        return ((engine() >> 12) + .5) * 0x1p-52;
+    }
+    int index(int count) {
+        if (count<=0) throw std::logic_error("empty source set");
+        return std::uniform_int_distribution<int>(0,count-1)(engine);
+    }
+    double wait(double mean) { return -std::log(unit())*mean; }
+    double normal() { return std::normal_distribution<double>{}(engine); }
+};
+
+inline double ramp(double elapsed, double duration) {
+    if (elapsed<0) return 0;
+    return duration==0 ? 1 : std::min(1.,elapsed/duration);
+}
+
+struct Pulse {
+    double start, rise, hold, duration, target;
+    double weight(double t) const {
+        const double age=t-start;
+        if (age>=duration) return 0;
+        return ramp(age,rise)*(1-ramp(age-hold,duration-hold));
+    }
+};
+
+inline double blend(double x, double y, double w) {
+    if (w==0 || x==y) return x;
+    if (w==1) return y;
+    return x+(y-x)*w;
+}
+
+struct Curve {
+    double from=0, target=0, start=0, duration=0;
+    std::vector<Pulse> pulses; // oldest first
+    double baseline(double t) const { return blend(from,target,ramp(t-start,duration)); }
+    double value(double t) const {
+        double x=baseline(t);
+        for (const auto& p:pulses) x=blend(x,p.target,p.weight(t));
+        return x;
+    }
+    void expire(double t) {
+        pulses.erase(std::remove_if(pulses.begin(),pulses.end(),
+            [t](const Pulse& p){return t-p.start>=p.duration;}),pulses.end());
+    }
+    // Conservative bounds between two event times. Covers a short peak even
+    // when both endpoints are outside the peak.
+    std::pair<double,double> bounds(double a, double b) const {
+        double lo=baseline(a), hi=baseline(b);
+        if (lo>hi) std::swap(lo,hi);
+        for (const auto& p:pulses) {
+            double l=p.weight(a), h=p.weight(b);
+            if (l>h) std::swap(l,h);
+            if (a-p.start<=p.hold && b-p.start>=p.rise) h=1;
+            lo=blend(lo,p.target,p.target<lo?h:l);
+            hi=blend(hi,p.target,p.target>hi?h:l);
+        }
+        return {lo,hi};
+    }
+};
+
+enum Field { Users=0, Activity=1, Preference=2, Device=7, Fields=10 };
+using Region = std::array<Curve,Fields>;
+struct Change {
+    std::array<bool,Fields> selected{};
+    std::array<double,Fields> target{};
+};
+
+class Dynamics {
+    Random rng;
+    double next_long, next_short;
+    static double base(int r, int i) {
+        if (i==Users) return population[r];
+        if (i==Activity) return .30;
+        if (i<Device) return preference[r][i-Preference];
+        return 1; // relative frequency
+    }
+
+    Change draw(int r, double t, bool permanent) {
+        Change c;
+        auto& use=c.selected;
+        const double main=rng.unit();
+        use[Users]=main<.30;
+        use[Activity]=use[Users] ? rng.unit()<.5 :
+                      main<.50 || (main<.75 && rng.unit()<.2);
+        const bool p=use[Users] ? rng.unit()<.5 : main>=.50 && main<.75;
+        for (int i=Preference;i<Device;++i) use[i]=p;
+        if (main>=.75 || rng.unit()<.10) use[Device+rng.index(3)]=true;
+        const double level=permanent ? 1 : rng.unit();
+        const double scale=permanent ? 1 : (level<.80 ? .20 : level<.95 ? .55 : 1);
+        std::array<double,5> direction{};
+        if (p) {
+            double norm;
+            do {
+                double mean=0;
+                for (auto& v:direction) {v=rng.normal();mean+=v/5;}
+                norm=0;
+                for (auto& v:direction) {v-=mean;norm+=std::abs(v);}
+            } while (norm==0);
+            const double amplitude=.06*std::abs(rng.normal())/norm;
+            for (auto& v:direction) v*=amplitude;
+        }
+        for (int i=0;i<Fields;++i) {
+            const double b=regions[r][i].baseline(t);
+            c.target[i]=b;
+            if (!use[i]) continue;
+            const double noise=i==Users ? .11*population[r]*rng.normal() :
+                               i==Activity ? .010*rng.normal() :
+                               i<Device ? direction[i-Preference] : .055*rng.normal();
+            c.target[i]=b+(permanent ? .4*(base(r,i)-b) : 0)+scale*noise;
+            if (i==Users) c.target[i]=std::round(c.target[i]);
+        }
+        return c;
+    }
+
+    bool valid(const std::array<Change,4>& changes, double t, bool permanent) const {
+        int lower=0, upper=0;
+        bool significant=false;
+        for (int r=0;r<4;++r) {
+            const auto& region=regions[r];
+            const auto& u=region[Users];
+            const auto& c=changes[r];
+            const auto& y=c.target;
+            double low=u.baseline(t), high=low;
+            auto include=[&](double x){low=std::min(low,x);high=std::max(high,x);};
+            if (!(permanent && c.selected[Users])) include(u.target);
+            for (const auto& pulse:u.pulses) include(pulse.target);
+            include(y[Users]);
+            lower+=int(std::floor(low)); upper+=int(std::ceil(high));
+            if (y[Users]<0 || y[Activity]<.28 || y[Activity]>.32) return false;
+
+            double variation=0, delta=0;
+            const double before=u.baseline(t)*region[Activity].baseline(t);
+            for (int i=Preference;i<Device;++i) {
+                if (y[i]<0) return false;
+                variation+=std::abs(y[i]-base(r,i));
+                delta+=std::abs(y[Users]*y[Activity]*y[i]-before*region[i].baseline(t));
+            }
+            if (variation>.10) return false;
+            double size=delta/(.30*population[r]);
+            for (int i=Device;i<Fields;++i) {
+                if (y[i]<.9 || y[i]>1.1) return false;
+                size=std::max(size,std::abs(y[i]-region[i].baseline(t)));
+            }
+            significant|=size>=.05;
+        }
+        return lower>=2500 && upper<=4500 && (!permanent || significant);
+    }
+
+    void apply(int r, const Change& c, double t, bool permanent) {
+        const double duration=permanent ? 0 : hour*std::exp(.65*rng.normal());
+        for (int i=0;i<Fields;++i) {
+            if (!c.selected[i]) continue;
+            // Preference coordinates are a single block with a common clock.
+            int end=i==Preference ? Device : i+1;
+            const bool instant=rng.unit()<.2;
+            double rise=0, hold=0;
+            if (permanent) {
+                if (!instant) rise=rng.wait(3*hour);
+            } else {
+                rise=rng.unit()*duration;
+                hold=rng.unit()*duration;
+                if (rise>hold) std::swap(rise,hold);
+                if (instant) rise=0;
+            }
+            for (int j=i;j<end;++j) {
+                auto& curve=regions[r][j];
+                if (permanent) {
+                    curve.from=curve.baseline(t);
+                    curve.target=c.target[j];
+                    curve.start=t;
+                    curve.duration=rise;
+                } else curve.pulses.push_back({t,rise,hold,duration,c.target[j]});
+            }
+            i=end-1;
+        }
+    }
+
+public:
+    std::array<Region,4> regions{};
+    explicit Dynamics(uint64_t seed) : rng(seed), next_long(rng.wait(96*hour)),
+                                      next_short(rng.wait(2.4*hour)) {
+        for (int r=0;r<4;++r)
+            for (int i=0;i<Fields;++i)
+                regions[r][i].from=regions[r][i].target=base(r,i);
+    }
+    double next_event() const { return std::min(next_long,next_short); }
+    void advance_event() {
+        const double t=next_event();
+        const bool permanent=next_long<=next_short;
+        const int first=rng.index(4);
+        bool affected[4];
+        for (int r=0;r<4;++r) {
+            affected[r]=first==r || rng.unit()<.20;
+            for (auto& curve:regions[r]) curve.expire(t);
+        }
+        std::array<Change,4> changes{};
+        do {
+            for (int r=0;r<4;++r) {
+                if (affected[r]) changes[r]=draw(r,t,permanent);
+                else for (int i=0;i<Fields;++i)
+                    changes[r].target[i]=regions[r][i].baseline(t);
+            }
+        } while (!valid(changes,t,permanent));
+        for (int r=0;r<4;++r)
+            if (affected[r]) apply(r,changes[r],t,permanent);
+        if (permanent) next_long=t+rng.wait(96*hour);
+        else next_short=t+rng.wait(2.4*hour);
+    }
+};
+
+struct Source {
+    int64_t id;
+    int access;
+};
+
+class People {
+    Random rng;
+    double offset;
+    int region;
+    int64_t serial=0;
+    std::array<int,8> counts{};
+    std::vector<Source> active, inactive;
+
+    void join(int local) {
+        // Each region owns one residue class. IDs 0..459 belong to devices.
+        inactive.push_back({460+region+4*serial++,8*region+local});
+        ++counts[local];
+    }
+    int choose_access(bool joining) {
+        auto range=std::minmax_element(counts.begin(),counts.end());
+        int wanted=joining ? *range.first : *range.second;
+        int choices[8], n=0;
+        for (int j=0;j<8;++j) if (counts[j]==wanted) choices[n++]=j;
+        return choices[rng.index(n)];
+    }
+    static Source take(std::vector<Source>& pool,int i) {
+        const Source chosen=pool[i];
+        pool[i]=pool.back();
+        pool.pop_back();
+        return chosen;
+    }
+    void leave() {
+        int local=choose_access(false), ticket=rng.index(counts[local]);
+        for (auto* pool:{&active,&inactive}) {
+            for (int i=0;i<int(pool->size());++i) {
+                if ((*pool)[i].access%8==local && ticket--==0) {
+                    take(*pool,i);
+                    --counts[local];
+                    return;
+                }
+            }
+        }
+        throw std::logic_error("user count mismatch");
+    }
+    void reconcile(int users, int target) {
+        while (size()<users) join(choose_access(true));
+        while (size()>users) leave();
+        while (active_count()<target)
+            active.push_back(take(inactive,rng.index(int(inactive.size()))));
+        while (active_count()>target)
+            inactive.push_back(take(active,rng.index(active_count())));
+    }
+public:
+    People(int r,uint64_t seed) : rng(seed),offset(rng.unit()),region(r) {
+        // At baseline, traffic APs 24,26,28,30 have 38 users, odd APs 37.
+        for (int j=0;j<8;++j) {
+            int count=population[r]/8+(r==3 && j%2==0);
+            for (int i=0;i<count;++i) join(j);
+        }
+        reconcile(population[r],int(.30*population[r]+offset));
+    }
+    int size() const {return int(active.size()+inactive.size());}
+    int active_count() const {return int(active.size());}
+    int attached(int local) const {return counts.at(local);}
+    const Source& source(int i) const {return active.at(i);}
+    void sync(const Region& r,double t) {
+        int u=int(std::round(r[Users].value(t)));
+        reconcile(u,int(std::floor(u*r[Activity].value(t)+offset)));
+    }
+    // Split only intervals which may cross an integer population or activity
+    // threshold. This keeps identity changes even between Poisson candidates.
+    void follow(const Region& r,double a,double b) {
+        auto u=r[Users].bounds(a,b);
+        auto f=r[Activity].bounds(a,b);
+        int n=int(std::round(u.first));
+        if (n==int(std::round(u.second)) &&
+            std::floor(n*f.first+offset)==std::floor(n*f.second+offset)) {
+            reconcile(n,int(std::floor(n*f.first+offset)));
+            return;
+        }
+        double mid=a+(b-a)/2;
+        if (mid==a || mid==b) {sync(r,b);return;}
+        follow(r,a,mid);
+        follow(r,mid,b);
+    }
+};
+
+struct Arrival {
+    double time;
+    int64_t id;
+    Source source;
+    int service;
+};
+
+class Generator {
+    static constexpr double ceiling=416;
+    Dynamics dynamics;
+    std::array<People,4> people;
+    std::array<std::array<std::vector<Source>,3>,4> equipment;
+    Random clock, marks;
+    double candidate, last=0, horizon=0;
+    int64_t request=0;
+
+    void follow(double time) {
+        for (int r=0;r<4;++r) people[r].follow(dynamics.regions[r],last,time);
+        last=time;
+    }
+    void advance_sources(double time) {
+        while (dynamics.next_event()<=time) {
+            follow(dynamics.next_event());
+            dynamics.advance_event();
+            for (int r=0;r<4;++r) people[r].sync(dynamics.regions[r],last);
+        }
+        follow(time);
+    }
+
+    // A uniform draw over [0,416) combines rejection and source selection.
+    // Each active user has rate .2. Equipment is uniform within region/type.
+    template<class Emit>
+    void sample(double t, Emit& emit) {
+        double draw=ceiling*marks.unit();
+        for (int r=0;r<4;++r) {
+            const auto& curves=dynamics.regions[r];
+            const double human=.2*people[r].active_count();
+            if (draw<human) {
+                Source s=people[r].source(marks.index(people[r].active_count()));
+                double p=marks.unit();
+                int k=0;
+                while (k<4 && (p-=curves[Preference+k].value(t))>=0) ++k;
+                emit(Arrival{t,request++,s,k});
+                return;
+            }
+            draw-=human;
+            for (int k=0;k<3;++k) {
+                const auto& pool=equipment[r][k];
+                double rate=pool.size()*device_rate[k]*curves[Device+k].value(t);
+                if (draw<rate) {
+                    emit(Arrival{t,request++,pool[marks.index(int(pool.size()))],5+k});
+                    return;
+                }
+                draw-=rate;
+            }
+        }
+    }
+public:
+    explicit Generator(uint64_t seed)
+        : dynamics(seed),people{{People(0,seed+1),People(1,seed+2),
+                                 People(2,seed+3),People(3,seed+4)}},
+          clock(seed+5),marks(seed+6),candidate(clock.wait(1./ceiling)) {
+        int id=0;
+        for (int j=0;j<32;++j)
+            for (int k=0;k<3;++k)
+                for (int i=0;i<devices[j/8][j%2][k];++i)
+                    equipment[j/8][k].push_back({id++,j});
+        if (id!=460) throw std::logic_error("equipment catalog mismatch");
+    }
+    // Calls for [a,b) and [b,c) use the same random draws as one for [a,c).
+    template<class Emit>
+    void until(double end, Emit emit) {
+        if (!std::isfinite(end) || end<horizon) throw std::invalid_argument("invalid horizon");
+        while (candidate<end) {
+            advance_sources(candidate);
+            sample(candidate,emit);
+            candidate+=clock.wait(1./ceiling);
+        }
+        horizon=end;
+    }
+};
+} // namespace demand

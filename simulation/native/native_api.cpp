@@ -6,9 +6,8 @@
 #define FAST_API
 #endif
 extern "C" {
-struct InputRow {double t;int32_t id;int64_t user;int32_t access,service;};
 struct MacroStats {int arrived,completed,timed_out,pending;double mean_penalized_s;};
-FAST_API void* fast_create(int which){try{return new Engine(which==0?"A":"B");}catch(...){return nullptr;}}
+FAST_API void* fast_create_empty(){try{return new Engine();}catch(...){return nullptr;}}
 FAST_API void fast_profile_start(void*x){
  auto&e=*reinterpret_cast<Engine*>(x);
  e.pick_ns=e.inference_ns=e.network_calls=0;
@@ -48,23 +47,19 @@ FAST_API int fast_restore_state(void*x,const char*filename){
  try{reinterpret_cast<Engine*>(x)->restore_checkpoint(filename);return 0;}
  catch(...){return -1;}
 }
-FAST_API int fast_set_layout(void*x,const uint8_t*mask){
- try{Engine &a=*reinterpret_cast<Engine*>(x);
-    for(int k=0;k<28;k++){
-      int sum=0;
-      for(int n=0;n<32;n++){
-        uint8_t v=mask[k*32+n];if(v>1)throw runtime_error("invalid matrix entry");
-        a.eligible[k][n]=v;sum+=v;
-      }
-      if(!sum)throw runtime_error("uncovered stage");
-    }
-    a.rebuild_next();a.trace_layout(a.now);return 0;
+FAST_API int fast_set_layout_checked(void*x,const uint8_t*mask,size_t bytes){
+ try {
+   if(!x || !mask || bytes!=LAYOUT_SIZE)return -1;
+   Layout next{};
+   std::memcpy(&next,mask,bytes);
+   reinterpret_cast<Engine*>(x)->set_layout(next);
+   return 0;
  }catch(...){return -1;}
 }
 // Read-only D diagnostics. Neither call settles a resource or advances time.
 FAST_API void fast_read_layout(void*x,uint8_t*out){
  const auto&e=*reinterpret_cast<Engine*>(x);
- for(int i=0;i<28;i++)for(int j=0;j<32;j++)out[i*32+j]=e.eligible[i][j];
+ for(int i=0;i<STAGE_COUNT;i++)for(int j=0;j<32;j++)out[i*32+j]=e.eligible[i][j];
 }
 // Per arrival cohort: count, pending, completed seconds, unfinished age in seconds.
 // Only arrived requests contribute, even if future rows are already buffered.
@@ -88,10 +83,10 @@ FAST_API int fast_cohort_ages(void*x,int count,double*out){
 FAST_API void fast_set_callbacks(void*x,SchedulerCB choose,TerminalCB done){
  Engine&a=*reinterpret_cast<Engine*>(x);a.scheduler_callback=choose;a.terminal_callback=done;
 }
-FAST_API int fast_add_arrivals(void*x,const InputRow* rows,int count){
- try{static_assert(sizeof(InputRow)==sizeof(Input));
+FAST_API int fast_add_arrivals(void*x,const Input* rows,int count){
+ try{
    auto& a=*reinterpret_cast<Engine*>(x);
-   a.add_batch(reinterpret_cast<const Input*>(rows),count);return 0;
+   a.add_batch(rows,count);return 0;
  }catch(...){return -1;}
 }
 FAST_API int fast_advance(void*x,double end){
@@ -112,15 +107,16 @@ FAST_API int fast_score(void*x,int p,MacroStats*out){
   auto&s=a.periods[p];
   out->arrived=s.arrived;out->completed=s.done;out->timed_out=s.timed_out;
   out->pending=s.arrived-s.done-s.timed_out;
-  out->mean_penalized_s=s.arrived?s.delay_sum/s.arrived:0.;
+  out->mean_penalized_s=(s.arrived && !out->pending && !s.timed_out)
+    ? s.completed_delay_sum/s.arrived : numeric_limits<double>::quiet_NaN();
   return 0;
  }catch(...){return -1;}
 }
 FAST_API int fast_snapshot_state(void*x,double*cpu_stage,double*inflight_stage,double*wired_work){
  try{
   auto&e=*reinterpret_cast<Engine*>(x);
-  std::fill(cpu_stage,cpu_stage+28*32,0.);
-  std::fill(inflight_stage,inflight_stage+28*32,0.);
+  std::fill(cpu_stage,cpu_stage+STAGE_COUNT*32,0.);
+  std::fill(inflight_stage,inflight_stage+STAGE_COUNT*32,0.);
   std::fill(wired_work,wired_work+104,0.);
   for(int n=0;n<32;n++){
    const auto&r=e.resources[n];const double dt=e.now-r.last;
@@ -223,4 +219,48 @@ FAST_API void fast_engine_statistics(void*x,uint64_t*out){
  out[4]=a.stats.timeouts;out[5]=a.heap.size();
 }
 FAST_API uint64_t fast_decisions(void*x){return reinterpret_cast<Engine*>(x)->stats.decisions;}
+
+// REBUILD03 online interface. Environment handles are distinct from fast_* Engine handles.
+FAST_API void* rebuild03_create(uint64_t seed,int periods){
+ try{return new simulation::Environment(seed,periods);}catch(...){return nullptr;}
+}
+FAST_API void rebuild03_destroy(void* x){
+ delete static_cast<simulation::Environment*>(x);
+}
+FAST_API int rebuild03_observe(void* x,double* out,size_t length){
+ if(!x)return -1;
+ try{return static_cast<simulation::Environment*>(x)->observe(out,length);}
+ catch(...){return -1;}
+}
+FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
+ if(!x)return -1;
+ Layout matrix{};
+ try{matrix=checked_layout(mask,bytes);}catch(...){return -1;}
+ try{
+   auto& env=*static_cast<simulation::Environment*>(x);
+   env.step(matrix);
+   return env.done()?1:0;
+ }catch(...){return -2;}
+}
+FAST_API int rebuild03_report(void* x,double* out,size_t length){
+ if(!x || !out || length!=7)return -1;
+ try{
+   const auto& env=*static_cast<simulation::Environment*>(x);
+   auto s=env.report();
+   out[0]=env.engine.now; out[1]=s.arrived; out[2]=s.completed;
+   out[3]=s.pending(); out[4]=s.delay; out[5]=s.age;
+   out[6]=(env.done() && s.arrived)?s.delay/s.arrived:numeric_limits<double>::quiet_NaN();
+   return env.done()?1:0;
+ }catch(...){return -1;}
+}
+FAST_API int rebuild03_save(void* x,const char* path){
+ if(!x || !path)return -1;
+ try{static_cast<simulation::Environment*>(x)->save(path);return 0;}
+ catch(...){return -1;}
+}
+FAST_API int rebuild03_restore(void* x,const char* path){
+ if(!x || !path)return -1;
+ try{static_cast<simulation::Environment*>(x)->restore(path);return 0;}
+ catch(...){return -1;}
+}
 }

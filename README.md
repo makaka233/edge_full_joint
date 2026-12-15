@@ -1,15 +1,56 @@
-# 边缘计算仿真项目
+# 边缘计算仿真项目 · REBUILD03
 
-新研究员请先阅读[研究目的、研究内容与仿真引擎交接说明](research/REBUILD02/AI_RESEARCH_REVIEW.md)。
+[研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [定稿和研究记录](toodo.md) · [本轮交接与验收](research/REBUILD03/AI_RESEARCH_REVIEW.md)
 
-项目重建起点。仅保留 `simulation/native/` 中的 C++17 仿真引擎源码。当前没有 Python 入口、需求生成器、训练或评价程序。
+当前实现提供 32 节点、104 条有向链路、8 类服务、22 个阶段的连续时间离散事件环境。外部在首次请求前及每 7200 秒的决策边界提交完整布局。环境使用原 CPU、无线和有线分配器与固定的人工调度规则。未实现部署策略、重部署时机策略或训练器。
 
-| 文件 | 作用 |
+| 源文件 | 责任 |
 |---|---|
-| `native_exact.cpp` | 离散事件引擎和独立命令行入口 |
-| `native_api.cpp` | 动态库接口，直接包含引擎实现 |
-| `scenario.hpp` | 引擎编译所需的静态场景表 |
+| [scenario.hpp](simulation/native/scenario.hpp) | 目录、节点容量、原有拓扑与预设路径 |
+| [native_exact.cpp](simulation/native/native_exact.cpp) | 物理引擎、布局校验、固定 S 与原命令行入口 |
+| [demand.hpp](simulation/native/demand.hpp) | 区域需求演化、用户身份与设备、连续时间到达 |
+| [environment.hpp](simulation/native/environment.hpp) | 周期推进、历史观测、时延核算和恢复 |
+| [native_api.cpp](simulation/native/native_api.cpp) | 原引擎底层接口和 REBUILD03 环境动态库接口 |
 
-可执行程序和动态库分别编译，各自只编译对应的一个 `.cpp` 文件。引擎仍含旧场景常量、固定矩阵、调度和推理逻辑。重建时需要重新审定这些假设。
+## Windows 快速复现
 
-`configs/`、`agents/`、`training/`、`comparison/`、`research/` 预留给后续开发。`tests/fixtures/` 保存回归输入，`runs/results/` 存放本地运行产物。归档路径见 `runs/archive/PATH_INDEX.csv`。
+在项目根目录执行。需要 Zig 0.13.0 或可用的 C++17 工具链。Python 仅用于从外部检验 DLL，使用标准库。下列命令使用项目机器上已有的 Zig。其他机器可将 `$zig` 改为本地可执行文件路径。每个目标只编译列出的单个翻译单元。
+
+```powershell
+$res = "runs/results/REBUILD03"
+New-Item -ItemType Directory -Path $res -Force
+$zig = ".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+$env:ZIG_LOCAL_CACHE_DIR = "$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR = "$PWD/$res/zig-global"
+& $zig c++ -std=c++17 -O2 simulation/native/native_exact.cpp -o "$res/engine.exe"
+& $zig c++ -std=c++17 -O2 -shared simulation/native/native_api.cpp -o "$res/engine.dll"
+& $zig c++ -std=c++17 -O2 tests/rebuild03.cpp -o "$res/verify.exe"
+& "$res/verify.exe" $res
+python -B tests/test_rebuild03_dll.py $res
+& "$res/engine.exe" --periods 1 --seed 17 --matrix "$res/reference.bin" --out "$res/example-seed17.jsonl"
+```
+
+验收程序从研究记录 3.8 的静态算例生成 `reference.bin`。它仅用于验证环境。实际部署由外部提交，程序不会替调用方选取首装。布局为 704 个连续字节，按阶段再按节点排列，每个字节只能为 0 或 1。二值、覆盖、RAM、SSD 校验全部通过后才替换旧布局。
+
+## 运行与计分
+
+- 生成模式用 `--periods M` 指定纳入计分的前 M 个两小时周期。`--matrix` 提供单张外部固定布局。每个边界及最终结清时写一行 JSON。未结清时 `mean_s` 为 `null`。跨轨迹用完成时延总和除以总请求数。
+- 达到计分窗口后保持正常到达和决策，直至原批次完成。命令行 `--tail-periods` 指定额外允许推进的周期数，默认 1，取 0 可核验预算耗尽。退出码 4 表示仍未结清，同时保存 `输出文件.state` 和 `输出文件.state.demand`。用相同种子、窗口和布局，指定 `--resume 原输出文件.state` 和新的 `--out` 继续。
+- 原有限输入模式使用 `--in`、`--matrix`、`--end` 和 `--out`。输入行为小端 `double t, int64 id, int64 user, int32 access, int32 service`，编号连续从零开始并限制在 int32 输出范围内。输出仍为逐行 13 字节的 `int32 id, uint8 status, double finish`。该模式排空给定请求，仅供有限输入核验。
+- 旧 A/B 整表布局、28 行矩阵、旧检查点与旧接口调用约定不兼容。历史回归输入仍保留在 `tests/fixtures/`。旧版复现使用 REBUILD02 的 Git 版本。
+
+## 在线动态库接口
+
+调用者持有 `rebuild03_create(uint64_t seed, int periods)` 返回的不透明指针，失败返回空指针。所有环境函数使用 C 调用约定，首个参数为该指针。不得与低层 `fast_*` 句柄混用。
+
+| 函数及其余参数 | 约定 |
+|---|---|
+| `rebuild03_observe(double* out, size_t length)` | 长度 7016。返回有效历史段数 0～24，失败为负。仅在未终止的决策边界读取 |
+| `rebuild03_step(const uint8_t* matrix, size_t bytes)` | 长度 704。返回 0 表示下一边界仍需决策，1 表示计分已结清，−1 表示矩阵或句柄不合法，−2 表示执行失败 |
+| `rebuild03_report(double* out, size_t length)` | 长度 7，依次为秒时刻、计分到达数、完成数、未完成数、完成时延和、未完成年龄和、最终均值。未结清均值为 NaN。返回 0、1 或负值分别表示未终止、结清或错误 |
+| `rebuild03_save(const char* path)`、`rebuild03_restore(const char* path)` | 在未终止边界保存，使用同一种子及窗口的新句柄恢复，成功返回 0。两个存档文件须配对保留 |
+| `rebuild03_destroy()` | 释放句柄，返回 void |
+
+观测从第 0 项起依次为 6144 个实际到达率、704 个旧布局值、32 个节点 CPU 工作秒数、32 个在途目标计算工作秒数、104 个链路当前跳工作秒数。到达率按最近 15 分钟在前、接入点 0～31、服务 0～7 排列，最多保留 6 小时。缺失历史与首次旧布局用 NaN 标记。禁止将缺失段视为实测零到达。报告仅用于评价，不向策略暴露评价批次标签。
+
+存档保存物理引擎状态，恢复时重放同一种子下的外生生成器以重建身份、时钟和观测历史，耗时随已运行时长增长。仅在相同代码、平台、编译器和标准库下使用可信存档。

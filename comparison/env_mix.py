@@ -148,23 +148,25 @@ def storage_audit():
         interpretation='Individual and union capacity upper bounds, not additive service guarantees.')
 
 
-def storage_layouts(lib):
+def storage_layouts(lib,mix=False):
     """Offline environment witnesses only; same starts and proposal budget."""
     from comparison.physical import PLAN,initial,rate_forecast
     from comparison.env_acceptance import plan
-    nominal=rate_forecast([np.ones(10)])[3:13]
-    rates=rate_forecast([nominal]);rng=np.random.default_rng(126300)
-    pilot=np.empty(1200,PLAN)
-    pilot['src']=rng.integers(32,size=len(pilot))
-    pilot['svc']=rng.choice(10,len(pilot),p=nominal/nominal.sum())
-    pilot['t']=rng.exponential(1/nominal.sum(),len(pilot)).cumsum()
     starts=[initial(j) for j in (41,42,43)]
-    layouts={};scores={}
-    for label,whole in [('whole',True),('staged',False)]:
+    layouts={};scores={};digests={}
+    modes=[('production',False,1),('metering',False,-1)] if mix else [('whole',True,None),('staged',False,None)]
+    for label,whole,direction in modes:
+        nominal=targets(direction) if direction else rate_forecast([np.ones(10)])[3:13]
+        rates=rate_forecast([nominal]);rng=np.random.default_rng(126300)
+        pilot=np.empty(1200,PLAN)
+        pilot['src']=rng.integers(32,size=len(pilot))
+        pilot['svc']=rng.choice(10,len(pilot),p=nominal/nominal.sum())
+        pilot['t']=rng.exponential(1/nominal.sum(),len(pilot)).cumsum()
         options=[plan(lib,x,pilot,rates,310+i,whole,4500) for i,x in enumerate(starts)]
         scores[label]=[float(z[0]) for z in options]
         layouts[label]=min(options,key=lambda z:z[0])[1]
-    return layouts,dict(scores=scores,planning_sha256=sha256(pilot.tobytes()).hexdigest(),
+        digests[label]=sha256(pilot.tobytes()).hexdigest()
+    return layouts,dict(scores=scores,planning_sha256=digests,
                         planning_seed=126300,starts=[41,42,43],steps_per_start=4500)
 
 
@@ -249,15 +251,78 @@ def storage_run(out,mode):
     lib,meta=build(out,acceptance=True);bind(lib)
     lib.review_continuous.argtypes=[C.c_void_p];lib.review_continuous.restype=None
     lib.review_save_training.argtypes=[C.c_void_p,C.c_char_p];lib.review_save_training.restype=C.c_int
-    layouts,planning=storage_layouts(lib)
+    layouts,planning=storage_layouts(lib,mix=mode=='mix')
     for label,x in layouts.items():validate(x,label=='whole')
     np.savez_compressed(out/'layouts.npz',**layouts)
+    pair=[(127503,1),(127504,-1)] if mode=='mix' else [(127501,1),(127502,-1)]
     write(out/'manifest.json',dict(sha=sha,mode=mode,environment=E,services=S,planning=planning,
-        cases=[dict(seed=127501,first=1),dict(seed=127502,first=-1)],
+        cases=[dict(seed=seed,first=first) for seed,first in pair],
         layouts={k:dict(copies=int(x.sum()),holding=float(holding_cost(x)),
                  hosts=np.flatnonzero(x.any(0)).tolist(),sha256=sha256(x.tobytes()).hexdigest()) for k,x in layouts.items()},**meta))
     with ThreadPoolExecutor(max_workers=2) as pool:
-        tasks=[pool.submit(storage_case,lib,layouts,seed,first,out) for seed,first in [(127501,1),(127502,-1)]]
+        tasks=[pool.submit(storage_case,lib,layouts,seed,first,out) for seed,first in pair]
         cases=[t.result() for t in tasks]
     write(out/'results.json',dict(sha=sha,cases=cases))
     return cases
+
+
+def storage_verify(out,folder):
+    """Read saved native state and independently regenerate a different read partition."""
+    import ctypes as C
+    import json
+    import os
+    from comparison.d09 import connect_continuous
+    from simulation.reward import holding_cost,system_reward
+    manifest=json.loads((folder/'manifest.json').read_bytes())
+    data=json.loads((folder/'results.json').read_bytes())
+    library=folder/('physical.dll' if os.name=='nt' else 'physical.so')
+    assert sha256(library.read_bytes()).hexdigest()==manifest['dll_sha256']
+    from comparison.physical import E,S
+    assert manifest['environment']==E and manifest['services']==S
+    lib=connect_continuous(C.CDLL(str(library.resolve())));bind(lib)
+    layouts=dict(np.load(folder/'layouts.npz'))
+    for label,x in layouts.items():
+        validate(x,label=='whole')
+        assert sha256(x.tobytes()).hexdigest()==manifest['layouts'][label]['sha256']
+    checked=[]
+    for case in data['cases']:
+        model=MixDemand(case['seed'],first=case['first']);digest=sha256();counts=np.zeros((4,10),dtype='int64')
+        while model.clock<case['time_s']:
+            if model.clock and model.clock==model.period*H:model.advance()
+            begin=model.clock;end=min(begin+600,model.period*H,case['time_s'])
+            rows=model.read(begin,end);digest.update(rows.tobytes())
+            if begin<4*H:counts[int(begin//H)]+=np.bincount(rows['svc'],minlength=10)
+        assert digest.hexdigest()==case['tape_sha256']
+        np.testing.assert_array_equal(counts,case['counts'])
+        for label,row in case['arms'].items():
+            path=folder/f"final-{case['seed']}-{label}.chk"
+            assert sha256(path.read_bytes()).hexdigest()==row['checkpoint_sha256']
+            assert sha256(path.with_suffix('.chk.monitor').read_bytes()).hexdigest()==row['monitor_sha256']
+            handle=lib.review_restore_training(os.fsencode(path))
+            if not handle:raise OSError('D15 saved native state could not be loaded')
+            try:
+                cohorts=np.zeros((4,3))
+                for p in range(4):
+                    if p*H<case['time_s'] and lib.review_period(handle,p,cohorts[p].ctypes.data):raise ArithmeticError('Missing cohort')
+                np.testing.assert_array_equal(cohorts,row['cohorts'])
+                raw=[np.empty(shape) for shape in (9,(10,7),(28,14),168)]
+                lib.review_report(handle,*(v.ctypes.data for v in raw))
+                stat=raw[0]
+                assert stat[0]==case['time_s'] and stat[1]==row['pending']
+                assert stat[4]<=1e-8 and stat[5]<=1e-7 and stat[8]<=1e-6
+                settled=case['time_s']>=4*H and np.array_equal(cohorts[:,0],cohorts[:,1])
+                assert settled==row['settled']
+                if settled:
+                    mean=1000*cohorts[:,2].sum()/cohorts[:,0].sum()
+                    reward=sum(system_reward(r[2]/r[0],holding_cost(layouts[label])) for r in cohorts)
+                    np.testing.assert_allclose([mean,reward],[row['mean_ms'],row['original_return']],rtol=1e-12)
+                np.testing.assert_allclose(raw[3][:32]*np.array(E['cpu']),row['cpu_work'],rtol=1e-12)
+                checked.append(dict(seed=case['seed'],arm=label,settled=bool(settled),
+                    arrivals=int(cohorts[:,0].sum()),capacity_error=float(stat[4]),time_error=float(stat[5]),work_error=float(stat[8])))
+            finally:lib.review_delete(handle)
+    report=dict(status='PASS',analysis_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                execution_sha=manifest['sha'],source=str(folder),verified=checked,
+                arrival_partition_seconds=600,original_partition_seconds=30)
+    write(out/'verification.json',report)
+    print(json.dumps(report),flush=True)
+    return report

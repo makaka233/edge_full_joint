@@ -2937,8 +2937,10 @@ def main():
                         help='Read and independently verify a completed ENV_IMPLEMENT01 run')
     checks.add_argument('--env-demand', choices=['pilot','check'],
                         help='ENV_DEMAND01: paired service mix and serviceability check')
-    checks.add_argument('--d15-storage', choices=['audit','run'],
+    checks.add_argument('--d15-storage', choices=['audit','run','mix'],
                         help='D15: storage eligibility audit and continuous paired reference validation')
+    checks.add_argument('--d15-storage-report',type=Path,
+                        help='D15: independent native checkpoint and input-stream verification')
     checks.add_argument('--d15-learning-audit', action='store_true',
                         help='D15: read-only value and action-design diagnosis on recorded D14 inputs')
     checks.add_argument('--d06',choices=['check','run'],
@@ -3043,6 +3045,9 @@ def main():
     if args.d15_learning_audit:
         from comparison.d09 import audit_learning_design
         return audit_learning_design(out)
+    if args.d15_storage_report:
+        from comparison.env_mix import storage_verify
+        return storage_verify(out,args.d15_storage_report)
     if args.env_report:
         from comparison.env_report import verify
         return verify(args.env_report, out)

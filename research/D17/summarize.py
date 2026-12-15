@@ -66,6 +66,8 @@ def main():
     result.update(total_physical_branches=len(all_rows),workload_reports=workload,
         workload_all_gates_passed=all(r['passed'] for r in workload),
         total_target_request_instances=sum(r['target_arrivals'] for r in all_rows),
+        workload_evaluation_source_sha=final_eval['sha'],workload_data_source_sha=final_rows['sha'],
+        workload_frozen_source_sha=final_freeze['sha'],
         real_return_actor_mechanism_updates=1)
     (OUT/'audit.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     files=sorted(p for p in OUT.rglob('*') if p.is_file() and not any(q in p.parts for q in ('tmp','cache'))

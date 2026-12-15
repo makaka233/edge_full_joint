@@ -654,3 +654,41 @@ class DeploymentValue(nn.Module):
 
     def value(self,features,known_cost):
         return -torch.expm1(self(features)).clamp_min(0)-known_cost
+
+
+class ContrastValue(nn.Module):
+    """Reference value plus separately scaled, exactly anchored action contrast."""
+    def __init__(self,features):
+        super().__init__()
+        self.base=DeploymentValue(features);self.effect=DeploymentValue(features)
+        self.register_buffer('effect_scale',torch.tensor(1.))
+
+    def forward(self,candidate,reference):
+        base=self.base(reference)
+        effect=self.effect_scale*(self.effect(candidate)-self.effect(reference))
+        return base,effect
+
+    def value(self,candidate,reference,cost):
+        base,effect=self(candidate,reference)
+        return -(torch.expm1(base).clamp_min(0)+effect)-cost
+
+    @staticmethod
+    def features(obs,x):
+        # Geometry/competition descriptors, not 896 independent layout IDs.
+        f=DeploymentValue.features(obs,x)
+        from simulation.topology import SERVICES
+        edge_features=2*sum(len(c)-1 for c in SERVICES)
+        begin=28*12+28+edge_features+168*3
+        compact=np.r_[f[:begin],f[begin+2*896:]]
+        resources=np.zeros((32,2));jobs=obs['jobs'];now=obs['meta'][0]
+        cpu=jobs[:,8]<32
+        if cpu.any():
+            nodes=jobs[cpu,8].astype(int)
+            remain=np.maximum(0,jobs[cpu,13]-jobs[cpu,14]*(now-obs['resources'][nodes,2]))
+            np.add.at(resources[:,0],nodes,1.);np.add.at(resources[:,1],nodes,remain)
+        # Candidate installations on already busy CPUs interact with old work.
+        interaction=np.asarray(x,float)@resources/np.maximum(np.asarray(x).sum(1)[:,None],1.)
+        users=obs['users']
+        source=np.r_[users.mean(0),users.std(0),users.max(0)] if len(users) else np.zeros(63)
+        extra=np.r_[interaction.ravel(),source]
+        return np.r_[compact,np.sign(extra)*np.log1p(np.abs(extra))]

@@ -2946,7 +2946,12 @@ def main():
     checks.add_argument('--d16-check',action='store_true',
                         help='D16: canonical action and independent prefix-value mechanism checks only')
     checks.add_argument('--d17-check',action='store_true',help='D17: global allocation and complete-return value checks')
+    checks.add_argument('--d17-paired',action='store_true',help='D17: anchored value and separately scaled action effects')
     parser.add_argument('--d17-data',type=Path,help='Reuse trusted D17 complete-return data for a documented value diagnostic')
+    parser.add_argument('--d17-validation',type=Path,help='Fresh held-out complete-return data for the frozen paired critic')
+    parser.add_argument('--d17-traffic',type=int,nargs='+',default=[127701,127702,127703])
+    parser.add_argument('--d17-global-layouts',type=int,default=2)
+    parser.add_argument('--d17-collect-only',action='store_true')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
@@ -3055,7 +3060,11 @@ def main():
     if args.d17_check:
         from comparison.d09 import verify_global_value
         if not args.d12_library:parser.error('--d17-check requires --d12-library')
-        return verify_global_value(out,args.d12_library,args.d17_data)
+        return verify_global_value(out,args.d12_library,args.d17_data,args.d17_traffic,args.d17_global_layouts,args.d17_collect_only)
+    if args.d17_paired:
+        from comparison.d09 import fit_contrast_value
+        if not args.d17_data:parser.error('--d17-paired requires --d17-data')
+        return fit_contrast_value(out,args.d17_data,args.d17_validation)
     if args.d16_check:
         from comparison.d09 import verify_canonical_prototype
         if not args.d12_library:parser.error('--d16-check requires --d12-library')

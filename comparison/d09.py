@@ -199,7 +199,7 @@ def connect_continuous(lib):
     return lib
 
 
-def verify_global_value(out,library,data_path=None):
+def verify_global_value(out,library,data_path=None,traffic=(127701,127702,127703),global_layouts=2,collect_only=False):
     """D17: complete counterfactual returns, held-out value and global actions."""
     import ctypes as C
     import os
@@ -227,7 +227,7 @@ def verify_global_value(out,library,data_path=None):
                 torch.manual_seed(20261241);model=GlobalPlacementPolicy()
             generator=torch.Generator().manual_seed(20261368)
             actions={};certificates=[]
-            for i in range(2):
+            for i in range(global_layouts):
                 tick=time.monotonic()
                 with torch.no_grad():a=model.action(obs,generator)
                 with torch.no_grad():b=model.action(obs,latent=a['latent'])
@@ -253,7 +253,7 @@ def verify_global_value(out,library,data_path=None):
                 if digests is not None:digests.update(raw.tobytes())
             return offset
 
-        for seed in (127701,127702,127703):
+        for seed in traffic:
             for history,prefix in (('healthy',staged),('backlog',thin)):
                 sim=Physical(lib,lib.review_create(0,3));lib.review_continuous(sim.handle)
                 source=MixDemand(seed);ledger=CohortCredit(3)
@@ -304,13 +304,17 @@ def verify_global_value(out,library,data_path=None):
                         print('D17 branch',rows[-1],flush=True)
                         write(out/'branches.json',dict(sha=sha,complete=False,rows=rows))
                     finally:branch.close()
-        for seed in (127701,127702,127703):
+        for seed in traffic:
             hashes={r['future_hash'] for r in rows if r['seed']==seed}
             assert len(hashes)==1,'Counterfactual future streams differ'
         data=dict(sha=sha,rows=rows,features=np.array(features),actions=actions,
                   library_sha256=sha256(library.read_bytes()).hexdigest())
         torch.save(data,out/'dataset.pt');features=data['features']
         write(out/'branches.json',dict(sha=sha,complete=True,rows=rows))
+    if collect_only:
+        result=dict(sha=sha,physical_branches=len(rows),complete=True,actor_updates=0,wall_seconds=time.monotonic()-started)
+        write(out/'results.json',result)
+        return result
     train=np.array([r['seed']!=127703 and r['action']!='global1' for r in rows])
     f=torch.tensor(features,dtype=torch.float32)
     y=torch.tensor([np.log1p(r['delay']) for r in rows],dtype=torch.float32)
@@ -356,6 +360,80 @@ def verify_global_value(out,library,data_path=None):
                 limitations=['Finite frozen continuation Q, not universal optimal value or trained policy performance.',
                     'One matched external realization per demand seed; no claim of exact expectation.',
                     'Global allocation symmetry does not prove learned encoder equivariance.'])
+    write(out/'results.json',result)
+    return result
+
+
+def fit_contrast_value(out,data_path,validation_path=None):
+    """D17 paired-scale revision. Validation data never enter fitting/scaling."""
+    from agents.deployment.policy import ContrastValue
+    torch.set_num_threads(1)
+    sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+    def read(path):
+        d=torch.load(path,weights_only=False);rows=d['rows'];candidate=[];reference=[];refdelay=[];cache={}
+        lookup={(r['seed'],r['history']):r['delay'] for r in rows if r['action']=='staged'}
+        for r in rows:
+            key=(r['seed'],r['history'])
+            if key not in cache:
+                saved=torch.load(path.parent/f'prefix-{key[0]}-{key[1]}.pt',weights_only=False)
+                cache[key]=saved['obs']
+            obs=cache[key]
+            candidate.append(ContrastValue.features(obs,d['actions'][r['action']]))
+            reference.append(ContrastValue.features(obs,d['actions']['staged']))
+            refdelay.append(lookup[key])
+        return rows,torch.tensor(np.array(candidate),dtype=torch.float32),torch.tensor(np.array(reference),dtype=torch.float32),np.array(refdelay)
+    rows,f,ref,refdelay=read(data_path)
+    target=np.array([r['delay'] for r in rows]);cost=torch.tensor([r['cost'] for r in rows])
+    base_target=torch.tensor(np.log1p(refdelay),dtype=torch.float32)
+    effect_target=torch.tensor(target-refdelay,dtype=torch.float32)
+    anchor=np.array([r['action']=='staged' for r in rows]);reports=[]
+    for seed in (20261252,20261253,20261254):
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed);model=ContrastValue(f.shape[1])
+        model.base.calibrate_inputs(ref[anchor]);model.effect.calibrate_inputs(torch.cat((f,ref)))
+        model.effect_scale.fill_(max(.01,float(effect_target.std(unbiased=False))))
+        optimizer=torch.optim.Adam(model.parameters(),lr=.001)
+        history=[]
+        for step in range(1500):
+            b,a=model(f,ref)
+            loss=(b[anchor]-base_target[anchor]).square().mean()+((a-effect_target)/model.effect_scale).square().mean()
+            optimizer.zero_grad(set_to_none=True);loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(),10.,error_if_nonfinite=True);optimizer.step()
+            if step in (0,99,499,1499):history.append(dict(step=step+1,loss=float(loss.detach())))
+        checkpoint=out/f'contrast-{seed}.pt'
+        torch.save(dict(sha=sha,model=model.state_dict(),features=f.shape[1],train_data_sha256=sha256(data_path.read_bytes()).hexdigest()),checkpoint)
+        sets=[('development',rows,f,ref)]
+        if validation_path:
+            vr,vf,vref,_=read(validation_path);sets.append(('fresh',vr,vf,vref))
+        evaluations={}
+        for name,rs,cf,rf in sets:
+            costs=torch.tensor([r['cost'] for r in rs]);truth=np.array([r['target'] for r in rs])
+            with torch.no_grad():pred=model.value(cf,rf,costs).numpy()
+            contrasts=[]
+            for i,a in enumerate(rs):
+                for j,b in enumerate(rs[:i]):
+                    kind=('deployment' if a['seed']==b['seed'] and a['history']==b['history'] and a['action']!=b['action'] else
+                          'backlog' if a['seed']==b['seed'] and a['action']==b['action'] and a['history']!=b['history'] else None)
+                    if kind:
+                        delta=truth[i]-truth[j];estimate=float(pred[i]-pred[j])
+                        contrasts.append(dict(a=i,b=j,kind=kind,actual=float(delta),predicted=estimate,correct=bool(delta*estimate>0)))
+            groups={}
+            for h in ('healthy','backlog'):
+                select=np.array([r['history']==h for r in rs]);error=pred[select]-truth[select]
+                groups[h]=dict(n=int(select.sum()),rmse=float(np.sqrt(np.mean(error**2))),
+                    relative_rmse=float(np.sqrt(np.mean(error**2))/max(1.,np.abs(truth[select]).mean())))
+            for kind in ('deployment','backlog'):
+                pairs=[r for r in contrasts if r['kind']==kind]
+                groups[kind+'_contrast']=dict(n=len(pairs),accuracy=sum(r['correct'] for r in pairs)/len(pairs),
+                    rmse=float(np.sqrt(np.mean([(r['predicted']-r['actual'])**2 for r in pairs]))))
+            evaluations[name]=dict(groups=groups,predictions=pred.tolist(),contrasts=contrasts)
+        reports.append(dict(seed=seed,history=history,effect_scale=float(model.effect_scale),evaluations=evaluations,
+                            checkpoint_sha256=sha256(checkpoint.read_bytes()).hexdigest()))
+        print('D17 paired',seed,{k:v['groups'] for k,v in evaluations.items()},flush=True)
+    result=dict(sha=sha,train_data=str(data_path),train_data_sha256=sha256(data_path.read_bytes()).hexdigest(),
+        validation_data=str(validation_path) if validation_path else None,
+        validation_data_sha256=sha256(validation_path.read_bytes()).hexdigest() if validation_path else None,
+        actor_updates=0,training_samples=len(rows),reports=reports)
     write(out/'results.json',result)
     return result
 

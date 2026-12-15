@@ -54,3 +54,50 @@ def test_uncertified_solver_is_not_an_executed_action(monkeypatch):
     size,cap,_=problem();solver=GlobalAllocation(size,cap)
     monkeypatch.setattr(scipy.optimize,'milp',lambda *a,**k:SimpleNamespace(status=1,success=False,message='test unknown'))
     with pytest.raises(RuntimeError,match='Uncertified'):solver.solve(np.zeros((2,3)))
+
+
+@pytest.fixture
+def observation():
+    import ctypes as C
+    import os
+    from pathlib import Path
+    from comparison.d09 import Physical,connect_continuous,full_state
+    from simulation.demand_mix import MixDemand
+    from training.deployment import CohortCredit
+    path=os.environ.get('D12_LIBRARY')
+    if not path:pytest.skip('Set D12_LIBRARY')
+    torch.set_num_threads(1)
+    lib=connect_continuous(C.CDLL(str(Path(path).resolve())))
+    sim=Physical(lib,lib.review_create(0,3));lib.review_continuous(sim.handle)
+    try:yield full_state(sim,MixDemand(127701),CohortCredit(3),np.zeros((28,32),bool),0,3,relations=True)
+    finally:sim.close()
+
+
+def test_native_global_replay_and_on_policy_score_update(observation):
+    from training.deployment import GlobalScoreLearner
+    from simulation.reward import legal
+    learner=GlobalScoreLearner(1703);sample=learner.sample(observation,baseline=-2.)
+    assert legal(sample['matrix']) and not sample['latent'].requires_grad
+    with torch.no_grad():replay=learner.policy.action(observation,latent=sample['latent'])
+    np.testing.assert_array_equal(sample['matrix'],replay['matrix'])
+    torch.testing.assert_close(sample['logp'],replay['logp'],rtol=0,atol=0)
+    before=learner.policy.utility[-1].weight.detach().clone()
+    learner.update([sample],[-3.])  # Disposable mechanism scalar, not a physical return.
+    assert not torch.equal(before,learner.policy.utility[-1].weight)
+    with pytest.raises(ValueError,match='Off-policy'):learner.update([sample],[-3.])
+
+
+def test_value_features_depend_on_candidate_and_real_job_work(observation):
+    from copy import deepcopy
+    from agents.deployment.policy import DeploymentValue,GlobalPlacementPolicy
+    model=GlobalPlacementPolicy();generator=torch.Generator().manual_seed(1705)
+    with torch.no_grad():a=model.action(observation,generator)['matrix'];b=model.action(observation,generator)['matrix']
+    empty=DeploymentValue.features(observation,a)
+    assert not np.array_equal(empty,DeploymentValue.features(observation,b))
+    obs=deepcopy(observation)
+    # A diagnostic current CPU job. Keep its actual nonnegative work and age.
+    obs['meta'][0]=20.
+    obs['jobs']=np.array([[1,1,10,0,0,0,0,0,0,0,1,1,0,100.,1.,0]])
+    obs['resources'][0,2]=20.
+    busy=DeploymentValue.features(obs,a)
+    assert busy.shape==empty.shape and np.isfinite(busy).all() and not np.array_equal(busy,empty)

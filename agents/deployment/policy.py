@@ -343,3 +343,193 @@ class RelationalPlacementPPO(JointPlacementPPO):
         scalars=value.new_tensor([float(coverage),float(active.sum())/28,float(x[k].sum())/32,float(x.sum())/896])
         stop=stop+self.relation_stop(torch.cat((related[k],prev,nxt,progress,scalars))).reshape(1)
         return logits,stop
+
+
+class CompletionOracle:
+    """Exact storage completion for a canonical row/count/subset prefix.
+
+    Greedy success is a certificate. Greedy failure is never infeasibility.
+    MILP unknown/error raises instead of pruning an otherwise legal action.
+    """
+    def __init__(self,sizes,capacities):
+        self.sizes=np.asarray(sizes,float);self.capacities=np.asarray(capacities,float)
+        self.stages,self.nodes=len(self.sizes),len(self.capacities)
+        self.cache={};self.calls=self.hits=self.milps=0
+
+    def feasible(self,x,k,remaining,last=-1):
+        from scipy.optimize import milp,Bounds,LinearConstraint
+        from scipy.sparse import lil_matrix
+        self.calls+=1
+        key=(x.tobytes(),k,remaining,last)
+        if key in self.cache:self.hits+=1;return self.cache[key]
+        free=self.capacities-x.T@self.sizes
+        if (free < -1e-8).any():return False
+        rows=([k] if remaining else [])+list(range(k+1,self.stages))
+        needs=np.array(([remaining] if remaining else [])+[1]*(self.stages-k-1))
+        if not rows:return True
+        sizes=self.sizes[rows]
+        allowed=(free[None]+1e-9>=sizes[:,None]).all(2)
+        for i,row in enumerate(rows):
+            allowed[i]&=~x[row]
+            if row==k:allowed[i]&=np.arange(self.nodes)>last
+        ok=True
+        if (allowed.sum(1)<needs).any() or (needs@sizes>free.sum(0)+1e-8).any():ok=False
+        else:
+            spare=free.copy();used=~allowed.copy()
+            order=sorted(range(len(rows)),key=lambda i:(allowed[i].sum()/needs[i],-sizes[i].max()))
+            for i in order:
+                for _ in range(needs[i]):
+                    fits=np.flatnonzero(~used[i]&(spare+1e-9>=sizes[i]).all(1))
+                    if not len(fits):ok=False;break
+                    j=fits[np.argmax((spare[fits]/np.maximum(sizes[i],1e-12)).min(1))]
+                    spare[j]-=sizes[i];used[i,j]=True
+                if not ok:break
+            if not ok:
+                self.milps+=1;m,n=len(rows),self.nodes
+                a=lil_matrix((m+2*n,m*n))
+                for i in range(m):
+                    a[i,i*n:(i+1)*n]=1
+                    for j in range(n):
+                        a[m+j,i*n+j]=sizes[i,0];a[m+n+j,i*n+j]=sizes[i,1]
+                lower=np.r_[needs,np.full(2*n,-np.inf)]
+                upper=np.r_[needs,free[:,0],free[:,1]]
+                result=milp(np.zeros(m*n),integrality=np.ones(m*n),
+                    bounds=Bounds(0,allowed.ravel().astype(float)),
+                    constraints=LinearConstraint(a.tocsr(),lower,upper))
+                if result.status==2:ok=False
+                elif not result.success:raise RuntimeError('Unknown completion: '+result.message)
+                else:
+                    witness=np.rint(result.x).reshape(m,n)
+                    if (not np.array_equal(witness.sum(1),needs) or
+                            (witness>allowed).any() or (witness.T@sizes>free+1e-7).any()):
+                        raise ArithmeticError('Invalid completion certificate')
+                    ok=True
+        if len(self.cache)>=16384:self.cache.clear()
+        self.cache[key]=bool(ok)
+        return bool(ok)
+
+    def count_mask(self,x,k):
+        if x[k].any():raise ValueError('Count must precede this row')
+        low,high=0,self.nodes
+        # Feasible counts form 1..maximum: deleting optional copies preserves a completion.
+        while low<high:
+            middle=(low+high+1)//2
+            if self.feasible(x,k,middle):low=middle
+            else:high=middle-1
+        return np.arange(1,self.nodes+1)<=low
+
+    def node_mask(self,x,k,remaining,last):
+        if remaining<1:raise ValueError('No remaining subset slot')
+        free=self.capacities-x.T@self.sizes
+        mask=(np.arange(self.nodes)>last)&~x[k]&(free+1e-9>=self.sizes[k]).all(1)
+        for j in np.flatnonzero(mask):
+            x[k,j]=True
+            try:mask[j]=self.feasible(x,k,remaining-1,int(j))
+            finally:x[k,j]=False
+        return mask
+
+
+class CanonicalPlacementPolicy(RelationalPlacementPPO):
+    """D16: learned count then increasing node subset; one trace per matrix."""
+    def __init__(self,width=32):
+        super().__init__(width)
+        self.oracle=CompletionOracle(np.column_stack((RAM_STAGE,SSD_STAGE)),
+                                     np.column_stack((RAM_NODE,SSD_NODE)))
+        self.quantity=nn.Sequential(nn.Linear(3*width+896+65,width),nn.Tanh(),nn.Linear(width,32))
+        self.location_condition=nn.Sequential(nn.Linear(2*width+3,width),nn.Tanh(),nn.Linear(width,1))
+        for head in (self.quantity,self.location_condition):
+            nn.init.orthogonal_(head[-1].weight,gain=.01);nn.init.zeros_(head[-1].bias)
+
+    def action(self,obs,generator=None,trace=None):
+        stage,node,unused_value=self.encode(obs)
+        context=self.construction_context(obs,stage,node,unused_value)
+        related=context[0];cap=self.oracle.capacities;size=self.oracle.sizes
+        x=np.zeros((28,32),bool);tokens=[];logps=[];entropies=[];prefixes=[];cursor=0
+        def choose(logits,mask,prefix):
+            nonlocal cursor
+            if not mask.any():raise RuntimeError('No feasible canonical continuation')
+            dist=torch.distributions.Categorical(logits=logits.masked_fill(~torch.as_tensor(mask),-torch.inf))
+            if trace is None:a=int(torch.multinomial(dist.probs,1,generator=generator))
+            else:
+                if cursor>=len(trace):raise ValueError('Short canonical trace')
+                a=int(trace[cursor])
+            if a<0 or a>=len(mask) or not mask[a]:raise ValueError('Invalid canonical trace token')
+            cursor+=1;tokens.append(a);logps.append(dist.log_prob(torch.tensor(a)));entropies.append(dist.entropy())
+            prefixes.append((x.copy(),*prefix))
+            return a
+        for k in range(28):
+            free=cap-x.T@size
+            prefix=stage.new_tensor(x)
+            features=torch.cat((related[k],stage.mean(0),(prefix.T@related).mean(0),
+                prefix.flatten(),self.tensor(free/cap).flatten(),stage.new_tensor([k/28.])))
+            # Count token is n-1; subsequent tokens are ascending physical node IDs.
+            n=1+choose(self.quantity(features),self.oracle.count_mask(x,k),(k,0,0,-1,0))
+            last=-1
+            for remaining in range(n,0,-1):
+                free=cap-x.T@size;active=np.arange(28)>=k
+                logits,_=self.construction_logits(obs,stage,node,unused_value,x,free,cap,k,False,active,context)
+                cond=torch.cat((related[k].expand(32,-1),node,
+                    stage.new_tensor([n/32.,remaining/32.,(last+1)/32.]).expand(32,-1)),-1)
+                logits=logits+self.location_condition(cond).squeeze(-1)
+                j=choose(logits,self.oracle.node_mask(x,k,remaining,last),(k,n,remaining,last,1))
+                x[k,j]=True;last=j
+        if trace is not None and cursor!=len(trace):raise ValueError('Long canonical trace')
+        if not legal(x):raise ArithmeticError('Canonical matrix is illegal')
+        return dict(matrix=x,trace=tokens,logps=torch.stack(logps),entropy=torch.stack(entropies),prefixes=prefixes)
+
+
+class PopArtReadout(nn.Module):
+    """Scalar output-preserving target normalization; no reward clipping."""
+    def __init__(self,width):
+        super().__init__();self.linear=nn.Linear(width,1)
+        self.register_buffer('mu',torch.tensor(0.,dtype=torch.float64))
+        self.register_buffer('sigma',torch.tensor(1.,dtype=torch.float64))
+        self.register_buffer('updates',torch.tensor(0,dtype=torch.int64))
+
+    def forward(self,features):
+        return self.linear(features).squeeze(-1).double()*self.sigma+self.mu
+
+    @torch.no_grad()
+    def rescale(self,targets,optimizer=None,beta=.1):
+        y=torch.as_tensor(targets,dtype=torch.float64)
+        if y.numel()<1 or not torch.isfinite(y).all():raise ValueError('Finite targets required')
+        rate=1. if self.updates==0 else beta
+        mu=(1-rate)*self.mu+rate*y.mean()
+        second=(1-rate)*(self.sigma.square()+self.mu.square())+rate*y.square().mean()
+        sigma=(second-mu.square()).clamp_min(1.).sqrt()
+        ratio=self.sigma/sigma
+        self.linear.weight.mul_(ratio)
+        self.linear.bias.copy_((self.sigma*self.linear.bias.double()+self.mu-mu)/sigma)
+        # Adam moments are coordinate-dependent; start a fresh readout optimizer
+        # history after rescaling, rather than claim full optimizer invariance.
+        if optimizer is not None:
+            for p in self.linear.parameters():optimizer.state.pop(p,None)
+        self.mu.copy_(mu);self.sigma.copy_(sigma);self.updates.add_(1)
+
+
+class PrefixValue(nn.Module):
+    """Independent full-state graph encoder plus explicit canonical prefix."""
+    def __init__(self,width=32):
+        super().__init__();self.encoder=RelationalPlacementPPO(width)
+        # Only state/chain encoding is used by the critic, not policy heads.
+        for name in ('cell','stop','value','relation_cell','relation_stop'):
+            setattr(self.encoder,name,nn.Identity())
+        self.prefix=nn.Sequential(nn.Linear(896+5,width),nn.Tanh())
+        self.hidden=nn.Sequential(nn.Linear(7*width,width),nn.Tanh())
+        self.output=PopArtReadout(width)
+
+    def state_features(self,obs):
+        stage,node,_=self.encoder.encode(obs)
+        related=self.encoder.construction_context(obs,stage,node,None)[0]
+        return torch.cat((stage.mean(0),stage.max(0).values,node.mean(0),node.max(0).values,
+                          related.mean(0),related.max(0).values))
+
+    def features(self,state,prefixes):
+        rows=[]
+        for x,k,n,remaining,last,mode in prefixes:
+            rows.append(np.r_[x.ravel(),k/28.,n/32.,remaining/32.,(last+1)/32.,mode])
+        prefix=self.prefix(torch.as_tensor(np.array(rows),dtype=state.dtype))
+        return self.hidden(torch.cat((state.expand(len(rows),-1),prefix),-1))
+
+    def forward(self,obs,prefixes):
+        return self.output(self.features(self.state_features(obs),prefixes))

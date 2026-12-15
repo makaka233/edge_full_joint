@@ -2943,6 +2943,8 @@ def main():
                         help='D15: independent native checkpoint and input-stream verification')
     checks.add_argument('--d15-learning-audit', action='store_true',
                         help='D15: read-only value and action-design diagnosis on recorded D14 inputs')
+    checks.add_argument('--d16-check',action='store_true',
+                        help='D16: canonical action and independent prefix-value mechanism checks only')
     checks.add_argument('--d06',choices=['check','run'],
                         help='D06_IMPL01: parallel placement and paired credit on MixDemand')
     checks.add_argument('--d09',action='store_true',
@@ -3048,6 +3050,10 @@ def main():
     if args.d15_storage_report:
         from comparison.env_mix import storage_verify
         return storage_verify(out,args.d15_storage_report)
+    if args.d16_check:
+        from comparison.d09 import verify_canonical_prototype
+        if not args.d12_library:parser.error('--d16-check requires --d12-library')
+        return verify_canonical_prototype(out,args.d12_library)
     if args.env_report:
         from comparison.env_report import verify
         return verify(args.env_report, out)

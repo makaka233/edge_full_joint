@@ -199,6 +199,120 @@ def connect_continuous(lib):
     return lib
 
 
+def verify_canonical_prototype(out,library):
+    """D16 mechanism experiment; reference-state collection, no learned rollout."""
+    import ctypes as C
+    import os
+    import pickle
+    from copy import deepcopy
+    from pathlib import Path
+    from training.deployment import CanonicalActorCritic,CohortCredit
+    from agents.deployment.policy import PrefixValue
+    torch.set_num_threads(1)
+    lib=connect_continuous(C.CDLL(str(library.resolve())))
+    sim=Physical(lib,lib.review_create(0,4));lib.review_continuous(sim.handle)
+    source=MixDemand(127601);ledger=CohortCredit(4)
+    reference_file=Path('runs/results/D15/validation01/layouts.npz')
+    reference=np.load(reference_file)['staged'].astype(bool)
+    old=np.zeros((28,32),bool);observations=[];source_checks=[];offset=0
+    try:
+        before=pickle.dumps(source)
+        observations.append(full_state(sim,source,ledger,old,0,4,relations=True))
+        source_checks.append(pickle.dumps(source)==before)
+        sim.deploy(reference.astype('uint8'))
+        while source.clock<H:
+            end=min(H,source.clock+300);raw=source.read(source.clock,end)
+            sim.step(arrivals(raw,offset),end);offset+=len(raw)
+            if sim.stopped:raise RuntimeError('Reference-state collection stopped')
+        ledger.record(0,sim.ages(1),holding_cost(reference));source.advance()
+        before=pickle.dumps(source)
+        observations.append(full_state(sim,source,ledger,reference,1,4,relations=True))
+        source_checks.append(pickle.dumps(source)==before)
+        assert all(source_checks)
+        native=out/'reference-boundary.chk'
+        if lib.review_save_training(sim.handle,os.fsencode(native)):raise OSError('Reference checkpoint')
+        torch.save(dict(observations=observations,source=source,ledger=ledger,reference=reference,offset=offset),out/'observations.pt')
+        records=[]
+        for seed in (20261219,20261220,20261221):
+            model=CanonicalActorCritic(seed)
+            for period,obs in enumerate(observations):
+                started=time.monotonic();sample=model.sample(obs);elapsed=time.monotonic()-started
+                with torch.no_grad():replay=model.policy.action(obs,trace=sample['trace'])
+                np.testing.assert_array_equal(replay['matrix'],sample['matrix'])
+                torch.testing.assert_close(replay['logps'],sample['logps'],rtol=0,atol=0)
+                path=out/f'action-{seed}-{period}.npz'
+                np.savez_compressed(path,matrix=sample['matrix'],trace=np.array(sample['trace']),
+                                    logps=sample['logps'].numpy(),baselines=sample['baselines'].numpy())
+                oracle=model.policy.oracle
+                records.append(dict(seed=seed,period=period,copies=int(sample['matrix'].sum()),
+                    count_by_stage=sample['matrix'].sum(1).tolist(),tokens=len(sample['trace']),
+                    joint_logp=float(sample['logps'].sum()),sample_seconds=elapsed,
+                    oracle_calls=oracle.calls,oracle_cache_hits=oracle.hits,milp_calls=oracle.milps,
+                    artifact_sha256=sha256(path.read_bytes()).hexdigest()))
+                print('D16 action',records[-1],flush=True)
+            # Full checkpoint replay includes independent optimizers, scale and RNG.
+            saved=deepcopy(model.state_dict());clone=CanonicalActorCritic(seed+1);clone.load_state_dict(saved)
+            a=model.sample(observations[1]);b=clone.sample(observations[1])
+            assert a['trace']==b['trace']
+            torch.testing.assert_close(a['logps'],b['logps'],rtol=0,atol=0)
+            torch.testing.assert_close(a['baselines'],b['baselines'],rtol=0,atol=0)
+        # Fixed historical critic-target fitting is a separate disposable model.
+        historical=Path('runs/results/D14/recovery01/baseline/paused.pt')
+        saved=torch.load(historical,weights_only=False)
+        obs_history=[saved['rollout'][0]['obs'],saved['current']['obs']]
+        original=json.loads(Path('runs/results/D14/resume-baseline/summary.json').read_bytes())
+        targets=torch.tensor(original['rows'][1]['update']['targets'],dtype=torch.float64)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(20261230);critic=PrefixValue()
+        initial_prefix=[(np.zeros((28,32),bool),0,0,0,-1,0)]
+        with torch.no_grad():
+            states=[critic.state_features(o).detach() for o in obs_history]
+            before=torch.cat([critic.output(critic.features(s,initial_prefix)) for s in states])
+        critic.output.rescale(targets)
+        with torch.no_grad():preserved=torch.cat([critic.output(critic.features(s,initial_prefix)) for s in states])
+        torch.testing.assert_close(before,preserved,rtol=0,atol=.002)
+        parameters=[*critic.prefix.parameters(),*critic.hidden.parameters(),*critic.output.parameters()]
+        optimizer=torch.optim.Adam(parameters,lr=.01)
+        history=[]
+        for iteration in range(256):
+            values=torch.cat([critic.output(critic.features(s,initial_prefix)) for s in states])
+            loss=((values-targets)/critic.output.sigma).square().mean()
+            optimizer.zero_grad(set_to_none=True);loss.backward();optimizer.step()
+            if iteration in (0,15,63,127,255):history.append(dict(step=iteration+1,normalized_mse=float(loss.detach())))
+        with torch.no_grad():after=torch.cat([critic.output(critic.features(s,initial_prefix)) for s in states])
+        fitting=dict(target_kind='Historical D14 two-step TD/GAE targets; not new-policy value ground truth.',
+            checkpoint_sha256=sha256(historical.read_bytes()).hexdigest(),targets=targets.tolist(),
+            predictions_before=before.tolist(),predictions_after=after.tolist(),history=history,
+            raw_rmse_before=float((before-targets).square().mean().sqrt()),
+            raw_rmse_after=float((after-targets).square().mean().sqrt()),
+            rescaling_max_error=float((before-preserved).abs().max()),
+            mechanism_fit_steps=256,encoder_frozen_for_this_fit=True,
+            interpretation='Two-point representability check only, no heldout/generalization claim; disposable fitted weights.')
+        # Verify actual value paths on a real current-environment boundary state.
+        value=critic(observations[1],initial_prefix).sum()
+        parameters=[(n,p) for n,p in critic.named_parameters()]
+        gradients=torch.autograd.grad(value,[p for _,p in parameters],allow_unused=True)
+        paths={group:sum(float(g.abs().sum()) for (n,_),g in zip(parameters,gradients)
+                        if n.startswith('encoder.'+group+'.') and g is not None)
+               for group in ('stage','node','joint','relation')}
+        assert all(v>0 for v in paths.values())
+        assert sim.now==H
+        result=dict(sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+            mode='Mechanism validation only; zero learned-policy physical transitions.',
+            physical_reference_seconds=H,reference_arrivals=offset,reference_pending=sim.active(),
+            source_read_is_pure=source_checks,library_sha256=sha256(library.read_bytes()).hexdigest(),
+            actions=records,checkpoint_next_action_reproduced=True,critic_fit=fitting,value_path_gradient_l1=paths,
+            observations_sha256=sha256((out/'observations.pt').read_bytes()).hexdigest(),
+            reference_layout_sha256=sha256(reference_file.read_bytes()).hexdigest(),
+            reference_native_sha256=sha256(native.read_bytes()).hexdigest(),
+            limitations=['No policy training performance or convergence claim.',
+                        'Canonical initial distribution differs from D14.',
+                        'Neural encodings approximate full Markov inputs; no sufficient-latent claim.'])
+        write(out/'results.json',result)
+        return result
+    finally:sim.close()
+
+
 def audit_learning_design(out):
     """D15: historical tensor diagnostics only, no simulator or optimizer step."""
     import math

@@ -395,3 +395,77 @@ class PlacementPPO:
         torch.nn.utils.clip_grad_norm_(self.actor.parameters(),.5,error_if_nonfinite=True)
         self.optimizer.step()
         return dict(value=float(value.detach()),target=float(target),terminal=terminal)
+
+
+class CanonicalActorCritic:
+    """D16 mechanism prototype: one on-policy score-function step, separate value fit.
+
+    Targets must be supplied in original units and explicitly identified as MC
+    or bootstrapped. This is deliberately not token-wise PPO clipping.
+    """
+    def __init__(self,seed,policy_lr=3e-4,value_lr=3e-3):
+        from agents.deployment.policy import CanonicalPlacementPolicy,PrefixValue
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(seed)
+            self.policy=CanonicalPlacementPolicy();self.critic=PrefixValue()
+        self.policy_optimizer=torch.optim.Adam(self.policy.parameters(),lr=policy_lr)
+        self.value_optimizer=torch.optim.Adam(self.critic.parameters(),lr=value_lr)
+        self.generator=torch.Generator().manual_seed(seed+127)
+        self.policy_version=0
+
+    @torch.no_grad()
+    def sample(self,obs):
+        a=self.policy.action(obs,self.generator)
+        return dict(obs=obs,matrix=a['matrix'],trace=a['trace'],logps=a['logps'].clone(),
+                    baselines=self.critic(obs,a['prefixes']).clone(),
+                    scale=float(self.critic.output.sigma),version=self.policy_version)
+
+    def policy_step(self,samples,targets,*,target_kind,gamma=.99,periods=None):
+        if target_kind not in ('complete_return','bootstrapped'):raise ValueError('Identify target meaning')
+        if not samples or len(samples)!=len(targets):raise ValueError('One target per physical decision')
+        if periods is None:periods=[0]*len(samples)
+        if len(periods)!=len(samples):raise ValueError('One physical period per sample')
+        if any(s['scale']!=samples[0]['scale'] for s in samples):
+            raise ValueError('Use one pre-sampling global scale per policy batch')
+        losses=[]
+        for sample,target,period in zip(samples,targets,periods):
+            if sample['version']!=self.policy_version:raise ValueError('Off-policy sample needs a different estimator')
+            if not math.isfinite(float(target)) or period<0:raise ValueError('Invalid target/period')
+            a=self.policy.action(sample['obs'],trace=sample['trace'])
+            torch.testing.assert_close(a['logps'].detach(),sample['logps'],rtol=1e-5,atol=1e-5)
+            advantage=(float(target)-sample['baselines'])/sample['scale']
+            # Sum internal choices, average physical samples. No token discount.
+            losses.append(-gamma**period*(a['logps']*advantage.detach()).sum())
+        self.policy_optimizer.zero_grad(set_to_none=True)
+        loss=torch.stack(losses).mean();loss.backward()
+        norm=torch.nn.utils.clip_grad_norm_(self.policy.parameters(),.5,error_if_nonfinite=True)
+        self.policy_optimizer.step();self.policy_version+=1
+        return dict(loss=float(loss.detach()),unclipped_gradient_norm=float(norm),
+                    physical_samples=len(samples),target_kind=target_kind,policy_version=self.policy_version)
+
+    def value_step(self,samples,targets,epochs=16):
+        if not samples or len(samples)!=len(targets):raise ValueError('One target per physical sample')
+        self.critic.output.rescale(targets,self.value_optimizer)
+        histories=[]
+        # Baselines saved before these fits remain immutable for actor estimation.
+        for _ in range(epochs):
+            losses=[]
+            for sample,target in zip(samples,targets):
+                with torch.no_grad():a=self.policy.action(sample['obs'],trace=sample['trace'])
+                value=self.critic(sample['obs'],a['prefixes'])
+                losses.append(((value-float(target))/self.critic.output.sigma).square().mean())
+            loss=torch.stack(losses).mean()
+            self.value_optimizer.zero_grad(set_to_none=True);loss.backward()
+            torch.nn.utils.clip_grad_norm_(self.critic.parameters(),10.,error_if_nonfinite=True)
+            self.value_optimizer.step();histories.append(float(loss.detach()))
+        return dict(normalized_mse=histories,mu=float(self.critic.output.mu),sigma=float(self.critic.output.sigma))
+
+    def state_dict(self):
+        return dict(policy=self.policy.state_dict(),critic=self.critic.state_dict(),
+                    policy_optimizer=self.policy_optimizer.state_dict(),value_optimizer=self.value_optimizer.state_dict(),
+                    generator=self.generator.get_state(),policy_version=self.policy_version)
+
+    def load_state_dict(self,state):
+        self.policy.load_state_dict(state['policy']);self.critic.load_state_dict(state['critic'])
+        self.policy_optimizer.load_state_dict(state['policy_optimizer']);self.value_optimizer.load_state_dict(state['value_optimizer'])
+        self.generator.set_state(state['generator']);self.policy_version=state['policy_version']

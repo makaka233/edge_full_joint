@@ -56,6 +56,7 @@ def test_migrated_agent_definitions_are_owned_once_and_do_not_import_legacy_entr
     expected['agents/deployment/policy.py'].add('CompetitionMatrix39')
     expected['agents/deployment/policy.py'].add('JointPlacementPPO')
     expected['agents/deployment/policy.py'].add('RelationalPlacementPPO')
+    expected['agents/deployment/policy.py'].update({'CompletionOracle','CanonicalPlacementPolicy','PopArtReadout','PrefixValue'})
     for target, names in expected.items():
         tree = ast.parse((PROJECT / target).read_text(encoding='utf-8'))
         assert {node.name for node in tree.body

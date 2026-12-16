@@ -1,8 +1,14 @@
-# 边缘计算仿真与部署 · REBUILD12
+# 边缘计算仿真与部署 · REBUILD13
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD13 · 通用部署与局部部署真实时延验证
+
+[研究交接](research/REBUILD13/AI_RESEARCH_REVIEW.md) · [协议和复现](research/REBUILD13/PROTOCOL.md)
+
+复用 REBUILD12 的引擎和轨迹，比较 C、C7、C6 和 CU。CU 与 C 相差 6 个二元位置，两条自然周合并时延从 159.89 降到 146.34 ms。C6 和 C7 在 4 条日轨迹上发生排名反转，CU 在全部 360 个两小时区间仍然领先。第 8 小时从 CU 出发的 48 次切换均使全天均值上升。结果只覆盖四张固定矩阵和已有情景。未修改环境或训练智能体。
 
 ## REBUILD12 · 需求变化与重新部署收益
 

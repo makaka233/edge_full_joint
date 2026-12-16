@@ -1,8 +1,14 @@
-# 边缘计算仿真与部署 · REBUILD10
+# 边缘计算仿真与部署 · REBUILD11
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD11 · 动态部署价值验证
+
+[研究交接](research/REBUILD11/AI_RESEARCH_REVIEW.md) · [配对协议](research/REBUILD11/PROTOCOL.md) · [离线复核](tests/analyze_rebuild11.py)
+
+五张固定布局中，C 的两条七天轨迹合并平均时延为 155.14 ms，低于 base 的 169.71 ms。12 条日轨迹从第 8 小时的共同状态切换，48 个分支均未优于保持 C。结果支持优化部署质量，尚未证明长期变化后需要重新部署。复用 REBUILD10 引擎和固定 S，未训练智能体。已有本地记录时用 `python -B tests/analyze_rebuild11.py` 复核。
 
 ## REBUILD10 · 部署学习与按请求平均的时延目标
 

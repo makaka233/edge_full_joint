@@ -1,8 +1,23 @@
-# 边缘计算仿真与部署 · REBUILD04
+# 边缘计算仿真与部署 · REBUILD06
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD06 · 连续训练、评估与部署
+
+[交接与实测结果](research/REBUILD06/AI_RESEARCH_REVIEW.md) · [使用和复现](research/REBUILD06/PROTOCOL.md) · [上轮积压诊断](research/REBUILD05/AI_RESEARCH_REVIEW.md)
+
+从项目根目录执行 `python -B -m training.deployment --help`。运行前将已验收或新构建的引擎放在 `runs/results/REBUILD06/engine.dll`。每个运行名使用独立子目录，原始结果和权重留在本地。
+
+| 入口 | 使用方式 |
+|---|---|
+| `train` | [短窗](configs/rebuild06.json)全程结清后更新，[七天配置](configs/rebuild06_week.json)连续分段。通过 `--until-update`、`--until-boundary` 或 `--seconds` 限制运行 |
+| `evaluate` | 用 `--weights` 加载冻结权重，独立于训练需求。全部窗口结清后才报告按请求汇总的均值 |
+| `--verify` 和 `--resume` | 在训练或评估子命令中核对本地可信断点或继续原运行 |
+| `deploy` | 从一个有效边界的 NPZ 观测生成一张合法矩阵。连续执行用 [Deployer.act](agents/deployment/inference.py) 保持随机流 |
+
+正式策略保留随机顺序和条件采样。单次决策不重抽、不修复。覆盖与 RAM、SSD 可行性由解码器保证。**本轮检查点仍出现严重积压，未通过稳定运行验收。** 16 个短窗内第 7 版与第 14 版平均请求时延分别为 19.14 秒和 27.15 秒。
 
 ## REBUILD04 · 一次同步更新
 

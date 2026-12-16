@@ -1,5 +1,6 @@
 """Agent-D accounting, policy identity and learning invariants."""
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
@@ -9,7 +10,7 @@ from agents.deployment.inference import sample
 from agents.deployment.model import AgentD
 from training.a2c import losses, peer_advantage, update
 from training.environment import Environment, Report, load_library, read_catalog
-from training.rollout import DLL, results
+from training.rollout import DLL, ROOT, finish_segment, results
 from training.trajectory import Lane
 
 
@@ -64,6 +65,36 @@ class DeploymentRunTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["targets"][0], 1. + first["value"], places=6)
         self.assertEqual(metrics["targets"][1], 2.)
         self.assertLessEqual(torch.cat([p.grad.flatten() for p in model.parameters()]).norm(), .10001)
+
+    @patch("training.rollout.atomic")
+    @patch("training.rollout.update")
+    def test_week_segments_keep_live_state(self, train, write):
+        # No simulator or gradient steps. A fixture addresses the long run path
+        # which a two-period integration run cannot exercise.
+        lanes = [Lane(1, 11), Lane(2, 12)]
+        cfg = dict(window_periods=84, steps_per_env=12)
+        state = dict(lanes=lanes, group=0, tick=0, offset=0, updates=[], finished=[])
+        train.side_effect = lambda *args: dict(gradient_norm=1., critic_loss=.1)
+        for segment in range(7):
+            last = segment == 6
+            for i, lane in enumerate(lanes):
+                count = 12 + (1 + i if last else 0)
+                lane.steps.extend([dict(cost=1.) for _ in range(count)])
+                lane.boundary = None if last else ("boundary", segment)
+                lane.report = Report((segment + 1) * 86400, 3, 3, 0, 4., 0., last)
+            state["tick"] += max(len(l.steps) for l in lanes)
+            finish_segment(state, ROOT, cfg, Mock(), Mock(), 12)
+            self.assertEqual(train.call_args.args[3]["regular_decisions"], 24)
+            self.assertEqual(train.call_args.args[2][0][1], lanes[0].boundary)
+            if not last:
+                self.assertIs(state["lanes"], lanes)
+                self.assertEqual(state["offset"], 12 * (segment + 1))
+                self.assertEqual(state["group"], 0)
+        self.assertEqual(state["updates"][-1]["lengths"], [13, 14])
+        self.assertEqual(train.call_count, 7)
+        self.assertEqual(len(state["finished"]), 2)
+        self.assertEqual(state["group"], 1)
+        self.assertEqual(state["lanes"], [])
 
 
 if __name__ == "__main__":

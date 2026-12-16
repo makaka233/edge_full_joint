@@ -11,7 +11,7 @@ from agents.deployment.model import AgentD
 from agents.deployment.observation import encode
 from training.a2c import cost_targets
 from training.environment import load_library, read_catalog
-from training.rollout import ROOT, FEEDBACK_ROOT, digest
+from training.rollout import ROOT, FEEDBACK_ROOT, CENTER_ROOT, digest
 
 
 @torch.no_grad()
@@ -23,7 +23,7 @@ def verify(folder, catalog):
     assert manifest["dll_sha256"] == digest(folder.parent / "engine.dll")
     cfg = manifest["config"]
     train = manifest["weights_sha256"] is None
-    model = AgentD(catalog, feedback=cfg.get("feedback", False))
+    model = AgentD(catalog, feedback=cfg.get("feedback", False), center=cfg.get("center", False))
     check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
     rows = {row["seed"]: row for row in result["trajectories"]}
     streams = {k: np.random.default_rng(r["policy_seed"]) for k, r in rows.items()}
@@ -89,7 +89,8 @@ def critic_check(folder, versions, catalog):
     reference.extend(run["boundary"])
     assert len(reference) == 18
     obs = [run["steps"][i][t]["observation"] for i, t in peaks] + reference
-    model = AgentD(catalog, feedback=folder.parent == FEEDBACK_ROOT)
+    model = AgentD(catalog, feedback=folder.parent in (FEEDBACK_ROOT, CENTER_ROOT),
+                   center=folder.parent == CENTER_ROOT)
     for version in versions:
         load_weights(model, folder / f"policy-{version:03}.pt")
         values = np.array([model(encode(*x))[1].item() for x in obs])
@@ -128,11 +129,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("training")
     parser.add_argument("evaluations", nargs="*")
-    parser.add_argument("--feedback", action="store_true", help="read REBUILD07 checkpoints")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--feedback", action="store_true", help="read REBUILD07 checkpoints")
+    versions.add_argument("--center", action="store_true", help="read REBUILD08 checkpoints")
     parser.add_argument("--critic", action="store_true", help="also read the REBUILD04 local checkpoint")
     args = parser.parse_args()
     torch.set_num_threads(1)
     root = FEEDBACK_ROOT if args.feedback else ROOT
+    if args.center:
+        root = CENTER_ROOT
     catalog = read_catalog(load_library(root / "engine.dll"))
     training = verify(root / args.training, catalog)
     if args.critic:

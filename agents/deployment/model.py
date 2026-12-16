@@ -31,7 +31,7 @@ class DirectedLayer(nn.Module):
 
 
 class AgentD(nn.Module):
-    def __init__(self, catalog, *, feedback=False):
+    def __init__(self, catalog, *, feedback=False, center=False):
         super().__init__()
         links = torch.as_tensor(catalog.links, dtype=torch.float32)
         stages = torch.as_tensor(catalog.stages, dtype=torch.float32)
@@ -53,6 +53,21 @@ class AgentD(nn.Module):
         self.stage_bias = nn.Parameter(torch.zeros(len(stages))) if feedback else None
         cpu = torch.as_tensor(catalog.nodes[:, 0], dtype=torch.float64)
         self.register_buffer("feedback_cpu", cpu / cpu.max() if feedback else None)
+        self.mean_logit = None
+        if center:
+            if not feedback:
+                raise ValueError("centered policy requires stage feedback")
+            fits = (catalog.stages[:, None, -2:] <= catalog.nodes[:, 1:]).all(-1)
+            if not fits.any():
+                raise ValueError("no stage fits any host")
+            self.register_buffer("fits", torch.as_tensor(fits))
+            # The encoded cold start has no history, old placement or load.
+            # Initialize from this same network before enabling centering.
+            empty = Inputs(torch.zeros(32, 8, 48), torch.zeros(32, 22),
+                           torch.zeros(32, 3), torch.zeros(len(links), 1))
+            with torch.no_grad():
+                initial, _ = self(empty)
+                self.mean_logit = nn.Parameter(initial[self.fits].mean())
 
     def forward(self, obs: Inputs):
         p = self.history(obs.history)
@@ -72,4 +87,7 @@ class AgentD(nn.Module):
         logits = self.actor(pairs).squeeze(-1).T.contiguous()
         if self.stage_bias is not None:
             logits = logits + self.stage_bias[:, None]
+        if self.mean_logit is not None:
+            # Center before decoding, independently of the random prefix.
+            logits = logits + (self.mean_logit - logits[self.fits].mean())
         return logits, self.critic(global_h).squeeze(-1)

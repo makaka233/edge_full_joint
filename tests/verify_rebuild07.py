@@ -1,4 +1,5 @@
 """Offline checks on the REBUILD07 two-period cohorts. No gradient or engine steps."""
+import argparse
 import json
 
 import numpy as np
@@ -9,7 +10,7 @@ from agents.deployment.model import AgentD
 from agents.deployment.observation import encode
 from agents.deployment.policy import Decision, feedback_probabilities
 from training.environment import load_library, read_catalog
-from training.rollout import FEEDBACK_ROOT as ROOT, digest
+from training.rollout import CENTER_ROOT, FEEDBACK_ROOT, digest
 
 
 def capacity_cut(layout, rates, catalog):
@@ -75,7 +76,7 @@ def cold_sensitivity(folder, catalog, versions):
     fits = torch.from_numpy((catalog.stages[:, None, -2:] <= catalog.nodes[:, 1:]).all(-1))
     result = {}
     for version in versions:
-        model = AgentD(catalog, feedback=True)
+        model = AgentD(catalog, feedback=True, center=folder.parent == CENTER_ROOT)
         load_weights(model, folder / f"policy-{version:03}.pt")
         z = model(obs)[0]
         params = [p for name, p in model.named_parameters() if not name.startswith("critic")]
@@ -90,7 +91,8 @@ def cold_sensitivity(folder, catalog, versions):
             initial = scores
         change = scores - initial
         common = change.mean().square() / change.square().mean() if change.any() else None
-        result[version] = dict(stage16_median_cosine=float(np.median(np.delete(cosine[15], 15))),
+        result[version] = dict(mean_score=scores.mean().item(),
+                               stage16_median_cosine=float(np.median(np.delete(cosine[15], 15))),
                                common_fraction=None if common is None else common.item(),
                                mean_base_probability=scores.double().sigmoid().mean().item(),
                                stage_offsets=model.stage_bias.detach().tolist())
@@ -108,7 +110,7 @@ def audit(folder, catalog):
     boundaries = {lane.seed: lane.boundary for lane in state["lanes"]}
     if state["lanes"]:
         segments.append({lane.seed: lane.steps for lane in state["lanes"]})
-    model = AgentD(catalog, feedback=True)
+    model = AgentD(catalog, feedback=True, center=folder.parent == CENTER_ROOT)
     cpu = catalog.nodes[:, 0]
     saturated = total = decisions = regular = 0
     regular_free = regular_skips = all_taken = replicas = 0
@@ -186,6 +188,9 @@ def paired(before, after):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--center", action="store_true", help="audit REBUILD08")
+    ROOT = CENTER_ROOT if parser.parse_args().center else FEEDBACK_ROOT
     torch.set_num_threads(1)
     catalog = read_catalog(load_library(ROOT / "engine.dll"))
     folders = [ROOT / name for name in ("train-r1", "eval-init", "eval-last")]

@@ -41,7 +41,7 @@ def _load_state(model, state):
 class Deployer:
     def __init__(self, catalog, weights, policy_seed):
         state = torch.load(weights, map_location="cpu", weights_only=True)
-        self.model = AgentD(catalog, feedback="stage_bias" in state)
+        self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state)
         _load_state(self.model, state)
         self.check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
         self.rng = np.random.default_rng(policy_seed)

@@ -24,6 +24,7 @@ ROOT = Path("runs/results/REBUILD06")
 DLL = ROOT / "engine.dll"
 CONFIG = Path("configs/rebuild06.json")
 FEEDBACK_ROOT = ROOT.parent / "REBUILD07"
+CENTER_ROOT = ROOT.parent / "REBUILD08"
 
 
 def atomic(path, obj):
@@ -106,7 +107,7 @@ def run(args, cfg, dll, catalog):
         raise ValueError("use a fresh run name, or --resume/--verify with an existing run")
     info = manifest(cfg, args.weights, folder)
     torch.manual_seed(cfg["model_seed"])
-    model = AgentD(catalog, feedback=cfg.get("feedback", False))
+    model = AgentD(catalog, feedback=cfg.get("feedback", False), center=cfg.get("center", False))
     if args.weights:
         load_weights(model, args.weights)
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]) if mode == "train" else None
@@ -178,7 +179,7 @@ def main():
         p = sub.add_parser(command)
         p.add_argument("name", help="unique run name in the selected round")
         p.add_argument("--config", type=Path, default=CONFIG,
-                       help="use configs/rebuild07.json for stage feedback")
+                       help="use configs/rebuild08.json for centered scores and stage feedback")
         if command != "train":
             p.add_argument("--weights", type=Path, required=True)
         if command == "deploy":
@@ -201,11 +202,16 @@ def main():
     torch.set_num_threads(1)
     cfg = json.loads(args.config.read_text("utf-8"))
     args.root = FEEDBACK_ROOT if cfg.get("feedback", False) else ROOT
+    if cfg.get("center", False):
+        if not cfg.get("feedback", False):
+            parser.error("centered policy requires stage feedback")
+        args.root = CENTER_ROOT
     dll = load_library(args.root / "engine.dll")
     catalog = read_catalog(dll)
     if args.command == "deploy":
         policy = Deployer(catalog, args.weights, args.seed)
-        if (policy.model.feedback_cpu is not None) != cfg.get("feedback", False):
+        if ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
+                or (policy.model.mean_logit is not None) != cfg.get("center", False)):
             parser.error("select the configuration matching the policy weights")
         with np.load(args.observation, allow_pickle=False) as obs:
             layout = policy.act((obs["raw"], int(obs["valid"].item())))

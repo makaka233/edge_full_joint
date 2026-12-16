@@ -267,6 +267,21 @@ FAST_API int rebuild03_observe(void* x,double* out,size_t length){
  try{return static_cast<simulation::Environment*>(x)->observe(out,length);}
  catch(...){return -1;}
 }
+FAST_API int rebuild10_observe(void* x,double* out,size_t length){
+ if(!x)return -1;
+ try{return static_cast<simulation::Environment*>(x)->observe_extended(out,length);}
+ catch(...){return -1;}
+}
+// Audit only. Neither external stream checksums nor outcomes enter observe().
+FAST_API int rebuild10_audit(void* x,int64_t* counts,double* delay,size_t size,uint64_t* marks){
+ if(!x || !counts || !delay || size!=SERVICE_COUNT || !marks)return -1;
+ const auto& c=static_cast<simulation::Environment*>(x)->metrics();
+ copy(c.arrivals.begin(),c.arrivals.end(),counts);
+ copy(c.delays.begin(),c.delays.end(),delay);
+ marks[0]=c.marks;
+ marks[1]=c.fingerprint;
+ return 0;
+}
 FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
  if(!x)return -1;
  Layout matrix{};

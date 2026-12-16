@@ -15,6 +15,32 @@ def cost_targets(costs, bootstrap):
     return result[::-1]
 
 
+def ratio_targets(segments, scale):
+    """Leave out the entire current lane, including its tail, from coefficients.
+
+    Each recorded cost is a raw area increment divided by scale. Both
+    coefficients use totals, whereas the return uses only future increments.
+    """
+    if len(segments) < 2 or scale <= 0:
+        raise ValueError("expected at least two independent lanes and a positive scale")
+    totals = []
+    for steps, boundary in segments:
+        if boundary is not None or not steps or not steps[-1]["report"]["done"]:
+            raise ValueError("ratio training needs complete on-policy windows")
+        report = steps[-1]["report"]
+        if report["pending"] or report["arrived"] <= 0:
+            raise ValueError("invalid settled cohort")
+        totals.append((report["delay"]/scale, report["arrived"]/scale))
+    targets = []
+    for i, (steps, _) in enumerate(segments):
+        others = totals[:i]+totals[i+1:]
+        delay = sum(d for d, _ in others)/len(others)
+        count = sum(n for _, n in others)/len(others)
+        costs = [count*s["cost"]-delay*(s["arrivals"]/scale) for s in steps]
+        targets.extend(cost_targets(costs, 0.))
+    return targets
+
+
 def peer_advantage(residuals, lengths):
     """Subtract the other lanes' mean at the same decision index.
 
@@ -32,7 +58,9 @@ def peer_advantage(residuals, lengths):
 def losses(values, targets, log_probs, lengths=None, normalizer=None):
     advantage = (values - targets).detach()
     if lengths is None:
-        actor = -(advantage * log_probs).mean()
+        # For complete ratio trajectories the number of tail decisions is
+        # random. Normalize by the fixed count of regular decisions only.
+        actor = -(advantage * log_probs).sum() / (normalizer or len(values))
     else:
         # Fixed number of regular decisions avoids weighting batches by tail length.
         actor = -(peer_advantage(advantage, lengths) * log_probs).sum() / normalizer
@@ -42,13 +70,19 @@ def losses(values, targets, log_probs, lengths=None, normalizer=None):
 
 def update(model, optimizer, segments, config):
     targets, values, log_probs, bootstraps = [], [], [], []
+    ratio = config.get("ratio_mc", False)
+    if ratio:
+        if config.get("peer_baseline"):
+            raise ValueError("peer residuals are not independent for ratio targets")
+        targets = ratio_targets(segments, config["cost_scale"])
     for steps, boundary in segments:
         with torch.no_grad():
             bootstrap = 0. if boundary is None else model(encode(*boundary))[1].item()
         bootstraps.append(bootstrap)
-        targets.extend(cost_targets([s["cost"] for s in steps], bootstrap))
+        if not ratio:
+            targets.extend(cost_targets([s["cost"] for s in steps], bootstrap))
         for step in steps:
-            scores, value = model(encode(*step["observation"]))
+            scores, value = model(encode(*step["observation"]), step.get("remaining", 1.))
             log_prob = path_log_prob(scores, Decision(**step["decision"]), model.feedback_cpu)
             if value.item() != step["value"] or log_prob.item() != step["log_prob"]:
                 raise RuntimeError("on-policy replay mismatch")

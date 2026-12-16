@@ -31,7 +31,7 @@ class DirectedLayer(nn.Module):
 
 
 class AgentD(nn.Module):
-    def __init__(self, catalog, *, feedback=False, center=False):
+    def __init__(self, catalog, *, feedback=False, center=False, occupancy=False):
         super().__init__()
         links = torch.as_tensor(catalog.links, dtype=torch.float32)
         stages = torch.as_tensor(catalog.stages, dtype=torch.float32)
@@ -43,12 +43,14 @@ class AgentD(nn.Module):
         self.register_buffer("src", links[:, 0].long())
         self.register_buffer("dst", links[:, 1].long())
         self.register_buffer("bandwidth", scaled(links[:, 2:]))
-        self.history = layer(48, 16)
+        self.occupancy = occupancy
+        history_size = 72 if occupancy else 48
+        self.history = layer(history_size, 16)
         self.node = layer(156, 64)
         self.graph = nn.ModuleList([DirectedLayer(), DirectedLayer()])
         self.stage = layer(15, 16)
         self.actor = nn.Sequential(layer(161, 64), nn.Linear(64, 1))
-        self.critic = nn.Sequential(layer(64, 64), nn.Linear(64, 1))
+        self.critic = nn.Sequential(layer(65 if occupancy else 64, 64), nn.Linear(64, 1))
         # Create after the shared layers to preserve the original initialization.
         self.stage_bias = nn.Parameter(torch.zeros(len(stages))) if feedback else None
         cpu = torch.as_tensor(catalog.nodes[:, 0], dtype=torch.float64)
@@ -63,13 +65,13 @@ class AgentD(nn.Module):
             self.register_buffer("fits", torch.as_tensor(fits))
             # The encoded cold start has no history, old placement or load.
             # Initialize from this same network before enabling centering.
-            empty = Inputs(torch.zeros(32, 8, 48), torch.zeros(32, 22),
+            empty = Inputs(torch.zeros(32, 8, history_size), torch.zeros(32, 22),
                            torch.zeros(32, 3), torch.zeros(len(links), 1))
             with torch.no_grad():
                 initial, _ = self(empty)
                 self.mean_logit = nn.Parameter(initial[self.fits].mean())
 
-    def forward(self, obs: Inputs):
+    def forward(self, obs: Inputs, remaining=1.):
         p = self.history(obs.history)
         h = self.node(torch.cat((p.flatten(1), self.capacity, obs.old, obs.work), dim=1))
         edges = torch.cat((self.bandwidth, obs.link), dim=1)
@@ -90,4 +92,9 @@ class AgentD(nn.Module):
         if self.mean_logit is not None:
             # Center before decoding, independently of the random prefix.
             logits = logits + (self.mean_logit - logits[self.fits].mean())
-        return logits, self.critic(global_h).squeeze(-1)
+        critic_input = global_h
+        if self.occupancy:
+            if not 0 <= remaining <= 1:
+                raise ValueError("invalid remaining fraction")
+            critic_input = torch.cat((global_h, global_h.new_tensor([remaining])))
+        return logits, self.critic(critic_input).squeeze(-1)

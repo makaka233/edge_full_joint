@@ -12,11 +12,11 @@ from .policy import decode, path_log_prob
 
 
 @torch.no_grad()
-def sample(observation, model, rng, check):
+def sample(observation, model, rng, check, remaining=1.):
     if rng is None:
         raise ValueError("deployment requires a policy random stream")
     start = perf_counter()
-    scores, value = model(encode(*observation))
+    scores, value = model(encode(*observation), remaining)
     end_network = perf_counter()
     decision = decode(scores.numpy(), check, rng, model.feedback_cpu)
     log_prob = path_log_prob(scores, decision, model.feedback_cpu).item()
@@ -41,7 +41,8 @@ def _load_state(model, state):
 class Deployer:
     def __init__(self, catalog, weights, policy_seed):
         state = torch.load(weights, map_location="cpu", weights_only=True)
-        self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state)
+        self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state,
+                            occupancy=state["history.0.weight"].shape[1] == 72)
         _load_state(self.model, state)
         self.check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
         self.rng = np.random.default_rng(policy_seed)

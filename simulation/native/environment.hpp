@@ -12,10 +12,28 @@ constexpr int rates_per_bin=32*SERVICE_COUNT;
 constexpr int demand_size=history_bins*rates_per_bin;
 constexpr int observation_size=demand_size+LAYOUT_SIZE+32+32+104;
 static_assert(observation_size==7016);
+constexpr int extended_size=observation_size+demand_size;
+static_assert(extended_size==13160);
 
 struct History {
     array<array<uint32_t,rates_per_bin>,history_bins> counts{};
-    void start_bin(int64_t index) {counts[index%history_bins].fill(0);}
+    array<array<double,rates_per_bin>,history_bins> area{};
+    int64_t current=0;
+    void start_bin(int64_t index) {
+        current=index;
+        counts[index%history_bins].fill(0);
+        area[index%history_bins].fill(0.);
+    }
+    // Every request contributes its residence in this bin exactly once:
+    // on completion, or while still live at the right boundary.
+    void account(const Req& r,double end) {
+        area[current%history_bins][r.access*SERVICE_COUNT+r.service]+=
+            end-max(r.at,double(current*bin));
+    }
+    void close_bin(const vector<Req>& requests) {
+        for(const auto& r:requests)
+            if(r.state==1)account(r,double((current+1)*bin));
+    }
     void record(const Input& a) {
         counts[int64_t(a.t/bin)%history_bins][a.access*SERVICE_COUNT+a.service]++;
     }
@@ -24,6 +42,13 @@ struct History {
         for(int i=0;i<min<int64_t>(bins,history_bins);++i){
             const auto& row=counts[(bins-1-i)%history_bins];
             for(int j=0;j<rates_per_bin;++j)out[i*rates_per_bin+j]=double(row[j])/bin;
+        }
+    }
+    void write_occupancy(double* out,int64_t bins) const {
+        fill_n(out,demand_size,numeric_limits<double>::quiet_NaN());
+        for(int i=0;i<min<int64_t>(bins,history_bins);++i){
+            const auto& row=area[(bins-1-i)%history_bins];
+            for(double total:row)*out++=total/bin;
         }
     }
 };
@@ -99,6 +124,7 @@ class Environment {
     }
     void complete(const Req& r) {
         if(!busy.erase(r.user))throw logic_error("source completed twice");
+        history.account(r,r.finish);
         if(r.at>=double(window)*period)return;
         ++cohort.completions[r.service];
         cohort.delays[r.service]+=r.finish-r.at;
@@ -116,7 +142,10 @@ class Environment {
         engine.advance(double(second+1),tail?window:0);
         // All submitted rows have t < second+1. At terminal cutoff the engine
         // may stop inside the second and must not accept another step.
-        if(engine.now==second+1)engine.pending_arrivals.clear();
+        if(engine.now==second+1){
+            if((second+1)%bin==0)history.close_bin(engine.ring_requests);
+            engine.pending_arrivals.clear();
+        }
     }
 public:
     Engine engine;
@@ -163,6 +192,15 @@ public:
         return int(min<int64_t>(bins,history_bins));
     }
 
+    // The old observation stays a byte-for-byte prefix. The new interface
+    // appends the mean number in flight for the same completed time bins.
+    int observe_extended(double* out,size_t length) const {
+        if(length!=extended_size)throw invalid_argument("invalid REBUILD10 buffer");
+        int valid=observe(out,observation_size);
+        history.write_occupancy(out+observation_size,int64_t(engine.now/bin));
+        return valid;
+    }
+
     // Replay exogenous clocks only. History depends on actual completions,
     // so save it instead of attempting to infer it from potential marks.
     // The companion metadata binds the seed/window to the physical snapshot.
@@ -170,7 +208,7 @@ public:
         if(done() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
         ofstream meta(file+".demand",ios::binary);
-        meta<<"REBUILD09 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        meta<<"REBUILD10 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
         meta.close();
@@ -183,7 +221,7 @@ public:
         uint64_t saved_seed;
         int saved_window;
         int64_t end;
-        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD09" ||
+        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD10" ||
            saved_seed!=seed || saved_window!=window || end<0 || end%period!=0 || meta.get()!='\n')
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);

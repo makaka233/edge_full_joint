@@ -26,8 +26,18 @@ def advance(env, action, scale, horizon):
     else:
         if now.time != prev.time + 7200:
             raise RuntimeError("unexpected decision boundary")
-        actual = env.observe()[0][6144:6848].reshape(22, 32)
+        raw, _ = env.observe()
+        actual = raw[6144:6848].reshape(22, 32)
         np.testing.assert_array_equal(actual, layout)
+        if env.occupancy and now.time <= horizon * 7200:
+            # The newest eight bins cover this entire scored period. This
+            # identity also includes outstanding jobs from earlier periods.
+            area = raw[7016:7016+8*256].sum()*900
+            np.testing.assert_allclose(area, now.area-prev.area, rtol=1e-9, atol=1e-7)
+            assert round(raw[:8*256].sum()*900) == now.arrived-prev.arrived
+    if env.occupancy:
+        action["arrivals"] = now.arrived-prev.arrived
+        action["audit"] = env.audit()
     action.update(simulation_s=elapsed, cost=(now.area - prev.area) / scale,
                   report=asdict(now), tail=prev.time >= horizon * 7200)
     return now
@@ -47,7 +57,8 @@ class Lane:
     def open(self, stack, dll, cfg, folder):
         if self.report.done:
             return None
-        env = stack.enter_context(Environment(dll, self.seed, cfg["window_periods"]))
+        env = stack.enter_context(Environment(dll, self.seed, cfg["window_periods"],
+                                              occupancy=cfg.get("ratio_mc", False)))
         if self.snapshot:
             env.restore(folder / self.snapshot)
             obs, n = env.observe()
@@ -63,7 +74,10 @@ class Lane:
         rng = np.random.default_rng(self.policy_seed)
         if self.rng_state is not None:
             rng.bit_generator.state = self.rng_state
-        action = sample(env.observe(), model, rng, check)
+        remaining = max(0., 1.-self.report.time/(7200*env.periods))
+        action = sample(env.observe(), model, rng, check, remaining)
+        if env.occupancy:
+            action["remaining"] = remaining
         self.rng_state = rng.bit_generator.state
         return action
 

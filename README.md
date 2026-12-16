@@ -1,8 +1,14 @@
-# 边缘计算仿真与部署 · REBUILD13
+# 边缘计算仿真与部署 · REBUILD14
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD14 · 多业务交叉资源竞争
+
+[研究交接](research/REBUILD14/AI_RESEARCH_REVIEW.md) · [冻结协议与复现](research/REBUILD14/PROTOCOL.md) · [验收脚本](tests/verify_rebuild14.py) · [离线复核](tests/analyze_rebuild14.py)
+
+全网资源总量不变，调整部分节点和 S5、S6、S7 核心阶段的部署需求。六张矩阵中，16 条日轨迹有 7 条前后最快布局发生变化。80 次真实切换有 7 次降低全天时延，最大后 16 小时收益为 1.31%，未达到 5% 的持续收益标准。两条自然周逐段事后选优仅比最强固定布局快 0.022 ms。旧版断点与新引擎隔离。未训练。完整本地记录可用 `python -B tests/analyze_rebuild14.py` 复核。
 
 ## REBUILD13 · 通用部署与局部部署真实时延验证
 

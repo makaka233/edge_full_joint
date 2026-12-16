@@ -2,7 +2,7 @@
 
 更新于 2026-12-16 · [REBUILD02 研究说明](research/REBUILD02/AI_RESEARCH_REVIEW.md) · 引擎基准 `a5f88c0baf95424b58b26db194cc852406f99510`
 
-**当前进度**。第 54 节与 [REBUILD13 交接](research/REBUILD13/AI_RESEARCH_REVIEW.md) 记录通用部署与局部部署对照。第 53 节与 [REBUILD12 交接](research/REBUILD12/AI_RESEARCH_REVIEW.md) 记录新参数的动态部署验收。第 52 节记录 REBUILD11 的固定对照。第 50 节与 [REBUILD09 交接](research/REBUILD09/AI_RESEARCH_REVIEW.md) 记录有限需求源和资源表。第 51 节与 [REBUILD10 交接](research/REBUILD10/AI_RESEARCH_REVIEW.md) 记录当前观测、训练目标和短窗验收。保留原 12 项物理定义、资源分配器和固定 S。第 3.7 步原到达过程、第 4～7 节旧容量表和前轮训练记录供历史对照。
+**当前进度**。第 55 节与 [REBUILD14 交接](research/REBUILD14/AI_RESEARCH_REVIEW.md) 记录多业务资源竞争和实际切换收益。第 54 节与 [REBUILD13 交接](research/REBUILD13/AI_RESEARCH_REVIEW.md) 记录通用部署与局部部署对照。第 53 节与 [REBUILD12 交接](research/REBUILD12/AI_RESEARCH_REVIEW.md) 记录新参数的动态部署验收。第 52 节记录 REBUILD11 的固定对照。第 50 节与 [REBUILD09 交接](research/REBUILD09/AI_RESEARCH_REVIEW.md) 记录有限需求源和资源表。第 51 节与 [REBUILD10 交接](research/REBUILD10/AI_RESEARCH_REVIEW.md) 记录当前观测、训练目标和短窗验收。保留原 12 项物理定义、资源分配器和固定 S。第 3.7 步原到达过程、第 4～7 节旧容量表和前轮训练记录供历史对照。
 
 本页记录研究决策。**已确认**表示负责人认可的方向，**暂定**表示可用于讨论的情景假设，**待定**表示尚未选择，**后续处理**表示本阶段保留现状。任何标记均不等于代码修改授权。
 
@@ -3293,6 +3293,14 @@ $$
 **已完成**。沿用 REBUILD12 的 16 条日轨迹、2 条自然周及原引擎。复用 C 的 360 个周期，新增 1464 个计分周期及 102 个自然尾段，全数结清。局部增强 S7 和 S6 的两张矩阵出现 4 次相对排名反转。三次副本交换得到的 CU 在全部 360 个两小时窗口领先，两周合并比 C 降低 8.48%。第 8 小时从 CU 切换至其他三张矩阵的 48 个分支均使全天时延升高。
 
 **待研究**。当前样本支持进一步优化部署质量，尚未验证持续重部署的价值。需区分局部布局优势反转与强固定部署仍能覆盖多种需求的情况。四张固定矩阵仅用于验证。未新增机制、调整参数或训练智能体。后续修改与实验另行确认。
+
+## 55. REBUILD14 多业务交叉资源竞争
+
+[交接](research/REBUILD14/AI_RESEARCH_REVIEW.md) · [协议与复现](research/REBUILD14/PROTOCOL.md) · [运行版本](https://github.com/makaka233/edge_full_joint/commit/481fbe8c0c9a1a933b1b43dc5d611b9ea8080325)
+
+**已完成**。保留全网 CPU、RAM、SSD 总量与原物理规则，调整节点资源分布和 S5、S6、S7 核心部署需求。三者的可用节点并集为 11。六张合法布局、16 条日轨迹和两条自然周共 2800 个计分周期，188 个终点全部结清，未见严重积压。未训练或改变策略。
+
+**部分支持**。日轨迹 7/16 发生首位变化。80 次实际切换中 7 次降低全天时延，5 次连续四段改善，后 16 小时最大相对收益 1.309%，无一通过预定 5% 标准。自然周六张布局逐段事后取最快的合并结果仅比保持 S5b 快约 0.022 ms。暂不将该配置作为 Agent-T 的正式训练环境。只在两种选址及已有情景中观察到小幅收益，未证明全局动态最优或学习能力。进一步修改和实验另行确认。
 
 ## 附录 · 16 节点版历史核算（不用于约束 32 节点版）
 

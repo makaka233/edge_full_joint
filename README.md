@@ -1,8 +1,18 @@
-# 边缘计算仿真与部署 · REBUILD07
+# 边缘计算仿真与部署 · REBUILD08
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD08 · 分离整体部署倾向与相对评分
+
+[研究交接](research/REBUILD08/AI_RESEARCH_REVIEW.md) · [使用和复核](research/REBUILD08/PROTOCOL.md) · [配置](configs/rebuild08.json)
+
+原 `training.deployment` 入口指定 `--config configs/rebuild08.json`，引擎和结果在 `runs/results/REBUILD08/`。通过一个可学习标量控制可容纳位置的平均评分，保留阶段间和节点间的分差。继续使用单矩阵抽样和原物理环境。部署器自动从权重识别评分方式。省略配置仍沿用旧版入口，复现时须显式选择本轮。
+
+对本地运行使用 `python -B -m tests.verify_rebuild06 train-r1 eval-init eval-last --center` 和 `python -B -m tests.verify_rebuild07 --center` 进行离线核验。
+
+本轮训练、评估共 320 个常规周期都没有全选或新增 CPU 硬缺口。冻结留出时延由初始 151.22 ms 升至 155.86 ms。该版本作为防止全选的研究对照，尚未通过低时延学习验收。
 
 ## REBUILD07 · 单矩阵抽样与独立阶段偏置
 

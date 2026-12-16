@@ -50,3 +50,36 @@ python -B -m tests.verify_rebuild04
 ## 5. 本批版本交接
 
 第 12 对周期已保存后，原版段末对账将 `Report.area` 属性误作函数调用。原进程在优化器更新前退出。原检查点已成功恢复，确认有 12 + 12 个动作且 Adam 状态为空。修复只改变对账调用和测试。核验运行模块差异和 DLL 哈希后，将原始清单与断点保留在 `collected-7cf6c084/`，另写 `provenance.json`，工作副本的源版本标识指向修复提交。未更改轨迹、网络、随机流、引擎状态或训练配置。恢复时采集循环已结束，仅执行对账及一次参数更新。复现使用修复版直接运行，不需要迁移版本。完整运行结果与两个版本的关系见[交接](AI_RESEARCH_REVIEW.md)。
+
+## 6. 等价加速验收
+
+引擎与回放入口提交 `a8d5fa5cf71233aa83f9984a771cf88b649fbfea`，使用同一分支最新的补充测试。该版本保留原边界格式。历史结果所用 DLL 留在原路径，训练配置和入口不变。第 1 节为原版复现，勿用新源码覆盖原 DLL。本节将输出放入独立目录，已有验收目录不复用。
+
+```powershell
+$res='runs/results/REBUILD04'
+$out="$res/acceleration-r1"
+if (Test-Path -LiteralPath $out) { throw "Use a new results directory" }
+New-Item -ItemType Directory -Path $out | Out-Null
+$env:ZIG_LOCAL_CACHE_DIR="$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR="$PWD/$res/zig-global"
+$zig=".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+& $zig c++ -std=c++17 -O2 -shared simulation/native/native_api.cpp -o "$out/engine.dll"
+if ($LASTEXITCODE -ne 0) { throw "DLL build failed" }
+& $zig c++ -std=c++17 -O2 tests/rebuild04_cpu.cpp -o "$out/cpu-tie.exe"
+if ($LASTEXITCODE -ne 0) { throw "Test build failed" }
+& "$out/cpu-tie.exe"
+if ($LASTEXITCODE -ne 0) { throw "CPU check failed" }
+python -B -c "import sys,unittest,pathlib,tests.test_rebuild04 as t; t.DLL=pathlib.Path(sys.argv[1]); unittest.main(module=t,argv=['unittest','-v'])" "$out/engine.dll"
+if ($LASTEXITCODE -ne 0) { throw "Unit test failed" }
+```
+
+已完成下列两组回放，不属于日常单元测试。需要原始可信检查点及配套文件。每次在原始前一边界重新创建环境，使用保存的布局执行一次，不读取其他回放的输出作为输入。正常组只有 41 第 1 期。积压组使用两个工作线程独立处理 42 第 4、3 期及 41 第 10、11 期。每组保存清单、物理状态、需求元数据和逐期 JSON。当前批准的回放额度已经用完。
+
+```powershell
+python -B -m tests.replay_rebuild04 "$out" normal
+if ($LASTEXITCODE -ne 0) { throw "Normal replay failed" }
+python -B -m tests.replay_rebuild04 "$out" backlog
+if ($LASTEXITCODE -ne 0) { throw "Backlog replay failed" }
+```
+
+以历史逐步记录中的 `simulation_s` 作原耗时，回放仅计 `Environment.step` 调用。新 DLL SHA-256 为 `60d5c850dcb85b1993db7774468d604539fb354937290fc06427244c0f48ef08`。比较全部报告字段、观测字节与有效槽数、物理状态及需求文件摘要。估算同步耗时时，按种子和周期替换五个实测值，其他步保持历史值，逐期取两条轨迹较大者再求和。详见[验收与边界](AI_RESEARCH_REVIEW.md#固定调度和-cpu-等价加速验收)。

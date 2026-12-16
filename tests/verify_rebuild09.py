@@ -154,11 +154,24 @@ def run(folder, dll, cases):
     write(folder / "elapsed.json", time.monotonic()-start)
 
 
+def summarize(name, records):
+    # Pool sums and cohort sizes, since slower layouts change arrival counts.
+    counts = np.sum([r["by_service"] for r in records], axis=0)
+    delay = np.sum([r["delay_by_service"] for r in records], axis=0)
+    print(name, "requests", counts.sum(), "ms", round(1000*delay.sum()/counts.sum(), 3),
+          "requests/s", round(counts.sum()/(14400*len(records)), 3),
+          "peak", max(r["peak"] for r in records),
+          "service ms", np.round(1000*delay/counts, 2).tolist())
+
+
 def verify(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     for name, digest in manifest["sha256"].items():
         p = (folder if name.endswith(".bin") else ROOT) / name
         assert hashlib.sha256(p.read_bytes()).hexdigest() == digest
+    assert manifest["seeds"] == list(SEEDS)
+    assert manifest["names"] == list(fixtures()) + [f"d{seed}" for seed in POLICY]
+    complete = {name: [] for name in manifest["names"]}
     for seed in SEEDS:
         marks = set()
         for name in manifest["names"]:
@@ -172,11 +185,25 @@ def verify(folder):
             if (name, seed) == ("base", 41):
                 saved = json.loads((folder / "boundary.json").read_text())
                 start_area = saved["delay"]+saved["age"]
+            expected = [14400] if start_area else [7200, 14400]
+            assert all(row["seed"] == seed for row in rows)
+            assert [row["time_s"] for row in rows if row["time_s"] <= 14400] == expected
+            assert all(row["marks"] == last["marks"] and row["fingerprint"] == last["fingerprint"]
+                       and row["by_service"] == last["by_service"] for row in rows if row["time_s"] >= 14400)
             assert np.isclose(start_area+sum(r["step_area_s"] for r in rows),
                               last["delay_sum_s"]+last["unfinished_age_s"], rtol=1e-10)
             marks.add((last["marks"], last["fingerprint"]))
+            if last["mean_s"] is not None:
+                complete[name].append(last)
             print(name, seed, last["mean_s"], last["arrived"], last["peak"])
         assert len(marks) <= 1, "external opportunity streams differ"
+    for name, records in complete.items():
+        if len(records) == len(SEEDS):
+            summarize(name, records)
+        else:
+            print(name, "incomplete", len(records), "of", len(SEEDS))
+    if any(len(records) != len(SEEDS) for records in complete.values()):
+        raise SystemExit(4)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,22 @@
-# 边缘计算仿真与部署 · REBUILD08
+# 边缘计算仿真与部署 · REBUILD09
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD09 · 有限需求源与部署时延验证
+
+[研究交接](research/REBUILD09/AI_RESEARCH_REVIEW.md) · [构建、验证与结果口径](research/REBUILD09/PROTOCOL.md) · [验收脚本](tests/verify_rebuild09.py)
+
+每个来源最多一个在途请求。比较策略时固定外生条件，统计实际产生并结清的全部计分请求。场景参数与旧版不同，旧模型、布局和存档不可直接沿用。原有命令行、DLL 接口和固定 S 保留。历史各轮的构建与运行说明适用于对应版本。
+
+8 张固定布局 × 4 个需求种子均完成四小时计分和自然结清。只减少 S7 第 19 阶段的副本时，全网均值从 167.71 到 176.53 再到 312.03 ms。多瓶颈布局的全网均值为 2.62 s，其中 S2 均值为 13.14 s。实验未训练。恢复学习前需核对训练成本与实际请求数的关系。
+
+已保留本地结果时，以下命令只读核验，不推进仿真。
+
+```powershell
+python -B tests/verify_rebuild09.py verify runs/results/REBUILD09/paired-r1
+```
 
 ## REBUILD08 · 分离整体部署倾向与相对评分
 

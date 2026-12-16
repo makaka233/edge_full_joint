@@ -85,6 +85,10 @@ struct Req {
  // state 0=not arrived, 1=active, 2=completed
 };
 struct Job {RequestId owner; int64_t id; int hop;double remaining,rate;};
+// Derived at CPU allocation only. Never serialized or used to advance time.
+struct CpuTotals {
+ double work=0.,rate=0.,first_finish=-1.;
+};
 struct Resource {double cap=0,last=0,submitted=0,served=0,discarded=0;
  double submitted_comp=0,served_comp=0,discarded_comp=0;
  int64_t gen=0;vector<Job> jobs;
@@ -175,6 +179,7 @@ public:
  vector<Input> pending_arrivals;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
+ array<CpuTotals,32> cpu_totals{};
  priority_queue<Event,vector<Event>,Later> heap;
  array<array<float,32>,STAGE_COUNT> next_full;
  // Derived only: rebuilt on layout changes and physical checkpoint restore.
@@ -312,28 +317,65 @@ public:
   if(t<now-1.e-8)throw runtime_error("event time reversed");
   heap.push(Event{t,++serial,type,idx,gen,owner});
  }
+ static void serve(Resource&r,Job&j,double dt){
+  double amount=min(j.remaining,max(0.,dt)*j.rate);
+  j.remaining-=amount;
+  kahan(r.served,r.served_comp,amount);
+ }
  void settle(int idx){
+  if(idx<32)cpu_totals[idx]={};
   Resource&r=resources[idx];double dt=now-r.last;
   if(dt < -1e-8)throw runtime_error("negative settling dt");
-  for(Job& j:r.jobs){double amount=min(j.remaining,max(0.,dt)*j.rate);
-    j.remaining-=amount;kahan(r.served,r.served_comp,amount);
-  }
+  for(Job& j:r.jobs)serve(r,j,dt);
   r.last=now;
  }
- void allocate(int idx){
+ // Fuse the CPU passes without changing any reduction order. On insertion
+ // only the old jobs receive service, then the new job contributes last.
+ void allocate_cpu(int idx,const Job* incoming){
+  Resource&r=resources[idx];
+  CpuTotals totals;
+  double sum_weight=0.;
+  auto weigh=[&](Job&j){
+    totals.work+=j.remaining;
+    j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK);
+    sum_weight+=j.rate;
+  };
+  if(incoming){
+    double dt=now-r.last;
+    if(dt < -1e-8)throw runtime_error("negative settling dt");
+    for(auto&j:r.jobs){
+      serve(r,j,dt);
+      weigh(j);
+    }
+    r.last=now;
+    r.jobs.push_back(*incoming);
+    weigh(r.jobs.back());
+  }else{
+    for(auto&j:r.jobs)weigh(j);
+  }
+  totals.first_finish=numeric_limits<double>::infinity();
+  for(auto&j:r.jobs){
+    j.rate=r.cap*j.rate/sum_weight;
+    totals.rate+=j.rate;
+    totals.first_finish=min(totals.first_finish,j.remaining/j.rate);
+  }
+  cpu_totals[idx]=totals;
+  stats.cap_error=max(stats.cap_error,abs(totals.rate-r.cap));
+  push(now+max(totals.first_finish,1.e-10),0,idx,r.gen,-1);
+  trace_kkt(idx);
+ }
+ void allocate(int idx,const Job* incoming=nullptr){
   Resource&r=resources[idx];r.gen++;
-  if(r.jobs.empty()){trace_kkt(idx);return;}
+  if(!incoming&&r.jobs.empty()){trace_kkt(idx);return;}
+  if(idx<32){allocate_cpu(idx,incoming);return;}
+  if(incoming){
+    settle(idx);
+    r.jobs.push_back(*incoming);
+  }
   double sum_root=0.;
   if(idx>=136){
     double rate=r.cap/r.jobs.size();
     for(auto&j:r.jobs)j.rate=rate;
-  }else if(idx<32){
-    double sum_weight=0.;
-    for(auto&j:r.jobs){
-      j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK);
-      sum_weight+=j.rate;
-    }
-    for(auto&j:r.jobs)j.rate=r.cap*j.rate/sum_weight;
   }else{
     for(const auto&j:r.jobs)sum_root+=sqrt(max(j.remaining,1.e-14));
     for(auto&j:r.jobs)j.rate=r.cap*sqrt(max(j.remaining,1.e-14))/sum_root;
@@ -346,13 +388,12 @@ public:
  }
  void add(int idx,double work,RequestId owner,int hop){
   if(!(work>0))throw runtime_error("nonpositive resource work");
-  settle(idx);
   Resource&r=resources[idx];int64_t jid=++job_ctr;
-  r.jobs.push_back(Job{owner,jid,hop,work,0.});
+  Job incoming{owner,jid,hop,work,0.};
   kahan(r.submitted,r.submitted_comp,work);
   R(owner).active_res=idx;
   R(owner).active_job=jid;
-  allocate(idx);
+  allocate(idx,&incoming);
  }
  void resource_done(int idx,int64_t generation){
   Resource&r=resources[idx];
@@ -579,6 +620,24 @@ public:
    }
    return best;
  }
+ // Until the first finish, the sum is linear in time. Fixed S only reads
+ // float(work/20). Use an interval enclosing the original sequential sum,
+ // otherwise compute it exactly below. No interval result enters physics.
+ bool fixed_work(int node,double dt,double& work)const{
+   const size_t n=resources[node].jobs.size();
+   const auto&t=cpu_totals[node];
+   if(n<64 || n>(1u<<24) || dt<0. || dt>=t.first_finish)return false;
+   const double used=dt*t.rate;
+   const double estimate=t.work-used;
+   // Both ordered nonnegative sums have error <= gamma_n times their
+   // magnitude. Allow for product, subtraction, clamping and endpoint
+   // rounding too. The +1 keeps the enclosure absolute near zero.
+   const double error=4.*numeric_limits<double>::epsilon()*(n+8)*(t.work+used+1.);
+   const double lower=max(0.,estimate-error),upper=estimate+error;
+   if(!isfinite(upper) || float(lower/20.)!=float(upper/20.))return false;
+   work=estimate;
+   return true;
+ }
  int pick(RequestId rid,int stage){
 #ifdef ENV_ACCEPTANCE
   if(review_pick)return review_pick(*this,rid,stage);
@@ -591,8 +650,11 @@ public:
   };
   Req&q=R(rid);const int src=q.src;
   array<double,32> remaining{};array<int,32> counts{};
+  const bool full_obs=scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled;
   for(int i=0;i<32;i++){
+    if(!full_obs&&!eligible[stage][i])continue;
     const Resource&r=resources[i];counts[i]=int(r.jobs.size());double dt=now-r.last;
+    if(!full_obs&&fixed_work(i,dt,remaining[i]))continue;
     for(const auto&j:r.jobs)remaining[i]+=max(0.,j.remaining-j.rate*dt);
   }
   array<int,104> linkcounts{};
@@ -622,7 +684,7 @@ public:
     if(score<best_score){best=node;best_score=score;}
    }
   }
-  if(scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled){
+  if(full_obs){
     if(profiling)record(1);
     int dims=(native_s24_enabled||callback_24_mode)?24:16;
     float obs[32*24]={};unsigned char mask[32]={};
@@ -909,6 +971,7 @@ public:
    if(!f)throw runtime_error("native checkpoint write failed");
  }
  void restore_checkpoint(const string&filename,const Engine*frozen=nullptr){
+   cpu_totals={};
    if(scheduler_callback||terminal_callback)
       throw runtime_error("cannot restore into callback engine");
    ifstream f(filename,ios::binary);
@@ -1080,9 +1143,10 @@ public:
   }
  }
  void settle_resource_at(Resource&r){
+  cpu_totals={};
   double dt=now-r.last;
   if(dt<-1e-8)throw runtime_error("resource event after stop");
-  for(auto&j:r.jobs){double d=min(j.remaining,max(0.,dt)*j.rate);j.remaining-=d;kahan(r.served,r.served_comp,d);}
+  for(auto&j:r.jobs)serve(r,j,dt);
   r.last=now;
  }
  void write_output(const string&path,double end){

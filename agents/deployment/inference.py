@@ -18,8 +18,8 @@ def sample(observation, model, rng, check):
     start = perf_counter()
     scores, value = model(encode(*observation))
     end_network = perf_counter()
-    decision = decode(scores.numpy(), check, rng)
-    log_prob = path_log_prob(scores, decision).item()
+    decision = decode(scores.numpy(), check, rng, model.feedback_cpu)
+    log_prob = path_log_prob(scores, decision, model.feedback_cpu).item()
     return dict(observation=observation, decision=asdict(decision), log_prob=log_prob,
                 value=value.item(), network_s=end_network - start,
                 policy_s=perf_counter() - end_network)
@@ -27,6 +27,10 @@ def sample(observation, model, rng, check):
 
 def load_weights(model, path):
     state = torch.load(path, map_location="cpu", weights_only=True)
+    _load_state(model, state)
+
+
+def _load_state(model, state):
     for name, value in model.named_buffers():
         if not torch.equal(value, state[name]):
             raise ValueError(f"model / environment mismatch in {name}")
@@ -36,8 +40,9 @@ def load_weights(model, path):
 
 class Deployer:
     def __init__(self, catalog, weights, policy_seed):
-        self.model = AgentD(catalog)
-        load_weights(self.model, weights)
+        state = torch.load(weights, map_location="cpu", weights_only=True)
+        self.model = AgentD(catalog, feedback="stage_bias" in state)
+        _load_state(self.model, state)
         self.check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
         self.rng = np.random.default_rng(policy_seed)
 

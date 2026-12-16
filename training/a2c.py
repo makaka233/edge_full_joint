@@ -49,7 +49,7 @@ def update(model, optimizer, segments, config):
         targets.extend(cost_targets([s["cost"] for s in steps], bootstrap))
         for step in steps:
             scores, value = model(encode(*step["observation"]))
-            log_prob = path_log_prob(scores, Decision(**step["decision"]))
+            log_prob = path_log_prob(scores, Decision(**step["decision"]), model.feedback_cpu)
             if value.item() != step["value"] or log_prob.item() != step["log_prob"]:
                 raise RuntimeError("on-policy replay mismatch")
             values.append(value)

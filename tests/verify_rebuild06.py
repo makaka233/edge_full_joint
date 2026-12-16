@@ -11,7 +11,7 @@ from agents.deployment.model import AgentD
 from agents.deployment.observation import encode
 from training.a2c import cost_targets
 from training.environment import load_library, read_catalog
-from training.rollout import DLL, ROOT, digest
+from training.rollout import ROOT, FEEDBACK_ROOT, digest
 
 
 @torch.no_grad()
@@ -20,10 +20,10 @@ def verify(folder, catalog):
     result = json.loads((folder / "results.json").read_text("utf-8"))
     assert saved["updates"] == result["updates"] and saved["tick"] == result["boundaries"]
     manifest = saved["manifest"]
-    assert manifest["dll_sha256"] == digest(DLL)
+    assert manifest["dll_sha256"] == digest(folder.parent / "engine.dll")
     cfg = manifest["config"]
     train = manifest["weights_sha256"] is None
-    model = AgentD(catalog)
+    model = AgentD(catalog, feedback=cfg.get("feedback", False))
     check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
     rows = {row["seed"]: row for row in result["trajectories"]}
     streams = {k: np.random.default_rng(r["policy_seed"]) for k, r in rows.items()}
@@ -81,7 +81,7 @@ def verify(folder, catalog):
 @torch.no_grad()
 def critic_check(folder, versions, catalog):
     """Read-only probe on the two previously documented backlog states."""
-    old = ROOT.parent / "REBUILD04" / "seed41-42-r1" / "checkpoint.pt"
+    old = folder.parent.parent / "REBUILD04" / "seed41-42-r1" / "checkpoint.pt"
     run = torch.load(old, map_location="cpu", weights_only=False)
     peaks = [(0, 10), (1, 3)]
     reference = [s["observation"] for i, lane in enumerate(run["steps"])
@@ -89,7 +89,7 @@ def critic_check(folder, versions, catalog):
     reference.extend(run["boundary"])
     assert len(reference) == 18
     obs = [run["steps"][i][t]["observation"] for i, t in peaks] + reference
-    model = AgentD(catalog)
+    model = AgentD(catalog, feedback=folder.parent == FEEDBACK_ROOT)
     for version in versions:
         load_weights(model, folder / f"policy-{version:03}.pt")
         values = np.array([model(encode(*x))[1].item() for x in obs])
@@ -128,17 +128,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("training")
     parser.add_argument("evaluations", nargs="*")
+    parser.add_argument("--feedback", action="store_true", help="read REBUILD07 checkpoints")
     parser.add_argument("--critic", action="store_true", help="also read the REBUILD04 local checkpoint")
     args = parser.parse_args()
     torch.set_num_threads(1)
-    catalog = read_catalog(load_library(DLL))
-    training = verify(ROOT / args.training, catalog)
+    root = FEEDBACK_ROOT if args.feedback else ROOT
+    catalog = read_catalog(load_library(root / "engine.dll"))
+    training = verify(root / args.training, catalog)
     if args.critic:
         n = len(training[1]["updates"])
-        critic_check(ROOT / args.training, [0, n // 2, n], catalog)
+        critic_check(root / args.training, [0, n // 2, n], catalog)
     if args.evaluations:
-        runs = [verify(ROOT / name, catalog) for name in args.evaluations]
+        runs = [verify(root / name, catalog) for name in args.evaluations]
         for _, _, info in runs:
             assert info["weights_sha256"] in {
-                digest(p) for p in (ROOT / args.training).glob("policy-*.pt")}
+                digest(p) for p in (root / args.training).glob("policy-*.pt")}
         compare(training, runs)

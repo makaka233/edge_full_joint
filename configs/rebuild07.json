@@ -1,0 +1,18 @@
+{
+  "model_seed": 20261216,
+  "cost_scale": 2344320,
+  "critic_weight": 0.5,
+  "learning_rate": 0.003,
+  "max_grad_norm": 1,
+  "peer_baseline": true,
+  "window_periods": 2,
+  "steps_per_env": 2,
+  "lanes": 8,
+  "train_groups": 14,
+  "eval_groups": 3,
+  "train_demand_start": 10000,
+  "train_policy_start": 20000,
+  "eval_demand_start": 30000,
+  "eval_policy_start": 40000,
+  "feedback": true
+}

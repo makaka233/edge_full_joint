@@ -1,4 +1,4 @@
-"""REBUILD06 continuous Agent-D training, paired evaluation and inference."""
+"""Continuous Agent-D training, paired evaluation and inference."""
 import argparse
 import hashlib
 import json
@@ -23,6 +23,7 @@ from training.trajectory import Lane, step_all
 ROOT = Path("runs/results/REBUILD06")
 DLL = ROOT / "engine.dll"
 CONFIG = Path("configs/rebuild06.json")
+FEEDBACK_ROOT = ROOT.parent / "REBUILD07"
 
 
 def atomic(path, obj):
@@ -45,7 +46,8 @@ def manifest(cfg, weights, folder):
     subprocess.run(["git", "diff", "--quiet", source, "--", "training", "agents/deployment",
                     "simulation/native", "configs"], check=True)
     return dict(source_commit=source, config=cfg, torch=str(torch.__version__),
-                numpy=np.__version__, python=platform.python_version(), dll_sha256=digest(DLL),
+                numpy=np.__version__, python=platform.python_version(),
+                dll_sha256=digest(folder.parent / "engine.dll"),
                 weights_sha256=digest(weights) if weights else None)
 
 
@@ -97,14 +99,14 @@ def finish_segment(state, folder, cfg, model, optimizer, regular):
 
 def run(args, cfg, dll, catalog):
     mode = "eval" if args.command == "evaluate" else "train"
-    folder = ROOT / args.name
+    folder = args.root / args.name
     deadline = perf_counter() + args.seconds
     resume = args.resume or args.verify
     if folder.exists() != resume:
         raise ValueError("use a fresh run name, or --resume/--verify with an existing run")
     info = manifest(cfg, args.weights, folder)
     torch.manual_seed(cfg["model_seed"])
-    model = AgentD(catalog)
+    model = AgentD(catalog, feedback=cfg.get("feedback", False))
     if args.weights:
         load_weights(model, args.weights)
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]) if mode == "train" else None
@@ -174,14 +176,15 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("train", "evaluate", "deploy"):
         p = sub.add_parser(command)
-        p.add_argument("name", help="unique run name under runs/results/REBUILD06")
+        p.add_argument("name", help="unique run name in the selected round")
+        p.add_argument("--config", type=Path, default=CONFIG,
+                       help="use configs/rebuild07.json for stage feedback")
         if command != "train":
             p.add_argument("--weights", type=Path, required=True)
         if command == "deploy":
             p.add_argument("--seed", type=int, required=True)
             p.add_argument("--observation", type=Path, required=True, help="NPZ containing raw and valid")
             continue
-        p.add_argument("--config", type=Path, default=CONFIG)
         p.add_argument("--seconds", type=float, required=False, default=1800)
         p.add_argument("--until-boundary", type=int, default=float("inf"))
         if command == "train":
@@ -196,16 +199,19 @@ def main():
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.name):
         parser.error("invalid run name")
     torch.set_num_threads(1)
-    dll = load_library(DLL)
+    cfg = json.loads(args.config.read_text("utf-8"))
+    args.root = FEEDBACK_ROOT if cfg.get("feedback", False) else ROOT
+    dll = load_library(args.root / "engine.dll")
     catalog = read_catalog(dll)
     if args.command == "deploy":
         policy = Deployer(catalog, args.weights, args.seed)
+        if (policy.model.feedback_cpu is not None) != cfg.get("feedback", False):
+            parser.error("select the configuration matching the policy weights")
         with np.load(args.observation, allow_pickle=False) as obs:
             layout = policy.act((obs["raw"], int(obs["valid"].item())))
-        with (ROOT / (args.name + ".npy")).open("xb") as out:
+        with (args.root / (args.name + ".npy")).open("xb") as out:
             np.save(out, layout)
         return
-    cfg = json.loads(args.config.read_text("utf-8"))
     if (cfg["lanes"] < 2 or min(cfg["train_groups"], cfg["eval_groups"],
                                cfg["steps_per_env"], cfg["window_periods"]) < 1
             or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):

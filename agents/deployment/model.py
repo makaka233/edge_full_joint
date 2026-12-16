@@ -1,4 +1,4 @@
-"""One centralized, CPU-based 46,546-parameter Actor-Critic (§35)."""
+"""Centralized graph Actor-Critic, optionally with independent stage offsets."""
 import torch
 from torch import nn
 
@@ -31,7 +31,7 @@ class DirectedLayer(nn.Module):
 
 
 class AgentD(nn.Module):
-    def __init__(self, catalog):
+    def __init__(self, catalog, *, feedback=False):
         super().__init__()
         links = torch.as_tensor(catalog.links, dtype=torch.float32)
         stages = torch.as_tensor(catalog.stages, dtype=torch.float32)
@@ -49,6 +49,10 @@ class AgentD(nn.Module):
         self.stage = layer(15, 16)
         self.actor = nn.Sequential(layer(161, 64), nn.Linear(64, 1))
         self.critic = nn.Sequential(layer(64, 64), nn.Linear(64, 1))
+        # Create after the shared layers to preserve the original initialization.
+        self.stage_bias = nn.Parameter(torch.zeros(len(stages))) if feedback else None
+        cpu = torch.as_tensor(catalog.nodes[:, 0], dtype=torch.float64)
+        self.register_buffer("feedback_cpu", cpu / cpu.max() if feedback else None)
 
     def forward(self, obs: Inputs):
         p = self.history(obs.history)
@@ -66,4 +70,6 @@ class AgentD(nn.Module):
             obs.old[:, :, None],
         ), dim=2)
         logits = self.actor(pairs).squeeze(-1).T.contiguous()
+        if self.stage_bias is not None:
+            logits = logits + self.stage_bias[:, None]
         return logits, self.critic(global_h).squeeze(-1)

@@ -1,8 +1,18 @@
-# 边缘计算仿真与部署 · REBUILD06
+# 边缘计算仿真与部署 · REBUILD07
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD07 · 单矩阵抽样与独立阶段偏置
+
+[研究交接与局限](research/REBUILD07/AI_RESEARCH_REVIEW.md) · [复现与核验](research/REBUILD07/PROTOCOL.md) · [配置](configs/rebuild07.json)
+
+训练、评估和单次部署均在原命令中指定 `--config configs/rebuild07.json`，引擎与结果目录为 `runs/results/REBUILD07/`。省略该参数会使用 REBUILD06 配置。每个决策只执行一张合法矩阵。新增阶段偏置从零学习。抽样规则根据同阶段已选择的节点算力调整后续概率，其效果需与训练贡献分开报告。
+
+对已保存的本地快照使用 `python -B -m tests.verify_rebuild06 train-r1 eval-init eval-last --feedback` 复核实际动作和回报，再用 `python -B -m tests.verify_rebuild07` 检查各前缀的误差界、算力缺口、部署一致性与两组冻结评估。
+
+两版均完成 24 条短窗评价，平均时延由 152.20 ms 降至 143.83 ms。第 14 版在 48 个常规决策中接受了所有自由位置，不能将改善解读为按需选址能力已经通过验收。
 
 ## REBUILD06 · 连续训练、评估与部署
 

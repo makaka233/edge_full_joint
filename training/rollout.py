@@ -1,0 +1,213 @@
+"""REBUILD06 continuous Agent-D training, paired evaluation and inference."""
+import argparse
+import hashlib
+import json
+import platform
+import re
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+
+from agents.deployment.feasibility import Feasibility
+from agents.deployment.inference import Deployer, load_weights
+from agents.deployment.model import AgentD
+from training.a2c import update
+from training.environment import load_library, read_catalog
+from training.trajectory import Lane, step_all
+
+ROOT = Path("runs/results/REBUILD06")
+DLL = ROOT / "engine.dll"
+CONFIG = Path("configs/rebuild06.json")
+
+
+def atomic(path, obj):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    if path.suffix == ".json":
+        tmp.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    else:
+        torch.save(obj, tmp)
+    tmp.replace(path)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def manifest(cfg, weights, folder):
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if folder.exists():
+        source = json.loads((folder / "manifest.json").read_text("utf-8"))["source_commit"]
+    subprocess.run(["git", "diff", "--quiet", source, "--", "training", "agents/deployment",
+                    "simulation/native", "configs"], check=True)
+    return dict(source_commit=source, config=cfg, torch=str(torch.__version__),
+                numpy=np.__version__, python=platform.python_version(), dll_sha256=digest(DLL),
+                weights_sha256=digest(weights) if weights else None)
+
+
+def cohort(cfg, mode, group):
+    offset = group * cfg["lanes"]
+    return [Lane(cfg[f"{mode}_demand_start"] + i, cfg[f"{mode}_policy_start"] + i)
+            for i in range(offset, offset + cfg["lanes"])]
+
+
+def results(state, cfg, mode):
+    rows = list(state["finished"]) + [lane.result() for lane in state["lanes"]]
+    complete = len(state["finished"]) == cfg[f"{mode}_groups"] * cfg["lanes"]
+    count = sum(row["report"]["arrived"] for row in rows)
+    delay = sum(row["report"]["delay"] for row in rows)
+    mean = None
+    if mode == "eval" and complete and count and all(row["report"]["done"] for row in rows):
+        mean = 1000 * delay / count
+    return dict(complete=complete, updates=state["updates"], boundaries=state["tick"],
+                regular_steps=sum(not s["tail"] for row in rows for s in row["steps"]),
+                mean_ms=mean, trajectories=rows)
+
+
+def finish_segment(state, folder, cfg, model, optimizer, regular):
+    lanes = state["lanes"]
+    # Preserve the actual actions and their observations before releasing the batch.
+    atomic(folder / f"actions-{state['tick']:04}.pt",
+           {lane.seed: lane.steps for lane in lanes})
+    if optimizer is not None:
+        segments = [(lane.steps, lane.boundary) for lane in lanes]
+        start = perf_counter()
+        metrics = update(model, optimizer, segments, dict(cfg, regular_decisions=regular * len(lanes)))
+        metrics.update(seconds=perf_counter() - start, seeds=[lane.seed for lane in lanes],
+                       lengths=[len(lane.steps) for lane in lanes])
+        state["updates"].append(metrics)
+        index = len(state["updates"])
+        atomic(folder / f"policy-{index:03}.pt", model.state_dict())
+        print(f"update={index} grad={metrics['gradient_norm']:.4f} "
+              f"critic={metrics['critic_loss']:.5g}", flush=True)
+    for lane in lanes:
+        lane.steps.clear()
+    if all(lane.report.done for lane in lanes):
+        state["finished"].extend(lane.result() for lane in lanes)
+        state["lanes"] = []
+        state["group"] += 1
+        state["offset"] = 0
+    else:
+        state["offset"] += regular
+
+
+def run(args, cfg, dll, catalog):
+    mode = "eval" if args.command == "evaluate" else "train"
+    folder = ROOT / args.name
+    deadline = perf_counter() + args.seconds
+    resume = args.resume or args.verify
+    if folder.exists() != resume:
+        raise ValueError("use a fresh run name, or --resume/--verify with an existing run")
+    info = manifest(cfg, args.weights, folder)
+    torch.manual_seed(cfg["model_seed"])
+    model = AgentD(catalog)
+    if args.weights:
+        load_weights(model, args.weights)
+    optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]) if mode == "train" else None
+    check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
+    checkpoint = folder / "checkpoint.pt"
+    if resume:
+        # Private trusted run files contain RNG and trajectory objects.
+        state = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        if state["manifest"] != info:
+            raise ValueError("source, config, software, DLL or evaluation weights changed")
+        model.load_state_dict(state["model"])
+        if optimizer:
+            optimizer.load_state_dict(state["optimizer"])
+        torch.set_rng_state(state["torch_rng"])
+    else:
+        folder.mkdir(parents=True)
+        atomic(folder / "manifest.json", info)
+        atomic(folder / "policy-000.pt", model.state_dict())
+        state = dict(manifest=info, model=model.state_dict(), torch_rng=torch.get_rng_state(),
+                     optimizer=optimizer.state_dict() if optimizer else None,
+                     tick=0, offset=0, group=0, lanes=[], finished=[], updates=[])
+        atomic(checkpoint, state)
+
+    def stop():
+        return (perf_counter() >= deadline or state["tick"] >= args.until_boundary
+                or len(state["updates"]) >= args.until_update)
+
+    with ThreadPoolExecutor(max_workers=cfg["lanes"]) as pool:
+        while state["group"] < cfg[f"{mode}_groups"]:
+            if not state["lanes"]:
+                if args.verify or stop():
+                    break
+                state["lanes"] = cohort(cfg, mode, state["group"])
+            lanes = state["lanes"]
+            with ExitStack() as stack:
+                envs = [lane.open(stack, dll, cfg, folder) for lane in lanes]
+                if args.verify:
+                    break
+                while state["lanes"] and not stop():
+                    state["tick"] += 1
+                    print(f"group={state['group']} boundary={state['tick']}", flush=True)
+                    step_all(pool, lanes, envs, model, check, cfg)
+                    for lane, env in zip(lanes, envs):
+                        lane.save(env, folder, state["tick"] % 2)
+
+                    remaining = cfg["window_periods"] - state["offset"]
+                    regular = min(remaining, cfg["steps_per_env"])
+                    # Do not truncate the last segment at the end of arrivals.
+                    if (all(lane.report.done for lane in lanes) or
+                            (regular < remaining and len(lanes[0].steps) == regular)):
+                        finish_segment(state, folder, cfg, model, optimizer, regular)
+                    state.update(model=model.state_dict(), torch_rng=torch.get_rng_state(),
+                                 optimizer=optimizer.state_dict() if optimizer else None)
+                    atomic(checkpoint, state)
+                    atomic(folder / "results.json", results(state, cfg, mode))
+            if stop():
+                break
+    report = results(state, cfg, mode)
+    if not args.verify:
+        atomic(folder / "results.json", report)
+    print(f"{args.name} complete={report['complete']} steps={report['regular_steps']} "
+          f"updates={len(state['updates'])} mean_ms={report['mean_ms']}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for command in ("train", "evaluate", "deploy"):
+        p = sub.add_parser(command)
+        p.add_argument("name", help="unique run name under runs/results/REBUILD06")
+        if command != "train":
+            p.add_argument("--weights", type=Path, required=True)
+        if command == "deploy":
+            p.add_argument("--seed", type=int, required=True)
+            p.add_argument("--observation", type=Path, required=True, help="NPZ containing raw and valid")
+            continue
+        p.add_argument("--config", type=Path, default=CONFIG)
+        p.add_argument("--seconds", type=float, required=False, default=1800)
+        p.add_argument("--until-boundary", type=int, default=float("inf"))
+        if command == "train":
+            p.add_argument("--until-update", type=int, default=float("inf"))
+            p.set_defaults(weights=None)
+        else:
+            p.set_defaults(until_update=float("inf"))
+        restart = p.add_mutually_exclusive_group()
+        restart.add_argument("--resume", action="store_true")
+        restart.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.name):
+        parser.error("invalid run name")
+    torch.set_num_threads(1)
+    dll = load_library(DLL)
+    catalog = read_catalog(dll)
+    if args.command == "deploy":
+        policy = Deployer(catalog, args.weights, args.seed)
+        with np.load(args.observation, allow_pickle=False) as obs:
+            layout = policy.act((obs["raw"], int(obs["valid"].item())))
+        with (ROOT / (args.name + ".npy")).open("xb") as out:
+            np.save(out, layout)
+        return
+    cfg = json.loads(args.config.read_text("utf-8"))
+    if (cfg["lanes"] < 2 or min(cfg["train_groups"], cfg["eval_groups"],
+                               cfg["steps_per_env"], cfg["window_periods"]) < 1
+            or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):
+        parser.error("invalid configuration")
+    run(args, cfg, dll, catalog)

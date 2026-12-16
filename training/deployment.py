@@ -1,4 +1,4 @@
-"""REBUILD04 acceptance entry: one 2 x 12 step batch, never a second update."""
+"""Agent-D training and evaluation. No subcommand retains REBUILD04 acceptance."""
 import argparse
 import ctypes as ct
 import hashlib
@@ -17,8 +17,7 @@ import torch
 
 from agents.deployment.feasibility import Feasibility
 from agents.deployment.model import AgentD
-from agents.deployment.observation import encode
-from agents.deployment.policy import decode, path_log_prob
+from agents.deployment.inference import sample
 from training.a2c import update
 from training.environment import Environment, load_library, read_catalog
 
@@ -77,16 +76,8 @@ def restore(folder, model, optimizer, rngs, envs, manifest):
     return saved
 
 
-@torch.no_grad()
 def choose(env, model, rng, check):
-    start = perf_counter()
-    obs = env.observe()
-    scores, value = model(encode(*obs))
-    end_network = perf_counter()
-    decision = decode(scores.numpy(), check, rng)
-    log_prob = path_log_prob(scores, decision).item()
-    return dict(observation=obs, decision=asdict(decision), log_prob=log_prob, value=value.item(),
-                network_s=end_network - start, policy_s=perf_counter() - end_network)
+    return sample(env.observe(), model, rng, check)
 
 
 def advance(env, record, scale):
@@ -191,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("train", "evaluate", "deploy", "-h", "--help"):
+        from training.rollout import main
+        main()
+        sys.exit(0)
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--resume", action="store_true", help="finish interrupted first batch only")

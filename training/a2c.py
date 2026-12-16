@@ -1,4 +1,4 @@
-"""One synchronized update from two contiguous on-policy segments."""
+"""One synchronized update from contiguous on-policy segments."""
 import torch
 
 from agents.deployment.observation import encode
@@ -15,9 +15,27 @@ def cost_targets(costs, bootstrap):
     return result[::-1]
 
 
-def losses(values, targets, log_probs):
+def peer_advantage(residuals, lengths):
+    """Subtract the other lanes' mean at the same decision index.
+
+    A settled lane contributes zero at all later indices. Keep the denominator
+    fixed, including when only one lane still has an action.
+    """
+    if len(lengths) < 2 or min(lengths) < 1:
+        raise ValueError("peer correction requires independent nonempty lanes")
+    rows = residuals.detach().split(lengths)
+    padded = torch.nn.utils.rnn.pad_sequence(rows, batch_first=True)
+    others = (padded.double().sum(0) - padded.double()) / (len(rows) - 1)
+    return torch.cat([row - mean[:len(row)].to(row) for row, mean in zip(rows, others)])
+
+
+def losses(values, targets, log_probs, lengths=None, normalizer=None):
     advantage = (values - targets).detach()
-    actor = -(advantage * log_probs).mean()
+    if lengths is None:
+        actor = -(advantage * log_probs).mean()
+    else:
+        # Fixed number of regular decisions avoids weighting batches by tail length.
+        actor = -(peer_advantage(advantage, lengths) * log_probs).sum() / normalizer
     critic = 0.5 * (values - targets).square().mean()
     return actor, critic
 
@@ -39,7 +57,9 @@ def update(model, optimizer, segments, config):
 
     values = torch.stack(values)
     targets = values.new_tensor(targets)
-    actor, critic = losses(values, targets, torch.stack(log_probs))
+    lengths = [len(steps) for steps, _ in segments] if config.get("peer_baseline") else None
+    actor, critic = losses(values, targets, torch.stack(log_probs), lengths,
+                           config.get("regular_decisions"))
     loss = actor + config["critic_weight"] * critic
     if not torch.isfinite(loss):
         raise ArithmeticError("non-finite training loss")
@@ -49,6 +69,9 @@ def update(model, optimizer, segments, config):
     gradients = torch.cat([p.grad.flatten() for p in model.parameters()])
     if not torch.isfinite(gradients).all():
         raise ArithmeticError("non-finite gradient")
+    if "max_grad_norm" in config:
+        torch.nn.utils.clip_grad_norm_(model.parameters(), config["max_grad_norm"],
+                                       error_if_nonfinite=True)
     optimizer.step()
     change = {}
     for name, param in model.named_parameters():
@@ -58,5 +81,6 @@ def update(model, optimizer, segments, config):
         group = name.split(".")[0]
         change[group] = max(change.get(group, 0.), delta)
     return dict(steps=len(values), bootstrap=bootstraps, actor_loss=actor.item(),
+                targets=targets.tolist(), estimates=values.detach().tolist(),
                 critic_loss=critic.item(), loss=loss.item(), gradient_norm=gradients.norm().item(),
                 max_abs_changes=change, average_cost_target=targets.mean().item())

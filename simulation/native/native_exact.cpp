@@ -844,7 +844,7 @@ public:
   add(136+r.access,INPUT[first],rid,0);
   trace_request("arrival",rid);
  }
- // Bind physical snapshots to the REBUILD09 resource catalog.
+ // Bind physical snapshots to the REBUILD12 resource catalog.
  template<class T> static void write_pod(ofstream&f,const T&v){
    static_assert(std::is_trivially_copyable<T>::value,"POD state required");
    f.write(reinterpret_cast<const char*>(&v),sizeof(T));
@@ -930,7 +930,7 @@ public:
      throw runtime_error("callback pointers cannot be serialized");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="REBUILD09SIM01";
+   const char magic[16]="REBUILD12SIM01";
    f.write(magic,16);
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
@@ -982,7 +982,7 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"REBUILD09SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if((std::memcmp(header,"REBUILD12SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,layout_ready);

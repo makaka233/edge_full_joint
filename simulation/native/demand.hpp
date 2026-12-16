@@ -18,6 +18,9 @@ constexpr double preference[4][5] = {
 };
 constexpr double human_wait=4.85;
 constexpr double device_rate[] = {1./2.35,1./2.35,1./9.85};
+constexpr double max_activity=.33;
+constexpr double device_min[] = {.65, .65, .90};
+constexpr double device_max[] = {1.50, 1.50, 1.10};
 // Device counts per even/odd access point in each region.
 constexpr int devices[4][2][3] = {
     {{3,1,9}, {3,0,9}}, {{4,0,8}, {4,1,8}},
@@ -117,6 +120,8 @@ class Dynamics {
         if (main>=.75 || rng.unit()<.10) use[Device+rng.index(3)]=true;
         const double level=permanent ? 1 : rng.unit();
         const double scale=permanent ? 1 : (level<.80 ? .20 : level<.95 ? .55 : 1);
+        // Small and medium pulses keep the previous noise scales.
+        const bool strong=permanent || level>=.95;
         std::array<double,5> direction{};
         if (p) {
             double norm;
@@ -126,16 +131,18 @@ class Dynamics {
                 norm=0;
                 for (auto& v:direction) {v-=mean;norm+=std::abs(v);}
             } while (norm==0);
-            const double amplitude=.06*std::abs(rng.normal())/norm;
+            const double amplitude=(strong ? .16 : .06)*std::abs(rng.normal())/norm;
             for (auto& v:direction) v*=amplitude;
         }
         for (int i=0;i<Fields;++i) {
             const double b=regions[r][i].baseline(t);
             c.target[i]=b;
             if (!use[i]) continue;
-            const double noise=i==Users ? .11*population[r]*rng.normal() :
-                               i==Activity ? .010*rng.normal() :
-                               i<Device ? direction[i-Preference] : .055*rng.normal();
+            double noise;
+            if (i==Users) noise=(strong ? .15 : .11)*population[r]*rng.normal();
+            else if (i==Activity) noise=(strong ? .015 : .010)*rng.normal();
+            else if (i<Device) noise=direction[i-Preference];
+            else noise=(strong && i<Device+2 ? .30 : .055)*rng.normal();
             c.target[i]=b+(permanent ? .4*(base(r,i)-b) : 0)+scale*noise;
             if (i==Users) c.target[i]=std::round(c.target[i]);
         }
@@ -156,7 +163,7 @@ class Dynamics {
             for (const auto& pulse:u.pulses) include(pulse.target);
             include(y[Users]);
             lower+=int(std::floor(low)); upper+=int(std::ceil(high));
-            if (y[Users]<0 || y[Activity]<.28 || y[Activity]>.32) return false;
+            if (y[Users]<0 || y[Activity]<.27 || y[Activity]>max_activity) return false;
 
             double variation=0, delta=0;
             const double before=u.baseline(t)*region[Activity].baseline(t);
@@ -165,13 +172,13 @@ class Dynamics {
                 variation+=std::abs(y[i]-base(r,i));
                 delta+=std::abs(y[Users]*y[Activity]*y[i]-before*region[i].baseline(t));
             }
-            if (variation>.10) return false;
+            if (variation>.24) return false;
             double size=delta/(.30*population[r]);
             for (int i=Device;i<Fields;++i) {
-                if (y[i]<.9 || y[i]>1.1) return false;
+                if (y[i]<device_min[i-Device] || y[i]>device_max[i-Device]) return false;
                 size=std::max(size,std::abs(y[i]-region[i].baseline(t)));
             }
-            significant|=size>=.05;
+            significant|=size>=.08;
         }
         return lower>=2500 && upper<=4500 && (!permanent || significant);
     }
@@ -333,9 +340,11 @@ struct Arrival {
 };
 
 class Generator {
-    // At most 4500 users, 32% active plus rounding in each region.
-    static constexpr double ceiling=440;
-    static_assert((4500*.32+4)/human_wait+1.1*(232/2.35+228/9.85)<ceiling);
+    // Thinning ceiling, including one rounding allowance per region.
+    static constexpr double ceiling=500;
+    static_assert((4500*max_activity+4)/human_wait
+                  +136*device_rate[0]*device_max[0]+96*device_rate[1]*device_max[1]
+                  +228*device_rate[2]*device_max[2]<ceiling);
     Dynamics dynamics;
     std::array<People,4> people;
     std::array<std::array<std::vector<Source>,3>,4> equipment;

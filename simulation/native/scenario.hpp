@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 namespace model {
-// REBUILD09. External service and stage indices are zero based.
+// REBUILD12. External service and stage indices are zero based.
 constexpr int SERVICE_COUNT = 8;
 constexpr int STAGE_COUNT = 22;
 constexpr int LAYOUT_SIZE = STAGE_COUNT * 32;
@@ -36,10 +36,10 @@ constexpr double WORK[STAGE_COUNT] = {
     0.30, 0.25, 0.75, 0.25, 0.55, 0.20, 0.25, 0.75, 0.30, 0.01, 0.04
 };
 constexpr double INPUT[STAGE_COUNT] = {
-    1.200, 1.200, 0.768, 0.384, 0.064, 1.600, 1.200, 0.016, 0.008, 0.064, 0.032, 3.200, 0.256, 2.048, 1.024, 6.144, 0.064, 2.048, 8.192, 0.128, 0.016, 0.008
+    1.600, 1.200, 1.024, 0.512, 0.064, 2.400, 1.200, 0.016, 0.008, 0.064, 0.032, 4.096, 0.512, 2.048, 1.024, 6.144, 0.064, 2.048, 8.192, 0.128, 0.016, 0.008
 };
 constexpr double OUTPUT[STAGE_COUNT] = {
-    1.200, 0.001, 0.384, 0.064, 0.002, 1.200, 0.016, 0.008, 0.064, 0.032, 0.008, 0.256, 2.048, 4.096, 6.144, 0.064, 0.004, 8.192, 0.128, 0.008, 0.008, 0.001
+    1.200, 0.001, 0.512, 0.064, 0.002, 1.200, 0.016, 0.008, 0.064, 0.032, 0.008, 0.512, 2.048, 4.096, 6.144, 0.064, 0.004, 8.192, 0.128, 0.008, 0.008, 0.001
 };
 constexpr double STAGE_RAM[STAGE_COUNT] = {
     4, 12, 6, 14, 9, 3, 10, 3, 3, 14, 3, 5, 4, 12, 7, 14, 6, 5, 14, 6, 1, 1.5

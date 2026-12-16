@@ -208,7 +208,7 @@ public:
         if(done() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
         ofstream meta(file+".demand",ios::binary);
-        meta<<"REBUILD12 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        meta<<"REBUILD14 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
         meta.close();
@@ -221,7 +221,7 @@ public:
         uint64_t saved_seed;
         int saved_window;
         int64_t end;
-        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD12" ||
+        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD14" ||
            saved_seed!=seed || saved_window!=window || end<0 || end%period!=0 || meta.get()!='\n')
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);

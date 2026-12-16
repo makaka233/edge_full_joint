@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 namespace model {
-// REBUILD12. External service and stage indices are zero based.
+// REBUILD14. External service and stage indices are zero based.
 constexpr int SERVICE_COUNT = 8;
 constexpr int STAGE_COUNT = 22;
 constexpr int LAYOUT_SIZE = STAGE_COUNT * 32;
@@ -15,20 +15,20 @@ constexpr int STAGES[STAGE_COUNT] = {
 constexpr double CPU[32] = {
     12, 14, 10, 12, 12, 12, 14, 10,
     12, 14, 10, 14, 10, 12, 14, 12,
-    12, 10, 12, 10, 14, 12, 10, 12,
-    12, 12, 14, 12, 12, 10, 12, 14
+    12, 10, 14, 10, 14, 12, 10, 12,
+    10, 12, 14, 12, 12, 10, 12, 14
 };
 constexpr double NODE_RAM[32] = {
     22, 20, 24, 22, 22, 22, 20, 24,
-    22, 20, 24, 20, 24, 22, 20, 22,
-    22, 24, 22, 24, 20, 22, 24, 22,
-    22, 22, 20, 22, 22, 24, 22, 20
+    20, 20, 24, 20, 24, 22, 20, 22,
+    24, 24, 20, 24, 20, 22, 24, 22,
+    24, 22, 20, 22, 22, 24, 22, 20
 };
 constexpr double NODE_SSD[32] = {
     128, 64, 256, 128, 128, 128, 64, 256,
-    128, 64, 256, 64, 256, 128, 64, 128,
-    128, 256, 128, 256, 64, 128, 256, 128,
-    128, 128, 64, 128, 128, 256, 128, 64
+    128, 64, 256, 64, 128, 128, 64, 128,
+    256, 256, 128, 128, 64, 128, 256, 128,
+    128, 256, 64, 128, 128, 256, 128, 64
 };
 // Stage work in Gcycles, input/output in Mbit, placement costs in GiB.
 constexpr double WORK[STAGE_COUNT] = {
@@ -42,10 +42,10 @@ constexpr double OUTPUT[STAGE_COUNT] = {
     1.200, 0.001, 0.512, 0.064, 0.002, 1.200, 0.016, 0.008, 0.064, 0.032, 0.008, 0.512, 2.048, 4.096, 6.144, 0.064, 0.004, 8.192, 0.128, 0.008, 0.008, 0.001
 };
 constexpr double STAGE_RAM[STAGE_COUNT] = {
-    4, 12, 6, 14, 9, 3, 10, 3, 3, 14, 3, 5, 4, 12, 7, 14, 6, 5, 14, 6, 1, 1.5
+    4, 12, 6, 14, 9, 3, 10, 3, 3, 14, 3, 5, 4, 23, 7, 23, 6, 5, 14, 6, 1, 1.5
 };
 constexpr double STAGE_SSD[STAGE_COUNT] = {
-    0.5, 1, 0.5, 3, 1, 0.5, 1.5, 96, 0.5, 4, 0.5, 1.5, 36, 24, 0.5, 2, 0.5, 0.5, 3, 1.5, 0.5, 0.5
+    0.5, 1, 0.5, 3, 1, 0.5, 1.5, 96, 0.5, 4, 0.5, 1.5, 36, 160, 0.5, 2, 0.5, 0.5, 160, 1.5, 0.5, 0.5
 };
 
 // Original directed topology and fixed routes.

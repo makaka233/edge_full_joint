@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 namespace model {
-// REBUILD03. External service and stage indices are zero based.
+// REBUILD09. External service and stage indices are zero based.
 constexpr int SERVICE_COUNT = 8;
 constexpr int STAGE_COUNT = 22;
 constexpr int LAYOUT_SIZE = STAGE_COUNT * 32;
@@ -13,16 +13,16 @@ constexpr int STAGES[STAGE_COUNT] = {
 // Node order within each row follows the eight access points of one region.
 // CPU in Gcycles/s, RAM and SSD in deployable GiB.
 constexpr double CPU[32] = {
-    12, 16, 8, 12, 12, 12, 16, 8,
-    12, 16, 8, 16, 8, 12, 16, 12,
-    12, 8, 12, 8, 16, 12, 8, 12,
-    12, 12, 16, 12, 12, 8, 12, 16
+    12, 14, 10, 12, 12, 12, 14, 10,
+    12, 14, 10, 14, 10, 12, 14, 12,
+    12, 10, 12, 10, 14, 12, 10, 12,
+    12, 12, 14, 12, 12, 10, 12, 14
 };
 constexpr double NODE_RAM[32] = {
-    16, 4, 32, 16, 16, 16, 4, 32,
-    16, 4, 32, 4, 32, 16, 4, 16,
-    16, 32, 16, 32, 4, 16, 32, 16,
-    16, 16, 4, 16, 16, 32, 16, 4
+    22, 20, 24, 22, 22, 22, 20, 24,
+    22, 20, 24, 20, 24, 22, 20, 22,
+    22, 24, 22, 24, 20, 22, 24, 22,
+    22, 22, 20, 22, 22, 24, 22, 20
 };
 constexpr double NODE_SSD[32] = {
     128, 64, 256, 128, 128, 128, 64, 256,
@@ -32,7 +32,8 @@ constexpr double NODE_SSD[32] = {
 };
 // Stage work in Gcycles, input/output in Mbit, placement costs in GiB.
 constexpr double WORK[STAGE_COUNT] = {
-    0.04, 0.36, 0.06, 0.70, 0.14, 0.04, 0.46, 0.10, 0.02, 0.56, 0.02, 0.30, 0.20, 0.80, 0.08, 0.90, 0.02, 0.10, 1.00, 0.20, 0.01, 0.04
+    0.10, 0.30, 0.18, 0.45, 0.27, 0.10, 0.40, 0.10, 0.08, 0.44, 0.08,
+    0.30, 0.25, 0.75, 0.25, 0.55, 0.20, 0.25, 0.75, 0.30, 0.01, 0.04
 };
 constexpr double INPUT[STAGE_COUNT] = {
     1.200, 1.200, 0.768, 0.384, 0.064, 1.600, 1.200, 0.016, 0.008, 0.064, 0.032, 3.200, 0.256, 2.048, 1.024, 6.144, 0.064, 2.048, 8.192, 0.128, 0.016, 0.008
@@ -41,7 +42,7 @@ constexpr double OUTPUT[STAGE_COUNT] = {
     1.200, 0.001, 0.384, 0.064, 0.002, 1.200, 0.016, 0.008, 0.064, 0.032, 0.008, 0.256, 2.048, 4.096, 6.144, 0.064, 0.004, 8.192, 0.128, 0.008, 0.008, 0.001
 };
 constexpr double STAGE_RAM[STAGE_COUNT] = {
-    0.5, 2, 0.5, 4, 1, 0.5, 2, 8, 0.5, 6, 0.5, 2, 4, 4, 0.5, 4, 0.5, 1, 4, 2, 0.5, 0.5
+    4, 12, 6, 14, 9, 3, 10, 3, 3, 14, 3, 5, 4, 12, 7, 14, 6, 5, 14, 6, 1, 1.5
 };
 constexpr double STAGE_SSD[STAGE_COUNT] = {
     0.5, 1, 0.5, 3, 1, 0.5, 1.5, 96, 0.5, 4, 0.5, 1.5, 36, 24, 0.5, 2, 0.5, 0.5, 3, 1.5, 0.5, 0.5

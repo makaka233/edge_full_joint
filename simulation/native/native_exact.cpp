@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -177,6 +178,9 @@ public:
  bool compact_requests=false;
  vector<Req> ring_requests;
  vector<Input> pending_arrivals;
+ // Installed only by the generated environment. Raw input tapes are unchanged.
+ function<bool(Input&)> on_opportunity;
+ function<void(const Req&)> on_completion;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
  array<CpuTotals,32> cpu_totals{};
@@ -822,6 +826,7 @@ public:
     r.state=2;r.finish=now;stats.completed++;
     int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
     periods[p].done++;periods[p].delay_sum+=now-r.at;periods[p].completed_delay_sum+=now-r.at;
+    if(on_completion)on_completion(r);
     if(terminal_callback)terminal_callback(rid,now,0);
   }
   else{r.stage++;ready(rid);}
@@ -839,7 +844,7 @@ public:
   add(136+r.access,INPUT[first],rid,0);
   trace_request("arrival",rid);
  }
- // REBUILD03 snapshots contain the new layout dimensions and 64-bit IDs.
+ // Bind physical snapshots to the REBUILD09 resource catalog.
  template<class T> static void write_pod(ofstream&f,const T&v){
    static_assert(std::is_trivially_copyable<T>::value,"POD state required");
    f.write(reinterpret_cast<const char*>(&v),sizeof(T));
@@ -925,7 +930,7 @@ public:
      throw runtime_error("callback pointers cannot be serialized");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="REBUILD03SIM01";
+   const char magic[16]="REBUILD09SIM01";
    f.write(magic,16);
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
@@ -977,7 +982,7 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"REBUILD03SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if((std::memcmp(header,"REBUILD09SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,layout_ready);
@@ -1100,7 +1105,12 @@ public:
     const auto before=stats.completed;
     if(e.type==0)resource_done(e.idx,e.gen);
     else if(e.type==2){
-      if(compact_requests){const auto x=pending_arrivals.at(size_t(e.owner));activate_compact(x);arrival(x.id);}
+      if(compact_requests){
+        auto x=pending_arrivals.at(size_t(e.owner));
+        if(on_opportunity && !on_opportunity(x))continue;
+        activate_compact(x);
+        arrival(x.id);
+      }
       else arrival(e.owner);
     }
     else throw runtime_error("bad event type");

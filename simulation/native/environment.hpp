@@ -1,5 +1,6 @@
 #pragma once
 #include "demand.hpp"
+#include <unordered_set>
 
 // This header follows the Engine definition in native_exact.cpp. Both the
 // command line driver and native_api.cpp use this one boundary implementation.
@@ -15,8 +16,8 @@ static_assert(observation_size==7016);
 struct History {
     array<array<uint32_t,rates_per_bin>,history_bins> counts{};
     void start_bin(int64_t index) {counts[index%history_bins].fill(0);}
-    void record(const demand::Arrival& a) {
-        counts[int64_t(a.time/bin)%history_bins][a.source.access*SERVICE_COUNT+a.service]++;
+    void record(const Input& a) {
+        counts[int64_t(a.t/bin)%history_bins][a.access*SERVICE_COUNT+a.service]++;
     }
     void write(double* out,int64_t bins) const {
         fill_n(out,demand_size,numeric_limits<double>::quiet_NaN());
@@ -59,18 +60,56 @@ inline double remaining(const Resource& r,double time) {
     return work;
 }
 
+// Only scored arrivals enter these counters, including their completions
+// during natural settlement. No statistics feed back into scheduling.
+struct Cohort {
+    int64_t next_id=0, peak=0;
+    uint64_t marks=0, fingerprint=14695981039346656037ULL;
+    array<int64_t,SERVICE_COUNT> arrivals{}, completions{};
+    array<double,SERVICE_COUNT> delays{}, longest{};
+};
+
 class Environment {
     uint64_t seed;
     demand::Generator generator;
     History history;
     int window;
+    unordered_set<int64_t> busy;
+    Cohort cohort;
+
+    bool generate(Input& x) {
+        // Engine event order puts same-time completions first. Neither a
+        // scheduled mark nor a busy source creates a request or a backlog.
+        const bool scored=x.t<double(window)*period;
+        if(scored){
+            uint64_t bits;
+            memcpy(&bits,&x.t,sizeof(bits));
+            ++cohort.marks;
+            cohort.fingerprint=(cohort.fingerprint^bits)*1099511628211ULL;
+            cohort.fingerprint=(cohort.fingerprint^uint64_t(x.user*256+x.access*8+x.service))*1099511628211ULL;
+        }
+        if(!busy.insert(x.user).second)return false;
+        x.id=cohort.next_id++;
+        history.record(x);
+        if(scored){
+            ++cohort.arrivals[x.service];
+            cohort.peak=max(cohort.peak,int64_t(busy.size()));
+        }
+        return true;
+    }
+    void complete(const Req& r) {
+        if(!busy.erase(r.user))throw logic_error("source completed twice");
+        if(r.at>=double(window)*period)return;
+        ++cohort.completions[r.service];
+        cohort.delays[r.service]+=r.finish-r.at;
+        cohort.longest[r.service]=max(cohort.longest[r.service],r.finish-r.at);
+    }
 
     // Time buckets only bound the input buffer. Arrival and completion times
     // retain their original precision and no allocation is reset at a bucket.
     void feed_second(int64_t second,bool tail) {
         if(second%bin==0)history.start_bin(second/bin);
         generator.until(double(second+1),[&](const demand::Arrival& a){
-            history.record(a);
             Input row{a.time,a.id,a.source.id,a.source.access,a.service};
             engine.add_batch(&row,1);
         });
@@ -85,7 +124,12 @@ public:
         : seed(seed_),generator(seed),window(periods) {
         if(window<=0)throw invalid_argument("expected a positive number of periods");
         engine.use_compact_requests();
+        engine.on_opportunity=[this](Input& x){return generate(x);};
+        engine.on_completion=[this](const Req& q){complete(q);};
     }
+    Environment(const Environment&)=delete;
+    Environment& operator=(const Environment&)=delete;
+    const Cohort& metrics() const {return cohort;}
     int periods() const {return window;}
     bool done() const {return engine.now>=double(window)*period && engine.settled(window);}
     Score report() const {return score(engine,window);}
@@ -119,35 +163,61 @@ public:
         return int(min<int64_t>(bins,history_bins));
     }
 
-    // Boundary recovery replays only the exogenous generator, never the queues.
+    // Replay exogenous clocks only. History depends on actual completions,
+    // so save it instead of attempting to infer it from potential marks.
     // The companion metadata binds the seed/window to the physical snapshot.
     void save(const string& file) {
         if(done() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
-        ofstream meta(file+".demand");
-        meta<<"REBUILD03 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        ofstream meta(file+".demand",ios::binary);
+        meta<<"REBUILD09 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        Engine::write_pod(meta,history);
+        Engine::write_pod(meta,cohort);
         meta.close();
         if(!meta)throw runtime_error("writing demand metadata failed");
     }
     void restore(const string& file) {
         if(engine.now!=0 || engine.layout_ready)throw logic_error("restore into fresh environment");
-        ifstream meta(file+".demand");
+        ifstream meta(file+".demand",ios::binary);
         string tag;
         uint64_t saved_seed;
         int saved_window;
         int64_t end;
-        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD03" ||
-           saved_seed!=seed || saved_window!=window || end<0 || end%period!=0)
+        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD09" ||
+           saved_seed!=seed || saved_window!=window || end<0 || end%period!=0 || meta.get()!='\n')
             throw runtime_error("incompatible demand metadata");
+        Engine::read_pod(meta,history);
+        Engine::read_pod(meta,cohort);
         engine.restore_checkpoint(file);
         if(engine.now!=end || !engine.compact_requests || !engine.pending_arrivals.empty())
             throw runtime_error("incompatible physical checkpoint");
-        for(int64_t t=0;t<end;t+=bin){
-            history.start_bin(t/bin);
-            generator.until(double(t+bin),[&](const demand::Arrival& a){history.record(a);});
-        }
+        for(const auto& q:engine.ring_requests)
+            if(q.state==1 && !busy.insert(q.user).second)throw runtime_error("duplicate busy source");
+        if(cohort.next_id!=int64_t(engine.stats.completed+busy.size()) ||
+           accumulate(cohort.arrivals.begin(),cohort.arrivals.end(),int64_t{})!=report().arrived)
+            throw runtime_error("inconsistent demand checkpoint");
+        generator.until(double(end),[](const demand::Arrival&){});
     }
 };
+
+template<class Values>
+void json_array(ostream& out,const Values& values) {
+    out<<'[';
+    for(size_t i=0;i<values.size();++i){if(i)out<<',';out<<values[i];}
+    out<<']';
+}
+
+// Include service since last settlement without touching the event queue.
+inline double max_utilization(const Engine& engine,int first,int end) {
+    double peak=0;
+    for(int i=first;i<end;++i){
+        const auto& r=engine.resources[i];
+        double served=r.served;
+        for(const auto& j:r.jobs)served+=min(j.remaining,j.rate*(engine.now-r.last));
+        peak=max(peak,served/(engine.now*r.cap));
+    }
+    return peak;
+}
 
 // Static externally supplied layout for environment verification only.
 inline int run_environment(uint64_t seed,int periods,int tail_budget,const string& matrix,
@@ -171,6 +241,14 @@ inline int run_environment(uint64_t seed,int periods,int tail_budget,const strin
            <<",\"unfinished_age_s\":"<<s.age<<",\"step_area_s\":"<<s.area()-before
            <<",\"mean_s\":";
         if(env.done() && s.arrived)out<<s.delay/s.arrived;else out<<"null";
+        const auto& c=env.metrics();
+        out<<",\"marks\":"<<c.marks<<",\"fingerprint\":\""<<c.fingerprint
+           <<"\",\"peak\":"<<c.peak<<",\"cpu_max\":"<<max_utilization(env.engine,0,32)
+           <<",\"link_max\":"<<max_utilization(env.engine,32,136);
+        out<<",\"by_service\":";json_array(out,c.arrivals);
+        out<<",\"done_by_service\":";json_array(out,c.completions);
+        out<<",\"delay_by_service\":";json_array(out,c.delays);
+        out<<",\"max_by_service\":";json_array(out,c.longest);
         out<<"}\n";
         out.flush();
         if(!out)throw runtime_error("report write failed");

@@ -7,8 +7,8 @@
 #include <stdexcept>
 #include <vector>
 
-// REBUILD03 demand model, sections 3.6 and 3.7 of toodo.md.
-// All clocks here use seconds. No function reads deployment or resource state.
+// Exogenous Poisson opportunities, independent of placement and completion.
+// Only an idle source generates a request at an opportunity (environment.hpp).
 namespace demand {
 constexpr double hour = 3600.0;
 constexpr int population[] = {1400, 1000, 800, 300};
@@ -16,7 +16,8 @@ constexpr double preference[4][5] = {
     {.36,.21,.18,.16,.09}, {.25,.22,.14,.32,.07},
     {.25,.15,.31,.12,.17}, {.32,.22,.20,.20,.06}
 };
-constexpr double device_rate[] = {.4,.4,.1};
+constexpr double human_wait=4.85;
+constexpr double device_rate[] = {1./2.35,1./2.35,1./9.85};
 // Device counts per even/odd access point in each region.
 constexpr int devices[4][2][3] = {
     {{3,1,9}, {3,0,9}}, {{4,0,8}, {4,1,8}},
@@ -332,7 +333,9 @@ struct Arrival {
 };
 
 class Generator {
-    static constexpr double ceiling=416;
+    // At most 4500 users, 32% active plus rounding in each region.
+    static constexpr double ceiling=440;
+    static_assert((4500*.32+4)/human_wait+1.1*(232/2.35+228/9.85)<ceiling);
     Dynamics dynamics;
     std::array<People,4> people;
     std::array<std::array<std::vector<Source>,3>,4> equipment;
@@ -353,14 +356,14 @@ class Generator {
         follow(time);
     }
 
-    // A uniform draw over [0,416) combines rejection and source selection.
-    // Each active user has rate .2. Equipment is uniform within region/type.
+    // Independent thinning gives each eligible source its instantaneous
+    // intensity. While busy its marks have no effect, including on RNG use.
     template<class Emit>
     void sample(double t, Emit& emit) {
         double draw=ceiling*marks.unit();
         for (int r=0;r<4;++r) {
             const auto& curves=dynamics.regions[r];
-            const double human=.2*people[r].active_count();
+            const double human=people[r].active_count()/human_wait;
             if (draw<human) {
                 Source s=people[r].source(marks.index(people[r].active_count()));
                 double p=marks.unit();

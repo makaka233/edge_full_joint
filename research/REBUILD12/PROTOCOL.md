@@ -25,3 +25,31 @@
 完整计分平均时延按自然结清后累计时延除以全部实际计分请求数。配对核对外生指纹、计数和恢复点。区间值按在途面积增量除以新增请求，尾段归末段。切换收益为保持减切换后除以保持。逐种子列出 0～4 与 8～24 小时排名、保持变化、切换收益、全天真实时延、吞吐及四个连续四小时段。日常变化通常小于 5% 以至少 3/4 对照日绝对变化小于 5% 解释。观察事件日原部署变差约 10%～30% 的频率，报告更大变化。将随后 16 小时改善至少 5%、四个分段均改善且全天真实均值也改善记为持续收益，另报告所有正收益。完整支持需要重复的持续收益、领先布局反转、自然周中也存在调整空间且没有异常断崖。仅专项有信号则部分支持。保持始终领先或出现严重断崖则不通过。相邻布局逐一列出跳变、业务时延与在途，不保证任意布局。分段事后选优仅为五张固定矩阵的诊断，不代表可执行策略。
 
 上限 8 路、2360 计分周期（960 日固定、512 切换、840 周固定、48 相邻），158 个终点各至多一个尾段，3900 秒在周期边界停止，保留未完成记录。原始数据在 runs/results/REBUILD12/，不入库。
+
+## 复现说明（运行后补充）
+
+上文与[运行提交 564a8a95d3a9cf7fe67d52c610bb5ca41adf926f](https://github.com/makaka233/edge_full_joint/commit/564a8a95d3a9cf7fe67d52c610bb5ca41adf926f)中的协议相同。以下为本次运行记录。Windows x64、Zig 0.13.0、Python 3.11.7、NumPy 2.4.6、PyTorch 2.11.0+cpu。从项目根目录执行，保持断言开启。代码位于同一源码目录，依赖以下已有的本地证据。
+
+- `runs/results/REBUILD09/paired-r1/` 中的 `base.bin`、`two.bin`、`one.bin`。
+- `runs/results/REBUILD10/` 中的 `engine.dll` 和 `eval-016`、`eval-032` 下原始的 `actions-*.pt`。只读已记录的动作，不运行网络。
+- `runs/results/REBUILD11/paired-r1/` 中的 `90432-C.state` 及其 `.demand` 用于旧断点拒载。离线复核还比对该目录中的五张历史矩阵。
+
+以下命令记录首次构建与执行过程。只在全新结果目录中首次运行仿真。验证程序拒绝覆盖已有的 `paired-r1`。本轮没有重跑额度。
+
+```powershell
+$res = "runs/results/REBUILD12"
+$zig = ".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+New-Item -ItemType Directory -Path $res
+$env:ZIG_LOCAL_CACHE_DIR = "$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR = "$PWD/$res/zig-global"
+& $zig c++ -std=c++17 -O2 -shared simulation/native/native_api.cpp -o "$res/engine.dll"
+& $zig c++ -std=c++17 -O2 tests/rebuild12_seeds.cpp -o "$res/seeds.exe"
+& "$res/seeds.exe" | Set-Content -Encoding ascii "$res/seeds.csv"
+python -B -u tests/verify_rebuild12.py | Tee-Object -FilePath runs/results/REBUILD12/run.log
+```
+
+历史跨期记账的合成测试单独编译 `tests/rebuild10.cpp` 并运行，不推进场景。在具备完整本地证据时，仅执行下行即可复核，不进入仿真。需要本轮的统计脚本和运行时的 DLL，核验 SHA-256 后生成 `paired-r1/analysis.json`。
+
+```powershell
+python -B tests/analyze_rebuild12.py
+```

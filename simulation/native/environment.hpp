@@ -88,6 +88,9 @@ inline double remaining(const Resource& r,double time) {
 // Only scored arrivals enter these counters, including their completions
 // during natural settlement. No statistics feed back into scheduling.
 struct Cohort {
+#ifdef REBUILD25_ACCEPTANCE
+    array<double,4> elapsed{}; // wireless, first wired path, later wired paths, CPU
+#endif
     int64_t next_id=0, peak=0;
     uint64_t marks=0, fingerprint=14695981039346656037ULL;
     array<int64_t,SERVICE_COUNT> arrivals{}, completions{};
@@ -127,6 +130,9 @@ class Environment {
         history.account(r,r.finish);
         if(r.at>=double(window)*period)return;
         ++cohort.completions[r.service];
+#ifdef REBUILD25_ACCEPTANCE
+        for(int k=0;k<4;++k)cohort.elapsed[k]+=r.elapsed[k];
+#endif
         cohort.delays[r.service]+=r.finish-r.at;
         cohort.longest[r.service]=max(cohort.longest[r.service],r.finish-r.at);
     }
@@ -208,7 +214,7 @@ public:
         if(done() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
         ofstream meta(file+".demand",ios::binary);
-        meta<<"REBUILD14 "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        meta<<Engine::snapshot_tag<<" "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
         meta.close();
@@ -221,7 +227,7 @@ public:
         uint64_t saved_seed;
         int saved_window;
         int64_t end;
-        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!="REBUILD14" ||
+        if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!=Engine::snapshot_tag ||
            saved_seed!=seed || saved_window!=window || end<0 || end%period!=0 || meta.get()!='\n')
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);

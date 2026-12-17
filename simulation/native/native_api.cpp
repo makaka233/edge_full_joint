@@ -273,6 +273,30 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
  catch(...){return -1;}
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
+#ifdef REBUILD25_ACCEPTANCE
+FAST_API int rebuild25_compare(void* x,unsigned flags){
+ if(!x || flags>7)return -1;
+ auto& engine=static_cast<simulation::Environment*>(x)->engine;
+ if(engine.now!=0 || engine.layout_ready)return -1;
+ engine.comparison=flags;
+ return 0;
+}
+// Read incomplete busy intervals without settling jobs or advancing time.
+FAST_API int rebuild25_audit(void* x,double* out,size_t length){
+ if(!x || !out || length!=5+2*136)return -1;
+ const auto& env=*static_cast<simulation::Environment*>(x);
+ const auto& metric=env.metrics();
+ std::copy(metric.elapsed.begin(),metric.elapsed.end(),out);
+ out[4]=double(metric.peak);
+ for(int i=0;i<136;++i){
+   const auto& r=env.engine.resources[i];
+   const double dt=env.engine.now-r.last;
+   out[5+i]=r.busy_seconds+(r.jobs.empty()?0.:dt);
+   out[5+136+i]=r.shared_seconds+(r.jobs.size()>1?dt:0.);
+ }
+ return 0;
+}
+#endif
 FAST_API int rebuild10_audit(void* x,int64_t* counts,double* delay,size_t size,uint64_t* marks){
  if(!x || !counts || !delay || size!=SERVICE_COUNT || !marks)return -1;
  const auto& c=static_cast<simulation::Environment*>(x)->metrics();

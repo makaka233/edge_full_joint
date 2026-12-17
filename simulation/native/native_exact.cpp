@@ -1,4 +1,7 @@
 #include "scenario.hpp"
+#ifdef REBUILD25_ACCEPTANCE
+#define PLACEMENT_DIAGNOSTICS
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -93,6 +96,13 @@ struct CpuTotals {
 struct Resource {double cap=0,last=0,submitted=0,served=0,discarded=0;
  double submitted_comp=0,served_comp=0,discarded_comp=0;
  int64_t gen=0;vector<Job> jobs;
+#ifdef REBUILD25_ACCEPTANCE
+ double busy_seconds=0,shared_seconds=0;
+ void account(double dt){
+   if(!jobs.empty())busy_seconds+=dt;
+   if(jobs.size()>1)shared_seconds+=dt;
+ }
+#endif
 };
 inline void kahan(double&total,double&corr,double increment){
  double y=increment-corr;double t=total+y;corr=(t-total)-y;total=t;
@@ -183,6 +193,10 @@ public:
  function<void(const Req&)> on_completion;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
+#ifdef REBUILD25_ACCEPTANCE
+ enum Comparison { ShortestPath=1, EqualCPU=2, EqualWired=4 };
+ unsigned comparison=0;
+#endif
  array<CpuTotals,32> cpu_totals{};
  priority_queue<Event,vector<Event>,Later> heap;
  array<array<float,32>,STAGE_COUNT> next_full;
@@ -330,6 +344,9 @@ public:
   if(idx<32)cpu_totals[idx]={};
   Resource&r=resources[idx];double dt=now-r.last;
   if(dt < -1e-8)throw runtime_error("negative settling dt");
+#ifdef REBUILD25_ACCEPTANCE
+  r.account(dt);
+#endif
   for(Job& j:r.jobs)serve(r,j,dt);
   r.last=now;
  }
@@ -342,11 +359,17 @@ public:
   auto weigh=[&](Job&j){
     totals.work+=j.remaining;
     j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK);
+#ifdef REBUILD25_ACCEPTANCE
+    if(comparison & EqualCPU)j.rate=1.;
+#endif
     sum_weight+=j.rate;
   };
   if(incoming){
     double dt=now-r.last;
     if(dt < -1e-8)throw runtime_error("negative settling dt");
+#ifdef REBUILD25_ACCEPTANCE
+    r.account(dt);
+#endif
     for(auto&j:r.jobs){
       serve(r,j,dt);
       weigh(j);
@@ -377,7 +400,11 @@ public:
     r.jobs.push_back(*incoming);
   }
   double sum_root=0.;
-  if(idx>=136){
+  bool equal_share=idx>=136;
+#ifdef REBUILD25_ACCEPTANCE
+  equal_share=equal_share || (comparison & EqualWired);
+#endif
+  if(equal_share){
     double rate=r.cap/r.jobs.size();
     for(auto&j:r.jobs)j.rate=rate;
   }else{
@@ -653,6 +680,17 @@ public:
     mark=end;
   };
   Req&q=R(rid);const int src=q.src;
+#ifdef REBUILD25_ACCEPTANCE
+  if(comparison & ShortestPath){
+    int closest=-1;
+    for(int node=0;node<32;++node)
+      if(eligible[stage][node] && (closest<0 || PATH_TIME[src][node]<PATH_TIME[src][closest]))
+        closest=node;
+    if(closest<0)throw runtime_error("no deployed stage");
+    stats.decisions++;
+    return closest;
+  }
+#endif
   array<double,32> remaining{};array<int,32> counts{};
   const bool full_obs=scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled;
   for(int i=0;i<32;i++){
@@ -844,7 +882,14 @@ public:
   add(136+r.access,INPUT[first],rid,0);
   trace_request("arrival",rid);
  }
- // Bind physical snapshots to the REBUILD14 resource catalog.
+ // Acceptance builds have extended request records and resource clocks.
+#ifdef REBUILD25_ACCEPTANCE
+ static constexpr char snapshot_tag[16]="REBUILD25TEST1";
+#elif defined(PLACEMENT_DIAGNOSTICS)
+ static constexpr char snapshot_tag[16]="REBUILD25DIAG1";
+#else
+ static constexpr char snapshot_tag[16]="REBUILD25SIM01";
+#endif
  template<class T> static void write_pod(ofstream&f,const T&v){
    static_assert(std::is_trivially_copyable<T>::value,"POD state required");
    f.write(reinterpret_cast<const char*>(&v),sizeof(T));
@@ -874,6 +919,10 @@ public:
      PACK_REQ(at);PACK_REQ(finish);PACK_REQ(id);PACK_REQ(access);
      PACK_REQ(service);PACK_REQ(user);PACK_REQ(stage);PACK_REQ(src);
      PACK_REQ(dest);PACK_REQ(active_res);PACK_REQ(active_job);PACK_REQ(state);
+#ifdef PLACEMENT_DIAGNOSTICS
+     PACK_REQ(last_completion);PACK_REQ(elapsed);PACK_REQ(cpu_seconds);
+     PACK_REQ(wired_seconds);PACK_REQ(host);
+#endif
 #undef PACK_REQ
      f.write(buffer.data(),buffer.size());
    }
@@ -930,8 +979,10 @@ public:
      throw runtime_error("callback pointers cannot be serialized");
    ofstream f(filename,ios::binary|ios::trunc);
    if(!f)throw runtime_error("native checkpoint open failed");
-   const char magic[16]="REBUILD14SIM01";
-   f.write(magic,16);
+   f.write(snapshot_tag,sizeof(snapshot_tag));
+#ifdef REBUILD25_ACCEPTANCE
+   write_pod(f,comparison);
+#endif
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
    write_pod(f,stats);write_pod(f,layout_ready);
@@ -954,6 +1005,9 @@ public:
      write_pod(f,r.cap);write_pod(f,r.last);
      write_pod(f,r.submitted);write_pod(f,r.served);write_pod(f,r.discarded);
      write_pod(f,r.submitted_comp);write_pod(f,r.served_comp);write_pod(f,r.discarded_comp);
+#ifdef REBUILD25_ACCEPTANCE
+     write_pod(f,r.busy_seconds);write_pod(f,r.shared_seconds);
+#endif
      write_pod(f,r.gen);write_job_vector(f,r.jobs);
    }
    auto events=heap;
@@ -982,7 +1036,11 @@ public:
    ifstream f(filename,ios::binary);
    if(!f)throw runtime_error("native checkpoint missing");
    char header[16]{};f.read(header,16);
-   if((std::memcmp(header,"REBUILD14SIM01",15)!=0 || header[15]!=0))throw runtime_error("native checkpoint schema mismatch");
+   if(std::memcmp(header,snapshot_tag,sizeof(header))!=0)throw runtime_error("native checkpoint schema mismatch");
+#ifdef REBUILD25_ACCEPTANCE
+   read_pod(f,comparison);
+   if(comparison>7)throw runtime_error("invalid comparison flags");
+#endif
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,layout_ready);
@@ -1006,6 +1064,9 @@ public:
      read_pod(f,r.cap);read_pod(f,r.last);
      read_pod(f,r.submitted);read_pod(f,r.served);read_pod(f,r.discarded);
      read_pod(f,r.submitted_comp);read_pod(f,r.served_comp);read_pod(f,r.discarded_comp);
+#ifdef REBUILD25_ACCEPTANCE
+     read_pod(f,r.busy_seconds);read_pod(f,r.shared_seconds);
+#endif
      read_pod(f,r.gen);read_vector(f,r.jobs,compact_requests ? ring_requests.size() : requests.size());
    }
    uint64_t events;read_pod(f,events);
@@ -1156,6 +1217,9 @@ public:
   cpu_totals={};
   double dt=now-r.last;
   if(dt<-1e-8)throw runtime_error("resource event after stop");
+#ifdef REBUILD25_ACCEPTANCE
+  r.account(dt);
+#endif
   for(auto&j:r.jobs)serve(r,j,dt);
   r.last=now;
  }

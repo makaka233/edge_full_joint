@@ -13,11 +13,11 @@ namespace demand {
 constexpr double hour = 3600.0;
 constexpr int population[] = {1400, 1000, 800, 300};
 constexpr double preference[4][5] = {
-    {.36,.21,.18,.16,.09}, {.25,.22,.14,.32,.07},
-    {.25,.15,.31,.12,.17}, {.32,.22,.20,.20,.06}
+    {.31,.22,.17,.13,.17}, {.16,.20,.14,.34,.16},
+    {.13,.15,.34,.12,.26}, {.13,.26,.12,.10,.39}
 };
-constexpr double human_wait=4.85;
-constexpr double device_rate[] = {1./2.35,1./2.35,1./9.85};
+constexpr double human_wait=14.;
+constexpr double device_rate[] = {1./8,1./6,1./16};
 constexpr double max_activity=.33;
 constexpr double device_min[] = {.65, .65, .90};
 constexpr double device_max[] = {1.50, 1.50, 1.10};

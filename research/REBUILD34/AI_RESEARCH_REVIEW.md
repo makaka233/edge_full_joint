@@ -1,4 +1,10 @@
-# REBUILD34 · 第一阶段联合部署 Actor 设计交接
+# REBUILD34 · 联合部署 Actor、价值估计与更新设计交接
+
+**第二阶段理论工作已完成，未实施。** [推导提交 3a973e059c49bba87cbced596654745e5076656f](https://github.com/makaka233/edge_full_joint/commit/3a973e059c49bba87cbced596654745e5076656f) · [Critic 与更新](CRITIC_AND_UPDATES.md) · [输出图分析](OUTPUT_GRAPH.md) · [第 61 节](../../toodo.md#r34-training)
+
+- 旧训练第 15、29 次结清批次中，误差均值的平方占 MSE 的 99.64%、99.85%。只读核算见协议。两批出现显著共同偏移，无法由此单独辨认成因。
+- 建议每组同策略采满 8 路各 168 期并自然结清，均用其余七路交叉构造参考。单标量 Critic 用完整剩余修正成本拟合，先锁定动作前优势，价值头与 Actor 梯度隔离。采集期间不换策略。A 为整批一次 Actor 更新，B 为建议讨论的单遍四个 336 张小批 PPO。B 按原路径计算比值，不能逐格裁剪。后续步无完整同策略方向保证。旧速度一组约 12 分 48 秒，四步仍只对应一次新采集。原分段 A2C 暂不建议原样续训。
+- 第一阶段 B 可解释为逐边生成部署二部图。副本是部署边，节点端与阶段端固定。部分矩阵已能参与下一次读出。仅改变存储形式没有信息增益。未增设整图重编码或动作价值网络。
 
 2026-12-18 · 分支 rebuild/REBUILD34 · [设计提交 ec9987f018ab55a08edc0175f9f301cc5a4637bf](https://github.com/makaka233/edge_full_joint/commit/ec9987f018ab55a08edc0175f9f301cc5a4637bf) · [详细推导](ACTOR.md) · [复核与成本口径](PROTOCOL.md) · [路线记录](../../toodo.md#r34-actor)
 
@@ -14,4 +20,4 @@
 
 ## 后续研究
 
-若负责人认可方向，第二阶段研究长周期价值与梯度估计、更新频率。第三阶段再讨论初始化、计算预算、可重复的冻结配对验收与实际收益门槛。代码与运行须另行明确同意。保持唯一平均时延目标、两周连续任务、原资源物理规则、固定 S 和现有分配器。旧运行及证据见 [REBUILD32](../REBUILD32/AI_RESEARCH_REVIEW.md) 和 [REBUILD33](../REBUILD33/AI_RESEARCH_REVIEW.md)。
+第一阶段 B 与第二阶段 B 是不同选择，均为候选。第三阶段再讨论初始化、计算预算、可重复的冻结配对验收与实际收益门槛。代码与运行须另行明确同意。保持唯一平均时延目标、两周连续任务、原资源物理规则、固定 S 和现有分配器。旧运行及证据见 [REBUILD32](../REBUILD32/AI_RESEARCH_REVIEW.md) 和 [REBUILD33](../REBUILD33/AI_RESEARCH_REVIEW.md)。

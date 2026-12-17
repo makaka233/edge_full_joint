@@ -1,10 +1,10 @@
 # 边缘服务部署与调度 · 仿真设计定稿与研究记录
 
-## 当前研究路线 · REBUILD34 第二阶段
+## 当前研究路线 · Agent-D 部署设计
 
-[两周价值估计与更新](research/REBUILD34/CRITIC_AND_UPDATES.md) · [部署图输出](research/REBUILD34/OUTPUT_GRAPH.md) · [第 61 节](#r34-training)
+**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 为未实施的候选。当前未批准新代码或训练。
 
-**2026-12-18　Agent-D 首次学习验收失败。新的联合部署 Actor 仅为设计候选，尚未实施。** [本轮交接](research/REBUILD34/AI_RESEARCH_REVIEW.md) · [Actor 设计](research/REBUILD34/ACTOR.md) · [可学习性推导](research/REBUILD33/LEARNABILITY.md) · [原学习验收](research/REBUILD32/AI_RESEARCH_REVIEW.md) · [参考时延证明](research/REBUILD31/PROTOCOL.md) · [版本索引](#r31-index) · [设计记录](#r31-design) · [12 项物理定义](#2-物理模型边界)
+[已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [部署候选](#r34-actor) · [训练候选](#r34-training) · [12 项物理定义](#2-物理模型边界)
 
 > 接手时先读本节。第 1–55 节及各轮摘要按当时版本保留，旧文中的“当前”“定稿”“已确认”只在对应轮次有效。若有冲突，以负责人最新明确决定为准。研究方向、工程实现、验收结果和执行授权分别记录。
 
@@ -21,22 +21,16 @@
 |---|---|---|
 | 正式环境 | [REBUILD24 参数表](research/REBUILD24/SYSTEM_PARAMETERS.md) 与 [REBUILD25 验收](research/REBUILD25/AI_RESEARCH_REVIEW.md) | 保留正式构建，不能把验收开关当成默认配置 |
 | 本版 D 环境 | [REBUILD29 需求](research/REBUILD29/PROTOCOL.md) ＋ [REBUILD30 资源及两周协议](research/REBUILD30/PROTOCOL.md) | REBUILD32 专用构建已接入动态资源与原路由。两周 168 期，末布局保持至结清 |
-| 训练依据 | [REBUILD31 数学](research/REBUILD31/PROTOCOL.md) · [Critic 与更新](research/REBUILD31/CRITIC_AND_UPDATES.md) | REBUILD10 仅作旧短窗对照。首组交叉估计的证明不适用于后续混合策略 |
-| 本轮实现 | [REBUILD32 网络](agents/deployment/joint.py) · [更新](training/joint_update.py) · [配置](configs/rebuild32.json) | 29 次更新和两版冻结评价均已完成，不将终点解释为最优或稳定收敛 |
+| 旧版训练依据 | [REBUILD31 数学](research/REBUILD31/PROTOCOL.md) · [Critic 与更新](research/REBUILD31/CRITIC_AND_UPDATES.md) | 对应 REBUILD32，首组交叉估计的证明不适用于后续混合策略 |
+| 最近可运行版本 | [REBUILD32 网络](agents/deployment/joint.py) · [更新](training/joint_update.py) · [配置](configs/rebuild32.json) | 29 次更新和两版冻结评价已完成，未证实有效学习 |
 
-### 进度与下一步
+### 当前待确认的设计
 
-- [x] 第 1–3 阶段　明确 D 的职责、跨期价值、平均时延梯度及分段同步 A2C 方向。
-- [x] 第 4 阶段　选定 B、C，联合编码物理网络、服务链和三类部署关系。具体层数、维度、头数仅作候选。
-- [x] 第 5 阶段　推导分段估计误差，复核旧记录的不同汇总口径。精确目标与可执行近似的边界见[推导](research/REBUILD31/PROTOCOL.md)。
-- [x] **第五阶段 A、A**　首组保持同策略至自然结清，交叉估计后更新一次。后续组内固定上一组的合并参考时延，分段更新。末张布局保持至结清，尾段计分面积并入末期。该选择只确定研究方向。
-- [x] **第六阶段推导**　[首组交叉估计与分段单标量 Critic 的尺度衔接](research/REBUILD31/CRITIC_AND_UPDATES.md)，对应首次实测见第 58 节。
-- [x] **第六阶段 B、B**　仅单标量 Critic 读取参考时延与剩余计分比例，Actor 不读两者。8 路并行，首组完整结清后更新一次，此后每 12 期同步更新一次，每批 96 个常规部署动作，每组 14 次更新。每 2 小时照常部署。
-- [x] **第七阶段**　实施、工程验收与首轮学习评价完成，详见[第 58 节](#r32-evidence)。
-- [x] **REBUILD33 理论复核**　[第 59 节](#r33-audit)记录探索范围、条件动作、信用分配与训练稳定性的结论。仅研究文档。
-- [x] **REBUILD34 第一阶段理论研究**　[第 60 节](#r34-actor)比较三种条件策略，推导合法性、路径概率和计算上限。
-- [x] **REBUILD34 第二阶段理论研究**　完整交叉回报、单标量 Critic、更新频率比较及输出图的含义。见[第 61 节](#r34-training)。
-- [ ] **待决定**　第一阶段的按节点构图、第二阶段的完整结清和价值头隔离、是否采用小批 PPO。第三阶段再定初始化、预算和验收标准。未批准任何新机制、代码或运行。
+1. **部署生成**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取的是本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)。图和矩阵代表同一张布局。这一选择独立于训练算法。
+2. **训练信号与更新**　[整组结清、隔离价值头梯度](research/REBUILD34/CRITIC_AND_UPDATES.md)为建议。整批一次策略梯度和单遍四个小批 PPO 为互斥选项，均待确认。
+3. **验收**　初始化、预算、可重复的实质改善门槛及同环境对照待讨论。不得用极小差额作为算法有效的证据。
+
+[REBUILD31 原设计记录](#r31-design)及[历轮版本索引](#r31-index)保留历史决策。此前不同阶段用过相同的选项字母，查阅时以对应问题和方案全名为准。
 
 ## 历史摘要 · REBUILD30 及以前
 

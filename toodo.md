@@ -26,7 +26,7 @@
 
 ### 当前待确认的设计
 
-1. **部署生成**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取的是本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)。图和矩阵代表同一张布局。这一选择独立于训练算法。
+1. **部署生成，当前待确认**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)，用阶段与位置的联合特征比较当前及后续选择。[架构复核](research/REBUILD34/ACTOR.md#architecture-review)说明节点顺序的影响。图和矩阵代表同一张布局。这一选择独立于训练算法。
 2. **训练信号与更新**　[整组结清、隔离价值头梯度](research/REBUILD34/CRITIC_AND_UPDATES.md)为建议。整批一次策略梯度和单遍四个小批 PPO 为互斥选项，均待确认。
 3. **验收**　初始化、预算、可重复的实质改善门槛及同环境对照待讨论。不得用极小差额作为算法有效的证据。
 
@@ -3440,6 +3440,8 @@ REBUILD32 首次学习验收失败。合并改善 0.607%，留出 8 对各有 4 
 <a id="r34-actor"></a>
 
 ## 60. REBUILD34 第一阶段 · 联合部署 Actor 候选
+
+**架构复核**　[推导 6e40cae7](https://github.com/makaka233/edge_full_joint/commit/6e40cae7c5de1d63ed14e636e38abf9192f859e3)。节点公共加分在阶段间比较时相消。建议全网编码一次，按实际部署边更新条件读出，区分继续添加的概率与各阶段的相对优先级。理想分布可以与节点顺序无关，实际网络仍可能出现前期过早结束和后期集中覆盖。本次只复核架构，不改变训练设计或授权。
 
 [设计提交 ec9987f018ab55a08edc0175f9f301cc5a4637bf](https://github.com/makaka233/edge_full_joint/commit/ec9987f018ab55a08edc0175f9f301cc5a4637bf) · [推导](research/REBUILD34/ACTOR.md) · [复核](research/REBUILD34/PROTOCOL.md)
 

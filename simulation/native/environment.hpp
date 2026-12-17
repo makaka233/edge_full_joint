@@ -171,6 +171,9 @@ public:
         : seed(seed_),generator(seed),window(periods) {
         if(window<=0)throw invalid_argument("expected a positive number of periods");
         engine.use_compact_requests();
+#ifdef REBUILD30_ACCEPTANCE
+        engine.initialize_resources(seed);
+#endif
         engine.on_opportunity=[this](Input& x){return generate(x);};
         engine.on_completion=[this](const Req& q){complete(q);};
     }
@@ -195,6 +198,11 @@ public:
             feed_second(t,tail);
             if(tail && done())break;
         }
+#ifdef REBUILD30_ACCEPTANCE
+        // Expose the new budget before observe(). Settlement keeps the last
+        // scored frame, while unscored background traffic continues as usual.
+        if(engine.now<double(window)*period)engine.change_resources();
+#endif
     }
 
     // Most recent bins first, then previous layout, CPU, in-flight CPU, links.
@@ -207,8 +215,8 @@ public:
         out+=demand_size;
         for(const auto& row:engine.eligible)
             for(auto bit:row)*out++=engine.layout_ready?double(bit):numeric_limits<double>::quiet_NaN();
-        for(int v=0;v<32;++v)*out++=remaining(engine.resources[v],engine.now)/CPU[v];
-        for(int v=0;v<32;++v)*out++=max(0.,engine.inflight_cpu_work[v])/CPU[v];
+        for(int v=0;v<32;++v)*out++=remaining(engine.resources[v],engine.now)/engine.resources[v].cap;
+        for(int v=0;v<32;++v)*out++=max(0.,engine.inflight_cpu_work[v])/engine.resources[v].cap;
         for(int e=0;e<104;++e)*out++=remaining(engine.resources[32+e],engine.now)/BANDWIDTH[e];
         return int(min<int64_t>(bins,history_bins));
     }

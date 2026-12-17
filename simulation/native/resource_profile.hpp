@@ -1,0 +1,86 @@
+#pragma once
+#include "demand.hpp"
+#include "scenario.hpp"
+#include <numeric>
+
+#if !defined(REBUILD25_ACCEPTANCE) || !defined(REBUILD29_ACCEPTANCE)
+#error "REBUILD30 requires the paired demand and accounting build"
+#endif
+
+namespace resource30 {
+// A request stores its arrival frame. Queues can therefore contain work from
+// several catalogs, even after a restore. No future frames are precomputed.
+struct Frame {
+    std::array<double,32> cpu{};
+    std::array<double,8> alpha{}, beta{};
+    std::array<double,22> work{}, input{};
+    double reference=0;
+
+    void derive() {
+        for (int s=0;s<8;++s) {
+            const int first=model::START[s], end=first+model::LEN[s];
+            for (int k=first;k<end;++k) {
+                work[k]=model::WORK[k]*alpha[s]*beta[s];
+                // Only the index-to-verification message has a 64-byte header.
+                const double header=k==end-1 ? 512.e-6 : 0.;
+                input[k]=k==first ? model::INPUT[k] :
+                         header+(model::INPUT[k]-header)*alpha[s];
+            }
+        }
+        reference=*std::min_element(work.begin(),work.end());
+    }
+};
+
+struct Profile {
+    std::array<double,32> ram{},ssd{};
+    std::vector<Frame> frames;
+    uint64_t seed=0;
+
+    Profile() {
+        // Raw tape clients that do not open a generated environment.
+        std::copy_n(model::NODE_RAM,32,ram.begin());
+        std::copy_n(model::NODE_SSD,32,ssd.begin());
+        Frame base;
+        std::copy_n(model::CPU,32,base.cpu.begin());
+        base.alpha.fill(1.);
+        base.beta.fill(1.);
+        base.derive();
+        frames.push_back(base);
+    }
+    void reset(uint64_t demand_seed) {
+        seed=demand_seed;
+        demand::Random random(seed ^ 0x3a75b923c866a107ULL);
+        struct Group {int count; double memory,disk;};
+        constexpr Group groups[]={{3,20,128},{6,24,128},{3,28,128},
+                                  {4,16,320},{8,16,384},{4,16,448},{4,32,384}};
+        std::array<int,32> nodes{};
+        std::iota(nodes.begin(),nodes.end(),0);
+        std::shuffle(nodes.begin(),nodes.end(),random.engine);
+        int i=0;
+        for (const auto& group:groups) for (int j=0;j<group.count;++j) {
+            const int n=nodes.at(i++);
+            ram[n]=group.memory;
+            ssd[n]=group.disk;
+        }
+        frames.clear();
+        advance();
+    }
+    void advance() {
+        // Separate stream per boundary, independent of arrivals and actions.
+        demand::Random random((seed ^ 0x923132c487b21a5dULL)
+                              +frames.size()*0x9e3779b97f4a7c15ULL);
+        const bool first=frames.empty();
+        Frame next=first ? Frame{} : frames.back();
+        for (int n=0;n<32;++n)
+            if (first || random.unit()<1./24)
+                next.cpu[n]=model::CPU[n]*(.85+.30*random.unit());
+        for (int s=0;s<8;++s) {
+            if (!first && random.unit()>=1./36) continue;
+            next.alpha[s]=.85+.30*random.unit();
+            next.beta[s]=.90+.20*random.unit();
+        }
+        next.derive();
+        frames.push_back(next);
+    }
+};
+} // namespace resource30

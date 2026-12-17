@@ -1,4 +1,7 @@
 #include "scenario.hpp"
+#ifdef REBUILD30_ACCEPTANCE
+#include "resource_profile.hpp"
+#endif
 #if defined(REBUILD27_MODE) && !defined(REBUILD25_ACCEPTANCE)
 #error "REBUILD27_MODE requires the acceptance build"
 #endif
@@ -42,7 +45,8 @@ using RequestId = int64_t;
 using Layout = array<array<uint8_t,32>,STAGE_COUNT>;
 struct Input {double t; RequestId id; int64_t user; int32_t access,service;};
 
-Layout checked_layout(const uint8_t* data, size_t length) {
+Layout checked_layout(const uint8_t* data,size_t length,
+                      const double* ram_limit=NODE_RAM,const double* ssd_limit=NODE_SSD) {
   if (!data || length != LAYOUT_SIZE) throw runtime_error("expected 704 layout bytes");
   Layout result{};
   array<double,32> ram{}, ssd{};
@@ -54,8 +58,8 @@ Layout checked_layout(const uint8_t* data, size_t length) {
       if (!bit) continue;
       ram[v]+=STAGE_RAM[k];
       ssd[v]+=STAGE_SSD[k];
-      if (ram[v]>NODE_RAM[v]) throw runtime_error("RAM exceeded at node "+to_string(v));
-      if (ssd[v]>NODE_SSD[v]) throw runtime_error("SSD exceeded at node "+to_string(v));
+      if (ram[v]>ram_limit[v]) throw runtime_error("RAM exceeded at node "+to_string(v));
+      if (ssd[v]>ssd_limit[v]) throw runtime_error("SSD exceeded at node "+to_string(v));
       result[k][v]=1;
       covered=true;
     }
@@ -81,6 +85,9 @@ struct Later {
  }
 };
 struct Req {
+#ifdef REBUILD30_ACCEPTANCE
+ uint32_t frame=0;
+#endif
 #ifdef PLACEMENT_DIAGNOSTICS
  double last_completion=0, elapsed[4]{};
  double cpu_seconds[3]{}, wired_seconds[3]{};
@@ -243,9 +250,73 @@ public:
   for(int i=0;i<104;i++)resources[32+i].cap=BANDWIDTH[i];
   for(int i=0;i<32;i++)resources[136+i].cap=300.;
  }
+#ifdef REBUILD30_ACCEPTANCE
+ resource30::Profile profile;
+ void initialize_resources(uint64_t seed){
+   profile.reset(seed);
+   for(int i=0;i<32;++i)resources[i].cap=profile.frames.back().cpu[i];
+ }
+ void change_resources(){
+   const double previous=profile.frames.back().reference;
+   profile.advance();
+   const auto& current=profile.frames.back();
+   for(int n=0;n<32;++n){
+     auto& r=resources[n];
+     if(r.cap==current.cpu[n] && previous==current.reference)continue;
+     // All events at the boundary ran with the previous rates. Only affected
+     // CPU queues need a new finish event. Old generations are ignored.
+     settle(n);
+     r.cap=current.cpu[n];
+     allocate(n);
+   }
+ }
+#endif
+ Layout validate(const uint8_t* data,size_t length) const {
+#ifdef REBUILD30_ACCEPTANCE
+   return checked_layout(data,length,profile.ram.data(),profile.ssd.data());
+#else
+   return checked_layout(data,length);
+#endif
+ }
+ double reference_work() const {
+#ifdef REBUILD30_ACCEPTANCE
+   return profile.frames.back().reference;
+#else
+   return CPU_REFERENCE_WORK;
+#endif
+ }
+ double work_for(const Req& q,int stage) const {
+#ifdef REBUILD30_ACCEPTANCE
+   return profile.frames[q.frame].work[stage];
+#else
+   return WORK[stage];
+#endif
+ }
+ double input_for(const Req& q,int stage) const {
+#ifdef REBUILD30_ACCEPTANCE
+   return profile.frames[q.frame].input[stage];
+#else
+   return INPUT[stage];
+#endif
+ }
+ float following_cost(const Req& q,int stage,int src) const {
+#ifdef REBUILD30_ACCEPTANCE
+   // Old requests retain their own input and work, with today's placement
+   // and CPU capacities. The cached table represents new requests only.
+   if(q.frame+1!=profile.frames.size()){
+     double best=numeric_limits<double>::infinity();
+     for(const auto& host:hosts_by_speed[stage]){
+       const int n=host.node;
+       best=min(best,PATH_TIME[src][n]*input_for(q,stage)+work_for(q,stage)/resources[n].cap);
+     }
+     return float(best);
+   }
+#endif
+   return next_full[stage][src];
+ }
  void set_layout(const Layout& candidate){
    static_assert(sizeof(Layout)==LAYOUT_SIZE);
-   eligible=checked_layout(reinterpret_cast<const uint8_t*>(&candidate),sizeof(candidate));
+   eligible=validate(reinterpret_cast<const uint8_t*>(&candidate),sizeof(candidate));
    layout_ready=true;
    rebuild_next();
    trace_layout(now);
@@ -261,7 +332,7 @@ public:
    for(int n=0;n<32;n++)node_pressure[n]=0.;
    for(int k=0;k<STAGE_COUNT;k++){
      double total=0.;
-     for(int n=0;n<32;n++)if(eligible[k][n])total+=CPU[n];
+     for(int n=0;n<32;n++)if(eligible[k][n])total+=resources[n].cap;
      stage_pressure[k]=external_stage_work_per_second[k]/max(total,1.e-12);
      stage_pressure_log[k]=float(log1p(max(stage_pressure[k],0.)));
      for(int n=0;n<32;n++)if(eligible[k][n])node_pressure[n]+=stage_pressure[k];
@@ -269,11 +340,18 @@ public:
    for(int n=0;n<32;n++)node_pressure_log[n]=float(log1p(max(node_pressure[n],0.)));
  }
  void rebuild_next(){
+#ifdef REBUILD30_ACCEPTANCE
+   const auto& work=profile.frames.back().work;
+   const auto& input=profile.frames.back().input;
+#else
+   const auto& work=WORK;
+   const auto& input=INPUT;
+#endif
    for(int stage=0;stage<STAGE_COUNT;stage++){
      auto&hosts=hosts_by_speed[stage];
      hosts.clear();
      for(int node=0;node<32;node++)if(eligible[stage][node])
-       hosts.push_back({node,WORK[stage]/CPU[node]});
+       hosts.push_back({node,work[stage]/resources[node].cap});
      sort(hosts.begin(),hosts.end(),[](Host a,Host b){return a.idle_seconds<b.idle_seconds;});
    }
    for(int stage=0;stage<STAGE_COUNT;stage++)for(int src=0;src<32;src++){
@@ -281,8 +359,8 @@ public:
      float comm=numeric_limits<float>::infinity();
      for(const auto&host:hosts_by_speed[stage]){
        const int node=host.node;
-       comm=min(comm,float(PATH_TIME[src][node]*INPUT[stage]));
-       best=min(best,PATH_TIME[src][node]*INPUT[stage]+WORK[stage]/CPU[node]);
+       comm=min(comm,float(PATH_TIME[src][node]*input[stage]));
+       best=min(best,PATH_TIME[src][node]*input[stage]+work[stage]/resources[node].cap);
      }
      next_comm[stage][src]=comm;
      next_full[stage][src]=float(best);
@@ -361,7 +439,7 @@ public:
   double sum_weight=0.;
   auto weigh=[&](Job&j){
     totals.work+=j.remaining;
-    j.rate=1./(1.+j.remaining/CPU_REFERENCE_WORK);
+    j.rate=1./(1.+j.remaining/reference_work());
 #ifdef REBUILD25_ACCEPTANCE
     if(comparison & EqualCPU)j.rate=1.;
 #endif
@@ -714,12 +792,12 @@ public:
     int path_load=0;
     for(int h=0;h<ROUTE_L[src][node];h++)path_load+=linkcounts[ROUTE[src][node][h]];
     // Exact frozen P3 feature construction: first casts the 32 feature rows to float32.
-    float feat0=float(CPU[node]/20.);
+    float feat0=float(resources[node].cap/20.);
     float feat2=float(remaining[node]/20.);
     float feat4=float(double(path_load)/20.);
-    float feat5=float(PATH_TIME[src][node]*INPUT[stage]);
-    float feat8=float(WORK[stage]/2.);
-    float feat14=following<0?0.f:next_full[following][node];
+    float feat5=float(PATH_TIME[src][node]*input_for(q,stage));
+    float feat8=float(work_for(q,stage)/2.);
+    float feat14=following<0?0.f:following_cost(q,following,node);
     double capacity=max(double(feat0*20.f),1.e-6);
     double queued=max(double(feat2*20.f),0.);
     double stage_work=max(double(feat8*2.f),0.);
@@ -842,7 +920,7 @@ public:
     pick_ns+=elapsed_ns(start);
     for(RequestId v:array<RequestId,3>{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint64_t(v))*1099511628211ULL;
   }
-  inflight_cpu_work[r.dest]+=WORK[stage];
+  inflight_cpu_work[r.dest]+=work_for(r,stage);
   transmit(rid,0);
   trace_request("dispatch",rid,stage);
  }
@@ -850,12 +928,12 @@ public:
   Req&r=R(rid);if(r.state!=1)return;
   int src=r.src,dst=r.dest,stage=STAGES[START[r.service]+r.stage];
   if(hop>=ROUTE_L[src][dst]){
-    inflight_cpu_work[dst]-=WORK[stage];
+    inflight_cpu_work[dst]-=work_for(r,stage);
     if(abs(inflight_cpu_work[dst])<1.e-10)inflight_cpu_work[dst]=0.;
     if(inflight_cpu_work[dst]<-1.e-7)throw runtime_error("inflight CPU underflow");
-    add(dst,WORK[stage],rid,hop);
+    add(dst,work_for(r,stage),rid,hop);
   }
-  else add(32+ROUTE[src][dst][hop],INPUT[stage],rid,hop);
+  else add(32+ROUTE[src][dst][hop],input_for(r,stage),rid,hop);
  }
  void finish_stage(RequestId rid){
   Req&r=R(rid);if(r.state!=1)return;
@@ -879,14 +957,19 @@ public:
   if(review_arrival)review_arrival(*this,rid);
 #endif
   r.state=1;
+#ifdef REBUILD30_ACCEPTANCE
+  r.frame=uint32_t(profile.frames.size()-1);
+#endif
   int p=int(r.at/7200.);while(int(periods.size())<=p)periods.push_back({});
   periods[p].arrived++;
   int first=STAGES[START[r.service]];
-  add(136+r.access,INPUT[first],rid,0);
+  add(136+r.access,input_for(r,first),rid,0);
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD29_ACCEPTANCE
+#ifdef REBUILD30_ACCEPTANCE
+ static constexpr char snapshot_tag[16]="REBUILD30RES";
+#elif defined(REBUILD29_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD29SHIFT";
 #elif defined(REBUILD28_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD28REGION";
@@ -927,6 +1010,9 @@ public:
    for(const auto &r:a){
      array<char,sizeof(Req)> buffer{};
 #define PACK_REQ(field) memcpy(buffer.data()+offsetof(Req,field), &r.field, sizeof(r.field))
+#ifdef REBUILD30_ACCEPTANCE
+     PACK_REQ(frame);
+#endif
      PACK_REQ(at);PACK_REQ(finish);PACK_REQ(id);PACK_REQ(access);
      PACK_REQ(service);PACK_REQ(user);PACK_REQ(stage);PACK_REQ(src);
      PACK_REQ(dest);PACK_REQ(active_res);PACK_REQ(active_job);PACK_REQ(state);
@@ -994,6 +1080,10 @@ public:
 #ifdef REBUILD25_ACCEPTANCE
    write_pod(f,comparison);
 #endif
+#ifdef REBUILD30_ACCEPTANCE
+   write_pod(f,profile.seed);
+   write_pod(f,uint64_t(profile.frames.size()));
+#endif
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
    write_pod(f,stats);write_pod(f,layout_ready);
@@ -1052,6 +1142,13 @@ public:
    read_pod(f,comparison);
    if(comparison>7)throw runtime_error("invalid comparison flags");
 #endif
+#ifdef REBUILD30_ACCEPTANCE
+   uint64_t seed,count;
+   read_pod(f,seed);read_pod(f,count);
+   if(seed!=profile.seed||!count||count>100000)throw runtime_error("invalid resource history");
+   profile.reset(seed);
+   while(profile.frames.size()<count)profile.advance();
+#endif
    read_pod(f,now);read_pod(f,serial);read_pod(f,job_ctr);
    read_pod(f,compact_requests);read_pod(f,max_ring_slots);
    read_pod(f,stats);read_pod(f,layout_ready);
@@ -1061,7 +1158,7 @@ public:
    read_pod(f,policy_version);read_pod(f,collection_period);
    read_pod(f,stage_total_observed);read_pod(f,stage_total_terminal);read_pod(f,stage_total_timeout);
    f.read(reinterpret_cast<char*>(eligible.data()),sizeof(eligible));
-   if(layout_ready)checked_layout(reinterpret_cast<const uint8_t*>(&eligible),sizeof(eligible));
+   if(layout_ready)validate(reinterpret_cast<const uint8_t*>(&eligible),sizeof(eligible));
    f.read(reinterpret_cast<char*>(inflight_cpu_work),sizeof(inflight_cpu_work));
    f.read(reinterpret_cast<char*>(external_stage_work_per_second),sizeof(external_stage_work_per_second));
    f.read(reinterpret_cast<char*>(fc_weight),sizeof(fc_weight));
@@ -1113,6 +1210,12 @@ public:
      std::istringstream in_stage(stage_state);in_stage>>stage_rng;
      if(!in || !in_stage)throw runtime_error("checkpoint RNG state corrupt");
    }
+#ifdef REBUILD30_ACCEPTANCE
+   for(int n=0;n<32;++n)if(resources[n].cap!=profile.frames.back().cpu[n])
+     throw runtime_error("resource checkpoint capacity mismatch");
+   for(const auto& q:ring_requests)if(q.state==1 && q.frame>=profile.frames.size())
+     throw runtime_error("resource checkpoint request mismatch");
+#endif
    if(compact_requests&&ring_requests.empty())throw runtime_error("checkpoint bounded ring missing");
    if(native_s24_enabled&&native_s24_weights.size()!=14081)
       throw runtime_error("checkpoint S24 weights missing");

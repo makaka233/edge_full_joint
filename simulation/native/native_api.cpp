@@ -273,6 +273,48 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
  catch(...){return -1;}
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
+#ifdef REBUILD30_ACCEPTANCE
+// Current exogenous inputs only. No outcome or future-frame information.
+FAST_API int rebuild30_resources(void* x,double* out,size_t length){
+ if(!x || !out || length!=157)return -1;
+ const auto& e=static_cast<simulation::Environment*>(x)->engine;
+ const auto& profile=e.profile;
+ const auto& f=profile.frames.back();
+ for(int n=0;n<32;++n)out[n]=e.resources[n].cap;
+ std::copy(profile.ram.begin(),profile.ram.end(),out+32);
+ std::copy(profile.ssd.begin(),profile.ssd.end(),out+64);
+ std::copy(f.alpha.begin(),f.alpha.end(),out+96);
+ std::copy(f.beta.begin(),f.beta.end(),out+104);
+ std::copy(f.work.begin(),f.work.end(),out+112);
+ std::copy(f.input.begin(),f.input.end(),out+134);
+ out[156]=e.reference_work();
+ return 0;
+}
+FAST_API int rebuild30_audit(void* x,double* out,size_t length){
+ if(!x || !out || length!=5)return -1;
+ const auto& e=static_cast<simulation::Environment*>(x)->engine;
+ double error=0,capacity=e.stats.cap_error;
+ for(const auto& r:e.resources){
+   double outstanding=0,allocated=0;
+   for(const auto& job:r.jobs){
+     outstanding+=job.remaining;
+     allocated+=job.rate;
+   }
+   error=std::max(error,std::abs(r.submitted-r.served-r.discarded-outstanding));
+   if(!r.jobs.empty())capacity=std::max(capacity,std::abs(allocated-r.cap));
+ }
+ size_t live=0,changed=0;
+ for(const auto& q:e.ring_requests)if(q.state==1){
+   const auto& frames=e.profile.frames;
+   if(q.frame!=std::min(size_t(q.at/7200.),frames.size()-1))return -2;
+   ++live;
+   if(frames[q.frame].alpha[q.service]!=frames.back().alpha[q.service])++changed;
+ }
+ out[0]=error;out[1]=capacity;out[2]=double(live);out[3]=double(changed);
+ out[4]=double(e.profile.frames.size());
+ return 0;
+}
+#endif
 #ifdef REBUILD29_ACCEPTANCE
 FAST_API int rebuild29_event(void* x,size_t index,double* out,size_t length){
  if(!x || !out || length!=76)return -1;
@@ -292,7 +334,9 @@ FAST_API int rebuild27_audit(void* x,uint64_t* out,size_t length){
  out[64]=c.sources;
  out[65]=env.joint_metrics().long_count;
  out[66]=env.joint_metrics().short_count;
-#ifdef REBUILD29_ACCEPTANCE
+#ifdef REBUILD30_ACCEPTANCE
+ out[67]=30;
+#elif defined(REBUILD29_ACCEPTANCE)
  out[67]=29;
 #elif defined(REBUILD28_ACCEPTANCE)
  out[67]=28;
@@ -338,7 +382,7 @@ FAST_API int rebuild10_audit(void* x,int64_t* counts,double* delay,size_t size,u
 FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
  if(!x)return -1;
  Layout matrix{};
- try{matrix=checked_layout(mask,bytes);}catch(...){return -1;}
+ try{matrix=static_cast<simulation::Environment*>(x)->engine.validate(mask,bytes);}catch(...){return -1;}
  try{
    auto& env=*static_cast<simulation::Environment*>(x);
    env.step(matrix);

@@ -2,9 +2,9 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
-**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 的 Actor 架构已确认，训练方案待定，尚未实施。当前未批准新代码或训练。
+**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 的 Actor 架构已确认，训练设计选定完整回报与单遍小批 PPO-Clip，尚未实施。当前未批准新代码或训练。
 
-[已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练候选](#r34-training) · [12 项物理定义](#2-物理模型边界)
+[已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练定稿](#r34-training) · [12 项物理定义](#2-物理模型边界)
 
 > 接手时先读本节。第 1–55 节及各轮摘要按当时版本保留，旧文中的“当前”“定稿”“已确认”只在对应轮次有效。若有冲突，以负责人最新明确决定为准。研究方向、工程实现、验收结果和执行授权分别记录。
 
@@ -27,7 +27,7 @@
 ### 设计确认进度
 
 1. **部署生成，已确认**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)，用阶段与位置的联合特征比较当前及后续选择。[架构复核](research/REBUILD34/ACTOR.md#architecture-review)说明节点顺序的影响。图和矩阵代表同一张布局。这一选择独立于训练算法。
-2. **训练信号与更新**　[整组结清、隔离价值头梯度](research/REBUILD34/CRITIC_AND_UPDATES.md)为建议。整批一次策略梯度和单遍四个小批 PPO 为互斥选项，均待确认。
+2. **训练算法，设计定稿**　[完整交叉回报、隔离价值头、单遍小批 PPO-Clip](research/REBUILD34/CRITIC_AND_UPDATES.md)。8 路各 168 期，全部结清后固定优势，4 份各 336 张。尚未实施。
 3. **验收**　初始化、预算、可重复的实质改善门槛及同环境对照待讨论。不得用极小差额作为算法有效的证据。
 
 [REBUILD31 原设计记录](#r31-design)及[历轮版本索引](#r31-index)保留历史决策。此前不同阶段用过相同的选项字母，查阅时以对应问题和方案全名为准。
@@ -3451,13 +3451,15 @@ REBUILD32 首次学习验收失败。合并改善 0.607%，留出 8 对各有 4 
 
 <a id="r34-training"></a>
 
-## 61. REBUILD34 第二阶段 · 完整回报、价值估计和部署图
+## 61. REBUILD34 第二阶段 · 训练算法定稿与部署图
 
-[推导提交 3a973e059c49bba87cbced596654745e5076656f](https://github.com/makaka233/edge_full_joint/commit/3a973e059c49bba87cbced596654745e5076656f) · [训练候选](research/REBUILD34/CRITIC_AND_UPDATES.md) · [输出图](research/REBUILD34/OUTPUT_GRAPH.md)
+[训练定稿 c4c23651](https://github.com/makaka233/edge_full_joint/commit/c4c23651ea7d1a9d2cb435ff54c5fa5e790a34b6)。训练主线采用完整 Monte Carlo 回报、单标量代价 Critic 和按整张图生成路径计算比值的 PPO-Clip。折扣 1，两个 Adam 分开优化，Actor 学习率 0.0003，Critic 学习率 0.001，裁剪宽度 0.2，两边梯度范数上限各 1。这些为未实测的起点，未改原配置。
+
+[推导提交 3a973e059c49bba87cbced596654745e5076656f](https://github.com/makaka233/edge_full_joint/commit/3a973e059c49bba87cbced596654745e5076656f) · [训练定稿](research/REBUILD34/CRITIC_AND_UPDATES.md) · [输出图](research/REBUILD34/OUTPUT_GRAPH.md)
 
 第一阶段方案 B 可表示为按节点逐条添加阶段—节点边，读已选关系后决定下一条边或结束。部署图与矩阵一一对应。只换格式不会增加学习能力，未增加整图重编码或 Q 网络。
 
-建议每批 8 路同一策略完成 14 天并结清，完整交叉回报、价值头停止向 Actor 编码器传播梯度。先锁定旧优势再拟合。二阶段 A 为整批一次更新，B 为单遍四个小批 PPO，每份 336 张，按部署生成路径计算比值。B 的后续更新是代理近似，有长路径裁剪风险。一组只采集一版参数的真实经验。旧配置耗时不能视为新网络实测。原学习验收失败结论保持，暂无实施授权。
+每批 8 路同一策略完成 14 天并结清，完整交叉回报、价值头停止向 Actor 编码器传播梯度。先锁定旧优势再拟合。整批一次梯度仅作理论参照。定稿选用单遍四个小批 PPO，每份 336 张，按部署生成路径计算比值。后续更新是代理近似，有长路径裁剪风险。一组只采集一版参数的真实经验。旧配置耗时不能视为新网络实测。原学习验收失败结论保持，暂无实施授权。
 
 ## 附录 · 16 节点版历史核算（不用于约束 32 节点版）
 

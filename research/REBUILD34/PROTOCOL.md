@@ -1,6 +1,6 @@
-# REBUILD34 · 第一阶段审查与复算说明
+# REBUILD34 · 第一、二阶段审查与复算说明
 
-本轮只研究 [Actor 候选](ACTOR.md)，不运行实验。原始依据为 [REBUILD32 运行提交 ffa62f8f2bc5caaa0d04d144211e244f5f662633](https://github.com/makaka233/edge_full_joint/commit/ffa62f8f2bc5caaa0d04d144211e244f5f662633)、[上轮复核提交 257e4ec6e4e549c3835b87cd80d264eb5444c22a](https://github.com/makaka233/edge_full_joint/commit/257e4ec6e4e549c3835b87cd80d264eb5444c22a)及[已有证据](../../runs/results/REBUILD32/)。没有运行版本、权重、仿真或新结果文件。
+本轮研究 [Actor 候选](ACTOR.md)、[两周价值估计与更新](CRITIC_AND_UPDATES.md)及[部署图输出](OUTPUT_GRAPH.md)，不运行实验。原始依据为 [REBUILD32 运行提交 ffa62f8f2bc5caaa0d04d144211e244f5f662633](https://github.com/makaka233/edge_full_joint/commit/ffa62f8f2bc5caaa0d04d144211e244f5f662633)、[上轮复核提交 257e4ec6e4e549c3835b87cd80d264eb5444c22a](https://github.com/makaka233/edge_full_joint/commit/257e4ec6e4e549c3835b87cd80d264eb5444c22a)及[已有证据](../../runs/results/REBUILD32/)。没有新增运行版本、权重、仿真或结果文件。
 
 ## 可独立核对的推导
 
@@ -9,6 +9,14 @@
 3. 12 个 SSD 为 128 GiB、RAM 至多 28 GiB 的节点放不下大存储阶段，6 个轻量加 1 个大内存至少需要 30 GiB RAM，因此每节点至多 6 份。16 个 RAM 为 16 GiB 的节点放不下大内存阶段，6 个轻量加 1 个大存储至少需要 20 GiB RAM，每节点至多 6 份。4 个 RAM 为 32 GiB 的节点同时放下 6 个轻量、1 个大内存和 1 个大存储至少需要 38 GiB RAM，因此每节点至多 7 份。全网最多 $12\times6+16\times6+4\times7=196$ 个添加，另有 32 个列结束。故内部选择最多 228 次，最少 $22+32=54$ 次。上下界均为必要界，不承诺极值可达。分支外层检查上限用 $228\times23=5244$ 计算。任何实现均以实时容量为准。
 4. 对照[原始采集](../../training/trajectory.py)和[更新](../../training/joint_update.py)。原先 704 格的排序和反馈路径不能重用作新头路径。新提案一次矩阵的联合对数概率按实际添加与结束求和。外部仍为 168 期，末期自然尾段不新增部署。若内部仅一种合法操作则对数概率为零。给定矩阵的边缘概率是所有路径概率的和。
 5. 由[原验收](../REBUILD32/AI_RESEARCH_REVIEW.md)读取 6720 次采集和 4032 次训练重放。新增串行工作量的简单敏感性为 $6720\Delta_f+4032\Delta_b$ 秒，两个增量以秒计，分别含采集、训练重放及其反传。假设 0.010 和 0.050 时得 268.8 秒。没有测量新头，未计仿真负荷改变、并行重叠或边界等待。此算例不构成运行预算。
+
+## 第二阶段的原始记录复算
+
+仅从[原训练报告](../../runs/results/REBUILD32/train-r1/results.json)读取 updates。序号从 1 开始。第 15、29 项取 estimates 减 targets，核对末段 bootstrap 为零。方差除以 96，均值平方占比为误差均值的平方除以误差平方均值。未做批内均值扣除训练。
+
+第 1 项按原有环境顺序把 targets、estimates 分别恢复成 $8\times168$ 的 $G,V$。检查各行 168 期、当时策略没有片间更新。对等长片 $[a,b)$，每个 $t$ 取 $G_t-G_b$、$V_b-G_b$、$G_t-G_b+V_b-V_t$。末端值均定义为零。全 1344 项分别求平方均值的平方根。12、24、84、168 均整除 168。只拆分同一条旧记录，不重新求值，不把这些数当作替代算法表现。
+
+从[原日志](../../runs/results/REBUILD32/acceptance.log)读取训练开始 25.7 秒、初始冻结评价开始 2329.2 秒。按 3 组平均算术外推。新动作图的边读出、小批 PPO 和价值头分开优化都没有进行性能测试。
 
 ## 未来验收条件草案，未执行
 

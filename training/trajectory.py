@@ -106,7 +106,8 @@ class Lane:
     def record(self, action, report, scale):
         self.steps.append(action)
         self.report = report
-        summary = {k: v for k, v in action.items() if k not in ("observation", "decision", "frame")}
+        summary = {k: v for k, v in action.items()
+                   if k not in ("observation", "decision", "frame", "global_h")}
         summary["replicas"] = int(action["decision"]["layout"].sum())
         self.history.append(summary)
         area = sum(s["cost"] for s in self.history) * scale
@@ -130,7 +131,7 @@ class Lane:
                     report=asdict(r))
 
 
-def step_all(pool, lanes, envs, model, check, cfg, reference=None):
+def step_all(pool, lanes, envs, model, check, cfg, reference=None, *, fixed=None):
     jobs = {}
     for lane, env in zip(lanes, envs):
         if lane.report.done:
@@ -139,8 +140,16 @@ def step_all(pool, lanes, envs, model, check, cfg, reference=None):
             if lane.report.time >= cfg["window_periods"] * 7200:
                 raise RuntimeError("one settlement period exhausted")
             frame = env.resources()
-            action = lane.choose(env, model, live_check(check, frame), frame=frame,
-                                 reference=reference)
+            if fixed is None:
+                action = lane.choose(env, model, live_check(check, frame), frame=frame,
+                                     reference=reference)
+            else:
+                layout = fixed(lane.seed, frame)
+                live_check(check, frame).validate(layout)
+                action = dict(frame=frame, decision=dict(layout=layout))
+            if cfg.get("prefix_ppo"):
+                import hashlib
+                action["frame_sha"] = hashlib.sha256(frame.tobytes()).hexdigest()
             run_step = advance_joint
         else:
             action = lane.choose(env, model, check)

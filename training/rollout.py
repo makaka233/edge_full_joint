@@ -29,6 +29,7 @@ FEEDBACK_ROOT = ROOT.parent / "REBUILD07"
 CENTER_ROOT = ROOT.parent / "REBUILD08"
 RATIO_ROOT = ROOT.parent / "REBUILD10"
 JOINT_ROOT = ROOT.parent / "REBUILD32"
+PREFIX_ROOT = ROOT.parent / "REBUILD35"
 
 
 def atomic(path, obj):
@@ -58,7 +59,8 @@ def manifest(cfg, weights, folder):
 
 def cohort(cfg, mode, group):
     offset = group * cfg["lanes"]
-    return [Lane(cfg[f"{mode}_demand_start"] + i, cfg[f"{mode}_policy_start"] + i)
+    stride = cfg.get("seed_stride", 1)
+    return [Lane(cfg[f"{mode}_demand_start"] + stride*i, cfg[f"{mode}_policy_start"] + stride*i)
             for i in range(offset, offset + cfg["lanes"])]
 
 
@@ -211,6 +213,7 @@ def main():
         p.add_argument("--seconds", type=float, required=False, default=1800)
         p.add_argument("--until-boundary", type=int, default=float("inf"))
         if command == "train":
+            p.add_argument("--groups", type=int, help="total REBUILD35 groups including pilot")
             p.add_argument("--until-update", type=int, default=float("inf"))
             p.set_defaults(weights=None)
         else:
@@ -228,7 +231,9 @@ def main():
         if not cfg.get("feedback", False):
             parser.error("centered policy requires stage feedback")
         args.root = CENTER_ROOT
-    if cfg.get("joint"):
+    if cfg.get("prefix_ppo"):
+        args.root = PREFIX_ROOT
+    elif cfg.get("joint"):
         if (cfg.get("ratio_mc") or cfg.get("peer_baseline") or cfg["block_size"] < 1
                 or not cfg.get("feedback") or not cfg.get("center")
                 or cfg["cost_scale"] != cfg["window_periods"]*7200*122.25):
@@ -244,6 +249,9 @@ def main():
     if args.command == "deploy":
         routes = read_routes(dll) if cfg.get("joint") else None
         policy = Deployer(catalog, args.weights, args.seed, routes=routes)
+        from agents.deployment.prefix import PrefixAgentD
+        if isinstance(policy.model, PrefixAgentD) != cfg.get("prefix_ppo", False):
+            parser.error("model and deployment configuration disagree")
         if not policy.live and ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
                 or (policy.model.mean_logit is not None) != cfg.get("center", False)
                 or policy.model.occupancy != cfg.get("ratio_mc", False)):
@@ -258,4 +266,8 @@ def main():
                                cfg["steps_per_env"], cfg["window_periods"]) < 1
             or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):
         parser.error("invalid configuration")
-    run(args, cfg, dll, catalog)
+    if cfg.get("prefix_ppo"):
+        from training.prefix_run import run_prefix
+        run_prefix(args, cfg, dll, catalog)
+    else:
+        run(args, cfg, dll, catalog)

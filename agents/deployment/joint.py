@@ -77,8 +77,8 @@ class PathAttention(nn.Module):
             (alpha[..., None] * paths).sum(2))
 
 
-class JointAgentD(nn.Module):
-    """One forward pass for all 22 x 32 scores. No layout is sampled here."""
+class GraphEncoder(nn.Module):
+    """One directed graph pass per boundary, independent of the policy readout."""
 
     def __init__(self, catalog, routes):
         super().__init__()
@@ -110,18 +110,8 @@ class JointAgentD(nn.Module):
         self.up = PathAttention()
         self.down = PathAttention()
         self.merge = layer(5 * 32, 32)
-        self.actor = nn.Sequential(layer(32, 64), nn.Linear(64, 1))
-        self.critic = nn.Sequential(layer(64 + 32 + 32 + 2, 64), nn.Linear(64, 1))
-        self.stage_bias = nn.Parameter(torch.zeros(22))
-        # Preserve the old cold-start mean rule without reading an episode seed.
-        empty = Inputs(torch.zeros(32, 8, 72), torch.zeros(32, 22), torch.zeros(32, 3),
-                       torch.zeros(len(links), 1))
-        base = Resources(nodes.double(), stages[:, 3].double(), stages[:, 4].double())
-        with torch.no_grad():
-            logits, fits, _ = self.encode_graph(empty, base)
-            self.mean_logit = nn.Parameter(logits[fits].mean())
 
-    def encode_graph(self, obs, frame):
+    def graph_features(self, obs, frame):
         nodes = frame.nodes.float()
         catalog = self.stages_base
         stage = catalog.clone()
@@ -161,8 +151,29 @@ class JointAgentD(nn.Module):
         joint = self.merge(torch.cat((pair, host.expand_as(pair), replica.expand_as(pair),
                                       torch.zeros_like(pair).index_add_(0, pred, down),
                                       torch.zeros_like(pair).index_add_(0, succ, up)), -1))
-        logits = self.actor(joint).squeeze(-1) + self.stage_bias[:, None]
         global_h = torch.cat((h.mean(0), z.mean(0), joint[fits].mean(0)))
+        return h, z, joint, fits, global_h, hist, backlog, stage
+
+
+class JointAgentD(GraphEncoder):
+    """REBUILD32 readout, retained for its original checkpoints."""
+
+    def __init__(self, catalog, routes):
+        super().__init__(catalog, routes)
+        self.actor = nn.Sequential(layer(32, 64), nn.Linear(64, 1))
+        self.critic = nn.Sequential(layer(64 + 32 + 32 + 2, 64), nn.Linear(64, 1))
+        self.stage_bias = nn.Parameter(torch.zeros(22))
+        empty = Inputs(torch.zeros(32, 8, 72), torch.zeros(32, 22), torch.zeros(32, 3),
+                       torch.zeros(len(self.src), 1))
+        base = Resources(self.nodes_base.double(), self.stages_base[:, 3].double(),
+                         self.stages_base[:, 4].double())
+        with torch.no_grad():
+            logits, fits, _ = self.encode_graph(empty, base)
+            self.mean_logit = nn.Parameter(logits[fits].mean())
+
+    def encode_graph(self, obs, frame):
+        _, _, joint, fits, global_h, *_ = self.graph_features(obs, frame)
+        logits = self.actor(joint).squeeze(-1) + self.stage_bias[:, None]
         return logits, fits, global_h
 
     def forward(self, obs, frame, remaining=1., reference=None):

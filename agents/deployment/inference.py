@@ -10,6 +10,7 @@ from .model import AgentD
 from .joint import JointAgentD
 from .observation import encode, resources
 from .policy import decode, path_log_prob
+from .prefix import PrefixAgentD, draw
 
 
 @torch.no_grad()
@@ -17,6 +18,14 @@ def sample(observation, model, rng, check, remaining=1., *, frame=None, referenc
     if rng is None:
         raise ValueError("deployment requires a policy random stream")
     start = perf_counter()
+    if isinstance(model, PrefixAgentD):
+        order = rng.permutation(32)
+        ctx = model.prepare(encode(*observation), resources(frame), order)
+        encoded = perf_counter()
+        path, lp, error = draw(model, ctx, order, check, rng)
+        return dict(observation=observation, decision=path, frame=frame, log_prob=lp,
+                    global_h=ctx.global_h.numpy(), replay_error=error,
+                    network_s=encoded-start, policy_s=perf_counter()-encoded)
     if frame is None:
         scores, value = model(encode(*observation), remaining)
         feedback = model.feedback_cpu
@@ -61,7 +70,8 @@ class Deployer:
         if self.live != ("routes" in state):
             raise ValueError("weight / environment architecture mismatch")
         if self.live:
-            self.model = JointAgentD(catalog, routes)
+            cls = PrefixAgentD if "match.0.weight" in state else JointAgentD
+            self.model = cls(catalog, routes)
         else:
             self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state,
                                 occupancy=state["history.0.weight"].shape[1] == 72)

@@ -33,4 +33,10 @@ $env:PYTHONPATH = "$PWD"
 python -B -u tests/verify_rebuild32.py
 ```
 
-单次部署沿用 `python -B -m training.rollout deploy`，指定本轮配置、种子、权重及 NPZ 文件。NPZ 含同一决策边界的 raw、valid、frame（157 个 float64）。输出按阶段 × 节点排列。连续执行用 Deployer 复用策略随机流。
+单次部署沿用原入口 `python -B -m training.deployment deploy`，由入口调用 training.rollout.main。运行提交中的协议曾把内部模块误写为直接入口，已用工程首步原始观测和种子核对下方命令。NPZ 含同一决策边界的 raw、valid、frame（157 个 float64）。输出按阶段 × 节点排列。连续执行用 Deployer 复用策略随机流。
+
+```powershell
+python -B -m training.deployment deploy engineering-deploy --config configs/rebuild32.json --weights runs/results/REBUILD32/engineering/policy-000.pt --seed 32190000 --observation runs/results/REBUILD32/deploy-input.npz
+```
+
+示例输入由本地 engineering/actions-0004.pt 的 32090000 路首个动作提取，raw 和 valid 分别取 observation 元组的两项，frame 取当步同名数组。输出 engineering-deploy.npy 以独占方式创建。命令行核对不会推进仿真。正式评估全部结清后，使用同一 PYTHONPATH 执行 `python -B tests/analyze_rebuild32.py`，复核训练目标、独立评价动作、外生记录及冻结价值误差。

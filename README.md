@@ -1,8 +1,16 @@
-# 边缘计算仿真与部署 · REBUILD30
+# 边缘计算仿真与部署 · REBUILD32
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD32 · Agent-D 联合图网络与两周学习验收
+
+[工程与学习报告](research/REBUILD32/AI_RESEARCH_REVIEW.md) · [运行协议与单次部署](research/REBUILD32/PROTOCOL.md) · [配置](configs/rebuild32.json) · [网络](agents/deployment/joint.py) · [训练目标](training/joint_update.py) · [离线复核](tests/analyze_rebuild32.py)
+
+新部署网络读取每路当前资源和预设有向路由，在物理图、服务链与部署位置之间传递消息，按原条件生成器输出一张合法矩阵。单标量 Critic 单独接收参考时延和剩余计分比例。每两小时部署一次，首组 8 路完整更新，随后每 12 期同步更新一次。入口沿用 `python -B -m training.deployment`，需显式指定 `--config configs/rebuild32.json` 及本轮构建。未更改旧版默认配置。
+
+工程验收与 29 次正式更新已完成。8 对留出环境的合并时延从 6265.71 降至 6227.66 ms，改善 0.61%，4 对改善、4 对恶化。终点 Critic 的完整剩余成本预测误差高于零预测。当前证据不支持已稳定学会优质部署的结论。运行提交 [ffa62f8f2bc5caaa0d04d144211e244f5f662633](https://github.com/makaka233/edge_full_joint/commit/ffa62f8f2bc5caaa0d04d144211e244f5f662633)。
 
 ## REBUILD30 · 14 天随机资源与连续重部署
 

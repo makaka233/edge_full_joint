@@ -53,14 +53,15 @@ def summarize(group, periods):
 
 
 class RunAudit:
-    def __init__(self):
+    def __init__(self, root=ROOT):
+        self.root = root
         self.streams = {}
         self.periods = self.tails = self.requests = 0
         self.checked = set()
 
     def check(self, seed, name, periods, flags=None, origin=None, prefix=None):
         tag = filename(seed, name, flags, origin)
-        unique = rows(ROOT/f"{tag}.jsonl")
+        unique = rows(self.root/f"{tag}.jsonl")
         history = (prefix[:FORK] if origin else []) + unique
         start = FORK if origin else 0
         assert tag not in self.checked
@@ -91,7 +92,7 @@ class RunAudit:
 
 
 def switches(audit, fixed):
-    stored = read(ROOT/"prefix.json")
+    stored = read(audit.root/"prefix.json")
     table = []
     diagnostics = []
     for s in SEEDS:

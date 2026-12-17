@@ -1,4 +1,7 @@
 #include "scenario.hpp"
+#if defined(REBUILD27_MODE) && !defined(REBUILD25_ACCEPTANCE)
+#error "REBUILD27_MODE requires the acceptance build"
+#endif
 #ifdef REBUILD25_ACCEPTANCE
 #define PLACEMENT_DIAGNOSTICS
 #endif
@@ -883,7 +886,11 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD25_ACCEPTANCE
+#if defined(REBUILD27_MODE) && REBUILD27_MODE==1
+ static constexpr char snapshot_tag[16]="REBUILD27JOINT";
+#elif defined(REBUILD27_MODE) && REBUILD27_MODE==2
+ static constexpr char snapshot_tag[16]="REBUILD27SPACE";
+#elif defined(REBUILD25_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD25TEST1";
 #elif defined(PLACEMENT_DIAGNOSTICS)
  static constexpr char snapshot_tag[16]="REBUILD25DIAG1";

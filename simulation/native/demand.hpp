@@ -221,6 +221,7 @@ public:
                 regions[r][i].from=regions[r][i].target=base(r,i);
     }
     double next_event() const { return std::min(next_long,next_short); }
+    bool next_is_long() const { return next_long<=next_short; }
     void advance_event() {
         const double t=next_event();
         const bool permanent=next_long<=next_short;
@@ -339,6 +340,95 @@ struct Arrival {
     int service;
 };
 
+#ifdef REBUILD27_MODE
+static_assert(REBUILD27_MODE==1 || REBUILD27_MODE==2);
+
+// Acceptance only. Both modes share all event times, source draws and
+// marginal rates. The second mode couples the human mark to the region.
+class JointDemand {
+    Random rng;
+    Curve weight, phase;
+    std::array<Curve,5> human_mass{};
+    std::array<Curve,3> device_mass{};
+public:
+    uint64_t long_count=0, short_count=0;
+    explicit JointDemand(uint64_t seed):rng(seed+7){}
+
+    void event(double t,bool permanent) {
+        if(permanent)++long_count; else ++short_count;
+        const double alpha=.35+.20*rng.unit();
+        const double level=permanent?1.:rng.unit();
+        const double scale=level<.80?.20:(level<.95?.55:1.);
+        const double length=permanent?0.:hour*std::exp(.65*rng.normal());
+        const bool instant=rng.unit()<.20;
+        double rise=permanent?rng.wait(3*hour):length*rng.unit();
+        double hold=length*rng.unit();
+        if(!permanent && rise>hold)std::swap(rise,hold);
+        if(instant)rise=0.;
+        // One interpolation clock for weight and masses preserves their sum.
+        auto update=[&](Curve& curve,double target) {
+            curve.expire(t);
+            const double base=curve.baseline(t);
+            if(permanent) {
+                curve.from=base;
+                curve.target=target;
+                curve.start=t;
+                curve.duration=rise;
+            } else {
+                curve.pulses.push_back({t,rise,hold,length,blend(base,target,scale)});
+            }
+        };
+        update(weight,alpha);
+        update(phase,rng.unit());
+        std::array<double,5> simplex{};
+        double sum=0.;
+        for(double& x:simplex){x=-std::log(rng.unit());sum+=x;}
+        for(int i=0;i<5;++i)update(human_mass[i],alpha*simplex[i]/sum);
+
+        // The shared device target redistributes nominal opportunities.
+        constexpr double rate[]={136*device_rate[0],96*device_rate[1],228*device_rate[2]};
+        double mean=0., norm=0.;
+        std::array<double,3> shift{};
+        for(double& x:shift){x=rng.normal();mean+=x/3.;}
+        for(int i=0;i<3;++i){
+            shift[i]-=mean;
+            const double bound=rate[i]*std::min(1.-device_min[i],device_max[i]-1.);
+            norm=std::max(norm,std::abs(shift[i])/bound);
+        }
+        for(int i=0;i<3;++i)
+            update(device_mass[i],alpha*(1.+(norm>0?shift[i]/norm/rate[i]:0.)));
+    }
+
+    double fraction(double t) const {return weight.value(t);}
+    double device(int k,double t,double alpha,double local) const {
+        return (1.-alpha)*local+device_mass[k].value(t);
+    }
+    int human(int r,double t,double p,double alpha,const Region& local,
+              const std::array<People,4>& people) const {
+        int k=0;
+        if(p>=alpha){
+            p=(p-alpha)/(1.-alpha);
+            while(k<4 && (p-=local[Preference+k].value(t))>=0)++k;
+            return k;
+        }
+        if constexpr(REBUILD27_MODE==2){
+            // Partition the unit circle in proportion to current active counts.
+            // Mixing these conditional uniforms with those same weights yields
+            // a global uniform, even when the active population changes.
+            int prefix=0,total=0;
+            for(int j=0;j<4;++j){
+                if(j<r)prefix+=people[j].active_count();
+                total+=people[j].active_count();
+            }
+            const double u=phase.value(t)+(prefix+people[r].active_count()*(p/alpha))/total;
+            p=alpha*(u-std::floor(u));
+        }
+        while(k<4 && (p-=human_mass[k].value(t))>=0)++k;
+        return k;
+    }
+};
+#endif
+
 class Generator {
     // Thinning ceiling, including one rounding allowance per region.
     static constexpr double ceiling=500;
@@ -346,6 +436,9 @@ class Generator {
                   +136*device_rate[0]*device_max[0]+96*device_rate[1]*device_max[1]
                   +228*device_rate[2]*device_max[2]<ceiling);
     Dynamics dynamics;
+#ifdef REBUILD27_MODE
+    JointDemand joint;
+#endif
     std::array<People,4> people;
     std::array<std::array<std::vector<Source>,3>,4> equipment;
     Random clock, marks;
@@ -359,6 +452,9 @@ class Generator {
     void advance_sources(double time) {
         while (dynamics.next_event()<=time) {
             follow(dynamics.next_event());
+#ifdef REBUILD27_MODE
+            joint.event(last,dynamics.next_is_long());
+#endif
             dynamics.advance_event();
             for (int r=0;r<4;++r) people[r].sync(dynamics.regions[r],last);
         }
@@ -370,21 +466,32 @@ class Generator {
     template<class Emit>
     void sample(double t, Emit& emit) {
         double draw=ceiling*marks.unit();
+#ifdef REBUILD27_MODE
+        const double alpha=joint.fraction(t);
+#endif
         for (int r=0;r<4;++r) {
             const auto& curves=dynamics.regions[r];
             const double human=people[r].active_count()/human_wait;
             if (draw<human) {
                 Source s=people[r].source(marks.index(people[r].active_count()));
                 double p=marks.unit();
+#ifdef REBUILD27_MODE
+                int k=joint.human(r,t,p,alpha,curves,people);
+#else
                 int k=0;
                 while (k<4 && (p-=curves[Preference+k].value(t))>=0) ++k;
+#endif
                 emit(Arrival{t,request++,s,k});
                 return;
             }
             draw-=human;
             for (int k=0;k<3;++k) {
                 const auto& pool=equipment[r][k];
-                double rate=pool.size()*device_rate[k]*curves[Device+k].value(t);
+                double multiplier=curves[Device+k].value(t);
+#ifdef REBUILD27_MODE
+                multiplier=joint.device(k,t,alpha,multiplier);
+#endif
+                double rate=pool.size()*device_rate[k]*multiplier;
                 if (draw<rate) {
                     emit(Arrival{t,request++,pool[marks.index(int(pool.size()))],5+k});
                     return;
@@ -394,8 +501,15 @@ class Generator {
         }
     }
 public:
+#ifdef REBUILD27_MODE
+    const JointDemand& joint_metrics() const {return joint;}
+#endif
     explicit Generator(uint64_t seed)
-        : dynamics(seed),people{{People(0,seed+1),People(1,seed+2),
+        : dynamics(seed),
+#ifdef REBUILD27_MODE
+          joint(seed),
+#endif
+          people{{People(0,seed+1),People(1,seed+2),
                                  People(2,seed+3),People(3,seed+4)}},
           clock(seed+5),marks(seed+6),candidate(clock.wait(1./ceiling)) {
         int id=0;

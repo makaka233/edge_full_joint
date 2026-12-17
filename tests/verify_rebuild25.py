@@ -130,26 +130,26 @@ def filename(seed, name, flags=None, origin=None):
     return f"{seed}-{origin+'-to-' if origin else ''}{name}"
 
 
-def execute(dll, matrices, start, job):
+def execute(dll, matrices, start, job, *, root=ROOT, snapshot=observe):
     seed, name, flags, origin = job
     tag = filename(*job)
     periods = SHORT if flags is not None or name in DRAWS else WEEK
     if monotonic()-start >= LIMIT:
         return False
-    with Environment(dll, seed, periods, occupancy=True) as env, (ROOT/f"{tag}.jsonl").open("x") as log:
+    with Environment(dll, seed, periods, occupancy=True) as env, (root/f"{tag}.jsonl").open("x") as log:
         first = 0
         checked(dll.rebuild25_compare(env.handle, flags or 0))
         if origin:
             first = FORK
-            source = ROOT/f"{seed}-{origin}"
+            source = root/f"{seed}-{origin}"
             env.restore(source.with_suffix(".state"))
-            assert observe(env, first, False) == rows(source.with_suffix(".jsonl"))[first-1]
+            assert snapshot(env, first, False) == rows(source.with_suffix(".jsonl"))[first-1]
         for tick in range(first+1, periods+2):
             if monotonic()-start >= LIMIT:
                 return False
             prior = env.report()
             done = env.step(matrices[name])
-            item = observe(env, tick, tick > periods)
+            item = snapshot(env, tick, tick > periods)
             print(json.dumps(item, allow_nan=False), file=log, flush=True)
             if done:
                 assert tick >= periods
@@ -162,25 +162,25 @@ def execute(dll, matrices, start, job):
                                            item["delay"]+item["age"]-prior.area, rtol=1e-8)
                 np.testing.assert_array_equal(obs[6144:6848], matrices[name].ravel())
                 if tick == FORK:
-                    env.save(ROOT/f"{tag}.state")
+                    env.save(root/f"{tag}.state")
             if tick % 12 == 0:
                 print(f"{monotonic()-start:.1f}s {tag} tick={tick}", flush=True)
         print(f"{monotonic()-start:.1f}s {tag} tick={tick} settled={done}", flush=True)
         return done
 
 
-def prefix():
+def prefix(root=ROOT):
     scores = {}
     for seed in SEEDS:
         times = {}
         for key in FIXED:
-            history = rows(ROOT/f"{seed}-{key}.jsonl")
+            history = rows(root/f"{seed}-{key}.jsonl")
             if len(history) < FORK:
                 return None
             item = history[FORK-1]
             times[key] = (item["delay"]+item["age"])/item["arrived"]
         scores[seed] = times
-    write(ROOT/"prefix.json", scores)
+    write(root/"prefix.json", scores)
     return {s: min(FIXED, key=scores[s].get) for s in SEEDS}
 
 

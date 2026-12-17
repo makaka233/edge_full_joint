@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)**　最近可运行版本为 REBUILD32，工程通过，首次学习验收失败。REBUILD34 的 Actor 架构已确认，训练算法、[初始化与验收设计](research/REBUILD34/INITIALIZATION_AND_ACCEPTANCE.md)已定稿，尚未实施，本页的运行命令仍对应原实现。
+**[REBUILD35 · Agent-D 工程重构与首次学习验收](research/REBUILD35/AI_RESEARCH_REVIEW.md)**　按 [REBUILD34 设计](research/REBUILD34/AI_RESEARCH_REVIEW.md)实现逐列部署图、完整回报和单遍路径 PPO。新配置及运行说明见[复现记录](research/REBUILD35/REPRODUCTION.md)。下文保留历史版本用法。
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 

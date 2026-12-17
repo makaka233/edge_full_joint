@@ -2,7 +2,7 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
-**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 的 Actor 架构已确认，训练算法、[初始化与验收设计](research/REBUILD34/INITIALIZATION_AND_ACCEPTANCE.md)已定稿，尚未实施。当前未批准新代码或训练。
+**先读 [REBUILD35 交接记录](research/REBUILD35/AI_RESEARCH_REVIEW.md)。** REBUILD32 首次学习验收失败。REBUILD33 复核限制，REBUILD34 完成[部署设计与训练定稿](research/REBUILD34/AI_RESEARCH_REVIEW.md)。REBUILD35 获准实施和运行一条训练线，首组实测后一次性锁定规模，保留四个冻结时点及固定 R0 的配对验收。按[协议](research/REBUILD35/PROTOCOL.md)判断终点，不能据工程通过或微小波动认定学习成功。未批准额外重复、调参或改动环境。
 
 [已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练定稿](#r34-training) · [初始化与验收](#r34-acceptance) · [12 项物理定义](#2-物理模型边界)
 

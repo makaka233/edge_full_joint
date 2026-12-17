@@ -1,8 +1,14 @@
-# 边缘计算仿真与部署 · REBUILD25
+# 边缘计算仿真与部署 · REBUILD27
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD27 · 全网需求强度与异构性
+
+[验收报告](research/REBUILD27/AI_RESEARCH_REVIEW.md) · [协议与复现](research/REBUILD27/PROTOCOL.md) · [配对验收](tests/verify_rebuild27.py) · [离线复核](tests/analyze_rebuild27.py)
+
+正式环境沿用 REBUILD25。两种新增需求仅在验收构建启用。增强需求后，四个受验固定布局均无法在所有周内保持 5% 以内的可改善空间。与逐周最强固定相比，事后选择第 72 小时的保持或切换路径，A、B 汇总分别改善 0.94% 和 0.80%。没有训练或修改智能体。
 
 ## REBUILD25 · 全系统参数验收
 

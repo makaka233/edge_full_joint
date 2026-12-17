@@ -23,3 +23,27 @@
 - 全周按完整结清总时延除以计分请求数，后四天及日段按面积差除以新增接纳量，尾段计入最后时段。维持后窗至少改善 5%、连续四天均改善、全周改善的判据。分别报告相对同起点保持、相对当周最强固定、跨四周只用一份固定布局的差距。允许事后择优的数值只用于诊断，不进入策略。独立需求样本仅四周，部分随机事件跨多期，不能把窗口当作独立重复。
 
 [运行脚本](../../tests/verify_rebuild27.py) 复用上一轮的边界、记录和断点检查，仅给旧脚本增加可选的输出目录和记录函数。原始文件留在本地 `runs/results/REBUILD27/paired-r1/`。
+
+## 复核说明
+
+[运行版本 7d4e982b545ca6ad5dccf1943cf5c8baa04b86b8](https://github.com/makaka233/edge_full_joint/commit/7d4e982b545ca6ad5dccf1943cf5c8baa04b86b8) 中冻结上述模型与协议。使用同一主目录、原生 DLL 主入口及 REBUILD25 边界代码。首次构建和运行命令如下，仅用于版本复现。脚本拒绝覆盖已有 paired-r1。需要原有 Zig 工具链、REBUILD14 拒载用存档、REBUILD25 两个 DLL 及其完整 paired-r1 记录。原始文件留在本地。
+
+```powershell
+New-Item -ItemType Directory -Path runs/results/REBUILD27 -ErrorAction Stop
+$res = "runs/results/REBUILD27"
+$zig = ".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+$env:ZIG_LOCAL_CACHE_DIR = "$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR = "$PWD/$res/zig-global"
+foreach ($mode in 1,2) {
+    & $zig c++ -std=c++17 -O2 -shared -DREBUILD25_ACCEPTANCE "-DREBUILD27_MODE=$mode" simulation/native/native_api.cpp -o "$res/audit$mode.dll" 2> "$res/build$mode.log"
+    if ($LASTEXITCODE -ne 0) { Get-Content "$res/build$mode.log" -Tail 22; exit 1 }
+}
+& $zig c++ -std=c++17 -O2 -shared simulation/native/native_api.cpp -o "$res/engine.dll" 2> "$res/build.log"
+if ($LASTEXITCODE -ne 0) { Get-Content "$res/build.log" -First 22; exit 1 }
+Get-ChildItem $res -Filter *.dll
+python -B -u tests/verify_rebuild27.py 2>&1 | Tee-Object -FilePath runs/results/REBUILD27/run.log
+```
+
+仅复核已有结果的命令为 `python -B tests/analyze_rebuild27.py`，该脚本不启动仿真。先回读 REBUILD25 同一批固定周和切换，与上轮汇总逐项核对。新增两组分别读 A 和 B 子目录，每个种子、模式只用一份经核对的外生流计入统计。联合机会表从 4×8 累计计数沿时间差分。全网业务份额距离以各轨迹首 12 期总量为参考，统计其余 72 期。区域异构性计算全部 84 期。接纳结构使用全部固定布局，分别取其自身首日为基准。逐窗时延用在途面积差除以到达增量，末期合入对应尾段。
+
+全周事后选择只在同断点保持或真实执行的三条切换中比较。按各周最低全周时延择一，合并其实际时延和请求数，与四周合并最快的同一份固定矩阵比较。这个指标含有按周选择不同起点的收益。逐周再对照当周最快固定矩阵，可以区分选择初始部署与周内调整的效果。前缀仅使用前三天记录，未训练任何触发或部署策略。

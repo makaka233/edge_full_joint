@@ -1,8 +1,10 @@
 # 边缘服务部署与调度 · 仿真设计定稿与研究记录
 
-更新于 2026-12-16 · [REBUILD02 研究说明](research/REBUILD02/AI_RESEARCH_REVIEW.md) · 引擎基准 `a5f88c0baf95424b58b26db194cc852406f99510`
+更新于 2026-12-17 · [REBUILD02 研究说明](research/REBUILD02/AI_RESEARCH_REVIEW.md) · 引擎基准 `a5f88c0baf95424b58b26db194cc852406f99510`
 
-**当前进度**。第 55 节与 [REBUILD14 交接](research/REBUILD14/AI_RESEARCH_REVIEW.md) 记录多业务资源竞争和实际切换收益。第 54 节与 [REBUILD13 交接](research/REBUILD13/AI_RESEARCH_REVIEW.md) 记录通用部署与局部部署对照。第 53 节与 [REBUILD12 交接](research/REBUILD12/AI_RESEARCH_REVIEW.md) 记录新参数的动态部署验收。第 52 节记录 REBUILD11 的固定对照。第 50 节与 [REBUILD09 交接](research/REBUILD09/AI_RESEARCH_REVIEW.md) 记录有限需求源和资源表。第 51 节与 [REBUILD10 交接](research/REBUILD10/AI_RESEARCH_REVIEW.md) 记录当前观测、训练目标和短窗验收。保留原 12 项物理定义、资源分配器和固定 S。第 3.7 步原到达过程、第 4～7 节旧容量表和前轮训练记录供历史对照。
+**REBUILD25 全系统验收**　[参数表](research/REBUILD24/SYSTEM_PARAMETERS.md) · [验收报告](research/REBUILD25/AI_RESEARCH_REVIEW.md) · [冻结协议](research/REBUILD25/PROTOCOL.md)。运行版本 `8868945fe354eeacd8ba73c6056ed7a08705d841`。已完成 2464 个计分周期。工程检查通过。持续重部署收益未达标，现有有线分配规则在交叉对照中落后于均分。尚未更改正式分配算法，未训练。下列记录保留早期参数和各版本决策。
+
+**REBUILD14 及早期进度**。第 55 节与 [REBUILD14 交接](research/REBUILD14/AI_RESEARCH_REVIEW.md) 记录多业务资源竞争和实际切换收益。第 54 节与 [REBUILD13 交接](research/REBUILD13/AI_RESEARCH_REVIEW.md) 记录通用部署与局部部署对照。第 53 节与 [REBUILD12 交接](research/REBUILD12/AI_RESEARCH_REVIEW.md) 记录新参数的动态部署验收。第 52 节记录 REBUILD11 的固定对照。第 50 节与 [REBUILD09 交接](research/REBUILD09/AI_RESEARCH_REVIEW.md) 记录有限需求源和资源表。第 51 节与 [REBUILD10 交接](research/REBUILD10/AI_RESEARCH_REVIEW.md) 记录当前观测、训练目标和短窗验收。保留原 12 项物理定义、资源分配器和固定 S。第 3.7 步原到达过程、第 4～7 节旧容量表和前轮训练记录供历史对照。
 
 本页记录研究决策。**已确认**表示负责人认可的方向，**暂定**表示可用于讨论的情景假设，**待定**表示尚未选择，**后续处理**表示本阶段保留现状。任何标记均不等于代码修改授权。
 

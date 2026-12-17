@@ -13,3 +13,27 @@
 - 核对 22 阶段及路由、资源合法性、断点状态和共用前缀、外生指纹、请求守恒、时延分量和历史面积。CPU 及有线按各资源累计非空秒数和至少两个任务并存秒数记录，按计分窗统计。时延按计分请求完整结清统计，四项依次是无线、第一段有线路径、后续有线路径、CPU，已包含共享减速。
 
 合计 2464 个计分周期，164 个终点各至多一个结清周期。8 路，仿真墙钟 3900 秒，超时在周期边界停止，保留已写记录，不更换样本。先自然周，后同断点切换、交叉对照、未训练策略。原始结果位于 `runs/results/REBUILD25/paired-r1/`，禁止重复运行覆盖。复核与构建命令随交接记录提供。
+
+## 构建与复核
+
+[运行提交 8868945fe354eeacd8ba73c6056ed7a08705d841](https://github.com/makaka233/edge_full_joint/commit/8868945fe354eeacd8ba73c6056ed7a08705d841) 冻结了上述协议、引擎源码和运行入口。Windows x64，Zig 0.13.0，Python 3.11.7，NumPy 2.4.6，PyTorch 2.11.0+cpu。在主项目根目录执行，保持 Python 断言开启。旧版拒载检查需要原始 REBUILD14/paired-r1/200000-S5a.state 和同名 .demand 文件。工具链和历史存档均为本地依赖。
+
+下列命令记录本轮构建与运行，脚本拒绝覆盖已有 paired-r1。完整运行不可在本轮预算内重复执行。
+
+```powershell
+New-Item -ItemType Directory -Path runs/results/REBUILD25 -ErrorAction Stop
+$res = "runs/results/REBUILD25"
+$zig = ".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+$env:ZIG_LOCAL_CACHE_DIR = "$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR = "$PWD/$res/zig-global"
+& $zig c++ -std=c++17 -O2 -shared -DREBUILD25_ACCEPTANCE simulation/native/native_api.cpp -o "$res/audit.dll" 2> "$res/audit-build.log"
+if ($LASTEXITCODE -ne 0) { Get-Content "$res/audit-build.log" -First 22; exit 1 }
+& $zig c++ -std=c++17 -O2 -shared simulation/native/native_api.cpp -o "$res/engine.dll" 2> "$res/build.log"
+if ($LASTEXITCODE -ne 0) { Get-Content "$res/build.log" -First 22; exit 1 }
+Get-ChildItem $res -Filter *.dll
+python -B -u tests/verify_rebuild25.py 2>&1 | Tee-Object -FilePath runs/results/REBUILD25/run.log
+```
+
+仅复核已有完整结果时，在保留本轮 DLL 和全部原始文件的条件下执行 `python -B tests/analyze_rebuild25.py`。离线脚本检查 DLL 与矩阵哈希、部署可行性、共同前缀、外生机会流、分量与总时延、资源时钟以及计分期数。相同种子和布局的原规则短窗，在结清之前必须与周轨迹前四期逐字段一致。输出写入 `paired-r1/analysis.json`。对照差值按相同布局、种子和另外两个开关配对，计算 100 × (1 − 原规则平均时延 / 对照平均时延)，再对所有配对等权汇总。各组合表内时延则按实际请求数合并。
+
+本轮两种 DLL 均编译成功。首次编译产生 Zig 自带 libunwind 的 dllexport 属性警告。运行端仅使用验收构建，正式 DLL 用于目录和路径核对。两者断点格式隔离。

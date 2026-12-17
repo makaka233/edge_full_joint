@@ -1,8 +1,16 @@
-# 边缘计算仿真与部署 · REBUILD14
+# 边缘计算仿真与部署 · REBUILD25
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 
 现有连续时间离散事件环境含 32 节点、104 条有向链路、8 类服务、22 个阶段。Agent-D 在首次请求前及每 7200 秒的决策边界提交完整布局。CPU、无线和有线分配器及固定调度规则不变。未实现 Agent-T。
+
+## REBUILD25 · 全系统参数验收
+
+[整套参数](research/REBUILD24/SYSTEM_PARAMETERS.md) · [验收结论](research/REBUILD25/AI_RESEARCH_REVIEW.md) · [协议与复现](research/REBUILD25/PROTOCOL.md) · [验收脚本](tests/verify_rebuild25.py) · [离线复核](tests/analyze_rebuild25.py)
+
+本分支采用视觉与空间感知目录和 1、2.5、10 Gbit/s 网络。原路径不变，路径时间由新带宽计算。新旧存档不兼容。正式构建保留固定调度和原分配器。验收专用构建另有全网对照，断点与正式版隔离。原训练权重和按旧目录编写的验收用例请配合其对应历史版本使用。
+
+164 条轨迹均已结清。16 条固定布局自然周的合计平均时延 529.54 ms，有线占 44.37%。12 次切换均未达到持续改善判据，原有线规则在 64 组配对中均慢于均分。当前分支为已验收的研究候选，尚未定为长期训练基准。
 
 ## REBUILD14 · 多业务交叉资源竞争
 

@@ -429,13 +429,105 @@ public:
 };
 #endif
 
+#ifdef REBUILD28_ACCEPTANCE
+#if !defined(REBUILD25_ACCEPTANCE) || defined(REBUILD27_MODE)
+#error "REBUILD28 needs a separate acceptance build"
+#endif
+// Draw one whole-network state. Keep the old event process solely as a clock
+// so the same seeds retain their REBUILD27 event times and event types.
+class RegionalDemand {
+    Dynamics events;
+    Random rng;
+
+    template<size_t N>
+    std::array<double,N> dirichlet(std::array<double,N> shape) {
+        double sum=0;
+        for (double& x:shape) {
+            x=std::gamma_distribution<double>(x,1.)(rng.engine);
+            sum+=x;
+        }
+        if (!(sum>0)) throw std::logic_error("invalid demand distribution");
+        for (double& x:shape) x/=sum;
+        return shape;
+    }
+
+public:
+    std::array<Region,4> regions;
+    std::array<Curve,4> frequency{};
+    uint64_t long_count=0, short_count=0;
+
+    explicit RegionalDemand(uint64_t seed)
+        : events(seed),rng(seed+7),regions(events.regions) {
+        for (auto& f:frequency) f.from=f.target=1.;
+    }
+    double next_event() const {return events.next_event();}
+    void advance_event() {
+        const double t=next_event();
+        const bool permanent=events.next_is_long();
+        if (permanent) ++long_count; else ++short_count;
+        events.advance_event();
+
+        // All coordinates share the interpolation clock. This preserves
+        // populations in aggregate and preference sums even for nested pulses.
+        const double level=permanent?1.:rng.unit();
+        const double scale=level<.80?.20:(level<.95?.55:1.);
+        const double duration=permanent?0.:hour*std::exp(.65*rng.normal());
+        double rise=permanent?rng.wait(3*hour):duration*rng.unit();
+        double hold=permanent?0.:duration*rng.unit();
+        if (!permanent && rise>hold) std::swap(rise,hold);
+        if (rng.unit()<.20) rise=0;
+        auto update=[&](Curve& c,double x) {
+            c.expire(t);
+            const double base=c.baseline(t);
+            if (permanent) {
+                c.from=base;
+                c.target=x;
+                c.start=t;
+                c.duration=rise;
+            } else {
+                c.pulses.push_back({t,rise,hold,duration,blend(base,x,scale)});
+            }
+        };
+
+        // The sum of two independent uniforms gives the symmetric triangle.
+        const double first=rng.unit();
+        const double n=2500+1000*(first+rng.unit());
+        std::array<double,4> shape{};
+        for (int r=0;r<4;++r) shape[r]=8.*population[r]/3500.;
+        const auto spatial=dirichlet(shape);
+        const auto hot=dirichlet<5>({1,1,1,1,1});
+        const double alpha=.45+.20*rng.unit();
+        std::array<double,3> common{};
+        for (double& v:common) v=.5*(rng.unit()-.5);
+        for (int r=0;r<4;++r) {
+            auto& area=regions[r];
+            update(area[Users],n*(.45*population[r]/3500.+.55*spatial[r]));
+            update(area[Activity],.24+.12*rng.unit());
+            update(frequency[r],.85+.30*rng.unit());
+            std::array<double,5> local{};
+            for (int s=0;s<5;++s) local[s]=10*preference[r][s];
+            const auto mix=dirichlet(local);
+            for (int s=0;s<5;++s)
+                update(area[Preference+s],(.9-alpha)*preference[r][s]+alpha*hot[s]+.1*mix[s]);
+            for (int s=0;s<3;++s)
+                update(area[Device+s],1.+common[s]+.30*(rng.unit()-.5));
+        }
+    }
+};
+#endif
+
 class Generator {
     // Thinning ceiling, including one rounding allowance per region.
     static constexpr double ceiling=500;
     static_assert((4500*max_activity+4)/human_wait
                   +136*device_rate[0]*device_max[0]+96*device_rate[1]*device_max[1]
                   +228*device_rate[2]*device_max[2]<ceiling);
+#ifdef REBUILD28_ACCEPTANCE
+    static_assert(((4500+2)*.36+4)*1.15/human_wait+47.25*1.4<ceiling);
+    RegionalDemand dynamics;
+#else
     Dynamics dynamics;
+#endif
 #ifdef REBUILD27_MODE
     JointDemand joint;
 #endif
@@ -471,7 +563,10 @@ class Generator {
 #endif
         for (int r=0;r<4;++r) {
             const auto& curves=dynamics.regions[r];
-            const double human=people[r].active_count()/human_wait;
+            double human=people[r].active_count()/human_wait;
+#ifdef REBUILD28_ACCEPTANCE
+            human*=dynamics.frequency[r].value(t);
+#endif
             if (draw<human) {
                 Source s=people[r].source(marks.index(people[r].active_count()));
                 double p=marks.unit();
@@ -503,6 +598,8 @@ class Generator {
 public:
 #ifdef REBUILD27_MODE
     const JointDemand& joint_metrics() const {return joint;}
+#elif defined(REBUILD28_ACCEPTANCE)
+    const RegionalDemand& joint_metrics() const {return dynamics;}
 #endif
     explicit Generator(uint64_t seed)
         : dynamics(seed),

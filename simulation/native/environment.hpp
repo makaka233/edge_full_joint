@@ -88,7 +88,7 @@ inline double remaining(const Resource& r,double time) {
 // Only scored arrivals enter these counters, including their completions
 // during natural settlement. No statistics feed back into scheduling.
 struct Cohort {
-#ifdef REBUILD27_MODE
+#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
     array<uint64_t,4*SERVICE_COUNT> opportunities{}, admitted{};
     uint64_t sources=14695981039346656037ULL;
 #endif
@@ -117,7 +117,7 @@ class Environment {
             uint64_t bits;
             memcpy(&bits,&x.t,sizeof(bits));
             ++cohort.marks;
-#ifdef REBUILD27_MODE
+#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
             ++cohort.opportunities[x.access/8*SERVICE_COUNT+x.service];
             cohort.sources=(cohort.sources^bits)*1099511628211ULL;
             cohort.sources=(cohort.sources^uint64_t(x.user*32+x.access))*1099511628211ULL;
@@ -130,7 +130,7 @@ class Environment {
         history.record(x);
         if(scored){
             ++cohort.arrivals[x.service];
-#ifdef REBUILD27_MODE
+#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
             ++cohort.admitted[x.access/8*SERVICE_COUNT+x.service];
 #endif
             cohort.peak=max(cohort.peak,int64_t(busy.size()));
@@ -177,8 +177,8 @@ public:
     Environment(const Environment&)=delete;
     Environment& operator=(const Environment&)=delete;
     const Cohort& metrics() const {return cohort;}
-#ifdef REBUILD27_MODE
-    const demand::JointDemand& joint_metrics() const {return generator.joint_metrics();}
+#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
+    const auto& joint_metrics() const {return generator.joint_metrics();}
 #endif
     int periods() const {return window;}
     bool done() const {return engine.now>=double(window)*period && engine.settled(window);}

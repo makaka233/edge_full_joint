@@ -1,5 +1,7 @@
 # 边缘服务部署与调度 · 仿真设计定稿与研究记录
 
+**REBUILD28 联合需求验收**　[交接](research/REBUILD28/AI_RESEARCH_REVIEW.md) · [协议](research/REBUILD28/PROTOCOL.md)。运行提交 `6d45f19b174d703cae010c9c5025f5ad4ccd7b63`。3908 期及 60 个尾段全部结清，保持重放逐项一致。R2 在八周内七次为最强固定。七个断点共 21 次切换仅一次持续改善，逐周事后择优路径比当周最强固定合并改善 0.311%。14 次长期事件的区域份额转移无一次达到 20%，业务份额转移仅两次达到 20%。20%–40% 指归一化后的边际份额总变差，现有触发阈值无法代表该区间。暂不更改正式模型，不追加实验。
+
 更新于 2026-12-17 · [REBUILD02 研究说明](research/REBUILD02/AI_RESEARCH_REVIEW.md) · 引擎基准 `a5f88c0baf95424b58b26db194cc852406f99510`
 
 **REBUILD27 需求侧收尾**　[理论候选](research/REBUILD26/DEMAND_MODEL.md) · [配对验收](research/REBUILD27/AI_RESEARCH_REVIEW.md) · [冻结协议](research/REBUILD27/PROTOCOL.md)。运行版本 `7d4e982b545ca6ad5dccf1943cf5c8baa04b86b8`。新增 3840 期，全部结清。增强需求变化降低了强固定布局的跨周适应性。单独加强区域异构性未显示额外切换收益。A 为待审候选，正式需求未切换。资源随机化暂缓，环境完成后回到 Agent-D。

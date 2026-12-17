@@ -2,9 +2,9 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
-**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 为未实施的候选。当前未批准新代码或训练。
+**先读 [Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)。** REBUILD32 可运行，首次学习验收失败。REBUILD33 解释部分原因，REBUILD34 的 Actor 架构已确认，训练方案待定，尚未实施。当前未批准新代码或训练。
 
-[已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [部署候选](#r34-actor) · [训练候选](#r34-training) · [12 项物理定义](#2-物理模型边界)
+[已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练候选](#r34-training) · [12 项物理定义](#2-物理模型边界)
 
 > 接手时先读本节。第 1–55 节及各轮摘要按当时版本保留，旧文中的“当前”“定稿”“已确认”只在对应轮次有效。若有冲突，以负责人最新明确决定为准。研究方向、工程实现、验收结果和执行授权分别记录。
 
@@ -24,9 +24,9 @@
 | 旧版训练依据 | [REBUILD31 数学](research/REBUILD31/PROTOCOL.md) · [Critic 与更新](research/REBUILD31/CRITIC_AND_UPDATES.md) | 对应 REBUILD32，首组交叉估计的证明不适用于后续混合策略 |
 | 最近可运行版本 | [REBUILD32 网络](agents/deployment/joint.py) · [更新](training/joint_update.py) · [配置](configs/rebuild32.json) | 29 次更新和两版冻结评价已完成，未证实有效学习 |
 
-### 当前待确认的设计
+### 设计确认进度
 
-1. **部署生成，当前待确认**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)，用阶段与位置的联合特征比较当前及后续选择。[架构复核](research/REBUILD34/ACTOR.md#architecture-review)说明节点顺序的影响。图和矩阵代表同一张布局。这一选择独立于训练算法。
+1. **部署生成，已确认**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)，用阶段与位置的联合特征比较当前及后续选择。[架构复核](research/REBUILD34/ACTOR.md#architecture-review)说明节点顺序的影响。图和矩阵代表同一张布局。这一选择独立于训练算法。
 2. **训练信号与更新**　[整组结清、隔离价值头梯度](research/REBUILD34/CRITIC_AND_UPDATES.md)为建议。整批一次策略梯度和单遍四个小批 PPO 为互斥选项，均待确认。
 3. **验收**　初始化、预算、可重复的实质改善门槛及同环境对照待讨论。不得用极小差额作为算法有效的证据。
 
@@ -3439,13 +3439,13 @@ REBUILD32 首次学习验收失败。合并改善 0.607%，留出 8 对各有 4 
 
 <a id="r34-actor"></a>
 
-## 60. REBUILD34 第一阶段 · 联合部署 Actor 候选
+## 60. REBUILD34 第一阶段 · 联合部署 Actor 架构（已确认）
 
 **架构复核**　[推导 6e40cae7](https://github.com/makaka233/edge_full_joint/commit/6e40cae7c5de1d63ed14e636e38abf9192f859e3)。节点公共加分在阶段间比较时相消。建议全网编码一次，按实际部署边更新条件读出，区分继续添加的概率与各阶段的相对优先级。理想分布可以与节点顺序无关，实际网络仍可能出现前期过早结束和后期集中覆盖。本次只复核架构，不改变训练设计或授权。
 
 [设计提交 ec9987f018ab55a08edc0175f9f301cc5a4637bf](https://github.com/makaka233/edge_full_joint/commit/ec9987f018ab55a08edc0175f9f301cc5a4637bf) · [推导](research/REBUILD34/ACTOR.md) · [复核](research/REBUILD34/PROTOCOL.md)
 
-比较 A 逐格条件决策、B 按节点添加或结束、C 全网逐份添加。推荐 B，未获确认。一个集中式 Actor 先编码全网，随机排列节点。读本次已生成的部分矩阵，判断本列是否继续及继续时选择的阶段。精确后缀检查仅允许仍可补全的动作。结束一列不关停节点，不承担 T 的职责。提案取代旧静态逐格评分与反馈，不改变系统目标、资源规则、S 或分配器。
+比较 A 逐格条件决策、B 按节点添加或结束、C 全网逐份添加。负责人已确认按节点添加或结束（第一阶段 B），训练算法和实施授权另行确定。一个集中式 Actor 先编码全网，随机排列节点。读本次已生成的部分矩阵，判断本列是否继续及继续时选择的阶段。精确后缀检查仅允许仍可补全的动作。结束一列不关停节点，不承担 T 的职责。新设计取消旧静态逐格评分与 CPU 抽样反馈，不设固定副本目标，不改变系统目标、资源规则、S 或分配器。
 
 在初始有解和有限实数评分下，合法输出和全体合法布局正概率可达已有推导。当前配置每张矩阵至多 228 次内部选择，最终只执行一个环境动作。重放真实路径，联合对数概率求和，不除以随机路径长度。顺序偏差、过早结束、估值漂移、实际成本与学习能力仍待检验。第二阶段拟研究长周期更新，第三阶段再讨论验收门槛和预算。
 

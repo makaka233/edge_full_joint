@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)**　最近可运行版本为 REBUILD32，工程通过，首次学习验收失败。REBUILD34 只包含设计候选，本页的运行命令仍对应原实现。
+**[Agent-D 设计总览与流程图](research/REBUILD34/AI_RESEARCH_REVIEW.md)**　最近可运行版本为 REBUILD32，工程通过，首次学习验收失败。REBUILD34 的 Actor 架构已确认，训练方案待定，尚未实施，本页的运行命令仍对应原实现。
 
 [研究目标和引擎基准](research/REBUILD02/AI_RESEARCH_REVIEW.md) · [研究记录](toodo.md) · [环境验收](research/REBUILD03/AI_RESEARCH_REVIEW.md) · [部署验收](research/REBUILD04/AI_RESEARCH_REVIEW.md)
 

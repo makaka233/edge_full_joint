@@ -1,6 +1,6 @@
 # REBUILD34 · 第一、二阶段审查与复算说明
 
-本轮研究 [Actor 候选](ACTOR.md)、[两周价值估计与更新](CRITIC_AND_UPDATES.md)及[部署图输出](OUTPUT_GRAPH.md)，不运行实验。原始依据为 [REBUILD32 运行提交 ffa62f8f2bc5caaa0d04d144211e244f5f662633](https://github.com/makaka233/edge_full_joint/commit/ffa62f8f2bc5caaa0d04d144211e244f5f662633)、[上轮复核提交 257e4ec6e4e549c3835b87cd80d264eb5444c22a](https://github.com/makaka233/edge_full_joint/commit/257e4ec6e4e549c3835b87cd80d264eb5444c22a)及[已有证据](../../runs/results/REBUILD32/)。没有新增运行版本、权重、仿真或结果文件。
+本轮研究 [Actor 架构](ACTOR.md)、[两周价值估计与更新](CRITIC_AND_UPDATES.md)及[部署图输出](OUTPUT_GRAPH.md)，不运行实验。原始依据为 [REBUILD32 运行提交 ffa62f8f2bc5caaa0d04d144211e244f5f662633](https://github.com/makaka233/edge_full_joint/commit/ffa62f8f2bc5caaa0d04d144211e244f5f662633)、[上轮复核提交 257e4ec6e4e549c3835b87cd80d264eb5444c22a](https://github.com/makaka233/edge_full_joint/commit/257e4ec6e4e549c3835b87cd80d264eb5444c22a)及[已有证据](../../runs/results/REBUILD32/)。没有新增运行版本、权重、仿真或结果文件。
 
 ## 可独立核对的推导
 

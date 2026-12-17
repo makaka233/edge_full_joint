@@ -274,6 +274,19 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
 #ifdef REBUILD30_ACCEPTANCE
+// [source, destination, directed link]. Read the engine's fixed paths verbatim.
+FAST_API int rebuild32_routes(double* paths,size_t length){
+ if(!paths || length!=32*32*104)return -1;
+ std::fill_n(paths,length,0.);
+ for(int i=0;i<32;++i)for(int j=0;j<32;++j){
+   for(int h=0;h<ROUTE_L[i][j];++h){
+     const int e=ROUTE[i][j][h];
+     if(e<0 || e>=104)return -2;
+     paths[(32*i+j)*104+e]+=1.;
+   }
+ }
+ return 0;
+}
 // Current exogenous inputs only. No outcome or future-frame information.
 FAST_API int rebuild30_resources(void* x,double* out,size_t length){
  if(!x || !out || length!=157)return -1;

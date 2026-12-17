@@ -52,6 +52,10 @@ def load_library(path):
         dll.rebuild10_observe.argtypes = [handle, DoublePtr, size]
         dll.rebuild10_audit.argtypes = [handle, ct.POINTER(ct.c_int64), DoublePtr,
                                         size, ct.POINTER(ct.c_uint64)]
+    if hasattr(dll, "rebuild32_routes"):
+        dll.rebuild32_routes.argtypes = [DoublePtr, size]
+        dll.rebuild30_resources.argtypes = [handle, DoublePtr, size]
+        dll.rebuild25_audit.argtypes = [handle, DoublePtr, size]
     for fn in (dll.rebuild03_save, dll.rebuild03_restore):
         fn.argtypes = [handle, ct.c_char_p]
     return dll
@@ -64,6 +68,14 @@ def read_catalog(dll):
         args.extend((array.ctypes.data_as(DoublePtr), array.size))
     checked(dll.rebuild04_catalog(*args))
     return Catalog(*rows)
+
+
+def read_routes(dll):
+    routes = np.empty((32, 32, 104))
+    checked(dll.rebuild32_routes(routes.ctypes.data_as(DoublePtr), routes.size))
+    if not np.array_equal(routes.sum(-1) == 0, np.eye(32, dtype=bool)):
+        raise ValueError("inconsistent path incidence")
+    return routes
 
 
 class Environment:
@@ -92,6 +104,16 @@ class Environment:
         counts, delay, marks = (ct.c_int64 * 8)(), (ct.c_double * 8)(), (ct.c_uint64 * 2)()
         checked(self.dll.rebuild10_audit(self.handle, counts, delay, 8, marks))
         return dict(counts=list(counts), delay=list(delay), marks=marks[0], fingerprint=marks[1])
+
+    def resources(self):
+        frame = np.empty(157)
+        checked(self.dll.rebuild30_resources(self.handle, frame.ctypes.data_as(DoublePtr), frame.size))
+        return frame
+
+    def breakdown(self):
+        stats = np.empty(5 + 2*136)
+        checked(self.dll.rebuild25_audit(self.handle, stats.ctypes.data_as(DoublePtr), stats.size))
+        return dict(parts=stats[:4].tolist(), peak=int(stats[4]))
 
     def step(self, layout):
         if layout.shape != (22, 32) or layout.dtype != np.uint8 or not layout.flags.c_contiguous:

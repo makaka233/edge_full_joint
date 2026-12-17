@@ -12,6 +12,25 @@ class Inputs(NamedTuple):
     link: torch.Tensor     # [edge, 1]
 
 
+class Resources(NamedTuple):
+    nodes: torch.Tensor    # CPU, RAM, SSD
+    work: torch.Tensor     # current catalog, not the version of outstanding jobs
+    payload: torch.Tensor
+
+    @property
+    def feedback_cpu(self):
+        cpu = self.nodes[:, 0]
+        return cpu / cpu.max()
+
+
+def resources(frame):
+    if (frame.shape != (157,) or frame.dtype != np.float64 or not np.isfinite(frame).all()
+            or (frame <= 0).any() or frame[-1] != frame[112:134].min()):
+        raise ValueError("invalid live resource frame")
+    x = torch.from_numpy(frame)
+    return Resources(x[:96].reshape(3, 32).T, x[112:134], x[134:156])
+
+
 def encode(raw, valid):
     if raw.shape not in ((7016,), (13160,)) or not 0 <= valid <= 24:
         raise ValueError("invalid observation")

@@ -15,9 +15,11 @@ import torch
 
 from agents.deployment.feasibility import Feasibility
 from agents.deployment.inference import Deployer, load_weights
+from agents.deployment.joint import JointAgentD
 from agents.deployment.model import AgentD
 from training.a2c import update
-from training.environment import load_library, read_catalog
+from training.environment import load_library, read_catalog, read_routes
+from training.joint_update import pooled_reference, update_joint
 from training.trajectory import Lane, step_all
 
 ROOT = Path("runs/results/REBUILD06")
@@ -26,6 +28,7 @@ CONFIG = Path("configs/rebuild06.json")
 FEEDBACK_ROOT = ROOT.parent / "REBUILD07"
 CENTER_ROOT = ROOT.parent / "REBUILD08"
 RATIO_ROOT = ROOT.parent / "REBUILD10"
+JOINT_ROOT = ROOT.parent / "REBUILD32"
 
 
 def atomic(path, obj):
@@ -80,7 +83,11 @@ def finish_segment(state, folder, cfg, model, optimizer, regular):
     if optimizer is not None:
         segments = [(lane.steps, lane.boundary) for lane in lanes]
         start = perf_counter()
-        metrics = update(model, optimizer, segments, dict(cfg, regular_decisions=regular * len(lanes)))
+        batch_cfg = dict(cfg, regular_decisions=regular * len(lanes))
+        if cfg.get("joint"):
+            metrics = update_joint(model, optimizer, lanes, batch_cfg, state.get("reference"))
+        else:
+            metrics = update(model, optimizer, segments, batch_cfg)
         metrics.update(seconds=perf_counter() - start, seeds=[lane.seed for lane in lanes],
                        lengths=[len(lane.steps) for lane in lanes])
         state["updates"].append(metrics)
@@ -91,6 +98,9 @@ def finish_segment(state, folder, cfg, model, optimizer, regular):
     for lane in lanes:
         lane.steps.clear()
     if all(lane.report.done for lane in lanes):
+        if cfg.get("joint") and optimizer is not None:
+            state["reference"] = pooled_reference(lanes)
+            state["updates"][-1]["next_reference"] = state["reference"]
         state["finished"].extend(lane.result() for lane in lanes)
         state["lanes"] = []
         state["group"] += 1
@@ -108,12 +118,16 @@ def run(args, cfg, dll, catalog):
         raise ValueError("use a fresh run name, or --resume/--verify with an existing run")
     info = manifest(cfg, args.weights, folder)
     torch.manual_seed(cfg["model_seed"])
-    model = AgentD(catalog, feedback=cfg.get("feedback", False), center=cfg.get("center", False),
-                   occupancy=cfg.get("ratio_mc", False))
+    joint = cfg.get("joint", False)
+    if joint:
+        model = JointAgentD(catalog, read_routes(dll))
+    else:
+        model = AgentD(catalog, feedback=cfg.get("feedback", False), center=cfg.get("center", False),
+                       occupancy=cfg.get("ratio_mc", False))
     if args.weights:
         load_weights(model, args.weights)
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]) if mode == "train" else None
-    check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
+    check = catalog if joint else Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
     checkpoint = folder / "checkpoint.pt"
     if resume:
         # Private trusted run files contain RNG and trajectory objects.
@@ -134,7 +148,7 @@ def run(args, cfg, dll, catalog):
         atomic(checkpoint, state)
 
     def stop():
-        return (perf_counter() >= deadline or state["tick"] >= args.until_boundary
+        return (state.get("unsettled", False) or perf_counter() >= deadline or state["tick"] >= args.until_boundary
                 or len(state["updates"]) >= args.until_update)
 
     with ThreadPoolExecutor(max_workers=cfg["lanes"]) as pool:
@@ -151,20 +165,26 @@ def run(args, cfg, dll, catalog):
                 while state["lanes"] and not stop():
                     state["tick"] += 1
                     print(f"group={state['group']} boundary={state['tick']}", flush=True)
-                    step_all(pool, lanes, envs, model, check, cfg)
+                    step_all(pool, lanes, envs, model, check, cfg, state.get("reference"))
                     for lane, env in zip(lanes, envs):
-                        lane.save(env, folder, state["tick"] % 2)
+                        lane.save(env, folder, state["tick"] % 2, joint)
 
                     remaining = cfg["window_periods"] - state["offset"]
                     regular = min(remaining, cfg["steps_per_env"])
+                    if joint and mode == "train" and state["group"] == 0:
+                        regular = remaining
+                    if joint and any(not l.report.done and l.report.time >= 7200*cfg["window_periods"]
+                                     for l in lanes):
+                        state["unsettled"] = True
                     # Do not truncate the last segment at the end of arrivals.
-                    if (all(lane.report.done for lane in lanes) or
+                    if not state.get("unsettled") and (all(lane.report.done for lane in lanes) or
                             (regular < remaining and len(lanes[0].steps) == regular)):
                         finish_segment(state, folder, cfg, model, optimizer, regular)
                     state.update(model=model.state_dict(), torch_rng=torch.get_rng_state(),
                                  optimizer=optimizer.state_dict() if optimizer else None)
                     atomic(checkpoint, state)
-                    atomic(folder / "results.json", results(state, cfg, mode))
+                    if not joint or not state["lanes"] or not lanes[0].steps:
+                        atomic(folder / "results.json", results(state, cfg, mode))
             if stop():
                 break
     report = results(state, cfg, mode)
@@ -208,7 +228,13 @@ def main():
         if not cfg.get("feedback", False):
             parser.error("centered policy requires stage feedback")
         args.root = CENTER_ROOT
-    if cfg.get("ratio_mc", False):
+    if cfg.get("joint"):
+        if (cfg.get("ratio_mc") or cfg.get("peer_baseline") or cfg["block_size"] < 1
+                or not cfg.get("feedback") or not cfg.get("center")
+                or cfg["cost_scale"] != cfg["window_periods"]*7200*122.25):
+            parser.error("invalid joint configuration")
+        args.root = JOINT_ROOT
+    elif cfg.get("ratio_mc", False):
         if (cfg.get("peer_baseline") or cfg["window_periods"] != cfg["steps_per_env"]
                 or not cfg.get("center")):
             parser.error("ratio training requires a full window, centered policy and no peer baseline")
@@ -216,13 +242,15 @@ def main():
     dll = load_library(args.root / "engine.dll")
     catalog = read_catalog(dll)
     if args.command == "deploy":
-        policy = Deployer(catalog, args.weights, args.seed)
-        if ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
+        routes = read_routes(dll) if cfg.get("joint") else None
+        policy = Deployer(catalog, args.weights, args.seed, routes=routes)
+        if not policy.live and ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
                 or (policy.model.mean_logit is not None) != cfg.get("center", False)
                 or policy.model.occupancy != cfg.get("ratio_mc", False)):
             parser.error("select the configuration matching the policy weights")
         with np.load(args.observation, allow_pickle=False) as obs:
-            layout = policy.act((obs["raw"], int(obs["valid"].item())))
+            layout = policy.act((obs["raw"], int(obs["valid"].item())),
+                                obs["frame"] if policy.live else None)
         with (args.root / (args.name + ".npy")).open("xb") as out:
             np.save(out, layout)
         return

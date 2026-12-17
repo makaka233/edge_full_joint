@@ -7,22 +7,36 @@ import torch
 
 from .feasibility import Feasibility
 from .model import AgentD
-from .observation import encode
+from .joint import JointAgentD
+from .observation import encode, resources
 from .policy import decode, path_log_prob
 
 
 @torch.no_grad()
-def sample(observation, model, rng, check, remaining=1.):
+def sample(observation, model, rng, check, remaining=1., *, frame=None, reference=None):
     if rng is None:
         raise ValueError("deployment requires a policy random stream")
     start = perf_counter()
-    scores, value = model(encode(*observation), remaining)
+    if frame is None:
+        scores, value = model(encode(*observation), remaining)
+        feedback = model.feedback_cpu
+    else:
+        live = resources(frame)
+        scores, value = model(encode(*observation), live, remaining, reference)
+        feedback = live.feedback_cpu
     end_network = perf_counter()
-    decision = decode(scores.numpy(), check, rng, model.feedback_cpu)
-    log_prob = path_log_prob(scores, decision, model.feedback_cpu).item()
-    return dict(observation=observation, decision=asdict(decision), log_prob=log_prob,
-                value=value.item(), network_s=end_network - start,
-                policy_s=perf_counter() - end_network)
+    decision = decode(scores.numpy(), check, rng, feedback)
+    log_prob = path_log_prob(scores, decision, feedback).item()
+    action = dict(observation=observation, decision=asdict(decision), log_prob=log_prob,
+                  value=None if value is None else value.item(), network_s=end_network - start,
+                  policy_s=perf_counter() - end_network)
+    if frame is not None:
+        action.update(frame=frame, reference=reference)
+    return action
+
+
+def live_check(catalog, frame):
+    return Feasibility(resources(frame).nodes[:, 1:].numpy(), catalog.stages[:, 6:])
 
 
 def load_weights(model, path):
@@ -39,13 +53,23 @@ def _load_state(model, state):
 
 
 class Deployer:
-    def __init__(self, catalog, weights, policy_seed):
+    def __init__(self, catalog, weights, policy_seed, *, routes=None):
         state = torch.load(weights, map_location="cpu", weights_only=True)
-        self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state,
-                            occupancy=state["history.0.weight"].shape[1] == 72)
-        _load_state(self.model, state)
-        self.check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
+        self.catalog = catalog
         self.rng = np.random.default_rng(policy_seed)
+        self.live = routes is not None
+        if self.live != ("routes" in state):
+            raise ValueError("weight / environment architecture mismatch")
+        if self.live:
+            self.model = JointAgentD(catalog, routes)
+        else:
+            self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state,
+                                occupancy=state["history.0.weight"].shape[1] == 72)
+            self.check = Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
+        _load_state(self.model, state)
 
-    def act(self, observation):
-        return sample(observation, self.model, self.rng, self.check)["decision"]["layout"]
+    def act(self, observation, frame=None):
+        if self.live != (frame is not None):
+            raise ValueError("deployment requires matching resource inputs")
+        check = live_check(self.catalog, frame) if self.live else self.check
+        return sample(observation, self.model, self.rng, check, frame=frame)["decision"]["layout"]

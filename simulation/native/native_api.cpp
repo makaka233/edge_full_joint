@@ -273,7 +273,16 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
  catch(...){return -1;}
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
-#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
+#ifdef REBUILD29_ACCEPTANCE
+FAST_API int rebuild29_event(void* x,size_t index,double* out,size_t length){
+ if(!x || !out || length!=76)return -1;
+ const auto& log=static_cast<simulation::Environment*>(x)->joint_metrics().audit;
+ if(index>=log.size())return -1;
+ std::copy(log[index].begin(),log[index].end(),out);
+ return 0;
+}
+#endif
+#if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE) || defined(REBUILD29_ACCEPTANCE)
 FAST_API int rebuild27_audit(void* x,uint64_t* out,size_t length){
  if(!x || !out || length!=68)return -1;
  const auto& env=*static_cast<simulation::Environment*>(x);
@@ -283,7 +292,9 @@ FAST_API int rebuild27_audit(void* x,uint64_t* out,size_t length){
  out[64]=c.sources;
  out[65]=env.joint_metrics().long_count;
  out[66]=env.joint_metrics().short_count;
-#ifdef REBUILD28_ACCEPTANCE
+#ifdef REBUILD29_ACCEPTANCE
+ out[67]=29;
+#elif defined(REBUILD28_ACCEPTANCE)
  out[67]=28;
 #else
  out[67]=REBUILD27_MODE;

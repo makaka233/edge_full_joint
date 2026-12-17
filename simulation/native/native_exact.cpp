@@ -886,7 +886,9 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD28_ACCEPTANCE
+#ifdef REBUILD29_ACCEPTANCE
+ static constexpr char snapshot_tag[16]="REBUILD29SHIFT";
+#elif defined(REBUILD28_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD28REGION";
 #elif defined(REBUILD27_MODE) && REBUILD27_MODE==1
  static constexpr char snapshot_tag[16]="REBUILD27JOINT";

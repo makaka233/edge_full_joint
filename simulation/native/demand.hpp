@@ -516,13 +516,233 @@ public:
 };
 #endif
 
+#ifdef REBUILD29_ACCEPTANCE
+#if !defined(REBUILD25_ACCEPTANCE) || defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE)
+#error "REBUILD29 needs a separate acceptance build"
+#endif
+namespace transfer {
+template<size_t N> using Vector=std::array<double,N>;
+
+// Water filling with positive weights. Each non-final pass exhausts a slot.
+template<size_t N>
+Vector<N> allocate(double amount,Vector<N> room,const Vector<N>& weight) {
+    Vector<N> result{};
+    for (size_t pass=0;pass<N && amount>1e-13;++pass) {
+        double total=0;
+        for (size_t i=0;i<N;++i) if (room[i]>0) total+=weight[i];
+        if (total==0) break;
+        const double unit=amount/total;
+        for (size_t i=0;i<N;++i) {
+            const double x=std::min(room[i],unit*weight[i]);
+            room[i]-=x;
+            amount-=x;
+            result[i]+=x;
+        }
+    }
+    if (std::abs(amount)>1e-10) throw std::logic_error("transfer capacity");
+    return result;
+}
+
+// Each mask partitions probability coordinates into donors and recipients.
+// No placement or simulator outcome participates in this calculation.
+template<size_t N> struct Shares {
+    Vector<N> x{}, lower{}, upper{};
+    static constexpr int end=(1<<N)-1;
+    double capacity(int mask) const {
+        double give=0, take=0;
+        for (size_t i=0;i<N;++i) {
+            if (mask & (1<<i)) take+=upper[i]-x[i];
+            else give+=x[i]-lower[i];
+        }
+        return std::min(give,take);
+    }
+    double maximum() const {
+        double cap=0;
+        for (int m=1;m<end;++m) cap=std::max(cap,capacity(m));
+        return cap;
+    }
+    Vector<N> shift(double amount,const Vector<N>& score) const {
+        double mean=0, best=-1e100;
+        for (double v:score) mean+=v/N;
+        int mask=0;
+        for (int m=1;m<end;++m) {
+            if (capacity(m)+1e-12<amount) continue;
+            double value=0;
+            for (size_t i=0;i<N;++i) if (m & (1<<i)) value+=score[i]-mean;
+            if (value>best) {best=value;mask=m;}
+        }
+        if (!mask) throw std::logic_error("no feasible transfer");
+        Vector<N> plus{},minus{},weights{},y{};
+        for (size_t i=0;i<N;++i) {
+            const bool add=mask & (1<<i);
+            if (add) plus[i]=std::max(0.,upper[i]-x[i]);
+            else minus[i]=std::max(0.,x[i]-lower[i]);
+            weights[i]=std::exp(add?score[i]:-score[i]);
+        }
+        const auto take=allocate(amount,plus,weights);
+        const auto give=allocate(amount,minus,weights);
+        double variation=0,sum=0;
+        for (size_t i=0;i<N;++i) {
+            y[i]=x[i]+take[i]-give[i];
+            if (y[i]<lower[i]-1e-10 || y[i]>upper[i]+1e-10)
+                throw std::logic_error("share bounds");
+            sum+=y[i];
+            variation+=.5*std::abs(y[i]-x[i]);
+        }
+        if (std::abs(sum-1)>1e-9 || std::abs(variation-amount)>1e-9)
+            throw std::logic_error("share conservation");
+        return y;
+    }
+};
+
+struct Triangle {
+    double low,mode,high;
+    // Invert the CDF conditional on the feasible interval, without retries.
+    double draw(double u,double cap=1.) const {
+        if (cap<=low) return cap;
+        const double a=(mode-low)*(high-low), b=(high-mode)*(high-low);
+        if (cap<high)
+            u*=cap<mode?(cap-low)*(cap-low)/a:1-(high-cap)*(high-cap)/b;
+        return u<(mode-low)/(high-low)?low+std::sqrt(u*a):high-std::sqrt((1-u)*b);
+    }
+};
+
+class SpatialDemand {
+    Dynamics events;
+    Random rng;
+    static constexpr double nominal=122.25;
+    // Only the long trend determines the origin of the next event.
+    std::array<Curve,8> service{};
+    std::array<std::array<Curve,4>,8> spatial{};
+    Curve intensity{};
+    static double base(int s,int r) {
+        if (s<5) return population[r]*.30*preference[r][s]/human_wait;
+        return 4*(devices[r][0][s-5]+devices[r][1][s-5])*device_rate[s-5];
+    }
+public:
+    std::array<Region,4> regions;
+    std::array<Curve,4> frequency{};
+    uint64_t long_count=0,short_count=0;
+    // Header and two 8 x 4 opportunity matrices, in service-major order.
+    std::vector<Vector<76>> audit;
+    explicit SpatialDemand(uint64_t seed):events(seed),rng(seed+7),regions(events.regions) {
+        for (auto& f:frequency) f.from=f.target=1.;
+        intensity.from=intensity.target=nominal;
+        for (int s=0;s<8;++s) {
+            double sum=0;
+            for (int r=0;r<4;++r) sum+=base(s,r);
+            service[s].from=service[s].target=sum/nominal;
+            for (int r=0;r<4;++r)
+                spatial[s][r].from=spatial[s][r].target=base(s,r)/sum;
+        }
+    }
+    double next_event() const {return events.next_event();}
+    void advance_event() {
+        const double t=next_event();
+        const bool permanent=events.next_is_long();
+        if (permanent) ++long_count; else ++short_count;
+        events.advance_event();
+        const double level=permanent?1.:rng.unit();
+        const double scale=level<.80?.20:(level<.95?.55:1.);
+        const double duration=permanent?0.:hour*std::exp(.65*rng.normal());
+        double rise=permanent?rng.wait(3*hour):duration*rng.unit();
+        double hold=permanent?0.:duration*rng.unit();
+        if (!permanent && rise>hold) std::swap(rise,hold);
+        if (rng.unit()<.20) rise=0;
+        auto update=[&](Curve& c,double target) {
+            c.expire(t);
+            const double x=c.baseline(t);
+            if (permanent) c={x,target,t,rise,std::move(c.pulses)};
+            else c.pulses.push_back({t,rise,hold,duration,blend(x,target,scale)});
+        };
+
+        const double total=nominal*Triangle{.85,1.,1.15}.draw(rng.unit(),1.15);
+        Shares<8> p;
+        std::array<Shares<4>,8> q{};
+        Vector<8> scores{},weights{},capacity{},priority{};
+        for (int s=0;s<8;++s) {
+            double sum=0;
+            for (int r=0;r<4;++r) sum+=base(s,r);
+            p.x[s]=service[s].baseline(t);
+            p.lower[s]=(s<5?.30:.70)*sum/nominal;
+            p.upper[s]=(s<5?2.4:1.3)*sum/nominal;
+            scores[s]=rng.normal();
+            for (int r=0;r<4;++r) {
+                double share=base(s,r)/sum;
+                q[s].x[r]=spatial[s][r].baseline(t);
+                q[s].lower[r]=(s<5?.30:.50)*share;
+                q[s].upper[r]=s<5?.75:std::min(1.,1.6*share);
+            }
+        }
+        const Triangle business{.06,.18,.35}, geography{.12,.35,.48};
+        const double u=rng.unit(),v=rng.unit(),pmax=p.maximum();
+        const double move=business.draw(u,pmax);
+        const auto next=p.shift(move,scores);
+        double qmax=0;
+        for (int s=0;s<8;++s) {
+            weights[s]=.5*(p.x[s]+next[s]);
+            capacity[s]=weights[s]*q[s].maximum();
+            priority[s]=weights[s]*(.5+rng.unit());
+            qmax+=capacity[s];
+        }
+        const double distance=geography.draw(v,qmax);
+        const auto shares=allocate(distance,capacity,priority);
+        const double rho=rng.unit();
+        Vector<4> common{};
+        for (auto& g:common) g=rng.normal();
+        Vector<76> record{t,double(permanent),scale,rise,duration,rho,
+                          business.draw(u),pmax,move,geography.draw(v),qmax,distance};
+        std::array<Vector<4>,8> rates{};
+        Vector<4> human{};
+        double all=0;
+        for (int s=0;s<8;++s) {
+            Vector<4> direction{};
+            for (int r=0;r<4;++r)
+                direction[r]=std::sqrt(rho)*common[r]+std::sqrt(1.-rho)*rng.normal();
+            const auto dest=q[s].shift(shares[s]/weights[s],direction);
+            for (int r=0;r<4;++r) {
+                rates[s][r]=total*next[s]*dest[r];
+                record[12+4*s+r]=intensity.baseline(t)*p.x[s]*q[s].x[r];
+                record[44+4*s+r]=rates[s][r];
+                if (s<5) {human[r]+=rates[s][r];all+=rates[s][r];}
+                if (permanent) update(spatial[s][r],dest[r]);
+            }
+            if (permanent) update(service[s],next[s]);
+        }
+        if (permanent) update(intensity,total);
+        audit.push_back(record);
+
+        // Realize the target via population, activity, frequency and preferences.
+        // Reserve two users for rounding the four regional counts.
+        const double low=std::max(.24*.85,human_wait*all/4498.);
+        const double high=std::min(.36*1.15,human_wait*all/2502.);
+        if (low>high) throw std::logic_error("infeasible human rate");
+        for (int r=0;r<4;++r) {
+            const double product=blend(low,high,rng.unit());
+            const double active=blend(std::max(.24,product/1.15),
+                                      std::min(.36,product/.85),rng.unit());
+            auto& area=regions[r];
+            update(area[Users],human_wait*human[r]/product);
+            update(area[Activity],active);
+            update(frequency[r],product/active);
+            for (int s=0;s<5;++s) update(area[Preference+s],rates[s][r]/human[r]);
+            for (int s=5;s<8;++s) update(area[Device+s-5],rates[s][r]/base(s,r));
+        }
+    }
+};
+} // namespace transfer
+#endif
+
 class Generator {
     // Thinning ceiling, including one rounding allowance per region.
     static constexpr double ceiling=500;
     static_assert((4500*max_activity+4)/human_wait
                   +136*device_rate[0]*device_max[0]+96*device_rate[1]*device_max[1]
                   +228*device_rate[2]*device_max[2]<ceiling);
-#ifdef REBUILD28_ACCEPTANCE
+#ifdef REBUILD29_ACCEPTANCE
+    static_assert((4500*.36+4)*1.15/human_wait+47.25*1.15*1.3*1.6<ceiling);
+    transfer::SpatialDemand dynamics;
+#elif defined(REBUILD28_ACCEPTANCE)
     static_assert(((4500+2)*.36+4)*1.15/human_wait+47.25*1.4<ceiling);
     RegionalDemand dynamics;
 #else
@@ -564,7 +784,7 @@ class Generator {
         for (int r=0;r<4;++r) {
             const auto& curves=dynamics.regions[r];
             double human=people[r].active_count()/human_wait;
-#ifdef REBUILD28_ACCEPTANCE
+#if defined(REBUILD28_ACCEPTANCE) || defined(REBUILD29_ACCEPTANCE)
             human*=dynamics.frequency[r].value(t);
 #endif
             if (draw<human) {
@@ -598,6 +818,8 @@ class Generator {
 public:
 #ifdef REBUILD27_MODE
     const JointDemand& joint_metrics() const {return joint;}
+#elif defined(REBUILD29_ACCEPTANCE)
+    const transfer::SpatialDemand& joint_metrics() const {return dynamics;}
 #elif defined(REBUILD28_ACCEPTANCE)
     const RegionalDemand& joint_metrics() const {return dynamics;}
 #endif

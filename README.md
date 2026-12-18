@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[REBUILD48 · Agent-D 匹配策略与回报修正](research/REBUILD48/AI_RESEARCH_REVIEW.md)**　[算法定义](research/REBUILD48/DESIGN.md) · [工程复核与运行说明](research/REBUILD48/PROTOCOL.md) · [配置](configs/rebuild48.json)。前两次真实更新通过，已启动同一训练线的 168 次更新及三版配对验收流程。可在本机执行 `python -B -m training.deployment rebuild48 status` 查看最近提交的进度。学习效果待结清后核验。
+**[REBUILD48 · Agent-D 匹配策略与回报修正](research/REBUILD48/AI_RESEARCH_REVIEW.md)**　[算法定义](research/REBUILD48/DESIGN.md) · [工程复核与运行说明](research/REBUILD48/PROTOCOL.md) · [配置](configs/rebuild48.json)。本机完成 156 次更新后按要求停止。重放修正已通过离线复核，未完成冻结评估，原断点已清理。
 
 **[REBUILD47 · Agent-D 新配额首轮训练](research/REBUILD47/AI_RESEARCH_REVIEW.md)**　[运行与恢复](research/REBUILD47/PROTOCOL.md) · [配置](configs/rebuild47.json)。已完成 168 次更新和三版冻结评估，终版合并时延 5.810 秒。[验收记录](toodo.md)保留了学习结果和选址问题。其余对照及诊断已取消。
 

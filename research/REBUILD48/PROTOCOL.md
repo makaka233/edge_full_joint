@@ -23,7 +23,15 @@ check 核验引擎 SHA256、容量版本、配置、工作树、随机流和参�
 
 ## 真实验证流程
 
-实际运行版本为 [fc1403d1b05e98aa3d151537f5d18c79a8181aea](https://github.com/makaka233/edge_full_joint/commit/fc1403d1b05e98aa3d151537f5d18c79a8181aea)。按顺序使用 `python -B -u -m training.deployment rebuild48 pilot` 和 `python -B -u -m training.deployment rebuild48 launch`。二者已执行，勿重复启动。中断后先核查进程、日志及最后一次提交的状态。
+初始运行版本为 [fc1403d1b05e98aa3d151537f5d18c79a8181aea](https://github.com/makaka233/edge_full_joint/commit/fc1403d1b05e98aa3d151537f5d18c79a8181aea)。按顺序使用 `python -B -u -m training.deployment rebuild48 pilot` 和 `python -B -u -m training.deployment rebuild48 launch`。二者已执行，勿重复启动。中断后先核查进程、日志及最后一次提交的状态。
+
+### 第 157 次更新的恢复尝试（已按要求停止）
+
+原运行在第 628 期采集完成后、更新 157 提交前停止。经负责人同意，从[修正提交 e38ece6fc78840639e3775c3b2fc32950afd877d](https://github.com/makaka233/edge_full_joint/commit/e38ece6fc78840639e3775c3b2fc32950afd877d)使用 `python -B -u -m training.deployment rebuild48 resume` 尝试恢复，第 625～628 期的动作已离线复核。负责人在恢复过程中决定停止本机训练，断点和模型已清理，本机不可续训。
+
+仅 REBUILD48 训练重放对未选分支超过绝对误差阈值的行调用原单前缀读出。重算时不跟踪梯度，按原合法掩码复核整行。已选动作超差、掩码不符、复核失败或整条路径超差仍停止。对数概率阈值维持每分支 2×10⁻⁶、整路径 2×10⁻⁵。损失和梯度继续使用原批量前向结果。
+
+原元数据和校验摘要保存在本机 [before-replay-fix-156](../../runs/results/REBUILD48/before-replay-fix-156/) 与 [resume-version.json](../../runs/results/REBUILD48/resume-version.json)。活动版本字段指向修正提交，pilot.json 另存 collected_commit 标记实际试运行版本。核对训练、模型、仿真与配置目录的版本差异仅涉及两个重放相关文件，工作树与提交一致。重新保存断点时核对了参数、优化器、资格迹、参考和随机状态。恢复日志为 [resume.log](../../runs/results/REBUILD48/resume.log) 和 [resume.err](../../runs/results/REBUILD48/resume.err)，原日志未覆盖。
 
 | 原入口的子命令 | 行为 |
 | --- | --- |

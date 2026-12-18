@@ -33,3 +33,12 @@ python -B -u tests/verify_rebuild51.py run
 ```
 
 主进程写入 launch.json 和 status.json，子进程写入 progress.log、paired-r1/manifest.json、布局、计划及逐期 JSONL。清洁复现只需执行一次修正后的工程检查。
+
+## 运行后离线复核
+
+以下脚本随结果提交，不启动仿真。工作目录仍为项目根目录，保持上方 PYTHONPATH。分析脚本仅使用已经完整写入的边界。60 秒以上的单期耗时占比和四环境共用模板的比较是补充描述，不改变预定配对及 5% 判断。
+
+```powershell
+python -B -m unittest discover -s tests -p test_rebuild51.py -v
+python -B tests/analyze_rebuild51.py --final
+```

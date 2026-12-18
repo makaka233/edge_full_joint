@@ -75,14 +75,22 @@ def score_terms(lp, actions, predictions, target, horizon):
     return residual, correction, errors.square().sum(), logp.sum()*target
 
 
-def frozen_error(lp, step):
+def frozen_error(lp, step, *, recheck_row=None):
     old = torch.from_numpy(step["decision"]["log_probs"])
     mask = torch.from_numpy(step["decision"]["mask"])
     if not torch.equal(torch.isfinite(lp), mask) or not torch.equal(torch.isfinite(old), mask):
         raise ValueError("probabilities and mask disagree")
-    if not torch.allclose(lp[mask], old[mask], atol=2e-6, rtol=0):
-        raise ValueError("branch probability replay mismatch")
     actions = torch.as_tensor(step["decision"]["actions"]).long()
+    # Sampling uses one prefix at a time. Batched GEMM can round a rare
+    # unchosen branch differently. Never replace the differentiable logits.
+    mismatch = mask & ~torch.isclose(lp, old, atol=2e-6, rtol=0)
+    for row in mismatch.any(1).nonzero().flatten().tolist():
+        if recheck_row is None or mismatch[row, actions[row]]:
+            raise ValueError("branch probability replay mismatch")
+        single = recheck_row(row)
+        if (not torch.equal(torch.isfinite(single), mask[row]) or
+                not torch.allclose(single[mask[row]], old[row, mask[row]], atol=2e-6, rtol=0)):
+            raise ValueError("branch probability replay mismatch")
     error = abs(float(lp[torch.arange(len(actions)), actions].sum()) - step["log_prob"])
     if not error <= 2e-5:
         raise ValueError("path probability replay mismatch")

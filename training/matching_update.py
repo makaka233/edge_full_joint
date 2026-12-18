@@ -126,14 +126,25 @@ def flatten_grad(objective, params, retain=False):
     return torch.nn.utils.parameters_to_vector(g).detach().double()
 
 
+@torch.no_grad()
+def matching_error(actor, ctx, lp, step):
+    """Recheck only mismatched rows with the original single-prefix readout."""
+    def single(row):
+        j, prefix, mask, _, _ = actor.replay_inputs(step["decision"])
+        s = slice(row, row + 1)
+        return actor.readout(ctx, j[s], prefix[s], mask[s])[0]
+
+    return frozen_error(lp.detach(), step, recheck_row=single)
+
+
 def lane_gradients(actor, critic, catalog, block, rho, targets, weight, decay):
     """Two full Actor VJPs, plus a head-only variance diagnostic. No optimizer step."""
     log_probs, predictions, errors = [], [], []
     for t, step in enumerate(block):
         frame = step["frame"]
         validate_path(step["decision"], live_check(catalog, frame))
-        lp, _, actions, _ = replay(actor, step)
-        errors.append(frozen_error(lp.detach(), step))
+        lp, _, actions, ctx = replay(actor, step)
+        errors.append(matching_error(actor, ctx, lp, step))
         log_probs.append(lp[torch.arange(len(actions)), actions].sum())
         predictions.append(critic(encode(*step["observation"]), resources(frame),
                                   rho, BLOCK-t, step["remaining"]))

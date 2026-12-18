@@ -16,9 +16,9 @@ from agents.deployment.inference import Deployer, live_check, sample
 from agents.deployment.matching import MatchingActor, StateCritic, smooth
 from agents.deployment.observation import encode, resources
 from agents.deployment.prefix import log_distribution
-from training.branch_update import replay, segment_returns, validate_path
+from training.branch_update import frozen_error, replay, segment_returns, validate_path
 from training.environment import Environment, load_library, read_catalog, read_routes, Report
-from training.matching_update import (empty_traces, kl_parts, pair_variation, restore_traces, trace_step,
+from training.matching_update import (empty_traces, kl_parts, matching_error, pair_variation, restore_traces, trace_step,
                                       update_matching, weighted_targets)
 from training import rebuild48
 from training.paired import verify_training
@@ -228,6 +228,39 @@ class MatchingTests(unittest.TestCase):
         self.assertLess(new[1, 0], new[1, 1])
         torch.testing.assert_close(new[:, 22], lp[:, 22].detach())
         self.assertLess(float(smooth(c).norm(dim=1).max()), 1.)
+
+    def test_single_row_replay_guard(self):
+        step = self.draw(self.actor, 11)
+        lp, _, actions, ctx = replay(self.actor, step)
+        path = step["decision"]
+        mask = torch.from_numpy(path["mask"])
+        row = int(torch.where(mask[:, 22] & (actions != 22))[0][0])
+        batch = lp.detach().clone()
+        batch[row, 22] += 3e-6
+        before = batch.clone()
+        with self.assertRaisesRegex(ValueError, "branch probability"):
+            frozen_error(batch, step)
+        with patch.object(self.actor, "readout", wraps=self.actor.readout) as readout:
+            matching_error(self.actor, ctx, lp, step)
+            readout.assert_not_called()
+            matching_error(self.actor, ctx, batch, step)
+            readout.assert_called_once()
+        torch.testing.assert_close(batch, before, rtol=0, atol=0)
+        self.assertTrue(lp.requires_grad)
+        for value in (float("nan"), -torch.inf):
+            invalid = batch.clone()
+            invalid[row, 22] = value
+            with self.assertRaisesRegex(ValueError, "mask disagree"):
+                matching_error(self.actor, ctx, invalid, step)
+        sampled = lp.detach().clone()
+        sampled[row, actions[row]] += 3e-6
+        with self.assertRaisesRegex(ValueError, "branch probability"):
+            matching_error(self.actor, ctx, sampled, step)
+        with self.assertRaisesRegex(ValueError, "path probability"):
+            matching_error(self.actor, ctx, batch, dict(step, log_prob=step["log_prob"]+3e-5))
+        path["log_probs"][row, 22] += 1e-4
+        with self.assertRaisesRegex(ValueError, "branch probability"):
+            matching_error(self.actor, ctx, batch, step)
 
     def test_value_isolation_and_restore_guard(self):
         self.assertFalse(set(self.actor.parameters()) & set(self.critic.parameters()))

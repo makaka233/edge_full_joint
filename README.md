@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD42 · Agent-D 优化目标与时间影响](research/REBUILD42/AI_RESEARCH_REVIEW.md)**　[数学推导](research/REBUILD42/DECISION_MODEL.md) · [离线复核](research/REBUILD42/PROTOCOL.md)。已核查 REBUILD30 的连续切换记录与 REBUILD41 的部分训练回传。保留两周合并时延，区分当期部署、后续影响和价值估计误差。本轮无代码或实验变更，以下保留各轮当时的记录。
+
 **[REBUILD41 · Windows 服务器并行长训](research/REBUILD41/REPRODUCTION.md)**　[交接](research/REBUILD41/AI_RESEARCH_REVIEW.md) · [验收协议](research/REBUILD41/PROTOCOL.md)。三个独立种子各从零训练 1008 次更新。引擎与 R0 随分支提供。先运行 `python -B -m training.deployment remote check --jobs 3`。仅需回传 `REBUILD41-analysis.zip`。工程已核验，真实训练待负责人启动。
 
 **[REBUILD40 · Agent-D 大规模训练前研究](research/REBUILD40/AI_RESEARCH_REVIEW.md)**　复核冻结策略行为、结清段稳定性和长训成本。当前提案尚未实施，最近可运行版本为 REBUILD39。

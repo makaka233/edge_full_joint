@@ -111,6 +111,9 @@ class GraphEncoder(nn.Module):
         self.down = PathAttention()
         self.merge = layer(5 * 32, 32)
 
+    def node_scale(self):
+        return self.nodes_base.amax(0)
+
     def graph_features(self, obs, frame):
         nodes = frame.nodes.float()
         catalog = self.stages_base
@@ -122,7 +125,7 @@ class GraphEncoder(nn.Module):
         if not fits.any(1).all():
             raise ValueError("stage has no eligible host")
         hist = self.history(obs.history)
-        h = self.node(torch.cat((hist.flatten(1), nodes / self.nodes_base.amax(0),
+        h = self.node(torch.cat((hist.flatten(1), nodes / self.node_scale(),
                                  obs.old, obs.work), -1))
         edges = torch.cat((self.mbps[:, None] / self.mbps.max(), obs.link), 1)
         for graph in self.graph:

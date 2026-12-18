@@ -232,7 +232,9 @@ def main():
         if not cfg.get("feedback", False):
             parser.error("centered policy requires stage feedback")
         args.root = CENTER_ROOT
-    if cfg.get("prefix_a2c"):
+    if cfg.get("branch47"):
+        args.root = ROOT.parent / "REBUILD47"
+    elif cfg.get("prefix_a2c"):
         if cfg.get("prefix_ppo") or not cfg.get("joint"):
             parser.error("incompatible prefix configuration")
         args.root = SYNC_ROOT
@@ -255,9 +257,12 @@ def main():
         routes = read_routes(dll) if cfg.get("joint") else None
         policy = Deployer(catalog, args.weights, args.seed, routes=routes)
         from agents.deployment.prefix import PrefixAgentD
-        is_prefix = cfg.get("prefix_ppo", False) or cfg.get("prefix_a2c", False)
+        branch = cfg.get("branch47", False)
+        is_prefix = branch or cfg.get("prefix_ppo", False) or cfg.get("prefix_a2c", False)
         if (isinstance(policy.model, PrefixAgentD) != is_prefix
-                or (is_prefix and policy.model.stage_rows != cfg.get("prefix_a2c", False))):
+                or branch != hasattr(dll, "rebuild47_capacity_version")
+                or (is_prefix and policy.model.branch != branch)
+                or (is_prefix and not branch and policy.model.stage_rows != cfg.get("prefix_a2c", False))):
             parser.error("model and deployment configuration disagree")
         if not policy.live and ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
                 or (policy.model.mean_logit is not None) != cfg.get("center", False)
@@ -273,7 +278,7 @@ def main():
                                cfg["steps_per_env"], cfg["window_periods"]) < 1
             or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):
         parser.error("invalid configuration")
-    if cfg.get("prefix_ppo") or cfg.get("prefix_a2c"):
+    if cfg.get("prefix_ppo") or cfg.get("prefix_a2c") or cfg.get("branch47"):
         from training.prefix_run import run_prefix
         run_prefix(args, cfg, dll, catalog)
     else:

@@ -70,7 +70,10 @@ class Deployer:
         if self.live != ("routes" in state):
             raise ValueError("weight / environment architecture mismatch")
         if self.live:
-            if "match.0.weight" in state:
+            if "capacity47" in state:
+                from .branch import BranchAgentD
+                self.model = BranchAgentD(catalog, routes)
+            elif "match.0.weight" in state:
                 rows = state["stage_head.1.weight"].shape == (22, 64)
                 self.model = PrefixAgentD(catalog, routes, stage_rows=rows)
             else:

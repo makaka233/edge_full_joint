@@ -274,6 +274,9 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
 #ifdef REBUILD30_ACCEPTANCE
+#ifdef REBUILD47_CAPACITY
+FAST_API int rebuild47_capacity_version(){return 47;}
+#endif
 // [source, destination, directed link]. Read the engine's fixed paths verbatim.
 FAST_API int rebuild32_routes(double* paths,size_t length){
  if(!paths || length!=32*32*104)return -1;

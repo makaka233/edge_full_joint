@@ -49,14 +49,18 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     mode = "train" if train else "eval"
     groups = (args.groups or cfg["train_groups"]) if train else 1
     periods = cfg["window_periods"]
-    sync = cfg.get("prefix_a2c", False)
+    branch = cfg.get("branch47", False)
+    sync = cfg.get("prefix_a2c", False) or branch
     segmented = train and sync
     size = cfg["steps_per_env"]
     if (not cfg["joint"] or size != (4 if sync else periods) or periods != 168 or
             cfg["lanes"] != 8 or cfg["cost_scale"] != 147873600 or groups < 1 or
             (train and fixed is not None) or cfg["seed_stride"] != 16):
         raise ValueError("invalid prefix protocol")
-    if sync and (cfg["gamma"] != 1 or cfg["gae_lambda"] != .5 or cfg["reference_segments"] != 42
+    if branch and (cfg.get("prefix_a2c") or cfg["block_size"] != 4 or "gae_lambda" in cfg
+                   or not hasattr(dll, "rebuild47_capacity_version") or dll.rebuild47_capacity_version() != 47):
+        raise ValueError("wrong branch configuration or capacity DLL")
+    if sync and (cfg["gamma"] != 1 or (not branch and cfg["gae_lambda"] != .5) or cfg["reference_segments"] != 42
                  or cfg["block_size"] < 1 or groups > cfg["train_groups"] or cfg.get("prefix_ppo")
                  or (train and args.weights is not None)):
         raise ValueError("invalid REBUILD39 protocol")
@@ -70,10 +74,24 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     info.update(mode=mode, fixed=fixed is not None)
     torch.manual_seed(cfg["model_seed"])
     stream = None if sync else np.random.default_rng(cfg["shuffle_seed"])
-    model = PrefixAgentD(catalog, read_routes(dll), stage_rows=sync)
+    predictor = None
+    if branch:
+        from agents.deployment.branch import BranchAgentD, BranchPredictor
+        from .branch_update import update_branch
+        model = BranchAgentD(catalog, read_routes(dll))
+        if train:
+            predictor = BranchPredictor()
+    else:
+        if hasattr(dll, "rebuild47_capacity_version"):
+            raise ValueError("new capacity requires REBUILD47 config")
+        model = PrefixAgentD(catalog, read_routes(dll), stage_rows=sync)
     if args.weights:
         load_weights(model, args.weights)
-    opts = optimizers(model, cfg) if train else ()
+    if predictor is not None:
+        opts = (torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]),
+                torch.optim.Adam(predictor.parameters(), lr=cfg["predictor_lr"]))
+    else:
+        opts = optimizers(model, cfg) if train else ()
     lanes, tick, group = [], 0, 0
     history, updates = [], 0
     if resume:
@@ -81,6 +99,8 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
         if saved["manifest"] != info:
             raise ValueError("incompatible run")
         model.load_state_dict(saved["model"])
+        if predictor is not None:
+            predictor.load_state_dict(saved["predictor"])
         for opt, data in zip(opts, saved["optimizers"], strict=True):
             opt.load_state_dict(data)
         torch.set_rng_state(saved["torch_rng"])
@@ -104,6 +124,7 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     def save():
         # Store bulky observations once. Only the final atomic checkpoint commits a tick.
         atomic(checkpoint, dict(manifest=info, model=model.state_dict(),
+                                **({"predictor": predictor.state_dict()} if predictor is not None else {}),
                                 optimizers=[opt.state_dict() for opt in opts],
                                 torch_rng=torch.get_rng_state(),
                                 shuffle=stream.bit_generator.state if stream is not None else None,
@@ -132,7 +153,11 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
                     # A completed segment is saved before and after its update. Restoring
                     # the first checkpoint reuses the same actions, never another step.
                     if segmented and tick == size*(updates+1):
-                        metrics = update_segment(model, opts, lanes, cfg, history, updates+1)
+                        if branch:
+                            metrics = update_branch(model, predictor, opts, lanes, cfg,
+                                                    history, updates+1, catalog)
+                        else:
+                            metrics = update_segment(model, opts, lanes, cfg, history, updates+1)
                         updates += 1
                         atomic(folder/f"update-{updates:03}.json", metrics)
                         atomic(folder/f"policy-{updates:03}.pt", model.state_dict())

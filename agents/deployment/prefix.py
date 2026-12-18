@@ -56,6 +56,10 @@ class Context(NamedTuple):
     sources: torch.Tensor
     progress: torch.Tensor
     global_h: torch.Tensor
+    # Optional REBUILD47 features computed once per external decision.
+    priority: torch.Tensor | None = None
+    location_score: torch.Tensor | None = None
+    relative: torch.Tensor | None = None
 
 
 class StageRows(nn.Module):
@@ -71,7 +75,7 @@ class StageRows(nn.Module):
 
 
 class PrefixAgentD(GraphEncoder):
-    def __init__(self, catalog, routes, *, stage_rows=False):
+    def __init__(self, catalog, routes, *, stage_rows=False, branch=False):
         super().__init__(catalog, routes)
         self.first = layer(16 + 3, 16)
         self.location = layer(32 + 3, 16)
@@ -83,6 +87,9 @@ class PrefixAgentD(GraphEncoder):
         # Three selected-host messages and counts, residual, covered/selected/legal
         self.match = layer(fixed + 3 * 17 + 2 + 3, 32)
         context = 64 + 2 + 1 + 32 + 32 + 3
+        self.branch = branch
+        if branch:
+            return  # BranchAgentD owns its readouts and separate training predictor.
         self.continue_head = nn.Sequential(layer(context, 64), nn.Linear(64, 1))
         self.stage_rows = stage_rows
         self.stage_head = nn.Sequential(layer(32 + context, 64),
@@ -97,7 +104,7 @@ class PrefixAgentD(GraphEncoder):
     def prepare(self, obs, frame, order):
         h, z, g, fits, global_h, hist, backlog, stages = self.graph_features(obs, frame)
         rank = torch.as_tensor(order).long().argsort()
-        nodes = frame.nodes.float() / self.nodes_base.amax(0)
+        nodes = frame.nodes.float() / self.node_scale()
         future = (rank[:, None] < rank[None, :])[:, None, :] & fits[None]
         options = self.alternative(torch.cat((g, nodes.expand(22, -1, -1)), 2))
         later = torch.einsum("jiv,ivd->jid", future.float(), options) / 32
@@ -115,7 +122,7 @@ class PrefixAgentD(GraphEncoder):
         ap = hist[:, self.service[start]].transpose(0, 1).expand(32, -1, -1, -1)
         demand = self.first(torch.cat((ap, path_features(start, True)), -1)).mean(2)
         demand = g.new_zeros(32, 22, 16).index_copy(1, start, demand)
-        need = stages[:, 6:] / self.nodes_base.amax(0)[1:]
+        need = stages[:, 6:] / self.node_scale()[1:]
         fixed = torch.cat((z.expand(32, -1, -1), h[:, None].expand(-1, 22, -1),
                            g.transpose(0, 1), demand, later, future.float().mean(2, keepdim=True),
                            need.expand(32, -1, -1)), 2)
@@ -138,12 +145,12 @@ class PrefixAgentD(GraphEncoder):
         return Context(fixed, h, g.transpose(0, 1), nodes[:, 1:], msg, sources,
                        rank.float()[:, None] / 32, global_h)
 
-    def readout(self, ctx, j, selected, mask):
+    def prefix_features(self, ctx, j, selected, mask):
         """Online uses one prefix. Replay batches the exact same prefix function."""
         rows = torch.arange(len(j))
         col = selected.transpose(1, 2)[rows, j]
         used = col @ self.stages_base[:, 6:]
-        room = ctx.room[j] - used / self.nodes_base.amax(0)[1:]
+        room = ctx.room[j] - used / self.node_scale()[1:]
         covered = selected.any(2).float()
         legal = mask[:, :END].float()
         weights = selected[:, ctx.sources]
@@ -154,11 +161,16 @@ class PrefixAgentD(GraphEncoder):
         c = torch.cat((ctx.hosts[j], room, ctx.progress[j], chosen, u.mean(1),
                        legal.mean(1, keepdim=True), covered.mean(1, keepdim=True),
                        mask[:, END:].float()), 1)
+        return u, c
+
+    def readout(self, ctx, j, selected, mask):
+        u, c = self.prefix_features(ctx, j, selected, mask)
         add = self.continue_head(c).squeeze(-1)
         scores = self.stage_head(torch.cat((u, c[:, None].expand(-1, 22, -1)), 2)).squeeze(-1)
         return log_distribution(add, scores, mask)
 
-    def replay(self, ctx, path):
+    @staticmethod
+    def replay_inputs(path):
         actions = torch.as_tensor(path["actions"]).long()
         mask = torch.from_numpy(path["mask"])
         rows = torch.arange(len(actions))
@@ -167,6 +179,10 @@ class PrefixAgentD(GraphEncoder):
         changes = torch.zeros(len(j), 23, 32)
         changes[rows, actions, j] = 1
         prefix = (changes.cumsum(0) - changes)[:, :END]
+        return j, prefix, mask, rows, actions
+
+    def replay(self, ctx, path):
+        j, prefix, mask, rows, actions = self.replay_inputs(path)
         distribution = self.readout(ctx, j, prefix, mask)
         return distribution[rows, actions]
 

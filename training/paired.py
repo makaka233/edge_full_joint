@@ -31,6 +31,34 @@ def map_layout(layout, cat, ram, ssd):
     return result
 
 
+CAPACITY47 = ((3, 24, 192), (6, 32, 256), (3, 40, 384), (4, 16, 384),
+              (8, 20, 448), (4, 24, 640), (4, 40, 640))
+PREVIOUS = ((20, 128), (24, 128), (28, 128), (16, 320),
+            (16, 384), (16, 448), (32, 384))
+
+
+def fixed47(layout, cat, frame, *, extend=False):
+    """Evaluation only. Recover the old group identity before mapping R0."""
+    limits = frame[32:96].reshape(2, 32).T
+    previous = np.empty_like(limits)
+    for (count, ram, ssd), old in zip(CAPACITY47, PREVIOUS, strict=True):
+        slots = (limits == [ram, ssd]).all(1)
+        require(slots.sum() == count, "unexpected capacity group")
+        previous[slots] = old
+    x = map_layout(layout, cat, *previous.T)
+    costs = cat.stages[:, 6:]
+    if extend:
+        # V is always the last stage of each chain. Never consult outcomes.
+        last = np.flatnonzero(np.r_[np.diff(cat.stages[:, 0]) != 0, True])
+        for j, room in enumerate(limits - x.T @ costs):
+            fit = [i for i in last if not x[i, j] and (costs[i] <= room).all()]
+            if fit:
+                i = min(fit, key=lambda k: (not x[k-1, j], x[k].sum(), k))
+                x[i, j] = 1
+    require((x.T @ costs <= limits).all() and x.any(1).all(), "invalid fixed control")
+    return x
+
+
 def check_group(path):
     result = read(path)
     require(len(result["trajectories"]) == 8, "missing lanes")
@@ -71,7 +99,7 @@ def checkpoint(folder, tick):
     return saved
 
 
-def verify_training(folder, groups):
+def verify_training(folder, groups, *, branch=False):
     saved = checkpoint(folder, 168*groups)
     require(saved["group"] == groups and not saved["lanes"], "incomplete training")
     history = []
@@ -85,11 +113,17 @@ def verify_training(folder, groups):
             if history:
                 d, n = map(sum, zip(*history))
                 np.testing.assert_allclose(u["reference_s"], d/n)
-            if j == 41:
+            if j == 41 and not branch:
                 np.testing.assert_array_equal(u["boundary_values"], np.zeros(8))
             rows = [s for lane in result["trajectories"] for s in lane["steps"][4*j:4*j+4]]
             require(all(s["policy_version"] == number-1 for s in rows), "wrong version")
             require(u["arrived"] == sum(s["arrivals"] for s in rows), "wrong segment count")
             np.testing.assert_allclose(u["area_s"], sum(s["cost"] for s in rows)*147873600)
+            if branch:
+                rewards = [s["cost"]*(-168) + rho*s["arrivals"]/880200
+                           for rho, lane in zip(u["reference_s"], result["trajectories"], strict=True)
+                           for s in lane["steps"][4*j:4*j+4]]
+                r = np.array(rewards).reshape(8, 4)
+                np.testing.assert_allclose(u["returns"], r[:, ::-1].cumsum(1)[:, ::-1], atol=1e-10)
             history = (history+[(u["area_s"], u["arrived"])])[-42:]
     require(history == saved["references"], "reference window differs")

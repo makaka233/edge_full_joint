@@ -51,8 +51,13 @@ struct Profile {
         seed=demand_seed;
         demand::Random random(seed ^ 0x3a75b923c866a107ULL);
         struct Group {int count; double memory,disk;};
+#ifdef REBUILD47_CAPACITY
+        constexpr Group groups[]={{3,24,192},{6,32,256},{3,40,384},
+                                  {4,16,384},{8,20,448},{4,24,640},{4,40,640}};
+#else
         constexpr Group groups[]={{3,20,128},{6,24,128},{3,28,128},
                                   {4,16,320},{8,16,384},{4,16,448},{4,32,384}};
+#endif
         std::array<int,32> nodes{};
         std::iota(nodes.begin(),nodes.end(),0);
         std::shuffle(nodes.begin(),nodes.end(),random.engine);

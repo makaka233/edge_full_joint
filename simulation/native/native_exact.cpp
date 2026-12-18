@@ -967,7 +967,9 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD30_ACCEPTANCE
+#ifdef REBUILD47_CAPACITY
+ static constexpr char snapshot_tag[16]="REBUILD47CAP";
+#elif defined(REBUILD30_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD30RES";
 #elif defined(REBUILD29_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD29SHIFT";

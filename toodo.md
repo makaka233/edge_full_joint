@@ -2,7 +2,9 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
-**[REBUILD37 第二阶段理论研究](research/REBUILD37/AI_RESEARCH_REVIEW.md)**　候选为 8 路各 4 期同步 A2C，使用滚动参考、单标量成本 Critic 和短段 GAE。已记录参考滞后、边界估值及跨版本状态误差。参数待确认，未获实施和实验授权。第三阶段拟审视 Actor 的阶段与选址区分能力。
+**[REBUILD38 第三阶段理论研究](research/REBUILD38/AI_RESEARCH_REVIEW.md)**　已复核初始和更新 64 后的实际路径。阶段评分共享末层会消去公共特征，现有阶段差异很小。方案 A 保留旧头，建议 B 仅按阶段分开最后一行评分权重。待确认，未获实施或实验授权。
+
+**[REBUILD37 第二阶段理论研究](research/REBUILD37/AI_RESEARCH_REVIEW.md)**　负责人已确认同步 A2C、短段 GAE 初值 0.5 和每路 4 期更新。配套方案为 8 路、滚动参考和单标量成本 Critic。已记录参考滞后、边界估值及跨版本状态误差。未实施。
 
 **[REBUILD36 第一阶段理论研究](research/REBUILD36/AI_RESEARCH_REVIEW.md)**　保留两周统计窗口及两小时部署周期，建议用单期转移研究当期反馈与后续价值差异。尚未确定回报步数和更新间隔。下一阶段须共同解决参考时延的可用时刻与短步估计偏差。未批准新机制、代码或实验。
 

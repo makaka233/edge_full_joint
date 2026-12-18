@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD38 · Agent-D 阶段选择与位置表达能力](research/REBUILD38/AI_RESEARCH_REVIEW.md)**　第二阶段三项训练选择已确认。第三阶段给出评分末层候选，尚未实施。
+
 **[REBUILD37 · Agent-D 训练算法与更新频率](research/REBUILD37/AI_RESEARCH_REVIEW.md)**　在线参考时延、短段同步 A2C 与优势估计候选方案。仅理论研究，尚未实施。
 
 **[REBUILD36 · Agent-D 决策时间尺度与跨期信用分配](research/REBUILD36/AI_RESEARCH_REVIEW.md)**　两周统计目标与短步训练估计的理论推导。当前可运行版本 REBUILD35 已停训。本轮仅文档。

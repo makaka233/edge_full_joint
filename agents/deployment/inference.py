@@ -55,7 +55,7 @@ def load_weights(model, path):
 
 def _load_state(model, state):
     for name, value in model.named_buffers():
-        if not torch.equal(value, state[name]):
+        if name not in state or not torch.equal(value, state[name]):
             raise ValueError(f"model / environment mismatch in {name}")
     model.load_state_dict(state)
     model.eval()
@@ -70,7 +70,10 @@ class Deployer:
         if self.live != ("routes" in state):
             raise ValueError("weight / environment architecture mismatch")
         if self.live:
-            if "capacity47" in state:
+            if "capacity48" in state and "bilinear" in state:
+                from .matching import MatchingActor
+                self.model = MatchingActor(catalog, routes)
+            elif "capacity47" in state:
                 from .branch import BranchAgentD
                 self.model = BranchAgentD(catalog, routes)
             elif "match.0.weight" in state:

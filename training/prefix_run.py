@@ -1,4 +1,4 @@
-"""Continuous prefix deployment with whole-group PPO or short-segment A2C."""
+"""Continuous prefix deployment with whole-group or synchronous segment updates."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import replace
@@ -50,20 +50,25 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     groups = (args.groups or cfg["train_groups"]) if train else 1
     periods = cfg["window_periods"]
     branch = cfg.get("branch47", False)
-    sync = cfg.get("prefix_a2c", False) or branch
+    matching = cfg.get("matching48", False)
+    sync = cfg.get("prefix_a2c", False) or branch or matching
     segmented = train and sync
     size = cfg["steps_per_env"]
     if (not cfg["joint"] or size != (4 if sync else periods) or periods != 168 or
             cfg["lanes"] != 8 or cfg["cost_scale"] != 147873600 or groups < 1 or
             (train and fixed is not None) or cfg["seed_stride"] != 16):
         raise ValueError("invalid prefix protocol")
-    if branch and (cfg.get("prefix_a2c") or cfg["block_size"] != 4 or "gae_lambda" in cfg
+    if matching and (branch or cfg["trace_decay"] != .75 or cfg["critic_lr"] <= 0
+                     or "predictor_lr" in cfg or fixed is not None):
+        raise ValueError("invalid REBUILD48 training configuration")
+    if (matching or branch) and (cfg.get("prefix_a2c") or cfg["block_size"] != 4 or "gae_lambda" in cfg
                    or not hasattr(dll, "rebuild47_capacity_version") or dll.rebuild47_capacity_version() != 47):
         raise ValueError("wrong branch configuration or capacity DLL")
-    if sync and (cfg["gamma"] != 1 or (not branch and cfg["gae_lambda"] != .5) or cfg["reference_segments"] != 42
+    if sync and (cfg["gamma"] != 1 or (not (matching or branch) and cfg["gae_lambda"] != .5)
+                 or cfg["reference_segments"] != (3 if matching else 42)
                  or cfg["block_size"] < 1 or groups > cfg["train_groups"] or cfg.get("prefix_ppo")
                  or (train and args.weights is not None)):
-        raise ValueError("invalid REBUILD39 protocol")
+        raise ValueError("invalid synchronous deployment protocol")
     validate_seeds(cfg, groups)
     folder = args.root/args.name
     checkpoint = folder/"checkpoint.pt"
@@ -74,8 +79,16 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     info.update(mode=mode, fixed=fixed is not None)
     torch.manual_seed(cfg["model_seed"])
     stream = None if sync else np.random.default_rng(cfg["shuffle_seed"])
-    predictor = None
-    if branch:
+    predictor = critic = traces = None
+    if matching:
+        from agents.deployment.matching import MatchingActor, StateCritic
+        from .matching_update import empty_traces, restore_traces, update_matching
+        routes = read_routes(dll)
+        model = MatchingActor(catalog, routes)
+        if train:
+            critic = StateCritic(catalog, routes)
+            traces = empty_traces(model)
+    elif branch:
         from agents.deployment.branch import BranchAgentD, BranchPredictor
         from .branch_update import update_branch
         model = BranchAgentD(catalog, read_routes(dll))
@@ -87,7 +100,10 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
         model = PrefixAgentD(catalog, read_routes(dll), stage_rows=sync)
     if args.weights:
         load_weights(model, args.weights)
-    if predictor is not None:
+    if critic is not None:
+        opts = (torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]),
+                torch.optim.Adam(critic.parameters(), lr=cfg["critic_lr"]))
+    elif predictor is not None:
         opts = (torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]),
                 torch.optim.Adam(predictor.parameters(), lr=cfg["predictor_lr"]))
     else:
@@ -99,6 +115,9 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
         if saved["manifest"] != info:
             raise ValueError("incompatible run")
         model.load_state_dict(saved["model"])
+        if critic is not None:
+            critic.load_state_dict(saved["critic"])
+            restore_traces(traces, saved, model)
         if predictor is not None:
             predictor.load_state_dict(saved["predictor"])
         for opt, data in zip(opts, saved["optimizers"], strict=True):
@@ -123,7 +142,10 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
 
     def save():
         # Store bulky observations once. Only the final atomic checkpoint commits a tick.
+        extra = {} if critic is None else dict(critic=critic.state_dict(), traces=traces,
+                                               trace_order=[k for k, _ in model.named_parameters()])
         atomic(checkpoint, dict(manifest=info, model=model.state_dict(),
+                                **extra,
                                 **({"predictor": predictor.state_dict()} if predictor is not None else {}),
                                 optimizers=[opt.state_dict() for opt in opts],
                                 torch_rng=torch.get_rng_state(),
@@ -153,7 +175,10 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
                     # A completed segment is saved before and after its update. Restoring
                     # the first checkpoint reuses the same actions, never another step.
                     if segmented and tick == size*(updates+1):
-                        if branch:
+                        if matching:
+                            metrics = update_matching(model, critic, opts, lanes, cfg, history,
+                                                      traces, updates+1, catalog)
+                        elif branch:
                             metrics = update_branch(model, predictor, opts, lanes, cfg,
                                                     history, updates+1, catalog)
                         else:
@@ -197,6 +222,8 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
                           mean_ms=1000*sum(l.report.delay for l in lanes)/sum(l.report.arrived for l in lanes))
             if segmented:
                 result["elapsed_s_this_invocation"] = result.pop("collect_s_this_invocation")
+            if matching:
+                result["performance_reward_s"] = -result["mean_ms"] / 1000
                 result.pop("update_s")
             atomic(folder/f"group-{group:03}.json", result)
             lanes = []

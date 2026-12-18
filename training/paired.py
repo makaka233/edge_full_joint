@@ -85,10 +85,10 @@ def compare(rows, a, b):
                 passed=gain >= .05 and faster >= 6 and worse <= 1)
 
 
-def checkpoint(folder, tick):
+def checkpoint(folder, tick, *, reference_segments=42):
     saved = torch.load(folder/"checkpoint.pt", map_location="cpu", weights_only=False)
     require(saved["tick"] == tick and saved["updates"] == tick//4 and
-            len(saved["references"]) == min(tick//4, 42), "incorrect committed boundary")
+            len(saved["references"]) == min(tick//4, reference_segments), "incorrect committed boundary")
     weights = torch.load(folder/f"policy-{tick//4:03}.pt", map_location="cpu", weights_only=True)
     require(all(torch.equal(v, saved["model"][k]) for k, v in weights.items()),
             "checkpoint and policy differ")
@@ -99,12 +99,21 @@ def checkpoint(folder, tick):
     return saved
 
 
-def verify_training(folder, groups, *, branch=False):
-    saved = checkpoint(folder, 168*groups)
+def verify_training(folder, groups, *, branch=False, matching=False):
+    window = 3 if matching else 42
+    saved = checkpoint(folder, 168*groups, reference_segments=window)
+    if matching:
+        require("critic" in saved and "predictor" not in saved and
+                not saved["traces"].count_nonzero(), "terminal trace or value state")
     require(saved["group"] == groups and not saved["lanes"], "incomplete training")
     history = []
     for g in range(1, groups+1):
         result = check_group(folder/f"group-{g:03}.json")
+        if matching:
+            reports = [l["report"] for l in result["trajectories"]]
+            mean = sum(r["delay"] for r in reports) / sum(r["arrived"] for r in reports)
+            np.testing.assert_allclose([result["mean_ms"], result["performance_reward_s"]],
+                                       [1000*mean, -mean])
         for j in range(42):
             number = 42*(g-1)+j+1
             u = read(folder/f"update-{number:03}.json")
@@ -113,17 +122,33 @@ def verify_training(folder, groups, *, branch=False):
             if history:
                 d, n = map(sum, zip(*history))
                 np.testing.assert_allclose(u["reference_s"], d/n)
-            if j == 41 and not branch:
+            if j == 41 and not (branch or matching):
                 np.testing.assert_array_equal(u["boundary_values"], np.zeros(8))
             rows = [s for lane in result["trajectories"] for s in lane["steps"][4*j:4*j+4]]
             require(all(s["policy_version"] == number-1 for s in rows), "wrong version")
             require(u["arrived"] == sum(s["arrivals"] for s in rows), "wrong segment count")
             np.testing.assert_allclose(u["area_s"], sum(s["cost"] for s in rows)*147873600)
-            if branch:
+            if branch or matching:
                 rewards = [s["cost"]*(-168) + rho*s["arrivals"]/880200
                            for rho, lane in zip(u["reference_s"], result["trajectories"], strict=True)
                            for s in lane["steps"][4*j:4*j+4]]
                 r = np.array(rewards).reshape(8, 4)
-                np.testing.assert_allclose(u["returns"], r[:, ::-1].cumsum(1)[:, ::-1], atol=1e-10)
-            history = (history+[(u["area_s"], u["arrived"])])[-42:]
+                if matching:
+                    if not history:
+                        a = np.array([s["cost"] for s in rows]).reshape(8, 4).sum(1)*147873600
+                        n = np.array([s["arrivals"] for s in rows]).reshape(8, 4).sum(1)
+                        np.testing.assert_allclose(u["reference_s"], (a.sum()-a)/(n.sum()-n))
+                    np.testing.assert_allclose(u["rewards"], r, atol=1e-10)
+                    y = r.copy()
+                    for t in (2, 1, 0):
+                        y[:, t] += .75*y[:, t+1]
+                    np.testing.assert_allclose(u["returns"], y, atol=1e-10)
+                    w = np.array([2.734375, 2.3125, 1.75, 1.])
+                    np.testing.assert_allclose(u["target_weight"], w)
+                    np.testing.assert_allclose(u["advantages"], y-w*u["values"], atol=1e-10)
+                    if j == 0:
+                        require(u["history_grad"] == 0., "trace leaked across episodes")
+                else:
+                    np.testing.assert_allclose(u["returns"], r[:, ::-1].cumsum(1)[:, ::-1], atol=1e-10)
+            history = (history+[(u["area_s"], u["arrived"])])[-window:]
     require(history == saved["references"], "reference window differs")

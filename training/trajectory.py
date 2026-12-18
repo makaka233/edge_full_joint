@@ -147,7 +147,8 @@ def step_all(pool, lanes, envs, model, check, cfg, reference=None, *, fixed=None
                 layout = fixed(lane.seed, frame)
                 live_check(check, frame).validate(layout)
                 action = dict(frame=frame, decision=dict(layout=layout))
-            if cfg.get("prefix_ppo") or cfg.get("prefix_a2c") or cfg.get("branch47"):
+            if (cfg.get("prefix_ppo") or cfg.get("prefix_a2c") or cfg.get("branch47")
+                    or cfg.get("matching48")):
                 import hashlib
                 action["frame_sha"] = hashlib.sha256(frame.tobytes()).hexdigest()
             run_step = advance_joint

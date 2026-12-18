@@ -2,6 +2,8 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
+**REBUILD35 已于 2026-12-18 09 时 51 分按负责人要求停止。** 16 组结清，64 次更新，保留第 17 组第 148 期断点。本轮未能交付经验证有效的策略，记为研究目标未达成。配对验收未执行，未授权续训或补评。详见[终止记录](research/REBUILD35/AI_RESEARCH_REVIEW.md)。
+
 **先读 [REBUILD35 交接记录](research/REBUILD35/AI_RESEARCH_REVIEW.md)。** REBUILD32 首次学习验收失败。REBUILD33 复核限制，REBUILD34 完成[部署设计与训练定稿](research/REBUILD34/AI_RESEARCH_REVIEW.md)。REBUILD35 获准实施和运行一条训练线，首组实测后一次性锁定规模，保留四个冻结时点及固定 R0 的配对验收。按[协议](research/REBUILD35/PROTOCOL.md)判断终点，不能据工程通过或微小波动认定学习成功。未批准额外重复、调参或改动环境。
 
 [已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练定稿](#r34-training) · [初始化与验收](#r34-acceptance) · [12 项物理定义](#2-物理模型边界)

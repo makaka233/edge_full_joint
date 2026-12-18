@@ -182,6 +182,9 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["remote"]:
+        from training.remote import main
+        sys.exit(main(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] in ("train", "evaluate", "deploy", "-h", "--help"):
         from training.rollout import main
         main()

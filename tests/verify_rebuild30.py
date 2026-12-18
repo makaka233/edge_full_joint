@@ -9,6 +9,7 @@ from time import monotonic
 import numpy as np
 import torch
 
+from training.paired import map_layout
 import verify_rebuild29 as prior
 from verify_rebuild29 import original, paired, rows, write, digest, read, SEEDS, FIXED
 from training.environment import Environment, DoublePtr, checked, load_library, read_catalog
@@ -32,23 +33,6 @@ def vector(env, name, n):
 
 def resources(env):
     return vector(env, "rebuild30_resources", 157)
-
-
-def map_layout(layout, cat, ram, ssd):
-    """Permute whole columns, matching memory hosts by RAM and disk hosts by SSD."""
-    needs = layout.T @ cat.stages[:, 6:]
-    result = np.zeros_like(layout)
-    source = cat.nodes[:, 1]
-    for old, new, axis, limit in ((source == 24, ssd == 128, 0, ram),
-                                  (source == 16, ram == 16, 1, ssd),
-                                  (source == 32, ram == 32, 0, ram)):
-        a, b = np.flatnonzero(old), np.flatnonzero(new)
-        assert len(a) == len(b)
-        left = a[np.argsort(needs[a, axis], kind="stable")]
-        right = b[np.argsort(limit[b], kind="stable")]
-        result[:, right] = layout[:, left]
-    assert sorted(map(tuple, layout.T)) == sorted(map(tuple, result.T))
-    return result
 
 
 def prepare():

@@ -1,7 +1,6 @@
 """One pilot, one fixed continuation, four frozen versions and the paired R0."""
 import argparse
 from datetime import datetime, timedelta
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -14,22 +13,13 @@ import torch
 from training.environment import load_library, read_catalog
 from training.prefix_run import run_prefix, validate_seeds
 from training.rollout import PREFIX_ROOT as ROOT, atomic, digest
-from verify_rebuild30 import map_layout
+from training.paired import check_group, compare, map_layout, read, require
 
 CONFIG = Path("configs/rebuild35.json")
 R0 = ROOT.parent/"REBUILD29"/"paired-r1"/"R0.bin"
 TRAIN = ROOT/"train-r1"
 DLL_SHA = "5fa2ab1a040dea584fa0d4fd62f720f70aadc5bab8925ce842242aec8503898b"
 R0_SHA = "7747a80889a48c5441e53e7cc7627d03139b015ba0dec7d4fa4d53d4bcb96bae"
-
-
-def read(path):
-    return json.loads(path.read_text("utf-8"))
-
-
-def require(condition, message):
-    if not condition:
-        raise RuntimeError(message)
 
 
 def status(stage, **extra):
@@ -44,21 +34,6 @@ def run(name, cfg, dll, cat, *, groups=1, weights=None, fixed=None, boundary=Non
                            until_boundary=boundary or float("inf"), until_update=float("inf"),
                            resume=(ROOT/name/"checkpoint.pt").exists(), verify=False)
     run_prefix(args, cfg, dll, cat, fixed=fixed)
-
-
-def check_group(path):
-    result = read(path)
-    require(len(result["trajectories"]) == 8, "missing lanes")
-    for lane in result["trajectories"]:
-        r, steps = lane["report"], lane["steps"]
-        require(len(steps) == 168 and r["done"] and r["arrived"] == r["completed"] > 0
-                and r["delay"] > 0 and not r["pending"], "unsettled")
-        audit = steps[-1]["audit"]
-        require(sum(audit["counts"]) == r["arrived"] == sum(s["arrivals"] for s in steps),
-                "arrivals differ")
-        np.testing.assert_allclose([sum(audit["parts"]), sum(audit["delay"])],
-                                   r["delay"], rtol=1e-7)
-    return result
 
 
 def pilot(cfg, dll, cat):
@@ -102,17 +77,6 @@ def sizing(seconds, update_s, now, target):
     return dict(groups=groups, versions=versions, remaining_s=remaining, pilot_s=seconds,
                 evaluation_s=eval_s, target=target.isoformat(), locked=now.isoformat(),
                 estimated_finish=(now+timedelta(seconds=additional*seconds+eval_s)).isoformat())
-
-
-def compare(rows, a, b):
-    changes = [1-x["mean_ms"]/y["mean_ms"] for x, y in
-               zip(rows[a]["trajectories"], rows[b]["trajectories"], strict=True)]
-    gain = 1-rows[a]["mean_ms"]/rows[b]["mean_ms"]
-    faster = sum(v > 0 for v in changes)
-    worse = sum(v < -.1 for v in changes)
-    return dict(gain=gain, faster=faster, worse_over_10=worse, paired=changes,
-                median=float(np.median(changes)), worst=min(changes),
-                passed=gain >= .05 and faster >= 6 and worse <= 1)
 
 
 def evaluate(cfg, dll, cat, plan, *, root=ROOT, execute=run, report=status):

@@ -16,10 +16,11 @@ from .rollout import atomic, cohort, manifest
 from .trajectory import step_all
 
 
-def validate_seeds(cfg, groups):
+def validate_seeds(cfg, groups, *, used=None):
     seeds = [lane for mode, count in (("train", groups), ("eval", 1))
              for g in range(count) for lane in cohort(cfg, mode, g)]
-    used = set()
+    if used is None:
+        used = set()
     for lane in seeds:
         s = lane.seed
         starts = [*range(s, s+8), s ^ 0x3a75b923c866a107, lane.policy_seed]
@@ -43,7 +44,7 @@ def restore_steps(folder, lanes, tick):
                 lane.steps.append(step)
 
 
-def run_prefix(args, cfg, dll, catalog, fixed=None):
+def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
     train = args.command == "train"
     mode = "train" if train else "eval"
     groups = (args.groups or cfg["train_groups"]) if train else 1
@@ -108,6 +109,8 @@ def run_prefix(args, cfg, dll, catalog, fixed=None):
                                 shuffle=stream.bit_generator.state if stream is not None else None,
                                 references=history, updates=updates,
                                 lanes=[replace(l, steps=[]) for l in lanes], tick=tick, group=group))
+        if on_commit is not None:
+            on_commit(tick, group, updates)
 
     if not resume:
         save()

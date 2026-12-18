@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD44 · 放宽全网部署约束](research/REBUILD44/AI_RESEARCH_REVIEW.md)**　[七档配额和定量依据](research/REBUILD44/SYSTEM_CAPACITY.md) · [复核说明](research/REBUILD44/PROTOCOL.md)。候选使索引与核验的联合副本上限从 36 提至 47。仅完成理论核算，未修改环境或运行实验。
+
 **[REBUILD43 · Agent-D 动作与学习信号审查](research/REBUILD43/AI_RESEARCH_REVIEW.md)**　[策略表达和内部梯度](research/REBUILD43/ACTOR_REVIEW.md) · [全网容量与配对记录](research/REBUILD43/PROTOCOL.md)。已证明现有构造器覆盖全部合法矩阵，核查副本分布与学习信号。仅研究文档，未改动算法或运行实验。
 
 **[REBUILD42 · Agent-D 优化目标与时间影响](research/REBUILD42/AI_RESEARCH_REVIEW.md)**　[数学推导](research/REBUILD42/DECISION_MODEL.md) · [离线复核](research/REBUILD42/PROTOCOL.md)。已核查 REBUILD30 的连续切换记录与 REBUILD41 的部分训练回传。保留两周合并时延，区分当期部署、后续影响和价值估计误差。本轮无代码或实验变更，以下保留各轮当时的记录。

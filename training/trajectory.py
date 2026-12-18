@@ -48,7 +48,7 @@ def advance_joint(env, action, scale, horizon):
     before = env.report()
     current = advance(env, action, scale, horizon)
     action["boundary_pending"] = current.pending
-    if current.time == horizon * 7200 and not current.done:
+    while current.time >= horizon * 7200 and not current.done:
         tail = {"decision": action["decision"]}
         current = advance(env, tail, scale, horizon)
         if tail["arrivals"] or not tail["tail"]:

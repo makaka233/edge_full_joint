@@ -197,6 +197,29 @@ public:
  vector<Req> requests;
  bool compact_requests=false;
  vector<Req> ring_requests;
+#ifdef REBUILD51_OPEN
+ // Owner IDs survive arbitrary lifetimes. Reuse slots only after completion.
+ // The stack order is part of the snapshot (history scans in slot order).
+ unordered_map<RequestId,size_t> live_slots;
+ vector<size_t> free_slots;
+ void restore_slots(ifstream& f){
+   read_vector(f,free_slots,ring_requests.size());
+   live_slots.clear();
+   vector<bool> free(ring_requests.size());
+   for(size_t slot:free_slots){
+     if(slot>=free.size() || free[slot])throw runtime_error("invalid free slot");
+     free[slot]=true;
+   }
+   for(size_t i=0;i<ring_requests.size();++i){
+     const auto& q=ring_requests[i];
+     if(free[i]){
+       if(q.state!=2)throw runtime_error("invalid completed slot");
+     }else if(q.state!=1 || q.id<0 || !live_slots.emplace(q.id,i).second){
+       throw runtime_error("invalid live slot");
+     }
+   }
+ }
+#endif
  vector<Input> pending_arrivals;
  // Installed only by the generated environment. Raw input tapes are unchanged.
  function<bool(Input&)> on_opportunity;
@@ -370,7 +393,11 @@ public:
  void use_compact_requests(){
    if(!requests.empty())throw runtime_error("bounded requests must be enabled before any arrivals");
    compact_requests=true;
+#ifdef REBUILD51_OPEN
+   ring_requests.reserve(1024);
+#else
    ring_requests.assign(8192,Req{});
+#endif
    max_ring_slots=ring_requests.size();
  }
  Req& R(RequestId rid){
@@ -379,11 +406,24 @@ public:
       if(size_t(rid)>=requests.size()||requests[rid].id!=rid)throw runtime_error("request identity missing");
       return requests[rid];
    }
+#ifdef REBUILD51_OPEN
+   Req&q=ring_requests[live_slots.at(rid)];
+#else
    Req&q=ring_requests[size_t(rid)%ring_requests.size()];
+#endif
    if(q.id!=rid)throw runtime_error("bounded request identity missing");
    return q;
  }
  void activate_compact(const Input&x){
+#ifdef REBUILD51_OPEN
+   const size_t slot=free_slots.empty()?ring_requests.size():free_slots.back();
+   if(!live_slots.emplace(x.id,slot).second)throw runtime_error("duplicate request id");
+   if(free_slots.empty()){
+     ring_requests.emplace_back();
+     max_ring_slots=ring_requests.size();
+   }else free_slots.pop_back();
+   Req&q=ring_requests[slot];
+#else
    if(ring_requests.empty())throw runtime_error("bounded ring not configured");
    // Normal arrivals use O(1) modulo-slot collision detection. Scanning all
    // slots per arrival would turn this bounded-memory design into O(N * 8192).
@@ -409,6 +449,7 @@ public:
    }
    Req&q=ring_requests[size_t(x.id)%ring_requests.size()];
    if(active_slot(q))throw runtime_error("ring overwrote active request");
+#endif
    q=Req{};q.id=x.id;q.at=x.t;q.user=x.user;q.access=x.access;q.service=x.service;q.src=x.access;
  }
  uint64_t serial=0;int64_t job_ctr=0;
@@ -950,6 +991,12 @@ public:
   }
   else{r.stage++;ready(rid);}
   trace_request("stage_finish",rid,original_stage,finished_node);
+#ifdef REBUILD51_OPEN
+  if(compact_requests && r.state==2){
+    free_slots.push_back(size_t(&r-ring_requests.data()));
+    live_slots.erase(rid);
+  }
+#endif
  }
  void arrival(RequestId rid){
   Req&r=R(rid);if(r.state!=0)throw runtime_error("duplicate arrival");
@@ -967,7 +1014,9 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD47_CAPACITY
+#ifdef REBUILD51_OPEN
+ static constexpr char snapshot_tag[16]="REBUILD51OPEN";
+#elif defined(REBUILD47_CAPACITY)
  static constexpr char snapshot_tag[16]="REBUILD47CAP";
 #elif defined(REBUILD30_ACCEPTANCE)
  static constexpr char snapshot_tag[16]="REBUILD30RES";
@@ -1103,6 +1152,9 @@ public:
    write_pod(f,adv_bias);
    write_vector(f,native_s24_weights);
    write_req_vector(f,requests);write_req_vector(f,ring_requests);
+#ifdef REBUILD51_OPEN
+   write_vector(f,free_slots);
+#endif
    write_input_vector(f,pending_arrivals);write_period_vector(f,periods);
    for(const auto&r:resources){
      write_pod(f,r.cap);write_pod(f,r.last);
@@ -1168,7 +1220,13 @@ public:
    f.read(reinterpret_cast<char*>(adv_weight),sizeof(adv_weight));
    read_pod(f,adv_bias);
    read_vector(f,native_s24_weights,20000);
-   read_vector(f,requests,10000000);read_vector(f,ring_requests,1<<24);
+   read_vector(f,requests,10000000);
+#ifdef REBUILD51_OPEN
+   read_vector(f,ring_requests,max_ring_slots);
+   restore_slots(f);
+#else
+   read_vector(f,ring_requests,1<<24);
+#endif
    read_vector(f,pending_arrivals,2000000);read_vector(f,periods,1000000);
    for(auto&r:resources){
      read_pod(f,r.cap);read_pod(f,r.last);
@@ -1218,7 +1276,9 @@ public:
    for(const auto& q:ring_requests)if(q.state==1 && q.frame>=profile.frames.size())
      throw runtime_error("resource checkpoint request mismatch");
 #endif
+#ifndef REBUILD51_OPEN
    if(compact_requests&&ring_requests.empty())throw runtime_error("checkpoint bounded ring missing");
+#endif
    if(native_s24_enabled&&native_s24_weights.size()!=14081)
       throw runtime_error("checkpoint S24 weights missing");
 #ifndef FAST_USE_SCIPY_BLAS

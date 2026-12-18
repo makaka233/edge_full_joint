@@ -106,12 +106,14 @@ class Environment {
     demand::Generator generator;
     History history;
     int window;
+#ifndef REBUILD51_OPEN
     unordered_set<int64_t> busy;
+#endif
     Cohort cohort;
 
     bool generate(Input& x) {
-        // Engine event order puts same-time completions first. Neither a
-        // scheduled mark nor a busy source creates a request or a backlog.
+        // Engine event order puts same-time completions first.
+        // Open traffic admits every mark, including during settlement.
         const bool scored=x.t<double(window)*period;
         if(scored){
             uint64_t bits;
@@ -125,7 +127,9 @@ class Environment {
             cohort.fingerprint=(cohort.fingerprint^bits)*1099511628211ULL;
             cohort.fingerprint=(cohort.fingerprint^uint64_t(x.user*256+x.access*8+x.service))*1099511628211ULL;
         }
+#ifndef REBUILD51_OPEN
         if(!busy.insert(x.user).second)return false;
+#endif
         x.id=cohort.next_id++;
         history.record(x);
         if(scored){
@@ -133,12 +137,18 @@ class Environment {
 #if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE) || defined(REBUILD29_ACCEPTANCE)
             ++cohort.admitted[x.access/8*SERVICE_COUNT+x.service];
 #endif
+#ifdef REBUILD51_OPEN
+            cohort.peak=max(cohort.peak,cohort.next_id-int64_t(engine.stats.completed));
+#else
             cohort.peak=max(cohort.peak,int64_t(busy.size()));
+#endif
         }
         return true;
     }
     void complete(const Req& r) {
+#ifndef REBUILD51_OPEN
         if(!busy.erase(r.user))throw logic_error("source completed twice");
+#endif
         history.account(r,r.finish);
         if(r.at>=double(window)*period)return;
         ++cohort.completions[r.service];
@@ -191,6 +201,10 @@ public:
     // including any boundary after the last scored arrival.
     void step(const Layout& matrix) {
         if(done() || fmod(engine.now,period)!=0)throw logic_error("not a decision boundary");
+#ifdef REBUILD51_OPEN
+        if(engine.now>=double(window)*period && matrix!=engine.eligible)
+            throw logic_error("settlement requires the final layout");
+#endif
         engine.set_layout(matrix);
         const int64_t start=int64_t(engine.now);
         const bool tail=start>=int64_t(window)*period;
@@ -258,9 +272,16 @@ public:
         engine.restore_checkpoint(file);
         if(engine.now!=end || !engine.compact_requests || !engine.pending_arrivals.empty())
             throw runtime_error("incompatible physical checkpoint");
+#ifdef REBUILD51_OPEN
+        const auto active=engine.live_slots.size();
+        if(cohort.opportunities!=cohort.admitted || cohort.marks!=uint64_t(report().arrived))
+            throw runtime_error("open demand checkpoint mismatch");
+#else
         for(const auto& q:engine.ring_requests)
             if(q.state==1 && !busy.insert(q.user).second)throw runtime_error("duplicate busy source");
-        if(cohort.next_id!=int64_t(engine.stats.completed+busy.size()) ||
+        const auto active=busy.size();
+#endif
+        if(cohort.next_id!=int64_t(engine.stats.completed+active) ||
            accumulate(cohort.arrivals.begin(),cohort.arrivals.end(),int64_t{})!=report().arrived)
             throw runtime_error("inconsistent demand checkpoint");
         generator.until(double(end),[](const demand::Arrival&){});

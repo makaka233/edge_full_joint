@@ -1,6 +1,9 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#if defined(REBUILD51_OPEN) && (!defined(REBUILD47_CAPACITY) || !defined(REBUILD30_ACCEPTANCE))
+#error "REBUILD51_OPEN requires the dynamic resource and capacity profiles"
+#endif
 namespace model {
 // REBUILD25. External service and stage indices are zero based.
 constexpr int SERVICE_COUNT = 8;
@@ -13,12 +16,21 @@ constexpr int STAGES[STAGE_COUNT] = {
 };
 // Node order within each row follows the eight access points of one region.
 // CPU in Gcycles/s, RAM and SSD in deployable GiB.
+#ifdef REBUILD51_OPEN
+constexpr double CPU[32] = {
+    27, 27, 18, 18, 18, 27, 27, 27,
+    27, 27, 27, 27, 27, 18, 18, 18,
+    18, 27, 18, 18, 27, 27, 27, 27,
+    27, 18, 27, 27, 27, 18, 27, 18
+};
+#else
 constexpr double CPU[32] = {
     18, 18, 12, 12, 12, 18, 18, 18,
     18, 18, 18, 18, 18, 12, 12, 12,
     12, 18, 12, 12, 18, 18, 18, 18,
     18, 12, 18, 18, 18, 12, 18, 12
 };
+#endif
 constexpr double NODE_RAM[32] = {
     24, 24, 16, 16, 24, 16, 32, 16,
     24, 24, 16, 16, 24, 16, 32, 16,
@@ -59,6 +71,18 @@ constexpr double STAGE_SSD[STAGE_COUNT] = {
 };
 
 // Original directed topology and fixed routes.
+#ifdef REBUILD51_OPEN
+constexpr double BANDWIDTH[104] = {
+    2500, 2500, 5000, 5000, 5000, 5000, 10000, 10000, 10000, 10000, 5000, 5000, 2500,
+    2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500,
+    2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 10000, 10000, 2500, 2500, 5000,
+    5000, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 5000, 5000,
+    2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 10000, 10000, 2500, 2500, 2500,
+    2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000,
+    2500, 2500, 5000, 5000, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 2500,
+    2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500
+};
+#else
 constexpr double BANDWIDTH[104] = {
     1000, 1000, 2500, 2500, 2500, 2500, 10000, 10000, 10000, 10000, 2500, 2500, 1000,
     1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 2500, 2500, 1000, 1000,
@@ -69,6 +93,7 @@ constexpr double BANDWIDTH[104] = {
     1000, 1000, 2500, 2500, 1000, 1000, 2500, 2500, 1000, 1000, 1000, 1000, 1000,
     1000, 2500, 2500, 2500, 2500, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000
 };
+#endif
 constexpr uint8_t ROUTE_L[32][32] = {
 {0,1,2,2,1,2,2,1,1,2,3,3,2,3,3,2,2,3,4,4,3,4,4,3,1,2,3,3,2,3,3,2},
 {1,0,1,2,2,1,2,2,2,3,4,4,3,4,4,3,3,4,5,5,4,5,5,4,2,3,4,4,3,4,4,3},

@@ -174,6 +174,11 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
                 while True:
                     # A completed segment is saved before and after its update. Restoring
                     # the first checkpoint reuses the same actions, never another step.
+                    if tick == periods*(group+1) and not all(
+                            l.report.done and l.report.pending == 0 and l.report.arrived > 0
+                            and l.report.arrived == l.report.completed and len(l.steps) == periods
+                            for l in lanes):
+                        raise RuntimeError("settlement incomplete before update")
                     if segmented and tick == size*(updates+1):
                         if matching:
                             metrics = update_matching(model, critic, opts, lanes, cfg, history,
@@ -204,10 +209,6 @@ def run_prefix(args, cfg, dll, catalog, fixed=None, *, on_commit=None):
                     save()
                     if not segmented and tick >= args.until_boundary:
                         return
-            if not all(l.report.done and l.report.pending == 0 and l.report.arrived > 0
-                       and l.report.arrived == l.report.completed and len(l.steps) == periods
-                       for l in lanes):
-                raise RuntimeError("settlement incomplete")
             elapsed = perf_counter()-start
             if segmented:
                 stats = dict(first_update=group*(periods//size)+1, last_update=updates)

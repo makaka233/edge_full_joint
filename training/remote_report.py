@@ -1,4 +1,4 @@
-"""Compact REBUILD41 evidence. Only the server reads trusted local action archives."""
+"""Compact remote evidence. Only the server reads trusted local action archives."""
 import hashlib
 import json
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -30,17 +30,21 @@ def summarize_group(path):
                           service_delay_s=audit["delay"],
                           replicas=float(np.mean([s["replicas"] for s in steps]))))
     np.testing.assert_allclose(result["mean_ms"], pooled(lanes))
-    return dict(group=result["group"], mean_ms=result["mean_ms"], trajectories=lanes,
-                seconds_this_invocation=result.get("elapsed_s_this_invocation",
-                                                   result.get("collect_s_this_invocation")))
+    summary = dict(group=result["group"], mean_ms=result["mean_ms"], trajectories=lanes,
+                   seconds_this_invocation=result.get("elapsed_s_this_invocation",
+                                                      result.get("collect_s_this_invocation")))
+    if "performance_reward_s" in result:
+        np.testing.assert_allclose(result["performance_reward_s"], -pooled(lanes)/1000)
+        summary["performance_reward_s"] = result["performance_reward_s"]
+    return summary
 
 
 def pooled(lanes):
     return 1000*sum(l["delay_s"] for l in lanes)/sum(l["arrived"] for l in lanes)
 
 
-def acceptance(rows, versions):
-    require(set(rows) == {*versions, "R0"}, "incomplete evaluation")
+def acceptance(rows, versions, *, matching=False):
+    require(set(rows) == (set(versions) if matching else {*versions, "R0"}), "incomplete evaluation")
     expected = None
     for row in rows.values():
         sig = [(l["seed"], l["policy_seed"], l["external_sha256"]) for l in row["trajectories"]]
@@ -50,7 +54,10 @@ def acceptance(rows, versions):
         require(expected == sig, "unpaired evaluation")
     end = versions[-1]
     comparisons = {}
-    for label, base in (("learning", 0), ("longer", 168), ("fixed", "R0")):
+    bases = [("learning", 0), ("longer", 168)]
+    if not matching:
+        bases.append(("fixed", "R0"))
+    for label, base in bases:
         score = compare(rows, end, base)
         a, b = (rows[v]["trajectories"] for v in (end, base))
         changes = [1-pooled(a[:i]+a[i+1:])/pooled(b[:i]+b[i+1:]) for i in range(8)]
@@ -58,9 +65,11 @@ def acceptance(rows, versions):
         comparisons[label] = score
     times = [rows[v]["mean_ms"] for v in versions[-3:]]
     span = (max(times)-min(times))/times[0]
-    return dict(mean_ms={str(v): r["mean_ms"] for v, r in rows.items()},
-                comparisons=comparisons, late_span=span,
-                plateau=span <= .02 and all(comparisons[k]["passed"] for k in ("learning", "fixed")))
+    result = dict(mean_ms={str(v): r["mean_ms"] for v, r in rows.items()},
+                  comparisons=comparisons, late_span=span)
+    if not matching:
+        result["plateau"] = span <= .02 and all(comparisons[k]["passed"] for k in ("learning", "fixed"))
+    return result
 
 
 def score_diagnostics(mask, log_probs):
@@ -122,21 +131,26 @@ def behavior(folder, catalog, seeds, *, fixed):
                 policy=None if fixed else score_diagnostics(np.concatenate(masks), np.concatenate(logs)))
 
 
-def update_summary(u):
+def update_summary(u, *, matching=False):
     stats = {k: v for k, v in u.items() if not isinstance(v, list)}
     stats["mean_reference_s"] = float(np.mean(u["reference_s"]))
     stats["advantage_sq"] = float(np.square(u["advantages"]).sum())
     if u["terminal"]:
         last = np.asarray(u["values"])[:, -1]
-        cost = -np.asarray(u["rewards"])[:, -1]
+        cost = np.asarray(u["rewards"])[:, -1]
+        if not matching:
+            cost = -cost
         stats["last_rmse"] = float(np.mean((cost-last)**2)**.5)
         stats["last_zero_rmse"] = float(np.mean(cost**2)**.5)
+    if matching:
+        stats.update(per_stage=u["per_stage"], ram_ssd=u["ram_ssd"])
     return stats
 
 
 def bundle(root, plan, states):
     """Export only committed metrics. Never glob for arbitrary files to transmit."""
-    target = root/"REBUILD41-analysis.zip"
+    matching = plan.get("experiment") == "REBUILD49"
+    target = root/("REBUILD49-analysis.zip" if matching else "REBUILD41-analysis.zip")
     tmp = target.with_suffix(".zip.tmp")
     summary = dict(states=states, finished=False, outcomes={})
     with ZipFile(tmp, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
@@ -160,7 +174,7 @@ def bundle(root, plan, states):
             for i in range(1, progress.get("updates", 0)+1):
                 u = read(folder/"train"/f"update-{i:03}.json")
                 require(u["index"] == i, "update index mismatch")
-                updates.append(update_summary(u))
+                updates.append(update_summary(u, matching=matching))
             write(f"{name}/updates.json", updates)
             groups = []
             for i in range(1, progress.get("group", 0)+1):
@@ -174,7 +188,7 @@ def bundle(root, plan, states):
             if complete:
                 require(name in summary["outcomes"] and len(groups) == 24 and len(updates) == 1008,
                         f"incomplete evidence for {name}")
-            for version in [*plan["versions"], "R0"]:
+            for version in (plan["versions"] if matching else [*plan["versions"], "R0"]):
                 path = folder/f"frozen-{version}.json"
                 require(not complete or path.exists(), f"missing frozen version {version}")
                 if path.exists():
@@ -184,7 +198,7 @@ def bundle(root, plan, states):
         if summary["finished"]:
             summary["all_passed"] = {
                 k: all(row["comparisons"][k]["passed"] for row in outcomes.values())
-                for k in ("learning", "longer", "fixed")}
+                for k in (("learning", "longer") if matching else ("learning", "longer", "fixed"))}
         write("summary.json", summary)
     tmp.replace(target)
     print(f"{target}  {target.stat().st_size:,} bytes  SHA256 {digest(target)}", flush=True)

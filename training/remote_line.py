@@ -1,4 +1,4 @@
-"""Run a single locked REBUILD41 seed in its own process."""
+"""Run a single locked remote seed in its own process."""
 from datetime import datetime, timezone
 import os
 from time import sleep
@@ -17,17 +17,23 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def verify_pilot(folder):
+def verify_pilot(folder, matching=False):
     """Recompute checks from the second durable checkpoint, even after a restart."""
-    second = checkpoint(folder, 8)
+    second = checkpoint(folder, 8, reference_segments=3 if matching else 42)
     require(len(second["lanes"]) == 8, "missing pilot lane")
     rows = [read(folder/f"update-{i:03}.json") for i in (1, 2)]
-    require(rows[0]["upstream_grad"] == 0 and rows[1]["upstream_grad"] > 0, "hidden gradient")
+    graph = "graph_grad" if matching else "upstream_grad"
+    heads = ("match_grad", "quantity_grad") if matching else ("stage_grad", "continue_grad")
+    require(rows[0][graph] == 0 and rows[1][graph] > 0, "hidden gradient")
+    if matching:
+        require(rows[0]["history_grad"] == 0 and rows[1]["history_grad"] > 0
+                and all(u["trace_e"] > 0 for u in rows), "trace verification failed")
+        np.testing.assert_allclose(second["traces"].norm(dim=(0, 2)).numpy(),
+                                   [rows[1]["trace_e"], rows[1]["trace_f"]])
     for i, u in enumerate(rows):
         require(u["index"] == i+1 and u["n"] == 32 and u["history_size"] == i
                 and not u["terminal"] and u["replay_error"] <= 2e-5
-                and all(u[k] > 0 for k in ("stage_grad", "continue_grad",
-                                           "actor_change", "critic_change")), "invalid pilot")
+                and all(u[k] > 0 for k in (*heads, "actor_change", "critic_change")), "invalid pilot")
     reports = []
     for lane in second["lanes"]:
         require([s["policy_version"] for s in lane.history] == [0]*4+[1]*4, "pilot policy order")
@@ -62,6 +68,8 @@ def fixed_control(base, catalog):
 
 
 def run_line(root, cfg, versions, dll, catalog, base):
+    matching = cfg.get("matching48", False)
+    require(matching == (base is None), "control and algorithm mismatch")
     train = root/"train"
     groups = cfg["train_groups"]
     panel = [(l.seed, l.policy_seed) for l in cohort(cfg, "eval", 0)]
@@ -109,16 +117,16 @@ def run_line(root, cfg, versions, dll, catalog, base):
         require(tick <= 8, "pilot evidence missing")
         if tick <= 4:
             execute("train", limit=1)
-            checkpoint(train, 4)
+            checkpoint(train, 4, reference_segments=cfg["reference_segments"])
         execute("train", limit=2)
-        verify_pilot(train)
+        verify_pilot(train, matching)
         atomic(root/"pilot.json", dict(utc=now(), updates=2, verified=True))
     status("training")
     require((train/"checkpoint.pt").is_file(), "missing training checkpoint")
     execute("train")
-    verify_training(train, groups)
+    verify_training(train, groups, matching=matching)
     rows = {}
-    for version in [*versions, "R0"]:
+    for version in (versions if matching else [*versions, "R0"]):
         fixed = version == "R0"
         name = "fixed-r0" if fixed else f"eval-{version:03}"
         status(name)
@@ -132,5 +140,5 @@ def run_line(root, cfg, versions, dll, catalog, base):
         result["behavior"] = behavior(folder, catalog, [s for s, _ in panel], fixed=fixed)
         rows[version] = result
         atomic(root/f"frozen-{version}.json", result)
-    atomic(root/"acceptance.json", acceptance(rows, versions))
+    atomic(root/"acceptance.json", acceptance(rows, versions, matching=matching))
     status("complete")

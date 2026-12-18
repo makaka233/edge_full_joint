@@ -188,9 +188,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["rebuild47"]:
         from training.rebuild47 import main
         sys.exit(main(sys.argv[2:]))
-    if sys.argv[1:2] == ["remote"]:
+    if sys.argv[1:2] in (["remote"], ["remote49"]):
         from training.remote import main
-        sys.exit(main(sys.argv[2:]))
+        sys.exit(main(sys.argv[2:], matching=sys.argv[1] == "remote49"))
     if len(sys.argv) > 1 and sys.argv[1] in ("train", "evaluate", "deploy", "-h", "--help"):
         from training.rollout import main
         main()

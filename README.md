@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[REBUILD39 · 阶段独立评分与短段同步 A2C](research/REBUILD39/AI_RESEARCH_REVIEW.md)**　方案 B 已实施，已通过工程检查并启动首次联合验收。[执行与接手](research/REBUILD39/REPRODUCTION.md) · [判据](research/REBUILD39/PROTOCOL.md)。下文保留各轮当时的记录。
+**[REBUILD39 · 阶段独立评分与短段同步 A2C](research/REBUILD39/AI_RESEARCH_REVIEW.md)**　首次学习筛查通过，终版时延仍为固定 R0 的 2.87 倍。[执行与接手](research/REBUILD39/REPRODUCTION.md) · [判据](research/REBUILD39/PROTOCOL.md)。下文保留各轮当时的记录。
 
 **[REBUILD38 · Agent-D 阶段选择与位置表达能力](research/REBUILD38/AI_RESEARCH_REVIEW.md)**　第二阶段三项训练选择已确认。第三阶段给出评分末层候选，尚未实施。
 

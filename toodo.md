@@ -2,9 +2,11 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
+**[REBUILD36 第一阶段理论研究](research/REBUILD36/AI_RESEARCH_REVIEW.md)**　保留两周统计窗口及两小时部署周期，建议用单期转移研究当期反馈与后续价值差异。尚未确定回报步数和更新间隔。下一阶段须共同解决参考时延的可用时刻与短步估计偏差。未批准新机制、代码或实验。
+
 **REBUILD35 已于 2026-12-18 09 时 51 分按负责人要求停止。** 16 组结清，64 次更新，保留第 17 组第 148 期断点。本轮未能交付经验证有效的策略，记为研究目标未达成。配对验收未执行，未授权续训或补评。详见[终止记录](research/REBUILD35/AI_RESEARCH_REVIEW.md)。
 
-**先读 [REBUILD35 交接记录](research/REBUILD35/AI_RESEARCH_REVIEW.md)。** REBUILD32 首次学习验收失败。REBUILD33 复核限制，REBUILD34 完成[部署设计与训练定稿](research/REBUILD34/AI_RESEARCH_REVIEW.md)。REBUILD35 获准实施和运行一条训练线，首组实测后一次性锁定规模，保留四个冻结时点及固定 R0 的配对验收。按[协议](research/REBUILD35/PROTOCOL.md)判断终点，不能据工程通过或微小波动认定学习成功。未批准额外重复、调参或改动环境。
+REBUILD34 完成[部署设计与训练定稿](research/REBUILD34/AI_RESEARCH_REVIEW.md)，REBUILD35 按[原协议](research/REBUILD35/PROTOCOL.md)实施并提前结束。不能据工程通过或微小波动认定学习成功。
 
 [已实施版本](#r32-evidence) · [问题复核](#r33-audit) · [已确认的部署架构](#r34-actor) · [训练定稿](#r34-training) · [初始化与验收](#r34-acceptance) · [12 项物理定义](#2-物理模型边界)
 
@@ -24,13 +26,13 @@
 | 正式环境 | [REBUILD24 参数表](research/REBUILD24/SYSTEM_PARAMETERS.md) 与 [REBUILD25 验收](research/REBUILD25/AI_RESEARCH_REVIEW.md) | 保留正式构建，不能把验收开关当成默认配置 |
 | 本版 D 环境 | [REBUILD29 需求](research/REBUILD29/PROTOCOL.md) ＋ [REBUILD30 资源及两周协议](research/REBUILD30/PROTOCOL.md) | REBUILD32 专用构建已接入动态资源与原路由。两周 168 期，末布局保持至结清 |
 | 旧版训练依据 | [REBUILD31 数学](research/REBUILD31/PROTOCOL.md) · [Critic 与更新](research/REBUILD31/CRITIC_AND_UPDATES.md) | 对应 REBUILD32，首组交叉估计的证明不适用于后续混合策略 |
-| 最近可运行版本 | [REBUILD32 网络](agents/deployment/joint.py) · [更新](training/joint_update.py) · [配置](configs/rebuild32.json) | 29 次更新和两版冻结评价已完成，未证实有效学习 |
+| 最近可运行版本 | [REBUILD35 网络](agents/deployment/prefix.py) · [更新](training/path_update.py) · [配置](configs/rebuild35.json) | 64 次更新后提前终止，未执行冻结配对 |
 
 ### 设计确认进度
 
 1. **部署生成，已确认**　[按节点添加或结束](research/REBUILD34/ACTOR.md)，读取本轮[已选部署边](research/REBUILD34/OUTPUT_GRAPH.md)，用阶段与位置的联合特征比较当前及后续选择。[架构复核](research/REBUILD34/ACTOR.md#architecture-review)说明节点顺序的影响。图和矩阵代表同一张布局。这一选择独立于训练算法。
-2. **训练算法，设计定稿**　[完整交叉回报、隔离价值头、单遍小批 PPO-Clip](research/REBUILD34/CRITIC_AND_UPDATES.md)。8 路各 168 期，全部结清后固定优势，4 份各 336 张。尚未实施。
-3. **初始化和验收，设计定稿**　[先筛查再复核](research/REBUILD34/INITIALIZATION_AND_ACCEPTANCE.md)。分开衡量学习、固定对照与后期平台。旧采集种子有跨环境复用，未来编号步长取 16。未授权修改与执行。
+2. **已实施训练算法，正在复核**　[完整交叉回报、隔离价值头、单遍小批 PPO-Clip](research/REBUILD34/CRITIC_AND_UPDATES.md)。REBUILD35 每组 8 路各 168 期，全部结清后固定优势，4 份各 336 张。
+3. **初始化和验收**　[先筛查再复核](research/REBUILD34/INITIALIZATION_AND_ACCEPTANCE.md)。REBUILD35 已使用步长 16，首次筛查未完成。新轮方案待定。
 
 [REBUILD31 原设计记录](#r31-design)及[历轮版本索引](#r31-index)保留历史决策。此前不同阶段用过相同的选项字母，查阅时以对应问题和方案全名为准。
 

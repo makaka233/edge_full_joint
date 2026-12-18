@@ -70,8 +70,11 @@ class Deployer:
         if self.live != ("routes" in state):
             raise ValueError("weight / environment architecture mismatch")
         if self.live:
-            cls = PrefixAgentD if "match.0.weight" in state else JointAgentD
-            self.model = cls(catalog, routes)
+            if "match.0.weight" in state:
+                rows = state["stage_head.1.weight"].shape == (22, 64)
+                self.model = PrefixAgentD(catalog, routes, stage_rows=rows)
+            else:
+                self.model = JointAgentD(catalog, routes)
         else:
             self.model = AgentD(catalog, feedback="stage_bias" in state, center="mean_logit" in state,
                                 occupancy=state["history.0.weight"].shape[1] == 72)

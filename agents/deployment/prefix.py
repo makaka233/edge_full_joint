@@ -58,8 +58,20 @@ class Context(NamedTuple):
     global_h: torch.Tensor
 
 
+class StageRows(nn.Module):
+    """One row per stage, shared over hosts. Input [..., stage, feature]."""
+
+    def __init__(self):
+        super().__init__()
+        self.weight = nn.Parameter(torch.zeros(22, 64))
+        self.register_parameter("bias", None)
+
+    def forward(self, z):
+        return (z * self.weight).sum(-1, keepdim=True)
+
+
 class PrefixAgentD(GraphEncoder):
-    def __init__(self, catalog, routes):
+    def __init__(self, catalog, routes, *, stage_rows=False):
         super().__init__(catalog, routes)
         self.first = layer(16 + 3, 16)
         self.location = layer(32 + 3, 16)
@@ -72,11 +84,14 @@ class PrefixAgentD(GraphEncoder):
         self.match = layer(fixed + 3 * 17 + 2 + 3, 32)
         context = 64 + 2 + 1 + 32 + 32 + 3
         self.continue_head = nn.Sequential(layer(context, 64), nn.Linear(64, 1))
-        self.stage_head = nn.Sequential(layer(32 + context, 64), nn.Linear(64, 1))
+        self.stage_rows = stage_rows
+        self.stage_head = nn.Sequential(layer(32 + context, 64),
+                                        StageRows() if stage_rows else nn.Linear(64, 1))
         self.critic = nn.Sequential(layer(130, 64), nn.Linear(64, 1))
         for head in (self.continue_head, self.stage_head, self.critic):
             nn.init.zeros_(head[-1].weight)
-            nn.init.zeros_(head[-1].bias)
+            if head[-1].bias is not None:
+                nn.init.zeros_(head[-1].bias)
         nn.init.constant_(self.continue_head[-1].bias, 1.246601247)
 
     def prepare(self, obs, frame, order):

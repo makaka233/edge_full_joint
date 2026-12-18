@@ -30,6 +30,7 @@ CENTER_ROOT = ROOT.parent / "REBUILD08"
 RATIO_ROOT = ROOT.parent / "REBUILD10"
 JOINT_ROOT = ROOT.parent / "REBUILD32"
 PREFIX_ROOT = ROOT.parent / "REBUILD35"
+SYNC_ROOT = ROOT.parent / "REBUILD39"
 
 
 def atomic(path, obj):
@@ -213,7 +214,7 @@ def main():
         p.add_argument("--seconds", type=float, required=False, default=1800)
         p.add_argument("--until-boundary", type=int, default=float("inf"))
         if command == "train":
-            p.add_argument("--groups", type=int, help="total REBUILD35 groups including pilot")
+            p.add_argument("--groups", type=int, help="total prefix training groups including pilot")
             p.add_argument("--until-update", type=int, default=float("inf"))
             p.set_defaults(weights=None)
         else:
@@ -231,7 +232,11 @@ def main():
         if not cfg.get("feedback", False):
             parser.error("centered policy requires stage feedback")
         args.root = CENTER_ROOT
-    if cfg.get("prefix_ppo"):
+    if cfg.get("prefix_a2c"):
+        if cfg.get("prefix_ppo") or not cfg.get("joint"):
+            parser.error("incompatible prefix configuration")
+        args.root = SYNC_ROOT
+    elif cfg.get("prefix_ppo"):
         args.root = PREFIX_ROOT
     elif cfg.get("joint"):
         if (cfg.get("ratio_mc") or cfg.get("peer_baseline") or cfg["block_size"] < 1
@@ -250,7 +255,9 @@ def main():
         routes = read_routes(dll) if cfg.get("joint") else None
         policy = Deployer(catalog, args.weights, args.seed, routes=routes)
         from agents.deployment.prefix import PrefixAgentD
-        if isinstance(policy.model, PrefixAgentD) != cfg.get("prefix_ppo", False):
+        is_prefix = cfg.get("prefix_ppo", False) or cfg.get("prefix_a2c", False)
+        if (isinstance(policy.model, PrefixAgentD) != is_prefix
+                or (is_prefix and policy.model.stage_rows != cfg.get("prefix_a2c", False))):
             parser.error("model and deployment configuration disagree")
         if not policy.live and ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
                 or (policy.model.mean_logit is not None) != cfg.get("center", False)
@@ -266,7 +273,7 @@ def main():
                                cfg["steps_per_env"], cfg["window_periods"]) < 1
             or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):
         parser.error("invalid configuration")
-    if cfg.get("prefix_ppo"):
+    if cfg.get("prefix_ppo") or cfg.get("prefix_a2c"):
         from training.prefix_run import run_prefix
         run_prefix(args, cfg, dll, catalog)
     else:

@@ -115,7 +115,7 @@ def compare(rows, a, b):
                 passed=gain >= .05 and faster >= 6 and worse <= 1)
 
 
-def evaluate(cfg, dll, cat, plan):
+def evaluate(cfg, dll, cat, plan, *, root=ROOT, execute=run, report=status):
     base = np.fromfile(R0, np.uint8).reshape(22, 32)
     mapped = {}
 
@@ -127,12 +127,12 @@ def evaluate(cfg, dll, cat, plan):
     rows, table, expected = {}, {}, None
     for v in [*plan["versions"], "R0"]:
         name = "fixed-r0" if v == "R0" else f"eval-{v:03}"
-        status(name)
+        report(name)
         if v == "R0":
-            run(name, cfg, dll, cat, fixed=control)
+            execute(name, cfg, dll, cat, fixed=control)
         else:
-            run(name, cfg, dll, cat, weights=TRAIN/f"policy-{v:03}.pt")
-        rows[v] = result = check_group(ROOT/name/"group-001.json")
+            execute(name, cfg, dll, cat, weights=root/"train-r1"/f"policy-{v:03}.pt")
+        rows[v] = result = check_group(root/name/"group-001.json")
         signatures, details = [], []
         for l in result["trajectories"]:
             signatures.append((l["seed"], l["policy_seed"], [
@@ -151,7 +151,7 @@ def evaluate(cfg, dll, cat, plan):
         table[str(v)] = dict(mean_ms=result["mean_ms"], lanes=details)
     _, mid, late, end = plan["versions"]
     times = [rows[v]["mean_ms"] for v in (mid, late, end)]
-    atomic(ROOT/"acceptance.json", dict(versions=table, learning=compare(rows, end, 0),
+    atomic(root/"acceptance.json", dict(versions=table, learning=compare(rows, end, 0),
                                          fixed=compare(rows, end, "R0"),
                                          late_span=(max(times)-min(times))/times[0],
                                          repetitions=1))

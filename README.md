@@ -1,6 +1,8 @@
 # 边缘计算仿真与部署
 
-**[REBUILD47 · Agent-D 新配额首轮训练](research/REBUILD47/AI_RESEARCH_REVIEW.md)**　[运行与恢复](research/REBUILD47/PROTOCOL.md) · [配置](configs/rebuild47.json)。本机 19 项检查及前 8 期正式试运行通过，已从第 9 期后台继续。目标 168 次更新，三版策略与三项对照配对验收。启动记录不代表终点评价。
+**[REBUILD48 · Agent-D 匹配策略与回报修正](research/REBUILD48/AI_RESEARCH_REVIEW.md)**　[算法定义](research/REBUILD48/DESIGN.md) · [工程复核与运行说明](research/REBUILD48/PROTOCOL.md) · [配置](configs/rebuild48.json)。实现双线性节点与阶段匹配、三段参考、独立状态价值基线及双资格迹。可从项目根目录执行 `python -B -m training.deployment rebuild48 check`。本轮仅工程检查，未启动真实训练。
+
+**[REBUILD47 · Agent-D 新配额首轮训练](research/REBUILD47/AI_RESEARCH_REVIEW.md)**　[运行与恢复](research/REBUILD47/PROTOCOL.md) · [配置](configs/rebuild47.json)。已完成 168 次更新和三版冻结评估，终版合并时延 5.810 秒。[验收记录](toodo.md)保留了学习结果和选址问题。其余对照及诊断已取消。
 
 **[REBUILD46 · Agent-D 算法定稿](research/REBUILD46/AI_RESEARCH_REVIEW.md)**　[设计与接口审查](research/REBUILD46/DESIGN.md) · [待批准的首次验收方案](research/REBUILD46/PROTOCOL.md)。联合添加与结束、分支回报校正、四期真实回报三项已确认。尚未修改运行版。
 

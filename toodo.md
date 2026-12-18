@@ -2,7 +2,9 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
-**[REBUILD38 第三阶段理论研究](research/REBUILD38/AI_RESEARCH_REVIEW.md)**　已复核初始和更新 64 后的实际路径。阶段评分共享末层会消去公共特征，现有阶段差异很小。方案 A 保留旧头，建议 B 仅按阶段分开最后一行评分权重。待确认，未获实施或实验授权。
+**[REBUILD39 首次联合验收](research/REBUILD39/AI_RESEARCH_REVIEW.md)**　负责人已确认方案 B 并批准实施。35 项工程测试和真实首 8 期通过，已从更新 2 后的断点后台续训。仅一条训练线，168 次更新。冻结 0、84、126、168 和 R0 做配对评估。首轮结论以 168 对 0 为准，不追加实验。等待负责人唤醒后核验。
+
+**[REBUILD38 第三阶段理论研究](research/REBUILD38/AI_RESEARCH_REVIEW.md)**　已复核初始和更新 64 后的实际路径。负责人选择 B，保留共享编码，22 个阶段分别使用一行末层评分权重。
 
 **[REBUILD37 第二阶段理论研究](research/REBUILD37/AI_RESEARCH_REVIEW.md)**　负责人已确认同步 A2C、短段 GAE 初值 0.5 和每路 4 期更新。配套方案为 8 路、滚动参考和单标量成本 Critic。已记录参考滞后、边界估值及跨版本状态误差。未实施。
 
@@ -30,7 +32,8 @@ REBUILD34 完成[部署设计与训练定稿](research/REBUILD34/AI_RESEARCH_REV
 | 正式环境 | [REBUILD24 参数表](research/REBUILD24/SYSTEM_PARAMETERS.md) 与 [REBUILD25 验收](research/REBUILD25/AI_RESEARCH_REVIEW.md) | 保留正式构建，不能把验收开关当成默认配置 |
 | 本版 D 环境 | [REBUILD29 需求](research/REBUILD29/PROTOCOL.md) ＋ [REBUILD30 资源及两周协议](research/REBUILD30/PROTOCOL.md) | REBUILD32 专用构建已接入动态资源与原路由。两周 168 期，末布局保持至结清 |
 | 旧版训练依据 | [REBUILD31 数学](research/REBUILD31/PROTOCOL.md) · [Critic 与更新](research/REBUILD31/CRITIC_AND_UPDATES.md) | 对应 REBUILD32，首组交叉估计的证明不适用于后续混合策略 |
-| 最近可运行版本 | [REBUILD35 网络](agents/deployment/prefix.py) · [更新](training/path_update.py) · [配置](configs/rebuild35.json) | 64 次更新后提前终止，未执行冻结配对 |
+| 上一版 | [REBUILD35 更新](training/path_update.py) · [配置](configs/rebuild35.json) | 64 次更新后提前终止，未执行冻结配对 |
+| 最近可运行版本 | [REBUILD39 网络](agents/deployment/prefix.py) · [同步更新](training/prefix_a2c.py) · [配置](configs/rebuild39.json) | 首次验收已启动，学习效果待核验 |
 
 ### 设计确认进度
 

@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD37 · Agent-D 训练算法与更新频率](research/REBUILD37/AI_RESEARCH_REVIEW.md)**　在线参考时延、短段同步 A2C 与优势估计候选方案。仅理论研究，尚未实施。
+
 **[REBUILD36 · Agent-D 决策时间尺度与跨期信用分配](research/REBUILD36/AI_RESEARCH_REVIEW.md)**　两周统计目标与短步训练估计的理论推导。当前可运行版本 REBUILD35 已停训。本轮仅文档。
 
 **[REBUILD35 · Agent-D 工程重构与首次学习验收](research/REBUILD35/AI_RESEARCH_REVIEW.md)**　按 [REBUILD34 设计](research/REBUILD34/AI_RESEARCH_REVIEW.md)实现逐列部署图、完整回报和单遍路径 PPO。新配置及运行说明见[复现记录](research/REBUILD35/REPRODUCTION.md)。下文保留历史版本用法。

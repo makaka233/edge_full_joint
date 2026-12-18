@@ -2,6 +2,12 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
+### REBUILD49 远端大规模训练 · 2026-12-18
+
+1. [x] **工程准备。** [训练交接](research/REBUILD49/AI_RESEARCH_REVIEW.md)与[服务器操作](research/REBUILD49/REPRODUCTION.md)已备齐。固定三条独立新种子，各 8 路、24 组、1008 次更新。沿用修正后的 REBUILD48，保留三段参考、独立 Critic 和双资格迹，无 R0。
+2. [ ] **服务器训练。** 由负责人同步后执行 remote49 预检和启动。分线保留中断恢复能力。冻结版本为 0、168、336、504、672、840、1008。
+3. [ ] **回传与分析。** 读取 REBUILD49-analysis.zip，核对三条线的完整性、配对时延、相对初始与第 168 次的改善。结合副本数量、阶段相对偏好、分项 KL 和基线方差评估。不得用内部 Reward 单独判断收敛。
+
 ### REBUILD48 真实训练与首次学习验收 · 2026-12-18
 
 **本机运行已停止，后续转入远端大规模学习验收。** [理论与接口](research/REBUILD48/DESIGN.md) · [运行交接](research/REBUILD48/AI_RESEARCH_REVIEW.md) · [复核与后续操作](research/REBUILD48/PROTOCOL.md)。

@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD49 · Windows 三种子并行长训](research/REBUILD49/AI_RESEARCH_REVIEW.md)**　[拉取、运行、恢复与回传](research/REBUILD49/REPRODUCTION.md) · [配置](configs/rebuild49.json)。使用修正后的 REBUILD48 策略，每个种子各 1008 次更新，七版冻结评估。入口为 `python -B -m training.deployment remote49 check --jobs 3`。本机离线检查通过，真实训练由负责人在服务器启动。
+
 **[REBUILD48 · Agent-D 匹配策略与回报修正](research/REBUILD48/AI_RESEARCH_REVIEW.md)**　[算法定义](research/REBUILD48/DESIGN.md) · [工程复核与运行说明](research/REBUILD48/PROTOCOL.md) · [配置](configs/rebuild48.json)。本机完成 156 次更新后按要求停止。重放修正已通过离线复核，未完成冻结评估，原断点已清理。
 
 **[REBUILD47 · Agent-D 新配额首轮训练](research/REBUILD47/AI_RESEARCH_REVIEW.md)**　[运行与恢复](research/REBUILD47/PROTOCOL.md) · [配置](configs/rebuild47.json)。已完成 168 次更新和三版冻结评估，终版合并时延 5.810 秒。[验收记录](toodo.md)保留了学习结果和选址问题。其余对照及诊断已取消。

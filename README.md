@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD41 · Windows 服务器并行长训](research/REBUILD41/REPRODUCTION.md)**　[交接](research/REBUILD41/AI_RESEARCH_REVIEW.md) · [验收协议](research/REBUILD41/PROTOCOL.md)。三个独立种子各从零训练 1008 次更新。引擎与 R0 随分支提供。先运行 `python -B -m training.deployment remote check --jobs 3`。仅需回传 `REBUILD41-analysis.zip`。工程已核验，真实训练待负责人启动。
+
 **[REBUILD40 · Agent-D 大规模训练前研究](research/REBUILD40/AI_RESEARCH_REVIEW.md)**　复核冻结策略行为、结清段稳定性和长训成本。当前提案尚未实施，最近可运行版本为 REBUILD39。
 
 **[REBUILD39 · 阶段独立评分与短段同步 A2C](research/REBUILD39/AI_RESEARCH_REVIEW.md)**　首次学习筛查通过，终版时延仍为固定 R0 的 2.87 倍。[执行与接手](research/REBUILD39/REPRODUCTION.md) · [判据](research/REBUILD39/PROTOCOL.md)。下文保留各轮当时的记录。

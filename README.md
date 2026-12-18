@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD46 · Agent-D 算法定稿](research/REBUILD46/AI_RESEARCH_REVIEW.md)**　[设计与接口审查](research/REBUILD46/DESIGN.md) · [待批准的首次验收方案](research/REBUILD46/PROTOCOL.md)。联合添加与结束、分支回报校正、四期真实回报三项已确认。尚未修改运行版。
+
 **[REBUILD45 · Agent-D 整体重构设计](research/REBUILD45/AI_RESEARCH_REVIEW.md)**　[联合部署决策与梯度推导](research/REBUILD45/AGENT_D.md) · [复核和验收建议](research/REBUILD45/PROTOCOL.md)。REBUILD44 配额已认可。新策略与训练估计器为设计提案，未修改运行版或启动实验。
 
 **[REBUILD44 · 放宽全网部署约束](research/REBUILD44/AI_RESEARCH_REVIEW.md)**　[七档配额和定量依据](research/REBUILD44/SYSTEM_CAPACITY.md) · [复核说明](research/REBUILD44/PROTOCOL.md)。候选使索引与核验的联合副本上限从 36 提至 47。仅完成理论核算，未修改环境或运行实验。

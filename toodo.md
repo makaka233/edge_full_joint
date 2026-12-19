@@ -2,6 +2,11 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
+### REBUILD61 · 有线链路带宽下调 20% · 2026-12-19
+
+1. [x] [参数交接](research/REBUILD61/AI_RESEARCH_REVIEW.md) · [构建与复核](research/REBUILD61/PROTOCOL.md)。以 REBUILD60 为基准，104 条有向链路统一乘 0.80，三档为 2、4、8 Gbps。已核验 DLL 及全部路径，原断点隔离。
+2. [ ] 新配置的承载和时延尚无实验数据。未启动新验收或 Agent-D 训练。
+
 ### REBUILD60 · 连续时间引擎重构与全系统验收 · 2026-12-19
 
 **从这里继续。** [交接与工程数据](research/REBUILD60/AI_RESEARCH_REVIEW.md) · [验收协议](research/REBUILD60/PROTOCOL.md)。REBUILD58 已人工中止，保留 4 次已提交更新。REBUILD60 没有训练。

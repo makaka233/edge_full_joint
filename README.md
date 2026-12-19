@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[REBUILD62 · Agent-D 首次完整学习验收](research/REBUILD62/AI_RESEARCH_REVIEW.md)**　[远端 Windows 同步、预检、启动、恢复和回传](research/REBUILD62/PROTOCOL.md)。沿用 REBUILD58 算法和 REBUILD61 的 2、4、8 Gbps 引擎。由负责人在服务器启动一条训练线，8 路并行，168 次更新，6 小时上限。本机仅完成离线检查，尚无学习结果。
+**[REBUILD62 · Agent-D 首次完整学习验收](research/REBUILD62/AI_RESEARCH_REVIEW.md)**　[远端 Windows 同步、预检、启动、恢复和回传](research/REBUILD62/PROTOCOL.md)。沿用 REBUILD58 算法和 REBUILD61 的 2、4、8 Gbps 引擎。已完成 168 次更新，验收未通过。三版冻结策略各 8 条轨迹全部因持续严重积压提前停止，无法计算完整两周时延。
 
 **[REBUILD60 · 高效连续时间引擎与全网验收](research/REBUILD60/AI_RESEARCH_REVIEW.md)**　[独立构建、测试和复现协议](research/REBUILD60/PROTOCOL.md) · [分配与虚拟时间推导](research/REBUILD59/PROTOCOL.md)。验收已结束，积压仿真提速。短窗新 CPU 分配慢于均分，两周动态诊断仅 3 组完整配对，均未达 5%。REBUILD58 部署验收由负责人停止，REBUILD60 未训练。
 

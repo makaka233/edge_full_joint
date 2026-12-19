@@ -123,12 +123,12 @@ FAST_API int fast_snapshot_state(void*x,double*cpu_stage,double*inflight_stage,d
    for(const auto&j:r.jobs){
     auto&req=e.R(j.owner);if(req.state!=1)continue;
     int k=STAGES[START[req.service]+req.stage];
-    cpu_stage[k*32+n]+=std::max(0.,j.remaining-j.rate*dt);
+    cpu_stage[k*32+n]+=r.left(j,dt);
    }
   }
   for(int link=0;link<104;link++){
    const auto&r=e.resources[32+link];const double dt=e.now-r.last;
-   for(const auto&j:r.jobs)wired_work[link]+=std::max(0.,j.remaining-j.rate*dt);
+   wired_work[link]=r.backlog(dt);
   }
   const auto&tab=e.compact_requests?e.ring_requests:e.requests;
   for(const auto&req:tab)if(req.state==1&&req.dest>=0&&req.dest<32&&
@@ -149,7 +149,7 @@ FAST_API int fast_verify(void*x,double*work,double*capacity){
  try{auto&a=*reinterpret_cast<Engine*>(x);a.stats.work_error=0.;
  for(int i=0;i<168;i++){
    a.settle(i);auto &r=a.resources[i];double remaining=0.;
-   for(const auto&j:r.jobs)remaining+=j.remaining;
+   for(const auto&j:r.jobs)remaining+=r.left(j,0);
    a.stats.work_error=max(a.stats.work_error,abs(r.submitted-r.served-r.discarded-remaining));
  }
  *work=a.stats.work_error;*capacity=a.stats.cap_error;
@@ -208,7 +208,7 @@ FAST_API void fast_aggregate(void*x,double*out){
    auto &r=a.resources[i];int k=i<32?0:i<136?1:2;
    out[k]+=r.jobs.size();
    if(k<2){double dt=a.now-r.last;
-     for(const auto&j:r.jobs)out[3+k]+=max(0.,j.remaining-j.rate*dt);
+     out[3+k]+=r.backlog(dt);
    }
  }
 }
@@ -275,6 +275,15 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
 // Audit only. Neither external stream checksums nor outcomes enter observe().
 #ifdef REBUILD30_ACCEPTANCE
 #ifdef REBUILD58
+#ifdef REBUILD60
+FAST_API int rebuild60_version(){
+#ifdef REBUILD60_REFERENCE
+ return 601;
+#else
+ return 600;
+#endif
+}
+#endif
 FAST_API int rebuild58_risk(void* x,double* out,size_t n){
  if(!x || !out || n!=4)return -1;
  const auto& env=*static_cast<simulation::Environment*>(x);
@@ -323,9 +332,12 @@ FAST_API int rebuild30_audit(void* x,double* out,size_t length){
  for(const auto& r:e.resources){
    double outstanding=0,allocated=0;
    for(const auto& job:r.jobs){
-     outstanding+=job.remaining;
-     allocated+=job.rate;
+     outstanding+=r.left(job,0);
+     allocated+=r.share(job);
    }
+#ifdef REBUILD60
+   error=std::max(error,std::abs(r.sum.work-outstanding));
+#endif
    error=std::max(error,std::abs(r.submitted-r.served-r.discarded-outstanding));
    if(!r.jobs.empty())capacity=std::max(capacity,std::abs(allocated-r.cap));
  }
@@ -374,6 +386,9 @@ FAST_API int rebuild27_audit(void* x,uint64_t* out,size_t length){
 #endif
 #ifdef REBUILD25_ACCEPTANCE
 FAST_API int rebuild25_compare(void* x,unsigned flags){
+#ifdef REBUILD60
+ if(flags & ~6u)return -1;
+#endif
  if(!x || flags>7)return -1;
  auto& engine=static_cast<simulation::Environment*>(x)->engine;
  if(engine.now!=0 || engine.layout_ready)return -1;

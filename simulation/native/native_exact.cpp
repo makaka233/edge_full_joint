@@ -98,14 +98,53 @@ struct Req {
  int stage=0,src=0,dest=-1,active_res=-1,state=0; int64_t active_job=-1;
  // state 0=not arrived, 1=active, 2=completed
 };
-struct Job {RequestId owner; int64_t id; int hop;double remaining,rate;};
+struct Job {
+ RequestId owner; int64_t id; int hop;double remaining,rate;
+#ifdef REBUILD60
+ double weight=0,tag=0;
+#endif
+};
+#ifdef REBUILD60
+#include "virtual_queue.hpp"
+#endif
 // Derived at CPU allocation only. Never serialized or used to advance time.
 struct CpuTotals {
  double work=0.,rate=0.,first_finish=-1.;
 };
-struct Resource {double cap=0,last=0,submitted=0,served=0,discarded=0;
+struct Resource
+#ifdef REBUILD60
+ : gps::Queue
+#endif
+{
+ double cap=0,last=0,submitted=0,served=0,discarded=0;
  double submitted_comp=0,served_comp=0,discarded_comp=0;
- int64_t gen=0;vector<Job> jobs;
+ int64_t gen=0;
+#ifndef REBUILD60
+ vector<Job> jobs;
+#endif
+ double left(const Job& j,double dt) const {
+#ifdef REBUILD60
+   return residual(j,cap*dt);
+#else
+   return max(0.,j.remaining-j.rate*dt);
+#endif
+ }
+ double backlog(double dt) const {
+#ifdef REBUILD60
+   return outstanding(cap*dt);
+#else
+   double total=0.;
+   for(const auto& j:jobs)total+=left(j,dt);
+   return total;
+#endif
+ }
+ double share(const Job& j) const {
+#ifdef REBUILD60
+   return cap*j.weight/sum.weights;
+#else
+   return j.rate;
+#endif
+ }
 #ifdef REBUILD25_ACCEPTANCE
  double busy_seconds=0,shared_seconds=0;
  void account(double dt){
@@ -179,7 +218,7 @@ public:
            <<",\"capacity\":"<<r.cap<<",\"jobs\":[";
    for(size_t i=0;i<r.jobs.size();++i){
      if(i)trace_fd<<',';
-     const auto&j=r.jobs[i];trace_fd<<'['<<j.id<<','<<j.remaining<<','<<j.rate<<']';
+     const auto&j=r.jobs[i];trace_fd<<'['<<j.id<<','<<r.left(j,0)<<','<<r.share(j)<<']';
    }
    trace_fd<<']';trace_finish();
  }
@@ -237,7 +276,11 @@ public:
  unsigned comparison=0;
 #endif
  array<CpuTotals,32> cpu_totals{};
+#ifdef REBUILD60
+ gps::Calendar heap;
+#else
  priority_queue<Event,vector<Event>,Later> heap;
+#endif
  array<array<float,32>,STAGE_COUNT> next_full;
  // Derived only: rebuilt on layout changes and physical checkpoint restore.
  array<array<float,32>,STAGE_COUNT> next_comm;
@@ -286,12 +329,18 @@ public:
    for(int i=0;i<32;++i)resources[i].cap=profile.frames.back().cpu[i];
  }
  void change_resources(){
+#ifndef REBUILD60
    const double previous=profile.frames.back().reference;
+#endif
    profile.advance();
    const auto& current=profile.frames.back();
    for(int n=0;n<32;++n){
      auto& r=resources[n];
+#ifdef REBUILD60
+     if(r.cap==current.cpu[n])continue;
+#else
      if(r.cap==current.cpu[n] && previous==current.reference)continue;
+#endif
      // All events at the boundary ran with the previous rates. Only affected
      // CPU queues need a new finish event. Old generations are ignored.
      settle(n);
@@ -463,6 +512,45 @@ public:
   if(t<now-1.e-8)throw runtime_error("event time reversed");
   heap.push(Event{t,++serial,type,idx,gen,owner});
  }
+#ifdef REBUILD60
+ // Only touched resources advance. The reference also integrates every job.
+ void settle_resource_at(Resource& r){
+   const double dt=now-r.last;
+   if(dt<0)throw runtime_error("resource time reversed");
+   r.account(dt);
+   if(!r.jobs.empty() && dt>0){
+#ifdef REBUILD60_REFERENCE
+     for(auto& j:r.jobs)j.remaining=max(0.,j.remaining-dt*j.rate);
+#endif
+     r.sum.advance(r.cap*dt);
+     kahan(r.served,r.served_comp,r.cap*dt);
+   }
+   r.last=now;
+ }
+ void settle(int idx){settle_resource_at(resources[idx]);}
+ void allocate(int idx,const Job* incoming=nullptr){
+   auto& r=resources[idx];
+   if(incoming){
+     settle(idx);
+     double weight=1.;
+     if(idx<32 && !(comparison & EqualCPU))
+       weight=CPU_REFERENCE_WORK/(CPU_REFERENCE_WORK+incoming->remaining);
+     else if(idx>=32 && idx<136 && !(comparison & EqualWired))
+       weight=1./sqrt(incoming->remaining);
+     r.join(*incoming,weight);
+   }
+   ++r.gen;
+   if(r.jobs.empty()){
+     heap.cancel(idx);
+   }else{
+     if(!(r.sum.weights>0))throw runtime_error("nonpositive service weights");
+     double when=now+max(1.e-10,r.next(r.cap));
+     if(when<=now)when=nextafter(now,numeric_limits<double>::infinity());
+     push(when,0,idx,r.gen,-1);
+   }
+   trace_kkt(idx);
+ }
+#else
  static void serve(Resource&r,Job&j,double dt){
   double amount=min(j.remaining,max(0.,dt)*j.rate);
   j.remaining-=amount;
@@ -545,6 +633,7 @@ public:
   push(now+max(dt,1.e-10),0,idx,r.gen,-1);
   trace_kkt(idx);
  }
+#endif
  void add(int idx,double work,RequestId owner,int hop){
   if(!(work>0))throw runtime_error("nonpositive resource work");
   Resource&r=resources[idx];int64_t jid=++job_ctr;
@@ -559,6 +648,20 @@ public:
   if(r.gen!=generation){stats.stale++;return;}
   settle(idx);
   vector<Job> done;
+#ifdef REBUILD60
+  // Remove the full set against the pre-event slope, then release in id order.
+  r.take_due(r.cap,done);
+  for(const auto& j:done){
+    const double adjustment=j.weight*(j.tag-r.sum.clock);
+    kahan(r.served,r.served_comp,adjustment);
+    r.sum.adjust(-j.weight,-adjustment);
+  }
+  if(r.jobs.empty()){
+    if(abs(r.sum.work)>1.e-5 || abs(r.sum.weights)>1.e-7)
+      throw runtime_error("GPS empty queue imbalance");
+    r.sum={};
+  }
+#else
   auto it=remove_if(r.jobs.begin(),r.jobs.end(),[&](const Job&j){
     if(j.remaining<=max(1.e-8,j.rate*1.e-8)){
       done.push_back(j);kahan(r.served,r.served_comp,j.remaining);return true;
@@ -567,6 +670,7 @@ public:
   });
   if(done.empty()){allocate(idx);return;}
   r.jobs.erase(it,r.jobs.end());
+#endif
   allocate(idx);
   for(const Job&j:done){
     Req&req=R(j.owner);
@@ -824,8 +928,10 @@ public:
   for(int i=0;i<32;i++){
     if(!full_obs&&!eligible[stage][i])continue;
     const Resource&r=resources[i];counts[i]=int(r.jobs.size());double dt=now-r.last;
+#ifndef REBUILD60
     if(!full_obs&&fixed_work(i,dt,remaining[i]))continue;
-    for(const auto&j:r.jobs)remaining[i]+=max(0.,j.remaining-j.rate*dt);
+#endif
+    remaining[i]=r.backlog(dt);
   }
   array<int,104> linkcounts{};
   for(int i=0;i<104;i++)linkcounts[i]=int(resources[32+i].jobs.size());
@@ -860,9 +966,8 @@ public:
     float obs[32*24]={};unsigned char mask[32]={};
     double link_work[104]{};
     if(dims==24){for(int i=0;i<104;i++){
-      const auto&r=resources[32+i];double remain=0.,dt=now-r.last;
-      for(const auto&j:r.jobs)remain+=max(0.,j.remaining-j.rate*dt);
-      link_work[i]=remain/r.cap;
+      const auto&r=resources[32+i];
+      link_work[i]=r.backlog(now-r.last)/r.cap;
     }}
     if(profiling)record(2);
     // Current CPU costs depend on the destination, not on the source.
@@ -1020,7 +1125,11 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD58
+#if defined(REBUILD60_REFERENCE)
+ static constexpr char snapshot_tag[16]="REBUILD60DIRECT";
+#elif defined(REBUILD60)
+ static constexpr char snapshot_tag[16]="REBUILD60GPS";
+#elif defined(REBUILD58)
  static constexpr char snapshot_tag[16]="REBUILD58RISK";
 #elif defined(REBUILD51_OPEN)
  static constexpr char snapshot_tag[16]="REBUILD51OPEN";
@@ -1093,6 +1202,9 @@ public:
 #define PACK_JOB(field) memcpy(buf.data()+offsetof(Job,field),&r.field,sizeof(r.field))
      PACK_JOB(owner);PACK_JOB(id);PACK_JOB(hop);
      PACK_JOB(remaining);PACK_JOB(rate);
+#ifdef REBUILD60
+     PACK_JOB(weight);PACK_JOB(tag);
+#endif
 #undef PACK_JOB
      f.write(buf.data(),buf.size());
    }
@@ -1172,6 +1284,9 @@ public:
      write_pod(f,r.busy_seconds);write_pod(f,r.shared_seconds);
 #endif
      write_pod(f,r.gen);write_job_vector(f,r.jobs);
+#ifdef REBUILD60
+     write_pod(f,r.sum);
+#endif
    }
    auto events=heap;
    uint64_t total=events.size();write_pod(f,total);
@@ -1244,6 +1359,10 @@ public:
      read_pod(f,r.busy_seconds);read_pod(f,r.shared_seconds);
 #endif
      read_pod(f,r.gen);read_vector(f,r.jobs,compact_requests ? ring_requests.size() : requests.size());
+#ifdef REBUILD60
+     read_pod(f,r.sum);
+     r.rebuild();
+#endif
    }
    uint64_t events;read_pod(f,events);
    if(events>2000000)throw runtime_error("checkpoint event heap too big");
@@ -1399,10 +1518,11 @@ public:
   now=max(now,end);
   for(auto&r:resources){settle_resource_at(r);}
   for(const auto&r:resources){
-    double rest=0;for(const auto&j:r.jobs)rest+=j.remaining;
+    double rest=0;for(const auto&j:r.jobs)rest+=r.left(j,0);
     stats.work_error=max(stats.work_error,abs(r.submitted-r.served-r.discarded-rest));
   }
  }
+#ifndef REBUILD60
  void settle_resource_at(Resource&r){
   cpu_totals={};
   double dt=now-r.last;
@@ -1413,6 +1533,7 @@ public:
   for(auto&j:r.jobs)serve(r,j,dt);
   r.last=now;
  }
+#endif
  void write_output(const string&path,double end){
   ofstream o(path,ios::binary);if(!o)throw runtime_error("write failed");
   for(const Req&r:requests)if(r.id!=-1&&r.at<end){

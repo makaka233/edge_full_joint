@@ -80,9 +80,7 @@ inline Score score(const Engine& engine,int cohorts) {
 }
 
 inline double remaining(const Resource& r,double time) {
-    double work=0;
-    for(const auto& j:r.jobs) work+=max(0.,j.remaining-j.rate*(time-r.last));
-    return work;
+    return r.backlog(time-r.last);
 }
 
 // Only scored arrivals enter these counters, including their completions
@@ -333,7 +331,11 @@ inline double max_utilization(const Engine& engine,int first,int end) {
     for(int i=first;i<end;++i){
         const auto& r=engine.resources[i];
         double served=r.served;
+#ifdef REBUILD60
+        if(!r.jobs.empty())served+=r.cap*(engine.now-r.last);
+#else
         for(const auto& j:r.jobs)served+=min(j.remaining,j.rate*(engine.now-r.last));
+#endif
         peak=max(peak,served/(engine.now*r.cap));
     }
     return peak;

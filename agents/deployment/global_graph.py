@@ -1,4 +1,4 @@
-"""REBUILD58. Global host-stage actions and a separate pre-action cost model."""
+"""Global host-stage actions and independent pre-action cost models."""
 from time import perf_counter
 from typing import NamedTuple
 
@@ -86,23 +86,42 @@ class ActionGraph(GraphEncoder):
         return global_h, copies, cpu, room, links, src, dst, counts, free
 
 
-def distribution(scores, stop_logit, mask, can_stop):
-    """One categorical draw. The fixed base measure is uniform over stages."""
+def with_stop(add, stop_logit, mask, can_stop):
+    """Combine log P(edge | continue) with forced or free termination."""
     valid = mask.flatten(1)
-    n = mask.sum(2, keepdim=True).clamp_min(1)
-    logits = (scores.double() - n.double().log()).flatten(1)
     more = valid.any(1)
     free = more & can_stop
     stop = stop_logit.double() - np.log(ROWS)
-    # Never evaluate log_softmax on an empty set.
-    add = logits.masked_fill(~valid & more[:, None], -torch.inf).log_softmax(1)
     add = add + (F.logsigmoid(-stop)*free)[:, None]
     end = F.logsigmoid(stop)*free
     return torch.cat((add.masked_fill(~valid, -torch.inf),
                       end.masked_fill(~can_stop, -torch.inf)[:, None]), 1)
 
 
-class GlobalActor(ActionGraph):
+def distribution(scores, stop_logit, mask, can_stop):
+    """REBUILD58/62 joint score with a stage-balanced base measure."""
+    valid = mask.flatten(1)
+    n = mask.sum(2, keepdim=True).clamp_min(1)
+    logits = (scores.double() - n.double().log()).flatten(1)
+    add = logits.masked_fill(~valid & valid.any(1, keepdim=True), -torch.inf).log_softmax(1)
+    return with_stop(add, stop_logit, mask, can_stop)
+
+
+def masked_log_probs(scores, valid):
+    # A fully masked row is discarded after normalization. Avoid NaNs in backward.
+    empty = ~valid.any(-1, keepdim=True)
+    logits = scores.double().masked_fill(~valid, -torch.inf).masked_fill(empty, 0.)
+    return logits.log_softmax(-1).masked_fill(~valid, -torch.inf)
+
+
+def conditional_distribution(stage_logits, host_logits, stop_logit, mask, can_stop):
+    """REBUILD68. One categorical draw, no additional host-count correction."""
+    stage = masked_log_probs(stage_logits, mask.any(2))
+    host = masked_log_probs(host_logits, mask)
+    return with_stop((stage.unsqueeze(2) + host).flatten(1), stop_logit, mask, can_stop)
+
+
+class EdgeFeatures(ActionGraph):
     def __init__(self, catalog, routes):
         super().__init__(catalog, routes)
         self.stop = nn.Linear(64, 1)
@@ -110,12 +129,8 @@ class GlobalActor(ActionGraph):
         self.host = nn.Linear(18, 16)
         self.replica = nn.Linear(18, 16)
         self.path = nn.Linear(14, 16)
-        self.score = nn.Linear(16, 1)
-        for head in (self.score, self.stop):
-            nn.init.zeros_(head.weight)
-            nn.init.zeros_(head.bias)
 
-    def forward(self, ctx, x, mask, can_stop):
+    def edge_features(self, ctx, x, mask):
         glob, copies, cpu, room, links, src, dst, counts, free = self.dynamic(ctx, x, mask)
         # Paths are directed. Missing neighbors are distinct from co-location.
         path = (self.route_flat @ links).view(len(x), HOSTS, HOSTS, 4)
@@ -134,8 +149,61 @@ class GlobalActor(ActionGraph):
         host = self.host(torch.cat((cpu, room), -1))
         features = (ctx.pair + self.path(paths) + stage[:, :, None] +
                     host[:, None] + self.context(glob)[:, None, None])
-        scores = self.score(torch.tanh(features)).squeeze(-1)
+        return torch.tanh(features), glob
+
+
+class GlobalActor(EdgeFeatures):
+    def __init__(self, catalog, routes):
+        super().__init__(catalog, routes)
+        self.score = nn.Linear(16, 1)
+        for head in (self.score, self.stop):
+            nn.init.zeros_(head.weight)
+            nn.init.zeros_(head.bias)
+
+    def forward(self, ctx, x, mask, can_stop):
+        features, glob = self.edge_features(ctx, x, mask)
+        scores = self.score(features).squeeze(-1)
         return distribution(scores, self.stop(glob).flatten(), mask, can_stop)
+
+
+class ConditionalActor(EdgeFeatures):
+    """Shared stage and host readouts, with one joint masked distribution."""
+
+    def __init__(self, catalog, routes):
+        super().__init__(catalog, routes)
+        self.stage_pool = nn.Linear(64 + 2*16 + 2, 16)
+        self.stage_score = nn.Linear(16, 1, bias=False)
+        self.host_score = nn.Linear(16, 1, bias=False)
+        for head in (self.stage_score, self.host_score, self.stop):
+            nn.init.zeros_(head.weight)
+        nn.init.zeros_(self.stop.bias)
+
+    def forward(self, ctx, x, mask, can_stop):
+        features, glob = self.edge_features(ctx, x, mask)
+        valid = mask.unsqueeze(-1)
+        n = mask.sum(2, keepdim=True)
+        mean = (features * valid).sum(2) / n.clamp_min(1)
+        peak = features.masked_fill(~valid, -torch.inf).amax(2).masked_fill(n == 0, 0.)
+        stage = torch.cat((glob[:, None].expand(-1, ROWS, -1), mean, peak,
+                           x.sum(2, keepdim=True)/HOSTS, n.float()/HOSTS), -1)
+        stage_logits = self.stage_score(torch.tanh(self.stage_pool(stage))).squeeze(-1)
+        host_logits = self.host_score(features).squeeze(-1)
+        return conditional_distribution(stage_logits, host_logits, self.stop(glob).flatten(),
+                                        mask, can_stop)
+
+
+class PeriodCost(ActionGraph):
+    """One pre-action reference per prefix, for the current period only."""
+
+    def __init__(self, catalog, routes):
+        super().__init__(catalog, routes)
+        self.value = nn.Sequential(layer(65, 32), nn.Linear(32, 1))
+        nn.init.zeros_(self.value[-1].weight)
+        nn.init.zeros_(self.value[-1].bias)
+
+    def forward(self, ctx, x, mask, remaining):
+        glob = self.dynamic(ctx, x, mask)[0]
+        return F.softplus(self.value(torch.cat((glob, glob.new_full((len(x), 1), remaining)), 1)))
 
 
 class PrefixCost(ActionGraph):
@@ -153,6 +221,32 @@ class PrefixCost(ActionGraph):
         return F.softplus(self.value(inputs).squeeze(-1))
 
 
+def preference_summary(edge_probs):
+    """Describe free choices at visited prefixes, including a voluntary END."""
+    q = edge_probs.reshape(-1, ROWS, HOSTS)
+    q = q[q.sum((1, 2)) > 0]  # no factor decision at forced END
+    mass = q.sum(2)
+    stage = mass / mass.sum(1, keepdims=True)
+    host = np.divide(q, mass[..., None], out=np.zeros_like(q), where=mass[..., None] > 0)
+
+    def metrics(p):
+        valid = p > 0
+        size = valid.sum(-1)
+        tv = .5 * np.abs(p-valid/size.clip(min=1)[..., None]).sum(-1)
+        logp = np.log(p, out=np.zeros_like(p), where=valid)
+        gap = logp.max(-1, where=valid, initial=-np.inf) - logp.min(-1, where=valid, initial=0.)
+        return size > 1, tv, np.where(size > 1, gap, 0.)
+
+    def summarize(free, tv, gap):
+        return dict(choices=int(free.sum()), tv=float(tv[free].mean()) if free.any() else None,
+                    gap=float(gap[free].mean()) if free.any() else None)
+
+    free, tv, gap = metrics(host)
+    # A forced node contributes zero to the expectation over stages.
+    return dict(stage=summarize(*metrics(stage)),
+                host=summarize(free.any(1), (stage*tv).sum(1), (stage*gap).sum(1)))
+
+
 @torch.no_grad()
 def draw(actor, catalog, observation, frame, rng):
     start = perf_counter()
@@ -161,6 +255,7 @@ def draw(actor, catalog, observation, frame, rng):
     check = GlobalMask(catalog, frame)
     x = np.zeros((ROWS, HOSTS), np.uint8)
     actions, masks, logs, probs = [], [], [], []
+    edges = [] if isinstance(actor, ConditionalActor) else None
     coverage = None
     mask_s = 0.
     while True:
@@ -182,15 +277,32 @@ def draw(actor, catalog, observation, frame, rng):
         masks.append(np.packbits(valid))
         logs.append(lp[a])
         probs.append(p[-1])
+        if edges is not None:
+            edges.append(p[:-1])
         if a == END:
             break
         x.flat[a] = 1
     check.check.validate(x)
+    extra = {}
+    if edges is not None:
+        q = np.stack(edges)
+        first = np.bincount(actions[:coverage], minlength=END).reshape(ROWS, HOSTS)
+
+        def free_gib(layout):
+            # The exact mask stores capacities and placement costs in half GiB.
+            return ((check.capacity - layout.T @ check.needs).sum(0) / 2.).tolist()
+
+        extra["policy"] = dict(before=preference_summary(q[:coverage]),
+                               covered=preference_summary(q[coverage:]),
+                               coverage_counts=first.sum(1).tolist(),
+                               coverage_free_gib=free_gib(first),
+                               stage_counts=x.sum(1).tolist(),
+                               free_gib=free_gib(x))
     return dict(actions=actions, masks=np.stack(masks), logs=np.asarray(logs), layout=x,
                 stats=dict(coverage=coverage, replicas=len(actions)-1,
                            forced=not mask.any(), stop_probs=probs,
                            encode_s=encoded-start, mask_s=mask_s,
-                           construct_s=perf_counter()-encoded-mask_s))
+                           construct_s=perf_counter()-encoded-mask_s, **extra))
 
 
 def replay(actor, catalog, observation, frame, path):

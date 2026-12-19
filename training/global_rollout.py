@@ -160,7 +160,7 @@ def collect(pool, lanes, actor, catalog, version, folder, first, count, deadline
                   f"risk={step['risk']['reason']} engine={step['simulation_s']:.2f}s", flush=True)
         if time() >= deadline:
             raise TimeoutError("deadline at physical boundary")
-    if not lanes[0].evaluation:
+    if not lanes[0].evaluation and lanes[0].cfg.get("horizon", 2) == 2:
         for lane, block in zip(lanes, blocks):
             if lane.env is not None:
                 block[-1]["successor"] = (lane.env.observe(), lane.env.resources())

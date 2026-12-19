@@ -11,12 +11,13 @@ import platform
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from time import time
 
 import numpy as np
 import torch
 
-from agents.deployment.global_graph import GlobalActor, PrefixCost
+from agents.deployment.global_graph import ConditionalActor, GlobalActor, PeriodCost, PrefixCost
 from .environment import load_library, read_catalog, read_routes
 from .global_rollout import Lane, collect, restore_checkpoint, write_checkpoint
 from .global_update import update
@@ -25,6 +26,8 @@ from .rollout import atomic, digest
 
 ROOT = Path("runs/results/REBUILD58")
 CONFIG = Path("configs/rebuild58.json")
+ENGINE = Path("tests/fixtures/rebuild62/engine.dll")
+ENGINE_SHA = "6e36c06b4cfe6f3526ca449078aacb1c033e13acba779da86e2db7129d10fe3f"
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,8 @@ class Trial:
     run: Path
     engine: Path
     expected_sha: str | None = None
+    config: Path = CONFIG
+    config_sha: str = "6368eabf98491ffc6c4fc85cdaf17c00616cc9930899cedeed526c16ba6d1df3"
 
     def engine_hash(self):
         actual = digest(self.engine)
@@ -54,8 +59,10 @@ class Trial:
 
 TRIALS = {
     "rebuild58": Trial(ROOT/"first", ROOT/"engine.dll"),
-    "rebuild62": Trial(ROOT.parent/"REBUILD62"/"first", Path("tests/fixtures/rebuild62/engine.dll"),
-                       "6e36c06b4cfe6f3526ca449078aacb1c033e13acba779da86e2db7129d10fe3f"),
+    "rebuild62": Trial(ROOT.parent/"REBUILD62"/"first", ENGINE, ENGINE_SHA),
+    "rebuild68": Trial(ROOT.parent/"REBUILD68"/"first", ENGINE, ENGINE_SHA,
+                       Path("configs/rebuild68.json"),
+                       "793bebca09004c9cc63602597c8a605ee3ed91a3df8586879f889c3e3bb9031b"),
 }
 
 
@@ -64,12 +71,12 @@ def read(path):
 
 
 def plan(resume, trial, *, preview=False):
-    cfg = read(CONFIG)
+    cfg = read(trial.config)
     if trial.expected_sha is not None:
         if sys.platform != "win32" or sys.maxsize <= 2**32 or platform.machine().lower() not in ("amd64", "x86_64"):
             raise RuntimeError("Windows x64 Python required")
-        if digest(CONFIG) != "6368eabf98491ffc6c4fc85cdaf17c00616cc9930899cedeed526c16ba6d1df3":
-            raise ValueError("expected the original REBUILD58 configuration")
+        if digest(trial.config) != trial.config_sha:
+            raise ValueError(f"unexpected configuration: {trial.config}")
     if (cfg["window"], cfg["lanes"], cfg["batch"], cfg["updates"], cfg["versions"],
             cfg["wall_seconds"]) != (168, 8, 4, 168, [0, 84, 168], 21600):
         raise ValueError("unapproved training budget")
@@ -80,11 +87,11 @@ def plan(resume, trial, *, preview=False):
     sha = prior["source_commit"] if prior else subprocess.check_output(
         ["git", "rev-parse", "HEAD"], text=True).strip()
     subprocess.run(["git", "diff", "--quiet", sha, "--", "agents/deployment",
-                    "training", "simulation/native", "configs/rebuild58.json"], check=True)
+                    "training", "simulation/native", trial.config.as_posix()], check=True)
     start = prior["start"] if prior else time()
     info = dict(source_commit=sha, config=cfg, start=start, deadline=start+cfg["wall_seconds"],
                 torch=str(torch.__version__), python=platform.python_version(), numpy=np.__version__,
-                engine=trial.engine_hash(), config_sha=digest(CONFIG),
+                engine=trial.engine_hash(), config_sha=digest(trial.config),
                 streams="external=base+16*(lane+8*episode); NumPy=[model_seed,external,period,58]")
     if trial.expected_sha is not None:
         info.update(engine_path=trial.engine.as_posix(), bandwidth_mbps=[2000, 4000, 8000])
@@ -95,16 +102,65 @@ def plan(resume, trial, *, preview=False):
     return info
 
 
+def models(cfg, catalog, routes):
+    if cfg.get("horizon") == 1:
+        return ConditionalActor(catalog, routes), PeriodCost(catalog, routes)
+    return GlobalActor(catalog, routes), PrefixCost(catalog, routes)
+
+
+def optimizers(cfg, actor, critic):
+    params = actor.parameters()
+    if isinstance(actor, ConditionalActor):
+        scores = [actor.stage_score.weight, actor.host_score.weight]
+        ids = {id(p) for p in scores}
+        params = [{"params": [p for p in params if id(p) not in ids]},
+                  {"params": scores, "lr": cfg["score_lr"]}]
+    return (torch.optim.Adam(params, lr=cfg["learning_rate"]),
+            torch.optim.Adam(critic.parameters(), lr=cfg["critic_lr"]))
+
+
+def check_runtime(trial, cfg):
+    """Mirror the worker's cold-start order, without consuming any physical time."""
+    dll, catalog, routes = trial.load()
+    actor, critic = models(cfg, catalog, routes)
+    details = dict(actor=type(actor).__name__, critic=type(critic).__name__)
+    if isinstance(actor, ConditionalActor):
+        opts = optimizers(cfg, actor, critic)
+        details["actor_lrs"] = [g["lr"] for g in opts[0].param_groups]
+        trial.run.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=trial.run.parent) as tmp, ExitStack() as stack:
+            lanes = [Lane(i, dll, cfg, False) for i in range(cfg["lanes"])]
+            for lane in lanes:
+                stack.callback(lane.close)
+                lane.open()
+            folder = Path(tmp)
+            write_checkpoint(folder, 0, lanes, actor=actor.state_dict(), critic=critic.state_dict(),
+                             optimizers=[o.state_dict() for o in opts])
+            a = lanes[0].begin(actor, catalog, 0)["path"]
+            restored = restore_checkpoint(folder, lanes)
+            fresh = models(cfg, catalog, routes)
+            new_opts = optimizers(cfg, *fresh)
+            restore_models(restored, *fresh, new_opts)
+            b = lanes[0].begin(fresh[0], catalog, 0)["path"]
+            if (a["actions"] != b["actions"] or a["stats"]["policy"] != b["stats"]["policy"]
+                    or [o.state_dict() for o in new_opts] != restored["optimizers"]
+                    or any(lane.env.report().time != 0 for lane in lanes)):
+                raise RuntimeError("preflight restore mismatch")
+            details["zero_period_restored_lanes"] = len(lanes)
+    return details
+
+
 def preflight(trial):
     existing = (trial.run/"manifest.json").exists()
     info = plan(existing, trial, preview=True)
-    _, catalog, routes = trial.load()
-    GlobalActor(catalog, routes)
-    PrefixCost(catalog, routes)
+    torch.set_num_threads(1)
+    torch.manual_seed(info["config"]["model_seed"])
+    details = check_runtime(trial, info["config"])
     print(json.dumps(dict(commit=info["source_commit"], python=info["python"], torch=info["torch"],
                           numpy=info["numpy"], logical_cpus=os.cpu_count(),
                           free_gib=round(shutil.disk_usage(".").free/2**30, 2),
                           engine_sha256=info["engine"], bandwidth_mbps=info["bandwidth_mbps"],
+                          **details,
                           config=info["config"], existing_run=existing), indent=2))
     print("Preflight OK. No training started.")
 
@@ -125,8 +181,7 @@ def train(ctx, lanes, actor, critic, pool, run):
     cfg, catalog, deadline = ctx
     folder = run/"train"
     folder.mkdir(exist_ok=True)
-    opts = (torch.optim.Adam(actor.parameters(), lr=cfg["learning_rate"]),
-            torch.optim.Adam(critic.parameters(), lr=cfg["critic_lr"]))
+    opts = optimizers(cfg, actor, critic)
     version = 0
     if (folder/"latest.pt").exists():
         state = restore_checkpoint(folder, lanes)
@@ -147,6 +202,10 @@ def train(ctx, lanes, actor, critic, pool, run):
                 lanes[row["lane"]].previous_estimate = row["boot"]
         version += 1
         if version <= 2:
+            if isinstance(actor, ConditionalActor):
+                heads = stats["actor"].get("head_norms", {})
+                if any(not heads.get(name) for name in ("stage", "host")):
+                    raise RuntimeError("pilot missing stage or host gradient")
             for net in ("actor", "critic"):
                 if not stats[net]["displacement"] or (version == 2 and not stats[net]["graph_norm"]):
                     raise RuntimeError(f"pilot {net} did not learn through the readout")
@@ -251,7 +310,7 @@ def execute(info, trial):
     torch.manual_seed(cfg["model_seed"])
     run = trial.run
     dll, catalog, routes = trial.load()
-    actor, critic = GlobalActor(catalog, routes), PrefixCost(catalog, routes)
+    actor, critic = models(cfg, catalog, routes)
     ctx = cfg, catalog, info["deadline"]
     for version in [None, *cfg["versions"]]:
         with ExitStack() as stack:
@@ -272,7 +331,7 @@ def main(argv, round_name="rebuild58"):
     trial = TRIALS[round_name]
     run = trial.run
     parser = argparse.ArgumentParser()
-    remote = round_name == "rebuild62"
+    remote = trial.expected_sha is not None
     modes = ["start", "resume", "status"]
     if remote:
         from .rebuild62_report import bundle, progress

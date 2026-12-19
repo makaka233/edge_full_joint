@@ -1,11 +1,11 @@
-"""REBUILD57 two-period targets and independent robust updates for REBUILD58."""
+"""Single-pass global policy gradients with independent robust updates."""
 from time import perf_counter
 
 import numpy as np
 import torch
 from torch.nn.utils import parameters_to_vector
 
-from agents.deployment.global_graph import replay
+from agents.deployment.global_graph import ConditionalActor, PeriodCost, replay
 from agents.deployment.global_mask import GlobalMask, ROWS, HOSTS
 
 SCALE = 880200.
@@ -99,7 +99,12 @@ def apply_update(net, opt, rows, bound):
     for p in params:
         p.grad = vector[pos:pos+p.numel()].view_as(p).to(p.dtype)
         pos += p.numel()
-    heads = {"score": net.score, "stop": net.stop} if hasattr(net, "score") else {"cost": net.value}
+    if isinstance(net, ConditionalActor):
+        heads = {"stage": net.stage_score, "host": net.host_score, "stop": net.stop}
+    elif hasattr(net, "score"):
+        heads = {"score": net.score, "stop": net.stop}
+    else:
+        heads = {"cost": net.value}
     stats["head_norms"] = {key: norm_of(head) for key, head in heads.items()}
     stats["graph_norm"] = norm_of(net.graph)
     torch.nn.utils.clip_grad_norm_(params, bound, error_if_nonfinite=True)
@@ -113,19 +118,38 @@ def apply_update(net, opt, rows, bound):
     return stats
 
 
+def policy_metrics(blocks):
+    """Graph-weighted means. Missing choice sets never masquerade as uniform."""
+    policies = [s["path"]["stats"]["policy"] for block in blocks for s in block]
+    result = {}
+    for phase in ("before", "covered"):
+        for factor in ("stage", "host"):
+            rows = [p[phase][factor] for p in policies if p[phase][factor]["choices"]]
+            result[f"{phase}_{factor}"] = dict(
+                graphs=len(rows), choices=sum(r["choices"] for r in rows),
+                tv=float(np.mean([r["tv"] for r in rows])) if rows else None,
+                gap=float(np.mean([r["gap"] for r in rows])) if rows else None)
+    result["mean_free_gib"] = np.mean([p["free_gib"] for p in policies], axis=0).tolist()
+    result["mean_stage_counts"] = np.mean([p["stage_counts"] for p in policies], axis=0).tolist()
+    return result
+
+
 def update(actor, critic, opts, catalog, blocks, version, bound):
     start = perf_counter()
     if len(blocks) != 8 or any(len(b) != 4 for b in blocks):
         raise RuntimeError("partial training batch")
     actor_rows, critic_rows, records = [], [], []
+    single = isinstance(critic, PeriodCost)
+    if single != isinstance(actor, ConditionalActor):
+        raise ValueError("incompatible actor and critic")
     for i, block in enumerate(blocks):
         actor.zero_grad(set_to_none=True)
         critic.zero_grad(set_to_none=True)
-        boot = successor_cost(critic, catalog, block[-1])
+        boot = None if single else successor_cost(critic, catalog, block[-1])
         for j, s in enumerate(block):
             if s["version"] != version:
                 raise RuntimeError("policy version mismatch")
-            labels = targets(block, j, boot)
+            labels = [(s["cost"], s["missing"])] if single else targets(block, j, boot)
             obs, frame = s["observation"], s["frame"]
             x, mask, lp, error = replay(actor, catalog, obs, frame, s["path"])
             pred = critic(critic.prepare(obs, frame), x, mask, (169-s["period"])/168)
@@ -138,11 +162,18 @@ def update(actor, critic, opts, catalog, blocks, version, bound):
                                 empty_costs=pred[0].detach().tolist(), loss=loss.item(),
                                 advantage=advantage.mean().item(),
                                 zero_fraction=(advantage == 0).float().mean().item()))
+            if single:
+                cover = s["path"]["stats"]["coverage"]
+                records[-1].update(coverage_cost=pred[cover, 0].item(),
+                                   terminal_cost=pred[-1, 0].item(),
+                                   pre_coverage_advantage=advantage[:cover].mean().item(),
+                                   covered_advantage=advantage[cover:].mean().item())
         actor_rows.append(flat_grad(actor))
         critic_rows.append(flat_grad(critic))
     a = apply_update(actor, opts[0], actor_rows, bound)
     c = apply_update(critic, opts[1], critic_rows, bound)
-    return dict(actor=a, critic=c, samples=records, update_s=perf_counter()-start,
+    extra = {"policy": policy_metrics(blocks)} if single else {}
+    return dict(actor=a, critic=c, samples=records, update_s=perf_counter()-start, **extra,
                 mean_reward=-float(np.mean([s["cost"] for block in blocks for s in block])),
                 mean_replicas=float(np.mean([s["path"]["layout"].sum() for block in blocks for s in block])),
                 failures=sum(int(s["failed"]) for block in blocks for s in block))

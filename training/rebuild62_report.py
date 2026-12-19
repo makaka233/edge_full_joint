@@ -1,4 +1,4 @@
-"""Small, read-only summaries of REBUILD62. Never open a training checkpoint."""
+"""Small, read-only summaries of remote graph trials. Never open a training checkpoint."""
 import json
 from time import time
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -28,6 +28,9 @@ def progress(run, active):
         data["last_update"] = {k: row[k] for k in
                                ("batch_s", "failures", "mean_reward", "mean_replicas")}
         data["last_update"]["max_replay_error"] = max(s["replay_error"] for s in row["samples"])
+        if "policy" in row:
+            data["last_update"]["policy"] = row["policy"]
+            data["last_update"]["head_norms"] = row["actor"].get("head_norms")
         for net in ("actor", "critic"):
             data["last_update"][net] = {k: row[net].get(k) for k in
                                        ("norm", "graph_norm", "displacement", "skipped")}
@@ -57,7 +60,7 @@ def compact_slots(folder, batch, updates):
         record = {k: row[k] for k in (
             "seed", "lane", "period", "version", "cost", "report", "risk", "failed", "missing",
             "counts", "breakdown", "tail_calls", "simulation_s", "coverage", "replicas", "forced",
-            "encode_s", "mask_s", "construct_s", "prior_prediction") if k in row}
+            "encode_s", "mask_s", "construct_s", "prior_prediction", "policy") if k in row}
         record.update(slot=index, block=group, stop_at_coverage=row["stop_probs"][row["coverage"]],
                       stop_at_end=row["stop_probs"][-1])
         if folder.name == "train":
@@ -76,10 +79,11 @@ def lines(archive, name, records):
 def bundle(run):
     """Called under the run lock after simulation has stopped, including on timeout."""
     if not (run/"manifest.json").exists():
-        raise ValueError("no REBUILD62 manifest")
+        raise ValueError("no run manifest")
     manifest = read(run/"manifest.json")
     cfg = manifest["config"]
-    target = run.parent/"REBUILD62-analysis.zip"
+    trial = "REBUILD68" if cfg.get("horizon") == 1 else "REBUILD62"
+    target = run.parent/f"{trial}-analysis.zip"
     tmp = target.with_suffix(".zip.tmp")
     with ZipFile(tmp, "w", compression=ZIP_DEFLATED) as archive:
         for name in ("manifest.json", "status.json", "assessment.json"):

@@ -1,5 +1,7 @@
 # 边缘计算仿真与部署
 
+**[REBUILD58 · 开放环境全局部署与同步 A2C](research/REBUILD58/AI_RESEARCH_REVIEW.md)**　[构建、复核、首次验收与恢复](research/REBUILD58/PROTOCOL.md) · [配置](configs/rebuild58.json)。全局选边生成一张合法矩阵，真实计分面积奖励，八路四步更新。使用 `python -B -m training.deployment rebuild58 status` 只读查询本轮本机进展。新旧引擎、断点及部署策略互不混用。
+
 **[REBUILD49 · Windows 三种子并行长训](research/REBUILD49/AI_RESEARCH_REVIEW.md)**　[拉取、运行、恢复与回传](research/REBUILD49/REPRODUCTION.md) · [配置](configs/rebuild49.json)。使用修正后的 REBUILD48 策略，每个种子各 1008 次更新，七版冻结评估。入口为 `python -B -m training.deployment remote49 check --jobs 3`。本机离线检查通过，真实训练由负责人在服务器启动。
 
 **[REBUILD48 · Agent-D 匹配策略与回报修正](research/REBUILD48/AI_RESEARCH_REVIEW.md)**　[算法定义](research/REBUILD48/DESIGN.md) · [工程复核与运行说明](research/REBUILD48/PROTOCOL.md) · [配置](configs/rebuild48.json)。本机完成 156 次更新后按要求停止。重放修正已通过离线复核，未完成冻结评估，原断点已清理。

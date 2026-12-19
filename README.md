@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[REBUILD60 · 高效连续时间引擎与全网验收](research/REBUILD60/AI_RESEARCH_REVIEW.md)**　[独立构建、测试和复现协议](research/REBUILD60/PROTOCOL.md) · [分配与虚拟时间推导](research/REBUILD59/PROTOCOL.md)。工程回放通过，正式全网对照已启动，最终判读待核验。REBUILD58 部署验收由负责人停止。两轮分配规则和断点隔离。
+**[REBUILD60 · 高效连续时间引擎与全网验收](research/REBUILD60/AI_RESEARCH_REVIEW.md)**　[独立构建、测试和复现协议](research/REBUILD60/PROTOCOL.md) · [分配与虚拟时间推导](research/REBUILD59/PROTOCOL.md)。验收已结束，积压仿真提速。短窗新 CPU 分配慢于均分，两周动态诊断仅 3 组完整配对，均未达 5%。REBUILD58 部署验收由负责人停止，REBUILD60 未训练。
 
 **[REBUILD58 · 开放环境全局部署与同步 A2C](research/REBUILD58/AI_RESEARCH_REVIEW.md)**　[构建、复核、首次验收与恢复](research/REBUILD58/PROTOCOL.md) · [配置](configs/rebuild58.json)。全局选边生成一张合法矩阵，真实计分面积奖励，八路四步更新。使用 `python -B -m training.deployment rebuild58 status` 只读查询本轮本机进展。新旧引擎、断点及部署策略互不混用。
 

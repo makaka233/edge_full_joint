@@ -16,3 +16,14 @@ python -B -u tests/accept_rebuild63.py > runs/results/REBUILD63/system.log 2> ru
 ~~~
 
 [脚本](../../tests/accept_rebuild63.py) 复用原 Environment、系统对照单轨迹执行和守恒检查。[清单](../../runs/results/REBUILD63/fixed/manifest.json) 含执行提交、哈希、种子和预算。[汇总](../../runs/results/REBUILD63/fixed/summary.json) 与 [结束记录](../../runs/results/REBUILD63/fixed/end.json) 仅在本机。
+
+## 运行后只读复核
+
+[汇总复核脚本](../../tests/report_rebuild63.py) 使用本机 REBUILD62-analysis.zip 与上述 fixed 目录。按初始配额重新计算既有映射，核对原清单哈希并按行优先顺序验证部署掩码。只初始化环境，不推进仿真时间，不生成策略动作。
+
+~~~powershell
+$env:PYTHONPATH=$PWD.Path
+python -B tests/report_rebuild63.py
+~~~
+
+复核在完整重合的计分边界比较 Agent-D 与固定对照的累计请求总数及八类业务计数。包中不含逐请求指纹，不能独立复核其全部到达时间。固定对照间另核对指纹及资源帧。下界为补充诊断，使用完整对照确定的外生请求数，绝不将停算轨迹填入完整时延列。

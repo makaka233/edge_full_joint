@@ -1,6 +1,6 @@
 # 边缘计算仿真与部署
 
-**[REBUILD68 · Agent-D 阶段取舍与节点选址](research/REBUILD68/AI_RESEARCH_REVIEW.md)**　[远端 Windows 增量同步、预检、启动和回传](research/REBUILD68/PROTOCOL.md) · [配置](configs/rebuild68.json)。一次全局选边，独立单期基线。离线检查通过，正式验收待服务器启动。
+**[REBUILD68 · Agent-D 阶段取舍与节点选址](research/REBUILD68/AI_RESEARCH_REVIEW.md)**　[远端协议及结果复核](research/REBUILD68/PROTOCOL.md) · [配置](configs/rebuild68.json)。已完成 168 次更新，正式验收未通过。三版冻结均 0/8 结清，终点已产生的时延对应两周合并均值下界 8.316 秒。触发 Agent-D 整体重审条件。
 
 **[REBUILD62 · Agent-D 首次完整学习验收](research/REBUILD62/AI_RESEARCH_REVIEW.md)**　[远端 Windows 同步、预检、启动、恢复和回传](research/REBUILD62/PROTOCOL.md)。沿用 REBUILD58 算法和 REBUILD61 的 2、4、8 Gbps 引擎。已完成 168 次更新，验收未通过。三版冻结策略各 8 条轨迹全部因持续严重积压提前停止，无法计算完整两周时延。
 

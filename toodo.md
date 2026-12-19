@@ -2,6 +2,12 @@
 
 ## 当前研究路线 · Agent-D 部署设计
 
+### REBUILD62 · 远端 Windows 首次完整学习验收 · 2026-12-19
+
+1. [x] [工程交接](research/REBUILD62/AI_RESEARCH_REVIEW.md) · [远端复现](research/REBUILD62/PROTOCOL.md)。代码 03e0a8c0。复用 REBUILD58 的策略、更新、种子、风险判据和评估口径，绑定 REBUILD61 稳定哈希及 2、4、8 Gbps 三档链路。新入口 9 项和旧入口 5 项离线检查通过。本机未推进计分期。
+2. [ ] 负责人在服务器启动，1 条训练线，8 路各 4 期更新，168 次，原始 6 小时上限。前两批计入正式更新，核对恢复、重放和图网络梯度。中断只按原清单恢复。
+3. [ ] 回传 REBUILD62-analysis.zip。先看 0、84、168 三版各 8 路承载及缺失，再分别检查终点亚秒、相对初始改善、后半段继续改善。保留全部失败信息，不补选、不追加训练。
+
 ### REBUILD61 · 有线链路带宽下调 20% · 2026-12-19
 
 1. [x] [参数交接](research/REBUILD61/AI_RESEARCH_REVIEW.md) · [构建与复核](research/REBUILD61/PROTOCOL.md)。以 REBUILD60 为基准，104 条有向链路统一乘 0.80，三档为 2、4、8 Gbps。已核验 DLL 及全部路径，原断点隔离。

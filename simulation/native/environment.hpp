@@ -134,6 +134,9 @@ class Environment {
         history.record(x);
         if(scored){
             ++cohort.arrivals[x.service];
+#ifdef REBUILD58
+            ++engine.risk.state.pending;
+#endif
 #if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE) || defined(REBUILD29_ACCEPTANCE)
             ++cohort.admitted[x.access/8*SERVICE_COUNT+x.service];
 #endif
@@ -152,6 +155,9 @@ class Environment {
         history.account(r,r.finish);
         if(r.at>=double(window)*period)return;
         ++cohort.completions[r.service];
+#ifdef REBUILD58
+        --engine.risk.state.pending;
+#endif
 #ifdef REBUILD25_ACCEPTANCE
         for(int k=0;k<4;++k)cohort.elapsed[k]+=r.elapsed[k];
 #endif
@@ -195,12 +201,19 @@ public:
 #endif
     int periods() const {return window;}
     bool done() const {return engine.now>=double(window)*period && engine.settled(window);}
+    bool stopped() const {
+#ifdef REBUILD58
+        return engine.risk.state.reason!=0 || done();
+#else
+        return done();
+#endif
+    }
     Score report() const {return score(engine,window);}
 
     // The caller supplies one complete placement per nonterminal boundary,
     // including any boundary after the last scored arrival.
     void step(const Layout& matrix) {
-        if(done() || fmod(engine.now,period)!=0)throw logic_error("not a decision boundary");
+        if(stopped() || fmod(engine.now,period)!=0)throw logic_error("not a decision boundary");
 #ifdef REBUILD51_OPEN
         if(engine.now>=double(window)*period && matrix!=engine.eligible)
             throw logic_error("settlement requires the final layout");
@@ -210,6 +223,9 @@ public:
         const bool tail=start>=int64_t(window)*period;
         for(int64_t t=start;t<start+period;++t){
             feed_second(t,tail);
+#ifdef REBUILD58
+            if(engine.risk.state.reason)return;
+#endif
             if(tail && done())break;
         }
 #ifdef REBUILD30_ACCEPTANCE
@@ -222,7 +238,7 @@ public:
     // Most recent bins first, then previous layout, CPU, in-flight CPU, links.
     // NaN means absent history/old matrix, never a valid demand measurement.
     int observe(double* out,size_t length) const {
-        if(!out || length!=observation_size || done() || fmod(engine.now,period)!=0)
+        if(!out || length!=observation_size || stopped() || fmod(engine.now,period)!=0)
             throw invalid_argument("invalid observation buffer or boundary");
         const int64_t bins=int64_t(engine.now/bin);
         history.write(out,bins);
@@ -248,12 +264,16 @@ public:
     // so save it instead of attempting to infer it from potential marks.
     // The companion metadata binds the seed/window to the physical snapshot.
     void save(const string& file) {
-        if(done() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
+        if(stopped() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
         ofstream meta(file+".demand",ios::binary);
         meta<<Engine::snapshot_tag<<" "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
+#ifdef REBUILD58
+        Engine::write_pod(meta,engine.risk.state);
+        Engine::write_vector(meta,vector<RiskClock::Interval>(engine.risk.spans.begin(),engine.risk.spans.end()));
+#endif
         meta.close();
         if(!meta)throw runtime_error("writing demand metadata failed");
     }
@@ -269,7 +289,19 @@ public:
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);
         Engine::read_pod(meta,cohort);
+#ifdef REBUILD58
+        Engine::read_pod(meta,engine.risk.state);
+        vector<RiskClock::Interval> spans;
+        Engine::read_vector(meta,spans,cohort.next_id);
+        engine.risk.spans.assign(spans.begin(),spans.end());
+#endif
         engine.restore_checkpoint(file);
+#ifdef REBUILD58
+        const auto& risk=engine.risk.state;
+        if(risk.time!=engine.now || risk.reason || risk.pending!=report().pending() ||
+           abs(risk.area-report().area())>1e-7*max(1.,risk.area))
+            throw runtime_error("risk snapshot mismatch");
+#endif
         if(engine.now!=end || !engine.compact_requests || !engine.pending_arrivals.empty())
             throw runtime_error("incompatible physical checkpoint");
 #ifdef REBUILD51_OPEN
@@ -317,7 +349,7 @@ inline int run_environment(uint64_t seed,int periods,int tail_budget,const strin
     ofstream out(output);
     if(!out)throw runtime_error("cannot write report");
     int tail_steps=0;
-    while(!env.done()){
+    while(!env.stopped()){
         bool tail=env.engine.now>=double(periods)*period;
         if(tail && tail_steps++>=tail_budget)break;
         const double before=env.report().area();

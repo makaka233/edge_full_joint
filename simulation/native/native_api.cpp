@@ -274,7 +274,15 @@ FAST_API int rebuild10_observe(void* x,double* out,size_t length){
 }
 // Audit only. Neither external stream checksums nor outcomes enter observe().
 #ifdef REBUILD30_ACCEPTANCE
-#ifdef REBUILD51_OPEN
+#ifdef REBUILD58
+FAST_API int rebuild58_risk(void* x,double* out,size_t n){
+ if(!x || !out || n!=4)return -1;
+ const auto& env=*static_cast<simulation::Environment*>(x);
+ const auto& r=env.engine.risk.state;
+ out[0]=r.area;out[1]=r.high;out[2]=double(r.pending);out[3]=r.time;
+ return r.reason;
+}
+#elif defined(REBUILD51_OPEN)
 FAST_API int rebuild51_open_version(){return 51;}
 #elif defined(REBUILD47_CAPACITY)
 FAST_API int rebuild47_capacity_version(){return 47;}

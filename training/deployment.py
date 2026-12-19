@@ -182,6 +182,9 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["rebuild58"]:
+        from training.rebuild58 import main
+        sys.exit(main(sys.argv[2:]))
     if sys.argv[1:2] == ["rebuild48"]:
         from training.rebuild48 import main
         sys.exit(main(sys.argv[2:]))

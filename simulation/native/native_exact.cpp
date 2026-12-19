@@ -132,8 +132,14 @@ struct PendingStage {
 struct Stat {uint64_t events=0,stale=0,decisions=0,completed=0,timeouts=0;
  double work_error=0,cap_error=0;
 };
+#ifdef REBUILD58
+#include "risk.hpp"
+#endif
 class Engine{
 public:
+#ifdef REBUILD58
+ RiskClock risk;
+#endif
  // Opt-in wall timers, independent of simulated time and checkpoint state.
  bool profiling=false;
  uint64_t pick_ns=0,inference_ns=0,network_calls=0,dispatch_hash=0;
@@ -1014,7 +1020,9 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#ifdef REBUILD51_OPEN
+#ifdef REBUILD58
+ static constexpr char snapshot_tag[16]="REBUILD58RISK";
+#elif defined(REBUILD51_OPEN)
  static constexpr char snapshot_tag[16]="REBUILD51OPEN";
 #elif defined(REBUILD47_CAPACITY)
  static constexpr char snapshot_tag[16]="REBUILD47CAP";
@@ -1335,6 +1343,9 @@ public:
  void advance(double end,int stop_after_cohorts=0){
   if(!isfinite(end)||end<now)throw runtime_error("macro time decreased");
   while(!heap.empty()&&heap.top().at<=end){
+#ifdef REBUILD58
+    if(risk.before(heap.top().at)){now=risk.state.time;return;}
+#endif
 #ifdef ENV_ACCEPTANCE
      if(review_stop<=heap.top().at){now=review_stop;return;}
 #endif
@@ -1355,6 +1366,9 @@ public:
   }
 #ifdef ENV_ACCEPTANCE
    if(review_stop<=end){now=review_stop;return;}
+#endif
+#ifdef REBUILD58
+   if(risk.before(end)){now=risk.state.time;return;}
 #endif
    now=end;
   if(compact_requests && std::fmod(end,7200.)==0){

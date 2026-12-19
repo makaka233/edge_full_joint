@@ -46,6 +46,8 @@ def load_library(path):
     dll.rebuild03_destroy.argtypes = [handle]
     dll.rebuild03_destroy.restype = None
     dll.rebuild03_step.argtypes = [handle, BytePtr, size]
+    if hasattr(dll, "rebuild58_risk"):
+        dll.rebuild58_risk.argtypes = [handle, DoublePtr, size]
     for fn in (dll.rebuild03_report, dll.rebuild03_observe):
         fn.argtypes = [handle, DoublePtr, size]
     if hasattr(dll, "rebuild10_observe"):
@@ -114,6 +116,11 @@ class Environment:
         stats = np.empty(5 + 2*136)
         checked(self.dll.rebuild25_audit(self.handle, stats.ctypes.data_as(DoublePtr), stats.size))
         return dict(parts=stats[:4].tolist(), peak=int(stats[4]))
+
+    def risk(self):
+        out = (ct.c_double * 4)()
+        reason = checked(self.dll.rebuild58_risk(self.handle, out, 4))
+        return dict(reason=reason, area=out[0], high=out[1], pending=int(out[2]), time=out[3])
 
     def step(self, layout):
         if layout.shape != (22, 32) or layout.dtype != np.uint8 or not layout.flags.c_contiguous:

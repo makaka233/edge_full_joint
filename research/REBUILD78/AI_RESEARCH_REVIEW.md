@@ -2,6 +2,8 @@
 
 [只读基线 45be32dffc34d181e1a37728590b9fcb5721dcd0](https://github.com/makaka233/edge_full_joint/commit/45be32dffc34d181e1a37728590b9fcb5721dcd0) · [证明、手算与复核依据](PROTOCOL.md) · [研究主线](../../toodo.md)
 
+[研究提交 44e0a14f613da1b77e0de558344138441e17d806](https://github.com/makaka233/edge_full_joint/commit/44e0a14f613da1b77e0de558344138441e17d806) 包含本轮三份文档，无新增运行产物。
+
 ## 本轮计划及交付
 
 | 顺序 | 工作 | 结果 |

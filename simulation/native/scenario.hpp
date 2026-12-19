@@ -4,6 +4,9 @@
 #if defined(REBUILD51_OPEN) && (!defined(REBUILD47_CAPACITY) || !defined(REBUILD30_ACCEPTANCE))
 #error "REBUILD51_OPEN requires the dynamic resource and capacity profiles"
 #endif
+#if defined(REBUILD61) && !defined(REBUILD60)
+#error "REBUILD61 requires the REBUILD60 virtual-time engine"
+#endif
 namespace model {
 // REBUILD25. External service and stage indices are zero based.
 constexpr int SERVICE_COUNT = 8;
@@ -72,16 +75,23 @@ constexpr double STAGE_SSD[STAGE_COUNT] = {
 
 // Original directed topology and fixed routes.
 #ifdef REBUILD51_OPEN
-constexpr double BANDWIDTH[104] = {
-    2500, 2500, 5000, 5000, 5000, 5000, 10000, 10000, 10000, 10000, 5000, 5000, 2500,
-    2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500,
-    2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 10000, 10000, 2500, 2500, 5000,
-    5000, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 5000, 5000,
-    2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 10000, 10000, 2500, 2500, 2500,
-    2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000,
-    2500, 2500, 5000, 5000, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 2500,
-    2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500
-};
+constexpr auto BANDWIDTH = [] {
+    std::array<double,104> mbps = {
+        2500, 2500, 5000, 5000, 5000, 5000, 10000, 10000, 10000, 10000, 5000, 5000, 2500,
+        2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500,
+        2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 10000, 10000, 2500, 2500, 5000,
+        5000, 2500, 2500, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 5000, 5000,
+        2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000, 10000, 10000, 2500, 2500, 2500,
+        2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 5000, 5000,
+        2500, 2500, 5000, 5000, 2500, 2500, 5000, 5000, 2500, 2500, 2500, 2500, 2500,
+        2500, 5000, 5000, 5000, 5000, 2500, 2500, 2500, 2500, 2500, 2500, 2500, 2500
+    };
+#ifdef REBUILD61
+    // Apply the same reduction to all directed links before deriving PATH_TIME.
+    for (double& capacity : mbps) capacity *= 0.80;
+#endif
+    return mbps;
+}();
 #else
 constexpr double BANDWIDTH[104] = {
     1000, 1000, 2500, 2500, 2500, 2500, 10000, 10000, 10000, 10000, 2500, 2500, 1000,

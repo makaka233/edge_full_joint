@@ -2,6 +2,8 @@
 
 2026-12-19 · [只读基线 63453fe9548f9c83a392bdabada91dc36640520e](https://github.com/makaka233/edge_full_joint/commit/63453fe9548f9c83a392bdabada91dc36640520e) · [证明、复核步骤与文献](PROTOCOL.md) · [研究清单](../../toodo.md)
 
+[研究提交 6cf459a35ccb2ded119a7622ea97bbac658f6c7c](https://github.com/makaka233/edge_full_joint/commit/6cf459a35ccb2ded119a7622ea97bbac658f6c7c) 包含本轮三份文档，无运行产物。
+
 **审查结果**　网络可以同时表达副本数量、位置和组合偏好。对已给出整图相对权重的随机策略，可以严格检查约束模块是否改变了网络的取舍。精确按合法权重读取可通过该检查，但计算代价与单次读取的不可撤回性仍是独立问题。本轮未选定算法。
 
 ## 一　先判断谁有权决定

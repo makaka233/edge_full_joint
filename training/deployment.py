@@ -182,9 +182,9 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["rebuild58"]:
+    if sys.argv[1:2] in (["rebuild58"], ["rebuild62"]):
         from training.rebuild58 import main
-        sys.exit(main(sys.argv[2:]))
+        sys.exit(main(sys.argv[2:], round_name=sys.argv[1]))
     if sys.argv[1:2] == ["rebuild48"]:
         from training.rebuild48 import main
         sys.exit(main(sys.argv[2:]))

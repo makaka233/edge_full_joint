@@ -1157,7 +1157,11 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#if defined(REBUILD61) && defined(REBUILD60_REFERENCE)
+#if defined(REBUILD110) && defined(REBUILD60_REFERENCE)
+ static constexpr char snapshot_tag[16]="REBUILD110REF";
+#elif defined(REBUILD110)
+ static constexpr char snapshot_tag[16]="REBUILD110GPS";
+#elif defined(REBUILD61) && defined(REBUILD60_REFERENCE)
  static constexpr char snapshot_tag[16]="REBUILD61DIRECT";
 #elif defined(REBUILD61)
  static constexpr char snapshot_tag[16]="REBUILD61GPS";

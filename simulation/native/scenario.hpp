@@ -62,6 +62,7 @@ constexpr double OUTPUT[STAGE_COUNT] = {
     61.44, 92.160512, 0.001024, 47.18592, 94.372352, 0.001024, 49.152, 98.304512,
     0.001024, 52.10112, 104.202752, 0.001024, 78.643712, 0.001024
 };
+#ifndef REBUILD110
 constexpr double STAGE_RAM[STAGE_COUNT] = {
     18, 8, 2, 20, 8, 2, 22, 8,
     2, 18, 8, 2, 22, 8, 2, 20,
@@ -72,6 +73,23 @@ constexpr double STAGE_SSD[STAGE_COUNT] = {
     4, 20, 264, 4, 24, 328, 4, 22,
     296, 4, 22, 296, 20, 264
 };
+#else
+#if !defined(REBUILD61) || !defined(REBUILD58) || !defined(REBUILD51_OPEN)
+#error "REBUILD110 requires the REBUILD61 engine and dynamic node quotas"
+#endif
+// S1, S4, S8 use 14 * 65536 records. Keep the original per-record sizes,
+// fixed reservations, per-request work and traffic for all eight services.
+constexpr double STAGE_RAM[STAGE_COUNT] = {
+    16, 8, 2, 20, 8, 2, 22, 8,
+    2, 16, 8, 2, 22, 8, 2, 20,
+    8, 2, 20, 8, 16, 8
+};
+constexpr double STAGE_SSD[STAGE_COUNT] = {
+    18, 232, 4, 22, 296, 4, 24, 328,
+    4, 18, 232, 4, 24, 328, 4, 22,
+    296, 4, 22, 296, 18, 232
+};
+#endif
 
 // Original directed topology and fixed routes.
 #ifdef REBUILD51_OPEN

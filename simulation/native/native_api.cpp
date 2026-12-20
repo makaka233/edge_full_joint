@@ -459,6 +459,14 @@ FAST_API int rebuild10_audit(void* x,int64_t* counts,double* delay,size_t size,u
  marks[1]=c.fingerprint;
  return 0;
 }
+#ifdef REBUILD110
+// Invoke exactly the same check as step(), without installing or advancing.
+FAST_API int rebuild110_validate(void* x,const uint8_t* mask,size_t bytes){
+ if(!x)return -1;
+ try{static_cast<simulation::Environment*>(x)->engine.validate(mask,bytes);return 0;}
+ catch(...){return -1;}
+}
+#endif
 FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
  if(!x)return -1;
  Layout matrix{};

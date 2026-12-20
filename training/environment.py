@@ -7,6 +7,7 @@ import numpy as np
 
 DoublePtr = ct.POINTER(ct.c_double)
 BytePtr = ct.POINTER(ct.c_ubyte)
+CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/rebuild110/engine.dll"
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,11 @@ def checked(status):
     return status
 
 
-def load_library(path):
+def load_library(path=None):
+    """Use the current deployment engine unless replaying an explicit build."""
+    current = path is None
+    if current:
+        path = CURRENT_ENGINE
     dll = ct.CDLL(str(Path(path).resolve()))
     handle, size = ct.c_void_p, ct.c_size_t
     dll.rebuild04_catalog.argtypes = [DoublePtr, size] * 3
@@ -46,6 +51,8 @@ def load_library(path):
     dll.rebuild03_destroy.argtypes = [handle]
     dll.rebuild03_destroy.restype = None
     dll.rebuild03_step.argtypes = [handle, BytePtr, size]
+    if current or hasattr(dll, "rebuild110_validate"):
+        dll.rebuild110_validate.argtypes = [handle, BytePtr, size]
     if hasattr(dll, "rebuild58_risk"):
         dll.rebuild58_risk.argtypes = [handle, DoublePtr, size]
     for fn in (dll.rebuild03_report, dll.rebuild03_observe):
@@ -122,11 +129,17 @@ class Environment:
         reason = checked(self.dll.rebuild58_risk(self.handle, out, 4))
         return dict(reason=reason, area=out[0], high=out[1], pending=int(out[2]), time=out[3])
 
-    def step(self, layout):
+    def _layout_args(self, layout):
         if layout.shape != (22, 32) or layout.dtype != np.uint8 or not layout.flags.c_contiguous:
             raise ValueError("expected contiguous stage-major byte matrix")
-        return bool(checked(self.dll.rebuild03_step(
-            self.handle, layout.ctypes.data_as(BytePtr), layout.size)))
+        return self.handle, layout.ctypes.data_as(BytePtr), layout.size
+
+    def validate_layout(self, layout):
+        """Check the current frame's placement constraints without advancing time."""
+        checked(self.dll.rebuild110_validate(*self._layout_args(layout)))
+
+    def step(self, layout):
+        return bool(checked(self.dll.rebuild03_step(*self._layout_args(layout))))
 
     def report(self):
         out = (ct.c_double * 7)()

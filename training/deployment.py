@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["rebuild116"]:
+        from runpy import run_path
+        run_path("tests/verify_rebuild116.py", run_name="__main__")
+        sys.exit(0)
     if sys.argv[1:2] == ["rebuild115"]:
         from runpy import run_path
         run_path("tests/verify_rebuild115.py", run_name="__main__")

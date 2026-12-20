@@ -7,7 +7,7 @@ import numpy as np
 
 DoublePtr = ct.POINTER(ct.c_double)
 BytePtr = ct.POINTER(ct.c_ubyte)
-CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/rebuild110/engine.dll"
+CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/rebuild111/engine.dll"
 
 
 @dataclass(frozen=True)
@@ -44,6 +44,9 @@ def load_library(path=None):
     if current:
         path = CURRENT_ENGINE
     dll = ct.CDLL(str(Path(path).resolve()))
+    if current and (not hasattr(dll, "rebuild111_capacity_version")
+                    or dll.rebuild111_capacity_version() != 111):
+        raise RuntimeError("expected the current REBUILD111 node quotas")
     handle, size = ct.c_void_p, ct.c_size_t
     dll.rebuild04_catalog.argtypes = [DoublePtr, size] * 3
     dll.rebuild03_create.argtypes = [ct.c_uint64, ct.c_int]

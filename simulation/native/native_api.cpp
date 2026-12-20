@@ -459,6 +459,9 @@ FAST_API int rebuild10_audit(void* x,int64_t* counts,double* delay,size_t size,u
  marks[1]=c.fingerprint;
  return 0;
 }
+#ifdef REBUILD111
+FAST_API int rebuild111_capacity_version(){return 111;}
+#endif
 #ifdef REBUILD110
 // Invoke exactly the same check as step(), without installing or advancing.
 FAST_API int rebuild110_validate(void* x,const uint8_t* mask,size_t bytes){

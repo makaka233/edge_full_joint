@@ -10,9 +10,10 @@ import tempfile
 
 import numpy as np
 
-from training.environment import CURRENT_ENGINE, Environment, load_library, read_catalog, read_routes
+from training.environment import Environment, load_library, read_catalog, read_routes
 
 PREVIOUS = Path("tests/fixtures/rebuild62/engine.dll")
+ENGINE = Path("tests/fixtures/rebuild110/engine.dll")
 ROOT = Path("runs/results/REBUILD110")
 SEED = 90000001
 QUOTAS = {(24, 192): 3, (32, 256): 6, (40, 384): 3, (16, 384): 4,
@@ -33,7 +34,7 @@ def rejected(fn, arg):
     raise AssertionError("expected native rejection")
 
 
-def check_placements(env, caps, stages):
+def check_placements(env, caps, stages, quotas=QUOTAS, expected=(17, 7, 7, 13, 7, 7, 7, 17)):
     demands = stages[:, 6:].astype(int)
     chains = [np.flatnonzero(stages[:, 0] == s) for s in range(8)]
     eligible = []
@@ -56,21 +57,21 @@ def check_placements(env, caps, stages):
             else:
                 rejected(env.validate_layout, q)
         eligible.append(choices)
-    assert [sum(s in g for g in eligible) for s in range(1, 9)] == [17, 7, 7, 13, 7, 7, 7, 17]
-    assert sum(map(bool, eligible)) == 17
-    for quota in QUOTAS:
+    assert tuple(sum(s in g for g in eligible) for s in range(1, 9)) == expected
+    assert sum(map(bool, eligible)) == expected[0]
+    for quota in quotas:
         assert len({tuple(g) for c, g in zip(caps, eligible) if tuple(c) == quota}) == 1
     for bit in (0, 2):
         broken = base.copy()
         broken[0] *= bit
         rejected(env.validate_layout, broken)
     return [dict(ram=r, ssd=s, nodes=n, services=eligible[next(
-        j for j in range(32) if tuple(caps[j]) == (r, s))]) for (r, s), n in QUOTAS.items()]
+        j for j in range(32) if tuple(caps[j]) == (r, s))]) for (r, s), n in quotas.items()]
 
 
-def check_restore(old, new):
-    ROOT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+def check_restore(old, new, root=ROOT):
+    root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
         for name, dll, other in (("old", old, new), ("new", new, old)):
             path = Path(tmp)/name
             with Environment(dll, SEED, 168) as env:
@@ -89,7 +90,7 @@ def main():
     git = shutil.which("git") or r"C:\tool\Git\Git\cmd\git.exe"
     sha = subprocess.check_output([git, "rev-parse", "HEAD"], text=True).strip()
     assert digest(PREVIOUS) == "6e36c06b4cfe6f3526ca449078aacb1c033e13acba779da86e2db7129d10fe3f"
-    old, new = load_library(PREVIOUS), load_library()
+    old, new = load_library(PREVIOUS), load_library(ENGINE)
     assert old.rebuild60_version() == new.rebuild60_version() == 600
     a, b = read_catalog(old), read_catalog(new)
     np.testing.assert_array_equal(a.nodes, b.nodes)
@@ -115,7 +116,7 @@ def main():
         assert before[1] == env.observe()[1] == 0
         assert env.report() == ref.report() and env.report().time == 0
     check_restore(old, new)
-    print(json.dumps(dict(source_commit=sha, engine=digest(CURRENT_ENGINE), previous=digest(PREVIOUS),
+    print(json.dumps(dict(source_commit=sha, engine=digest(ENGINE), previous=digest(PREVIOUS),
                           seed=SEED, changed=changed, per_stage_total=total, groups=groups,
                           full_chain_checks=256, checkpoint_isolation=True, periods_advanced=0),
                      indent=2, allow_nan=False))

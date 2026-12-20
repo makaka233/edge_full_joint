@@ -51,12 +51,34 @@ struct Profile {
         seed=demand_seed;
         demand::Random random(seed ^ 0x3a75b923c866a107ULL);
         struct Group {int count; double memory,disk;};
+#if defined(REBUILD111)
+#ifndef REBUILD110
+#error "REBUILD111 requires the REBUILD110 stage catalog"
+#endif
+        // Preserve the shuffled slots and totals. Each empty node fits S1/S8.
+        constexpr Group groups[]={{3,24,256},{6,26,256},{3,32,384},
+                                  {4,24,384},{8,24,424},{4,24,640},
+                                  {1,36,640},{3,40,640}};
+        static_assert([](const auto& quotas) {
+            int count=0;
+            double ram_total=0, disk_total=0;
+            for (const auto& g:quotas) {
+                count+=g.count;
+                ram_total+=g.count*g.memory;
+                disk_total+=g.count*g.disk;
+                if (g.memory<model::STAGE_RAM[0]+model::STAGE_RAM[1] ||
+                    g.disk<model::STAGE_SSD[0]+model::STAGE_SSD[1]) return false;
+            }
+            return count==32 && ram_total==864 && disk_total==13504;
+        }(groups), "REBUILD111 node quotas or minimum service coverage changed");
+#else
 #ifdef REBUILD47_CAPACITY
         constexpr Group groups[]={{3,24,192},{6,32,256},{3,40,384},
                                   {4,16,384},{8,20,448},{4,24,640},{4,40,640}};
 #else
         constexpr Group groups[]={{3,20,128},{6,24,128},{3,28,128},
                                   {4,16,320},{8,16,384},{4,16,448},{4,32,384}};
+#endif
 #endif
         std::array<int,32> nodes{};
         std::iota(nodes.begin(),nodes.end(),0);

@@ -146,6 +146,21 @@ def inputs(base, caps, digests):
     return data
 
 
+def simultaneous(q, rem, d, ok):
+    # Only add to previously unoccupied entries. The existing matrix covers
+    # every stage, so choices on different nodes are independent here.
+    by_node = []
+    for node in range(32):
+        ids = [k for k in I+V if not q[k, node]]
+        subsets = [set(ids[t] for t in z)
+                   for z in prior.subsets([d[k] for k in ids], rem[node])]
+        assert set.union(*subsets) == {k for k in I+V if ok[k, node]}
+        by_node.append([max(len(c.intersection(g)) for c in subsets) for g in (I, V, I+V)])
+    a = np.array(by_node)
+    return dict(hosts=(a > 0).sum(axis=0).tolist(), extra=a.sum(axis=0).tolist(),
+                by_node=by_node)
+
+
 def additions(d, data, baseline):
     out = {}
     for seed, (q, b) in data.items():
@@ -163,6 +178,7 @@ def additions(d, data, baseline):
             counts[name] = np.bincount(flags[ids][q[ids] == 0], minlength=4).tolist()
             assert sum(counts[name]) == 32*len(ids)-q[ids].sum()
         out[seed] = dict(blocks=counts, per_row=ok.sum(axis=1).tolist(),
+                         simultaneous=simultaneous(q, rem, d, ok),
                          no_destination=[int((ok[g].sum(axis=1) == 0).sum()) for g in (I, V)])
     return out
 

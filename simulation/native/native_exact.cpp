@@ -271,6 +271,22 @@ public:
  function<void(const Req&)> on_completion;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
+#ifdef REBUILD95_AUDIT
+ // Passive counters for one open first period. No heap, priority or time changes.
+ array<int,2> watch95{{-1,-1}};
+ array<array<int,2>,136> active95{};
+ array<double,136> overlap95{}, residence95{};
+ array<double,22*32> dispatch95{};
+ void change95(int idx,RequestId owner,int delta){
+   if(idx>=136 || watch95[0]<0)return;
+   const Req& q=R(owner);
+   int key=(START[q.service]+q.stage)*32+q.dest;
+   for(int k=0;k<2;++k){
+     if(watch95[k]==key && (active95[idx][k]+=delta)<0)
+       throw runtime_error("REBUILD95 negative count");
+   }
+ }
+#endif
 #ifdef REBUILD25_ACCEPTANCE
  enum Comparison { ShortestPath=1, EqualCPU=2, EqualWired=4 };
  unsigned comparison=0;
@@ -517,6 +533,13 @@ public:
  void settle_resource_at(Resource& r){
    const double dt=now-r.last;
    if(dt<0)throw runtime_error("resource time reversed");
+#ifdef REBUILD95_AUDIT
+   const auto idx95=&r-resources.data();
+   if(idx95<136){
+     residence95[idx95]+=dt*r.jobs.size();
+     if(active95[idx95][0] && active95[idx95][1])overlap95[idx95]+=dt;
+   }
+#endif
    r.account(dt);
    if(!r.jobs.empty() && dt>0){
 #ifdef REBUILD60_REFERENCE
@@ -538,6 +561,9 @@ public:
      else if(idx>=32 && idx<136 && !(comparison & EqualWired))
        weight=1./sqrt(incoming->remaining);
      r.join(*incoming,weight);
+#ifdef REBUILD95_AUDIT
+     change95(idx,incoming->owner,1);
+#endif
    }
    ++r.gen;
    if(r.jobs.empty()){
@@ -652,6 +678,9 @@ public:
   // Remove the full set against the pre-event slope, then release in id order.
   r.take_due(r.cap,done);
   for(const auto& j:done){
+#ifdef REBUILD95_AUDIT
+    change95(idx,j.owner,-1);
+#endif
     const double adjustment=j.weight*(j.tag-r.sum.clock);
     kahan(r.served,r.served_comp,adjustment);
     r.sum.adjust(-j.weight,-adjustment);
@@ -1068,6 +1097,9 @@ public:
   int stage=STAGES[START[r.service]+r.stage];
   const auto start=profiling?Timer::now():Timer::time_point{};
   r.dest=pick(rid,stage);
+#ifdef REBUILD95_AUDIT
+  dispatch95[stage*32+r.dest]+=1.;
+#endif
   if(profiling){
     pick_ns+=elapsed_ns(start);
     for(RequestId v:array<RequestId,3>{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint64_t(v))*1099511628211ULL;

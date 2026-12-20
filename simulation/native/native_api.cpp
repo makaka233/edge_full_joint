@@ -262,6 +262,28 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef REBUILD95_AUDIT
+FAST_API int rebuild95_watch(void* x,int a,int b){
+ if(!x || a<0 || b<0 || a>=704 || b>=704 || a==b)return -1;
+ auto& e=static_cast<simulation::Environment*>(x)->engine;
+ if(e.now!=0.)return -1;
+ e.watch95={a,b};
+ return 0;
+}
+FAST_API int rebuild95_read(void* x,double* out,size_t n){
+ if(!x || !out || n!=704+272)return -1;
+ const auto& e=static_cast<simulation::Environment*>(x)->engine;
+ std::copy(e.dispatch95.begin(),e.dispatch95.end(),out);
+ for(int j=0;j<136;++j){
+   const auto& r=e.resources[j];
+   double dt=e.now-r.last;
+   if(size_t(e.active95[j][0]+e.active95[j][1])>r.jobs.size())return -1;
+   out[704+j]=e.overlap95[j]+(e.active95[j][0] && e.active95[j][1]?dt:0.);
+   out[840+j]=e.residence95[j]+dt*r.jobs.size();
+ }
+ return 0;
+}
+#endif
 #ifdef REBUILD93_AUDIT
 FAST_API int rebuild93_order(void* x,uint64_t key){
  if(!x)return -1;

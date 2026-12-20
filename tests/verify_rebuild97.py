@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -20,9 +21,11 @@ TOOLS = runpy.run_path("tests/verify_rebuild90.py")
 DLL, ENGINE, SEEDS = (TOOLS[k] for k in ("DLL", "ENGINE", "SEEDS"))
 digest, encode, snapshot = (TOOLS[k] for k in ("digest", "encode", "snapshot"))
 REF = Path("runs/results/REBUILD90/r1")
-RUN = Path("runs/results/REBUILD97/r1")
+FIRST = Path("runs/results/REBUILD97/r1")
+RUN = FIRST.parent/"r2"
 CUTS = (1, 12, 36, 60, 84, 108, 132, 156, 166, 167)
-LIMIT = 2200
+LIMIT = 2700
+SECONDS = 9000
 
 
 def prepare():
@@ -68,18 +71,26 @@ def main():
     parser.parse_args()
     if not __debug__:
         raise ValueError("enable assertions")
-    before = time.monotonic()
+    previous = json.loads((FIRST/"manifest.json").read_bytes())
+    assert previous["sha"] == "1543f1ca3f5fcc3735298b03cc1e1334cdfa3789"
+    epoch = datetime.fromisoformat(previous["started"].replace("Z", "+00:00")).timestamp()
+    before = time.monotonic()-(time.time()-epoch+15)
     git = shutil.which("git") or r"C:\tool\Git\Git\cmd\git.exe"
     sha = subprocess.check_output([git, "rev-parse", "HEAD"], text=True).strip()
     subprocess.run([git, "diff", "--quiet", "HEAD", "--", "simulation/native", "training",
                     "tests/verify_rebuild90.py", __file__, str(DLL), "research/REBUILD97/PROTOCOL.md"],
                    check=True)
     dll, meta, maps, controls = prepare()
-    meta.update(sha=sha, python=platform.python_version(), numpy=np.__version__,
+    prior = (FIRST/"calls.jsonl").read_text().splitlines()
+    assert len(prior) == 182 and json.loads(prior[-1])["call"] == 182
+    assert json.loads(encode(meta["design"])) == previous["design"]
+    meta.update(sha=sha, previous=previous["sha"], prior_calls=len(prior), seconds=SECONDS,
+                limit=LIMIT, first_files={p.name: digest(p.read_bytes()) for p in FIRST.iterdir()},
+                python=platform.python_version(), numpy=np.__version__,
                 started=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     RUN.mkdir(parents=True, exist_ok=False)
     (RUN/"manifest.json").write_text(encode(meta))
-    timer = threading.Timer(2660, lambda: os._exit(124))
+    timer = threading.Timer(SECONDS-35-(time.monotonic()-before), lambda: os._exit(124))
     timer.daemon = True
     timer.start()
     calls, lock, stop = 0, threading.Lock(), threading.Event()
@@ -90,7 +101,7 @@ def main():
         with lock:
             if stop.is_set():
                 raise RuntimeError("stopped")
-            assert calls < LIMIT and time.monotonic()-before < 2600
+            assert calls+len(prior) < LIMIT and time.monotonic()-before < SECONDS-35
             if calls % 24 == 0:
                 assert sum(p.stat().st_size for p in RUN.iterdir()) < 870_000_000
             calls += 1
@@ -139,21 +150,27 @@ def main():
         assert snapshot(env) == t
         checkpoints[seed, j] = path
 
-    def full(seed, arm, env, prev, start):
-        last = "B"
-        for j in range(start, 172):
+    def full(seed, arm, env, start, end):
+        prev, last = states[seed, arm]
+        for j in range(start, end+1):
             if ended(prev):
                 break
             if j <= 168:
                 last = (arm if arm in ("B", "X") else "B" if j == 1 else
                         visible(prev, meta["design"][seed]["pair"], last))
             prev = measure(seed, arm, env, prev, j, last)
+            if j <= len(first_rows[seed, arm]):
+                assert prev == first_rows[seed, arm][j-1]["end"]
+                assert last == first_rows[seed, arm][j-1]["action"]
             if arm == "V" and j == 1:
                 assert dict(prev, map="B") == controls[seed][0]
             if arm == "B" and j in CUTS and not ended(prev):
                 save(seed, env, prev, j)
             if j % 12 == 0 or ended(prev):
                 print(seed, arm, j, prev["risk"]["reason"], calls, round(time.monotonic()-before, 1), flush=True)
+        states[seed, arm] = prev, last
+        if not ended(prev) and end < 168 and (arm != "B" or end not in CUTS):
+            env.save(RUN/f"{seed}-{arm}-save{end:03}.bin")
 
     def fork(seed, j, arm, rows):
         with Environment(dll, seed, 168, occupancy=True) as env:
@@ -180,39 +197,68 @@ def main():
             stop.set()
             raise
 
-    with ThreadPoolExecutor(max_workers=12) as pool, ExitStack() as stack:
+    with ExitStack() as stack, ThreadPoolExecutor(max_workers=12) as pool:
         def batch(jobs):
             list(pool.map(checked_task, jobs))
 
-        envs, boot = {}, {}
+        envs, states, first_rows = {}, {}, {}
 
-        def initialize(seed):
-            env = envs[seed, "B"]
-            start = snapshot(env)
-            assert start == meta["design"][seed]["start"]
-            row = measure(seed, "B", env, start, 1, "B")
-            save(seed, env, row, 1)
-            boot[seed] = [row, measure(seed, "B", env, row, 2, "B")]
+        def read(path):
+            return [json.loads(line) for line in path.read_text().splitlines()]
+
+        def anchors(s):
+            return [v["end"] for v in read(RUN/f"{s}-B.jsonl")]
 
         for seed in SEEDS:
             for arm in "BXV":
+                first_rows[seed, arm] = read(FIRST/f"{seed}-{arm}.jsonl")
                 env = stack.enter_context(Environment(dll, seed, 168, occupancy=True))
-                assert snapshot(env) == meta["design"][seed]["start"]
+                states[seed, arm] = meta["design"][seed]["start"], "B"
+                assert snapshot(env) == states[seed, arm][0]
                 envs[seed, arm] = env
-        batch([(initialize, seed) for seed in SEEDS])
-        batch([(fork, seed, 1, "H", boot[seed]) for seed in SEEDS])
-        jobs = []
-        for seed in SEEDS:
-            for arm in "BXV":
-                prev = boot[seed][-1] if arm == "B" else meta["design"][seed]["start"]
-                jobs.append((full, seed, arm, envs[seed, arm], prev, 3 if arm == "B" else 1))
-        batch(jobs)
-        original = {s: [json.loads(line)["end"] for line in (RUN/f"{s}-B.jsonl").read_text().splitlines()]
-                    for s in SEEDS}
-        points = sorted(checkpoints, key=lambda p: -p[1])
-        batch([(fork, s, j, "H", original[s]) for s, j in points if j != 1])
-        batch([(fork, s, j, "P", original[s]) for s, j in points])
-    end = dict(sha=sha, calls=calls, seconds=time.monotonic()-before,
+            rows = first_rows[seed, "B"]
+            for cut in (1, 12):
+                checkpoints[seed, cut] = FIRST/f"{seed}-cut{cut:03}.bin"
+            with (RUN/f"{seed}-B.jsonl").open("x") as stream:
+                for r in rows[:12]:
+                    stream.write(encode(r)+"\n")
+            hold = read(FIRST/f"{seed}-H001.jsonl")
+            assert hold[0]["end"] == rows[1]["end"]
+            (RUN/f"{seed}-H001.jsonl").write_text(encode(hold[0])+"\n")
+            env = envs[seed, "B"]
+            env.restore(checkpoints[seed, 12])
+            assert snapshot(env) == rows[11]["end"]
+            states[seed, "B"] = rows[11]["end"], "B"
+            for i, rec in enumerate(rows, 1):
+                t = rec["end"]
+                a = t["audit"]
+                exogenous[seed, i] = a["counts"], a["marks"], a["fingerprint"]
+                fixed[seed, i] = t["frame"]
+
+        def elapsed():
+            return time.monotonic()-before
+
+        def forks(cuts):
+            points = [(s, j, anchors(s)) for j in cuts for s in SEEDS
+                      if (s, j) in checkpoints and len(anchors(s)) > j]
+            batch([(fork, s, j, "H", rows) for s, j, rows in points if j != 1])
+            batch([(fork, s, j, "P", rows) for s, j, rows in points])
+
+        batch([(full, s, "B", envs[s, "B"], 13, 14) for s in SEEDS])
+        forks([1, 12])
+        batch([(full, s, arm, envs[s, arm], 1, 14) for s in SEEDS for arm in "XV"])
+        left = 15
+        for right in [26, 38, 50, 62, 74, 86, 98, 110, 122, 134, 146, 158, 171]:
+            begin = elapsed()
+            if calls+len(prior)+12*(right-left+1)+64 > LIMIT or SECONDS-begin < 150:
+                break
+            batch([(full, s, arm, envs[s, arm], left, right) for s in SEEDS for arm in "BXV"])
+            forks([j for j in CUTS if left <= j <= right])
+            left = right+1
+            print("checked", right, calls, round(elapsed(), 2), flush=True)
+            if SECONDS-elapsed() < (elapsed()-begin)*1.3+90:
+                break
+    end = dict(sha=sha, calls=calls+len(prior), seconds=time.monotonic()-before,
                files={p.name: digest(p.read_bytes()) for p in sorted(RUN.iterdir())})
     (RUN/"end.json").write_text(encode(end))
     timer.cancel()

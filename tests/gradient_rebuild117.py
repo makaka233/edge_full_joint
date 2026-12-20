@@ -3,7 +3,8 @@ from time import monotonic
 import numpy as np
 import torch
 import verify_rebuild115 as v
-from verify_rebuild117 import source, save, matrix, OUT, HASH, load_library, read_catalog
+from verify_rebuild117 import source, save, matrix, OUT, HASH
+from training.environment import load_library, read_catalog
 
 
 def tree_logp(x, u, plan):

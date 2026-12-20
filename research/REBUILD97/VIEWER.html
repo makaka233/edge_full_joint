@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REBUILD97 · 两周部署与换图收益</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#132d3f;font:15px/1.65 system-ui,'Microsoft YaHei',sans-serif}
+main{width:min(1120px,96%);margin:22px auto}h1,h2,p{margin:.3em 0}h1{font-size:clamp(21px,3vw,32px)}
+h2{font-size:18px}header{padding:16px 22px}section{background:white;margin:14px 0;padding:18px 24px;border:1px solid #d8e2e6;border-radius:14px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px}button{cursor:pointer;border:1px solid #c8d5da;padding:8px 14px;border-radius:8px;background:white;color:#132d3f;font:inherit}button[aria-pressed=true]{background:#14374a;color:white}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.cards div{padding:13px 18px;background:#193a4b;border-radius:10px;color:white}
+b{font-size:23px;display:block;font-weight:600;font-variant-numeric:tabular-nums}
+small,p,.note{font-size:14px;color:#466074}.cards small{color:#b9d2db}
+.positive{color:#006f67}.negative{color:#ad4914}input{width:100%;accent-color:#255774}
+svg{width:100%;height:auto;display:block;min-width:700px}text{fill:#455d6e;font-size:13px}
+.scroll{overflow:auto}table{white-space:nowrap;width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e3eaee;padding:6px 10px}th{background:#f0f5f6}
+td button{padding:3px 10px}tr.sel{background:#fff4dc}#read{padding:10px 12px;background:#eff6f8}
+@media(max-width:620px){section,header{padding:10px}th,td{padding:5px}}
+</style></head>
+<body><main>
+<header><small>REBUILD97　/　部署优化规律　2.4</small><h1>什么时间换图有收益</h1>
+<p>B 为固定原图，X 交换 S4 与 S7 主节点。V 从 B 开始，按上期请求量和当前工作量、算力选择。单位为毫秒/计分请求，成本越低越好。</p>
+<nav id="nav"></nav></header>
+<div id="cards" class="cards"></div>
+<div id="warning" class="negative"></div>
+<section>
+<h2>两条固定轨迹的当期成本差，与 V 当期实际选择</h2>
+<p><span class="positive">■ 正值表示 X 更低</span>　<span class="negative">■ 负值表示 B 更低</span>　下方色带为 V 使用的图。两条固定轨迹各有自己的历史，柱高不能当成换图收益。</p>
+<label><input id="scale" type="checkbox" checked style="width:auto"> 压缩极值以看清小差异，纵轴按带符号的 log(1+绝对值) 显示，刻度为原值</label>
+<div class="scroll"><svg id="chart" viewBox="0 0 1000 282" aria-label="按计分期展示固定图成本差和可见信息对照的行动"></svg></div>
+<input type="range" min="1" max="168" value="2" aria-label="浏览分期结果" id="period">
+<div id="read"></div>
+<p>拖动滑块或点击图表查看该期。上方总成本包含自然结清，分期只计本期新增面积。</p>
+</section>
+<section><h2>从固定 B 的同一真实断点换一期</h2>
+<p>正值为节省。后续变化按换图当期到达数归一，便于和当期相加。最后一列为换图至自然结清的累计节省，按剩余计分期到达数归一。横线表示没有这项对照。</p>
+<div class="scroll"><table><thead><tr><th>换图期</th><th>继承请求数</th><th>可见判据</th><th>当期节省</th><th>回 B 后新增节省</th><th>至结清节省</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p>点击期号联动上图。可见判据为在 B 的断点重新判断，最后一期若换到 X，尾段必须保持 X。</p></section>
+<footer class="note" id="source"></footer></main>
+<script id="dataset" type="application/json">null</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el('dataset').textContent);
+if(!data){el('source').textContent='源模板需要由离线报告脚本写入研究数据。';}
+else{
+const keys=Object.keys(data.seeds), f=(x,d=3)=>x==null?'—':x.toFixed(d),sg=x=>x>0?'positive':'negative';
+let scenario,series,active=0;
+function show(index){
+ active=index;
+ scenario=data.seeds[keys[index]];series=scenario.series.periods;
+ el('nav').innerHTML=keys.map((k,i)=>'<button aria-pressed="'+(i===index)+'" onclick="showTab('+i+')">场景 '+(i+1)+' · '+k+'</button>').join('');
+ const {B,X,V}=scenario.arms;
+ el('warning').textContent=[B,X,V].some(v=>v.status!=='settled')?'本场景未全部结清，横线表示完整结果缺失。图表仅显示共同走完的前 '+series.length+' 期。':'';
+ el('cards').innerHTML=[['固定 B',f(B.ms)],['固定 X',f(X.ms)],['可见对照 V',f(V.ms)],['V 对较好固定图节省',f(scenario.series.net)],['V 换图次数',V.switches]].map(a=>'<div><small>'+a[0]+'</small><b>'+a[1]+'</b></div>').join('');
+ const log=el('scale').checked, convert=x=>log?Math.sign(x)*Math.log1p(Math.abs(x)):x;
+ const amp=Math.max(.01,...series.map(v=>Math.abs(convert(v.diff)))), w=912/168;
+ const start=65;
+ let g='';
+ for(let d=0;d<14;d++)g+='<path d="M'+(start+d*12*w)+' 16v222" stroke="#e1e8eb"/><text text-anchor="middle" x="'+(start+(d*12+6)*w)+'" y="263">第'+(d+1)+'天</text>';
+ for(const tick of [-1,-.5,0,.5,1]){let y=112-94*tick,n=log?Math.sign(tick)*Math.expm1(Math.abs(tick*amp)):tick*amp;g+='<path d="M65 '+y+'h912" stroke="#d8e2e6"/><text text-anchor="end" x="57" y="'+(y+4)+'">'+f(n,Math.abs(n)>999?0:2)+'</text>'}
+ g+='<text text-anchor="end" x="57" y="235">V</text>';
+ series.forEach((v,i)=>{const x=start+i*w,dy=94*convert(v.diff)/amp;
+ g+='<rect x="'+x+'" y="'+(112-Math.max(0,dy))+'" width="'+(w-.55)+'" height="'+Math.abs(dy)+'" fill="'+(dy>0?'#087c74':'#c16532')+'"/><rect x="'+x+'" y="220" width="'+(w+.08)+'" height="18" fill="'+(v.action==='X'?'#087c74':'#c16532')+'"/>'});
+ el('chart').innerHTML=g+'<line id="cursor" y1="7" y2="242" stroke="#102e48" stroke-width="1.8"/>';
+ el('pairs').innerHTML=scenario.points.map(v=>'<tr id="row'+(v.cut+1)+'"><td><button onclick="setPeriod('+(v.cut+1)+')">'+(v.cut+1)+'</button></td><td>'+v.pending+'</td><td>'+v.action+'</td><td class="'+sg(v.first?.ms)+'">'+f(v.first?.ms,4)+'</td><td>'+f(v.spill_ms,5)+'</td><td>'+f(v.settled?.ms,5)+'</td></tr>').join('');
+ el('period').max=series.length;select();
+}
+function select(){
+ const j=+el('period').value,v=series[j-1];if(!v)return;
+ const x=65+(j-.5)*912/168;
+ for(const k of ['x1','x2'])el('cursor').setAttribute(k,x);
+ el('read').textContent='第 '+j+' 期　｜　B − X 为 '+f(v.diff,4)+' ms　｜　V 选择 '+v.action+'　｜　计分到达 '+v.n+'　｜　期末未完成 B / X / V 为 '+[v.B_pending,v.X_pending,v.V_pending].join(' / ');
+ document.querySelectorAll('tbody tr').forEach(t=>t.classList.toggle('sel',t.id==='row'+j));
+}
+window.showTab=show;window.setPeriod=n=>{el('period').value=n;select()};
+el('chart').onclick=e=>{const r=el('chart').getBoundingClientRect();setPeriod(1+Math.floor(((e.clientX-r.left)*1000/r.width-65)*168/912))};
+el('period').oninput=select;
+el('scale').onchange=()=>show(active);
+el('source').textContent='输入清单 SHA-256　'+data.input_sha256;
+show(0);
+}
+</script></body></html>

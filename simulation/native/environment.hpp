@@ -167,19 +167,49 @@ class Environment {
     // retain their original precision and no allocation is reset at a bucket.
     void feed_second(int64_t second,bool tail) {
         if(second%bin==0)history.start_bin(second/bin);
+#ifdef REBUILD93_AUDIT
+        // Diagnostic build only. Keep clock and id slots sorted. Permute complete
+        // user/AP/service marks, never the generator or its random streams.
+        vector<Input> arrivals93;
+#endif
         generator.until(double(second+1),[&](const demand::Arrival& a){
             Input row{a.time,a.id,a.source.id,a.source.access,a.service};
+#ifdef REBUILD93_AUDIT
+            arrivals93.push_back(row);
+#else
             engine.add_batch(&row,1);
+#endif
         });
+#ifdef REBUILD93_AUDIT
+        auto marks93=arrivals93;
+        if(permute93)std::shuffle(marks93.begin(),marks93.end(),order93);
+        for(size_t i=0;i<marks93.size();++i){
+            Input row=marks93[i];
+            row.t=arrivals93[i].t;
+            row.id=arrivals93[i].id;
+            engine.add_batch(&row,1);
+        }
+#endif
         engine.advance(double(second+1),tail?window:0);
         // All submitted rows have t < second+1. At terminal cutoff the engine
         // may stop inside the second and must not accept another step.
         if(engine.now==second+1){
+#ifdef REBUILD93_AUDIT
+            if(second<period && (second+1)%60==0){
+                const auto s=score(engine,window);
+                samples93.push_back({double(s.arrived),engine.risk.state.area,double(s.pending()),s.age});
+            }
+#endif
             if((second+1)%bin==0)history.close_bin(engine.ring_requests);
             engine.pending_arrivals.clear();
         }
     }
 public:
+#ifdef REBUILD93_AUDIT
+    bool permute93=false;
+    std::mt19937_64 order93;
+    vector<array<double,4>> samples93;
+#endif
     Engine engine;
     explicit Environment(uint64_t seed_,int periods)
         : seed(seed_),generator(seed),window(periods) {

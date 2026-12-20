@@ -262,6 +262,23 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef REBUILD93_AUDIT
+FAST_API int rebuild93_order(void* x,uint64_t key){
+ if(!x)return -1;
+ auto& env=*static_cast<simulation::Environment*>(x);
+ if(env.engine.now!=0.)return -1;
+ env.permute93=key!=0;
+ env.order93.seed(key);
+ return 0;
+}
+FAST_API int rebuild93_minutes(void* x,double* out,size_t length){
+ if(!x || !out)return -1;
+ const auto& samples=static_cast<simulation::Environment*>(x)->samples93;
+ if(length!=4*samples.size())return -1;
+ for(const auto& row:samples)out=std::copy(row.begin(),row.end(),out);
+ return 0;
+}
+#endif
 FAST_API int rebuild03_observe(void* x,double* out,size_t length){
  if(!x)return -1;
  try{return static_cast<simulation::Environment*>(x)->observe(out,length);}

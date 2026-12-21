@@ -323,6 +323,10 @@ public:
    int64_t sent=0,received=0,carry=0,peak_count=0,cleared=0;
  };
  unordered_map<RequestId,Flight121> pending121;
+#ifdef REBUILD130_TAIL
+ uint64_t tail_checks130=0;
+ array<double,5> first_tail130{};
+#endif
  array<Balance121,32> balance121{};
  static Units121 units121(double value){
    if(!isfinite(value) || abs(value)>0x1p32)throw runtime_error("121 out of range");
@@ -331,7 +335,16 @@ public:
    return u;
  }
  Flight121 flight121(const Req&q,int stage) const {
-   if(q.state!=1 || q.dest<0 || q.dest>=32 || q.frame!=uint32_t(q.at/7200.)
+   auto expected=uint32_t(q.at/7200.);
+#ifdef REBUILD130_TAIL
+   // The 168-period study freezes the last frame for new background traffic.
+   if(expected>=168){
+     if(q.at<168*7200. || q.at>now || profile.frames.size()!=168)
+       throw runtime_error("130 invalid settlement");
+     expected=167;
+   }
+#endif
+   if(q.state!=1 || q.dest<0 || q.dest>=32 || q.frame!=expected
       || stage!=STAGES[START[q.service]+q.stage])throw runtime_error("121 wrong request metadata");
    const double amount=profile.frames.at(q.frame).work.at(stage);
    if(!(amount>=0.125 && amount<2.))throw runtime_error("121 invalid catalog");
@@ -342,6 +355,10 @@ public:
  }
  void account121(const Req&q,int stage,bool dispatch){
    auto entry=flight121(q,stage);
+#ifdef REBUILD130_TAIL
+   if(q.at>=168*7200. && tail_checks130++==0)
+     first_tail130={now,q.at,double(uint32_t(q.at/7200.)),double(q.frame),double(profile.frames.size())};
+#endif
    const int dst=entry.dst;
    auto& b=balance121[dst];
    double work=work_for(q,stage);

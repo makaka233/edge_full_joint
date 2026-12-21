@@ -490,6 +490,17 @@ FAST_API int rebuild110_validate(void* x,const uint8_t* mask,size_t bytes){
 static thread_local std::string rebuild120_error;
 FAST_API const char* rebuild120_exception(){return rebuild120_error.c_str();}
 #endif
+#ifdef REBUILD130_TAIL
+FAST_API int rebuild130_tail(void* x,double* out,size_t n){
+ if(!x || !out || n!=6)return -1;
+ const auto& env=*static_cast<simulation::Environment*>(x);
+ if(env.periods()!=168)return -2;
+ const auto& e=env.engine;
+ out[0]=double(e.tail_checks130);
+ std::copy(e.first_tail130.begin(),e.first_tail130.end(),out+1);
+ return 0;
+}
+#endif
 #ifdef REBUILD121_AUDIT
 FAST_API int rebuild121_audit(void* x,double* out,size_t size){
  if(!x || !out || size!=32*12)return -1;

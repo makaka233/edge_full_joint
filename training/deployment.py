@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild132"]:
+        from training.placement_convergence import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild131"]:
         from training.placement_reliability import main
         main()

@@ -23,6 +23,30 @@ def positive(s):
     return int(s)
 
 
+def used(trainer):
+    """Training/development ranges inherited from earlier horizons."""
+    path = trainer.folder/"transfer.json"
+    ranges = json.loads(path.read_text())["ranges"] if path.exists() else []
+    cfg = trainer.cfg
+    return ranges+[[cfg["train_first"], trainer.number*cfg["batch"]],
+                   [cfg["dev_first"], cfg["dev_size"]]]
+
+
+def disjoint(start, count, ranges):
+    if any(max(start, lo) < min(start+count, lo+n) for lo, n in ranges):
+        raise ValueError("scenario overlap with training or development")
+
+
+def transfer(sim, trainer, path):
+    previous = Trainer.load(sim, path)
+    if previous.cfg["horizon"] >= trainer.cfg["horizon"]:
+        raise ValueError("actor transfer requires a longer horizon")
+    ranges = used(previous)
+    disjoint(trainer.dev[0], len(trainer.dev), ranges)
+    trainer.agent.actor.load_state_dict(previous.agent.actor.state_dict())
+    return dict(checkpoint=sha(path), ranges=ranges, horizon=previous.cfg["horizon"])
+
+
 def main(argv):
     p = argparse.ArgumentParser(prog="python -m training.deployment agent-d")
     modes = p.add_subparsers(dest="mode", required=True)
@@ -34,12 +58,13 @@ def main(argv):
             q.add_argument("--batches", type=positive, required=True)
         if name == "train":
             q.add_argument("--config", type=Path, default=CONFIG)
+            q.add_argument("--actor-from", type=Path, help="start a longer horizon with a shorter-horizon actor only")
         if name in ("evaluate", "infer"):
             q.add_argument("--checkpoint", type=Path, required=True)
         if name == "evaluate":
             q.add_argument("--first", type=positive, required=True)
             q.add_argument("--count", type=positive, required=True)
-            q.add_argument("--horizon", type=positive, choices=None)
+            q.add_argument("--horizon", type=positive)
         if name == "infer":
             q.add_argument("--sample", type=positive, required=True)
             src = q.add_mutually_exclusive_group(required=True)
@@ -49,15 +74,23 @@ def main(argv):
     sim = Simulation(setup())
     if args.mode in ("train", "resume"):
         folder = ROOT/args.run
+        origin = None
         if args.mode == "train":
             trainer = Trainer(sim, folder, json.loads(args.config.read_text(encoding="utf8")))
-            trainer.begin()
+            origin = transfer(sim, trainer, args.actor_from) if args.actor_from else None
         else:
             latest = json.loads((folder/"latest.json").read_text())
             path = folder/latest["file"]
             if path.parent != folder or sha(path) != latest["digest"]:
                 raise ValueError("checkpoint manifest mismatch")
             trainer = Trainer.load(sim, path)
+        n = trainer.cfg["batch"]
+        disjoint(trainer.cfg["train_first"]+trainer.number*n, args.batches*n,
+                 used(trainer)+(origin["ranges"] if origin else []))
+        if args.mode == "train":
+            trainer.begin()
+            if origin:
+                save_json(folder/"transfer.json", origin)
         for _ in range(args.batches):
             trainer.step()
         return
@@ -79,9 +112,7 @@ def main(argv):
             p.error("maximum horizon is 168")
         cfg["horizon"] = args.horizon
     seeds = list(range(args.first, args.first+args.count))
-    seen = range(cfg["train_first"], cfg["train_first"]+trainer.number*cfg["batch"])
-    if any(k in seen or k in trainer.dev for k in seeds):
-        p.error("evaluation scenario overlaps development or training")
+    disjoint(args.first, args.count, used(trainer))
     folder = ROOT/args.run
     folder.mkdir(parents=True, exist_ok=False)
     rows = sim.draw(trainer.agent, seeds)[0]

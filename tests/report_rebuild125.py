@@ -218,6 +218,27 @@ for h,tags in [(2,("old","init","best","fresh")),(6,("old","best","hold"))]:
     table(header,items)
     table(diff,pairs)
     table("初始化|场景|"+"|".join(tags),details)
+    emit("以下单列保留版。已完成秒数只计窗口内完成的请求，未完成的请求未进入分子和分母。"
+         "已发生秒数计入尚未完成的请求已经历的时间，除以全部到达数。两者都没有未来的结清时间。"
+         "份额按该行已发生总时延占对应初始化所有场景已发生总时延的比例计算。"
+         "每组先列全部场景，再列没有连续达标的每一条。副本数、跨组阶段数与期末在途按期列出。\n")
+    breakdown=[]
+    for s in seeds:
+        data=read(root/s/f"eval-{h}-best.json")
+        total=sum(r["area"] for r in data)
+        for subset in [data]+[[r] for r in data if not success(r)]:
+            tail=[r["steps"][-1]["report"] for r in subset]
+            completed=sum(r["completed"] for r in tail)
+            n=sum(r["arrived"] for r in tail)
+            elapsed=sum(r["area"] for r in subset)
+            failed=sum(r["f"] for r in subset)
+            def series(f):
+                return " / ".join(str(f(t)) for t in subset[0]["steps"]) if len(subset)==1 else "—"
+            breakdown.append([s,"全部" if len(subset)>1 else subset[0]["seed"],failed,n,completed,
+                fmt(sum(r["delay"] for r in tail)/completed if completed else None),
+                fmt(elapsed/n),f"{elapsed/total:.3%}",series(lambda t: packed(t).sum()),
+                series(lambda t: both(packed(t))),series(lambda t:t["report"]["pending"])])
+    table("初始化|场景|停算|到达|完成|已完成秒数|已发生秒数|份额|各期副本|跨组阶段|各期末在途",breakdown)
 assert calls==meta["calls"]
 emit("## 本地文件 SHA-256\n")
 emit("原始结果在工作区 runs/results/REBUILD125 下。远程仓库只提供汇总、脚本与复现说明。\n")

@@ -16,7 +16,7 @@ lines = []
 
 
 def table(headers, rows):
-    lines.extend(["", "| "+" | ".join(headers)+" |", "|"+"---|"*len(headers)])
+    lines.extend(["", "| "+" | ".join(map(str, headers))+" |", "|"+"---|"*len(headers)])
     for values in rows:
         assert len(values) == len(headers)
         lines.append("| "+" | ".join(map(str, values))+" |")
@@ -106,6 +106,11 @@ for k, obj in M["runs"].items():
                     "缺" if u["cosine"] is None else f'{u["cosine"]:.4f}',
                     f"{a.min():.4f}", f"{a.max():.4f}", f'{((a<.8)|(a>1.2)).sum()}/{len(a)}'])
 table(["结构", "批", "停算", "范数", "余弦", "最小比", "最大比", "越界"], tab)
+lines.extend(["### 训练批中没有停算而梯度为零的记录", "",
+              "同批八条按场景次序列出各自的已发生总秒数除以到达数。"])
+table(["结构", "批", "每条已发生秒数", "末端最大在途"],
+      [[k, i+1, " · ".join(f"{ratio(r):.2f}" for r in rows), max(last(r)["pending"] for r in rows)]
+       for k in KEYS for i in range(4) for rows in [data[k, f"train{i}"]] if not any(r["F"] for r in rows)])
 lines.extend(["## 三　留出场景", "",
               "每组八条。高在途指走满后仍有至少 73,350 个未完成请求。秒数为已发生总时延按到达数合并，低于一秒按单条走满记录计。副本数按该期实际决策取整图均值。"])
 tab = []

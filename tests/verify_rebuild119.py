@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_rebuild118 as base
 from verify_rebuild118 import prior, v, Environment, read_catalog, load_library
 
-ROOT = Path("runs/results/REBUILD119/r1")
+ROOT = Path("runs/results/REBUILD119/r2")
 SOURCE = "bc4465bdf9d3e81aafbf33a5247e01047023c60a1cac5e7eeeb8f929adb031c1"
 ARMS = ("one", "raw", "ppo")
 
@@ -139,7 +139,7 @@ def run(sha):
             flags.append(int(bool(rec["end"]["risk"]["reason"])))
         a = np.array(flags, float)
         item = data[k] = dict(test=test, tree=tree, seed=seed, caps=caps, first=t, order=order,
-                              stream=[11803, seed, int(init), int(rev), int(tree is False), int(idx)],
+                              stream=[11803, seed, int(init), int(rev), int(tree), int(idx)],
                               plan=plans[pkey], obs=base.obs(cat, caps, t, prior.matrix(man, k)),
                               matrices=[unpack(c) for c in choices], grad=gradients[j])
         if not test:
@@ -250,7 +250,7 @@ def run(sha):
 if __name__ == "__main__":
     if not __debug__ or sys.argv[1:] != ["rebuild119"]:
         raise ValueError("requires rebuild119")
-    timer = Timer(1770, lambda: os._exit(124))
+    timer = Timer(1700, lambda: os._exit(124))
     timer.daemon = True
     timer.start()
     try:

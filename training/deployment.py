@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild130"]:
+        from training.capacity_study import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild129"]:
         from training.load_study import main
         main()

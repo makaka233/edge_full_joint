@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild133"]:
+        from training.placement_dimension import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild132","finish"]:
         from training.placement_convergence import finish
         finish()

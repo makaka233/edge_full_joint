@@ -85,6 +85,8 @@ def checks(s,arm,j):
 
 
 class Study:
+    directory = ROOT
+
     def __init__(self,start):
         self.start = start
         self.lock = Lock()
@@ -149,7 +151,7 @@ class Study:
                 assert s["fingerprint"]==rows[167]["fingerprint"] and s["counts"]==rows[167]["counts"]
             rows.append(s)
             if len(rows) in (3,24,48,72,96,120,144,168):
-                save_json(ROOT/f"{seed}-{name}-{arm}.json",rows)
+                save_json(self.directory/f"{seed}-{name}-{arm}.json",rows)
             if self.calls//128>self.meta["progress"][-1][1]//128:
                 self.record("progress")
 
@@ -166,7 +168,7 @@ class Study:
                 z = outcome(rows,168 if long else 3)
                 assert z.failure is not None or (long and len(rows)==171)
                 with self.lock:
-                    save_json(ROOT/f"{seed}-{name}-{arm}.json",rows)
+                    save_json(self.directory/f"{seed}-{name}-{arm}.json",rows)
                     self.finished += 1
         except BaseException:
             self.stop.set()

@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] in (["rebuild130","diagnose"],["rebuild130","resume"]):
+        from training.capacity_recovery import main
+        main(sys.argv[2])
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild130"]:
         from training.capacity_study import main
         main()

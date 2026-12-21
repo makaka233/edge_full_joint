@@ -474,6 +474,28 @@ FAST_API int rebuild110_validate(void* x,const uint8_t* mask,size_t bytes){
 static thread_local std::string rebuild120_error;
 FAST_API const char* rebuild120_exception(){return rebuild120_error.c_str();}
 #endif
+#ifdef REBUILD121_AUDIT
+FAST_API int rebuild121_audit(void* x,double* out,size_t size){
+ if(!x || !out || size!=32*12)return -1;
+ try{
+   auto& engine=static_cast<simulation::Environment*>(x)->engine;
+   engine.scan121(false);
+   for(int n=0;n<32;++n){
+     const auto& b=engine.balance121[n];
+     if(std::abs(double(b.rounding))>=0x1p53 || std::abs(double(b.cleanup))>=0x1p53)return -3;
+     *out++=b.sent;*out++=b.received;*out++=b.carry;*out++=b.peak_count;
+     *out++=b.peak;*out++=double(b.exact)*0x1p-55;*out++=engine.inflight_cpu_work[n];
+     *out++=b.shadow;*out++=double(b.rounding);*out++=double(b.cleanup);
+     *out++=b.cleared;*out++=b.worst;
+   }
+#ifdef REBUILD121_EXACT
+   return 1;
+#else
+   return 0;
+#endif
+ }catch(...){return -2;}
+}
+#endif
 FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
  if(!x)return -1;
  Layout matrix{};

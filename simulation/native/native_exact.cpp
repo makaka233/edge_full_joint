@@ -312,6 +312,101 @@ public:
  std::vector<float> native_s24_weights;
  double external_stage_work_per_second[STAGE_COUNT]{};
  double stage_pressure[STAGE_COUNT]{}, node_pressure[32]{},inflight_cpu_work[32]{};
+#ifdef REBUILD121_AUDIT
+ // Research build only. Each binary64 work amount in this catalog lies in
+ // [1/8,2), so it is an exact integer multiple of 2^-55 Gcycles.
+ using Units121=__int128;
+ struct Flight121 {int stage,dst; uint32_t frame; double work;};
+ struct Balance121 {
+   Units121 exact=0, rounding=0, cleanup=0;
+   double shadow=0,peak=0,worst=0;
+   int64_t sent=0,received=0,carry=0,peak_count=0,cleared=0;
+ };
+ unordered_map<RequestId,Flight121> pending121;
+ array<Balance121,32> balance121{};
+ static Units121 units121(double value){
+   if(!isfinite(value) || abs(value)>0x1p32)throw runtime_error("121 out of range");
+   auto u=static_cast<Units121>(value*0x1p55);
+   if(double(u)*0x1p-55!=value)throw runtime_error("121 inexact conversion");
+   return u;
+ }
+ Flight121 flight121(const Req&q,int stage) const {
+   if(q.state!=1 || q.dest<0 || q.dest>=32 || q.frame!=uint32_t(q.at/7200.)
+      || stage!=STAGES[START[q.service]+q.stage])throw runtime_error("121 wrong request metadata");
+   const double amount=profile.frames.at(q.frame).work.at(stage);
+   if(!(amount>=0.125 && amount<2.))throw runtime_error("121 invalid catalog");
+   return {stage,q.dest,q.frame,amount};
+ }
+ static bool same121(const Flight121&a,const Flight121&b){
+   return a.stage==b.stage && a.dst==b.dst && a.frame==b.frame && a.work==b.work;
+ }
+ void account121(const Req&q,int stage,bool dispatch){
+   auto entry=flight121(q,stage);
+   const int dst=entry.dst;
+   auto& b=balance121[dst];
+   double work=work_for(q,stage);
+   if(entry.work!=work)throw runtime_error("121 wrong work");
+   if(dispatch){
+     if(!pending121.emplace(q.id,entry).second)throw runtime_error("121 duplicate dispatch");
+     ++b.sent;
+   }else{
+     auto it=pending121.find(q.id);
+     if(it==pending121.end() || !same121(entry,it->second))throw runtime_error("121 mismatch");
+     pending121.erase(it);
+     ++b.received;
+   }
+   const auto change=units121(dispatch?work:-work);
+   b.exact+=change;
+   if(b.exact<0)throw runtime_error("121 negative exact work");
+   const double raw=dispatch?b.shadow+work:b.shadow-work;
+   b.rounding+=units121(raw)-units121(b.shadow)-change;
+   b.shadow=raw;
+   if(!dispatch && abs(raw)<1.e-10){
+     if(raw!=0)++b.cleared;
+     b.cleanup-=units121(raw);
+     b.shadow=0.;
+   }
+   if(units121(b.shadow)!=b.exact+b.rounding+b.cleanup)
+     throw runtime_error("121 residual mismatch");
+   const auto count=b.sent+b.carry-b.received;
+   b.peak_count=max(b.peak_count,count);
+   b.peak=max(b.peak,double(b.exact)*0x1p-55);
+   b.worst=max(b.worst,abs(double(b.rounding+b.cleanup)*0x1p-55));
+#ifdef REBUILD121_EXACT
+   inflight_cpu_work[dst]=double(b.exact)*0x1p-55;
+#else
+   if(inflight_cpu_work[dst]!=b.shadow)throw runtime_error("121 diverged from original");
+#endif
+ }
+ // Independently scan active wired transfers at a stopped or saved boundary.
+ void scan121(bool restore){
+   if(!compact_requests)throw runtime_error("121 expected compact environment");
+   if(restore){pending121.clear();balance121={};}
+   array<Units121,32> sums{};
+   size_t count=0;
+   for(const auto& q:ring_requests){
+     if(q.state!=1 || q.active_res<32 || q.active_res>=136)continue;
+     auto entry=flight121(q,STAGES[START[q.service]+q.stage]);
+     ++count;
+     sums[q.dest]+=units121(entry.work);
+     if(restore){
+       if(!pending121.emplace(q.id,entry).second)throw runtime_error("121 duplicate on restore");
+       ++balance121[q.dest].carry;
+     }else if(!same121(entry,pending121.at(q.id)))throw runtime_error("121 wire mismatch");
+   }
+   if(count!=pending121.size())throw runtime_error("121 wire count");
+   for(int i=0;i<32;++i){
+     auto& b=balance121[i];
+     if(restore){
+       b.exact=sums[i];
+       b.shadow=double(b.exact)*0x1p-55;
+       b.rounding=units121(b.shadow)-b.exact;
+       if(inflight_cpu_work[i]!=b.shadow)throw runtime_error("121 invalid saved balance");
+     }
+     if(b.exact!=sums[i])throw runtime_error("121 wire work");
+   }
+ }
+#endif
  bool callback_24_mode=false;
  float fc_weight[32][16]{},fc_bias[32]{},adv_weight[32]{},adv_bias=0;
  float explore_epsilon=0.f;std::mt19937_64 srng{123456};std::mt19937_64 stage_rng{0x71CB66C39EF2015AULL};
@@ -1104,7 +1199,12 @@ public:
     pick_ns+=elapsed_ns(start);
     for(RequestId v:array<RequestId,3>{rid,stage,r.dest})dispatch_hash=(dispatch_hash^uint64_t(v))*1099511628211ULL;
   }
+#ifndef REBUILD121_EXACT
   inflight_cpu_work[r.dest]+=work_for(r,stage);
+#endif
+#ifdef REBUILD121_AUDIT
+  account121(r,stage,true);
+#endif
   transmit(rid,0);
   trace_request("dispatch",rid,stage);
  }
@@ -1112,8 +1212,13 @@ public:
   Req&r=R(rid);if(r.state!=1)return;
   int src=r.src,dst=r.dest,stage=STAGES[START[r.service]+r.stage];
   if(hop>=ROUTE_L[src][dst]){
+#ifndef REBUILD121_EXACT
     inflight_cpu_work[dst]-=work_for(r,stage);
     if(abs(inflight_cpu_work[dst])<1.e-10)inflight_cpu_work[dst]=0.;
+#endif
+#ifdef REBUILD121_AUDIT
+    account121(r,stage,false);
+#endif
     if(inflight_cpu_work[dst]<-1.e-7){
 #ifdef REBUILD120_EXCEPTION
       // Only inspect the already-failed state. Never clamp or continue.
@@ -1176,7 +1281,12 @@ public:
   trace_request("arrival",rid);
  }
  // Acceptance builds have extended request records and resource clocks.
-#if defined(REBUILD111) && defined(REBUILD60_REFERENCE)
+#if defined(REBUILD121_EXACT)
+#ifndef REBUILD121_AUDIT
+#error "REBUILD121_EXACT requires REBUILD121_AUDIT"
+#endif
+ static constexpr char snapshot_tag[16]="R121EXACT";
+#elif defined(REBUILD111) && defined(REBUILD60_REFERENCE)
  static constexpr char snapshot_tag[16]="REBUILD111REF";
 #elif defined(REBUILD111)
  static constexpr char snapshot_tag[16]="REBUILD111GPS";
@@ -1473,6 +1583,9 @@ public:
       throw runtime_error("checkpoint S24 weights missing");
 #ifndef FAST_USE_SCIPY_BLAS
    if(native_s24_enabled)pack_s24();
+#endif
+#ifdef REBUILD121_EXACT
+   scan121(true);
 #endif
    rebuild_next();
  }

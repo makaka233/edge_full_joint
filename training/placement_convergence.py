@@ -4,7 +4,7 @@ from contextlib import ExitStack
 from copy import deepcopy
 from pathlib import Path
 from threading import Timer
-from time import monotonic
+from time import monotonic, time
 import os
 
 import numpy as np
@@ -61,7 +61,8 @@ def initialize(model,deadline):
     guard = Timer(max(0.,deadline-monotonic()),lambda:os._exit(124))
     guard.daemon = True
     guard.start()
-    sim = Simulation(setup(),limit=1120)
+    # The shared equal-score arm runs on the first worker only.
+    sim = Simulation(setup(),limit=1122 if model==MODELS[0] else 1090)
     proof = Path("research/REBUILD128/EVIDENCE.md").read_text(encoding="utf8")
     checks = []
     for v in (0,24):
@@ -200,3 +201,73 @@ def main():
         record("done")
     finally:
         guard.cancel()
+
+
+def finish():
+    """Recover only the missing graph-only arm of the original 1120-limit run."""
+    global run,initial
+    if not __debug__:
+        raise RuntimeError("assertions required")
+    path = ROOT/"manifest.json"
+    m = read(path)
+    assert not m["done"] and m["sha"]=="178540ca019803e35812722035a197cd485c3957"
+    assert m["entry"]=="f3d95393a9de5e3ca6d557a16d927467da01846d5b469e1cf1f58cebed7b2fdc"
+    assert m["progress"][-1][0]=="eval-scalars" and (m["calls"],m["forwards"])==(2148,3684)
+    assert m["software"]==software() and not (ROOT/"12401/eval-graph.json").exists()
+    assert not (ROOT/"manifest-first.json").exists()
+    log = (ROOT/"run-err.log").read_bytes().replace(b"\x00",b"")
+    assert b"rollout limit" in log
+    start = path.stat().st_mtime-m["seconds"]
+    budget = 3240-(time()-start)
+    assert budget>0
+    guard = Timer(budget,lambda:os._exit(124))
+    guard.daemon = True
+    guard.start()
+    try:
+        sim = Simulation(setup(),limit=32)
+        reference = read(ROOT/"12401/eval-equal.json")["groups"][0]
+        sources = {}
+        for model in MODELS:
+            folder = ROOT/str(model)
+            latest = read(folder/"latest.json")
+            assert latest["file"]=="policy-096.pt" and latest["sha"]==sha(folder/latest["file"])
+            saved = Training.load(sim,folder/latest["file"])
+            assert saved.step==96 and saved.cfg["seed"]==model and saved.source==m["sha"]
+            sources[str(model)] = latest["sha"]
+            if model==12401:
+                run = saved
+                initial = Training.load(sim,folder/"policy-000.pt").agent.actor
+                assert layout_digest(initial)==m["checks"][0][1]
+            for tag in TAGS:
+                if model==12401 and tag=="graph":
+                    continue
+                groups = read(folder/f"eval-{tag}.json")["groups"]
+                assert len(groups)==2
+                for rows in groups:
+                    compare(reference,rows)
+        for j in range(1,97):
+            compare(*(read(ROOT/str(model)/f"train-{j:03}.json")["rows"] for model in MODELS))
+        assert sim.calls==0 and size132()<700_000_000
+        (ROOT/"manifest-first.json").write_bytes(path.read_bytes())
+        recovery = dict(sha=version(),entry=sha(Path(__file__)),weights=sources,arm="12401-graph",
+                        first=sha(path),calls=32,forwards=32,discarded_calls=30,discarded_forwards=31)
+        save_json(ROOT/"finish.json",recovery)
+        groups = evaluate("graph")
+        assert sim.calls==32
+        for rows in groups:
+            compare(reference,rows)
+        # 32 intact results on worker two, 30 unpersisted on worker one.
+        # The limit check ran after drawing the 31st action, before env.step.
+        m.update(done=True,calls=m["calls"]+32+30+32,forwards=m["forwards"]+32+31+32,
+                 recovery=recovery,seconds=time()-start,size=size132())
+        assert m["calls"]==2242 and m["forwards"]==3779 and m["seconds"]<3300
+        assert m["size"]<750_000_000
+        m["progress"].append(["finish",m["calls"],m["forwards"],m["seconds"],m["size"]])
+        save_json(path,m)
+        print("recovered",m["calls"],m["forwards"],m["seconds"],m["size"])
+    finally:
+        guard.cancel()
+
+
+def size132():
+    return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())

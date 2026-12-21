@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild136"]:
+        from training.placement_credit import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild135"]:
         from training.placement_pairs import main
         main()

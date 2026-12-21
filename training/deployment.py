@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild126"]:
+        from training.learning_audit import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild125-audit"]:
         from runpy import run_path
         run_path("tests/audit_rebuild125.py", run_name="__main__")

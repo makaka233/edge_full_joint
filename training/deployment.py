@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild131"]:
+        from training.placement_reliability import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] in (["rebuild130","diagnose"],["rebuild130","resume"]):
         from training.capacity_recovery import main
         main(sys.argv[2])

@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["rebuild127"]:
+        from training.state_contrast import main
+        main()
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild126"]:
         from training.learning_audit import main
         main()

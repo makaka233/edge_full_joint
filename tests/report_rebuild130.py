@@ -135,14 +135,41 @@ def original_distribution(runs,out):
 
 
 def load():
-    m = read(ROOT/"manifest.json")
-    assert m["done"] and m["source"]==verify_source() and m["engine"]==sha(ENGINE)
-    assert m["finished"]==192 and m["seconds"]<4800 and m["size"]<800000000
+    saved,first_digest = first_run()
+    rec = ROOT/"recovery"
+    probe = read(rec/"probe/manifest.json")
+    fixed = rec/"verified"
+    m = read(fixed/"manifest.json")
+    assert probe["first"]==first_digest==m["first"] and probe["done"] and probe["matched"]==168
+    assert probe["engine"]==sha(ENGINE) and probe["native"]=="121 wrong request metadata"
+    assert probe["calls"]==169 and m["probe"]==sha(rec/"probe/manifest.json")
+    assert m["done"] and m["source"]==verify_source() and m["engine"]==sha(rec/"tail.dll")
+    assert m["finished"]==23 and m["recovery_elapsed"]<85*60 and m["size"]<800000000
+    assert len(m["terminal"])==23 and m["charged_upper"]==2320+169+m["calls"]<=6600
+    assert read(rec/"probe/128790302-B-1.json")==saved[128790302,1,"B"]
     graphs = read(ROOT/"graphs.json")
     paths = common_paths()
     runs,frames,streams = {},{},{}
+    replayed = 0
     for (seed,k,name),p in paths.items():
+        prior = saved.get((seed,k,name),[])
+        restart = name in ("A","B") and (not prior or outcome(prior,168).status=="interrupted")
+        assert (p.name in m["terminal"])==restart
+        if restart:
+            p = fixed/p.name
+            paths[seed,k,name] = p
         rows = read(p)
+        if restart:
+            assert rows[:len(prior)]==prior
+            replayed += len(prior)
+            entry = m["terminal"][p.name]
+            assert entry["prefix"]==len(prior) and entry["calls"]==len(rows)
+            assert entry["status"]==outcome(rows,168).status
+            cnt,t,at,period,frame,available = entry["tail"]
+            if cnt:
+                assert t>=at>=168*7200 and int(at/7200)==period and frame==167 and available==168
+            if (seed,k,name)==(128790302,1,"B"):
+                assert cnt and t==probe["at"]["time"]
         runs[seed,k,name] = rows
         long = name in ("A","B")
         assert 1<=len(rows)<=(171 if long else 3)
@@ -159,14 +186,16 @@ def load():
                 assert streams.setdefault((seed,j),s["streams"])==s["streams"]
             if j>=168:
                 assert s["counts"]==rows[167]["counts"] and s["fingerprint"]==rows[167]["fingerprint"]
-    assert sum(map(len,runs.values()))==m["calls"]<=4608
+    assert replayed==m["replayed"]==1464
+    assert sum(v["calls"] for v in m["terminal"].values())==m["calls"]<=23*171
+    assert sum(map(len,runs.values()))==m["calls"]+569<=4608
     for g in graphs.values():
         assert set(g)==set(NAMES) and len(set(g.values()))==16
         for j in range(1,8):
             a,b = unpack(g["A" if j%2 else "B"]),unpack(g[f"P{j}"])
             assert sorted(np.packbits(a.T,axis=1).tolist())==sorted(np.packbits(b.T,axis=1).tolist())
-    files = [*paths.values(),ROOT/"manifest.json",ROOT/"graphs.json"]
-    digest = sha256("".join(sorted(f"{p.name} {sha(p)}\n" for p in files)).encode()).hexdigest()
+    files = [*paths.values(),ROOT/"manifest.json",ROOT/"graphs.json",fixed/"manifest.json",rec/"probe/manifest.json"]
+    digest = sha256("".join(sorted(f"{p.relative_to(ROOT).as_posix()} {sha(p)}\n" for p in files)).encode()).hexdigest()
     return runs,graphs,m,digest
 
 
@@ -174,7 +203,7 @@ def distribution(out,runs):
     out.extend(["## 六小时分布","",
                 "每个场景、每档 16 张图。走满列排除提前停算。其后两列继续按三个边界在途已历时间之和各自小于 7200 或 900 请求·秒筛选。"
                 "走满中位与最慢包括所有走满图。后五列只对 7200 子集计算，每图取六小时已发生时延除以总到达数，单位毫秒。"])
-    rows,groups,ordered,pairs,drivers=[],[],[],[],[]
+    rows,groups,ordered,pairs,drivers,pressure=[],[],[],[],[],[]
     for seed in SEEDS:
         for k in ARMS:
             key = [str(seed)[-3:],rate(k)]
@@ -195,6 +224,11 @@ def distribution(out,runs):
                                len(vs),ms(min(vs,default=None)),ms(np.median(vs)) if vs else "—",ms(max(vs,default=None))])
             if len(names)<2:
                 continue
+            pressure.append([*key,len(keep),max(r[2]["peak"] for r in keep.values()),
+                             ms(max(s["report"]["age"] for r in keep.values() for s in r[:3])),
+                             pct(max(max(r[2]["busy"][:32]) for r in keep.values())/21600),
+                             pct(max(max(r[2]["busy"][32:]) for r in keep.values())/21600),
+                             f'{max(abs(measured(r,3)-complete(r[2])) for r in keep.values()):.4f}'])
             fast,slow = keep[names[0]][2],keep[names[-1]][2]
             delta = service_gap(fast,slow)
             np.testing.assert_allclose(delta.sum(),values[-1]-values[0],atol=1e-5)
@@ -219,6 +253,10 @@ def distribution(out,runs):
     table(out,["场景","请求/s","快","慢","分摊差","CPU 服务","有线服务","竞争","无线","首段有线","阶段间有线","CPU 驻留"],drivers)
     out.extend(["### 每组完整排序","", "按 7200 子集中分摊毫秒数升序。最后两列收紧到 900 子集。"])
     table(out,["场景","请求/s","排序","收紧后最小","收紧后最大"],ordered)
+    out.extend(["### 通过边界检查后的压力（补充分析）","",
+                "各列分别在 7200 子集取最大值，可能来自不同图。峰值为同时在途数，边界已历和单位为请求·秒。"
+                "忙碌占比按单资源六小时计算。末列比较分摊与仅计算已完成请求的平均时延，单位毫秒。"])
+    table(out,["场景","请求/s","图","峰值","边界已历和","CPU 忙碌","链路忙碌","两口径绝对差"],pressure)
 
 
 def controlled(out,runs):
@@ -261,13 +299,50 @@ def result(rows):
     return outcome(rows,168).status
 
 
+def paired_days(a,b):
+    """Paired age-area differences, including tail, weighted by actual arrivals."""
+    za,zb = (outcome(r,168) for r in (a,b))
+    assert za.status==zb.status=="settled"
+    assert all(x["fingerprint"]==y["fingerprint"] and
+               x["report"]["arrived"]==y["report"]["arrived"]
+               for x,y in zip(a[:168],b[:168]))
+    counts = np.diff([0]+[a[i]["report"]["arrived"] for i in range(11,168,12)])
+    assert min(counts)>0 and sum(counts)==za.arrivals==zb.arrivals
+    daily = (np.array(zb.increments)-za.increments).reshape(14,12).sum(1)
+    np.testing.assert_allclose(daily.sum()/counts.sum(),zb.delay-za.delay,atol=1e-9)
+    return daily,counts
+
+
+def within_source(out,runs):
+    out.extend(["## 不依靠分布两端的核对（补充分析）","",
+                "仅用 P 图。分别在四张继承 A 的图和三张继承 B 的图之内配对，同场景每档最多九对。"
+                "按所有双方均过 7200 的图对计算六小时绝对差，另按第一期实测快慢给两图排序，"
+                "核对接下来四小时方向和差距。后续差以首期较慢图减首期较快图，负数即反转。"
+                "同一图会被用多次。首期排序只用于事后核对，不作为智能体输入。"])
+    records = []
+    for seed in SEEDS:
+        for k in ARMS:
+            gaps,later = [],[]
+            for start in (1,2):
+                group = [runs[seed,k,f"P{i}"] for i in range(start,8,2)]
+                for a,b in combinations([r for r in group if clear(r,3)],2):
+                    gaps.append(abs(measured(b,3)-measured(a,3)))
+                    sign = np.sign(measured(b,1)-measured(a,1))
+                    later.append(sign*(measured(b,3,1)-measured(a,3,1)))
+            if gaps:
+                records.append([str(seed)[-3:],rate(k),len(gaps),
+                                *map(ms,np.percentile(gaps,[25,50,75])),
+                                sum(x>0 for x in later),ms(np.median(later))])
+    table(out,["场景","请求/s","图对","绝对差 Q1","中位","Q3","后四小时同向","后四小时差中位"],records)
+
+
 def two_weeks(out,runs):
     labels = dict(risk="停算",settled="结清",interrupted="预算截断")
     out.extend(["## 两周与自然结清","",
                 "只追踪每个场景的 A、B。计分期包括触发风险的部分期。"
                 "边界指走满的计分期末，未通过次数指在途已历时间之和达到 7200 请求·秒的次数。"
                 "最大单期份额只在结清图计算，结清尾段并入第 168 期。"])
-    traces,pairs,mechanism=[],[],[]
+    traces,pairs,mechanism,risks=[],[],[],[]
     for seed in SEEDS:
         for k in ARMS:
             g = [runs[seed,k,n] for n in ("A","B")]
@@ -276,6 +351,10 @@ def two_weeks(out,runs):
                 z = outcome(rows,168)
                 active = [s["report"] for s in rows[:168] if not s["risk"]["reason"]]
                 age = [r["age"] for r in active]
+                if z.reason:
+                    first = next((j+1 for j,v in enumerate(age) if v>=7200),"—")
+                    risks.append([*key,name,ms(measured(rows,3)),first,len(z.increments),
+                                  f'{rows[-1]["risk"]["time"]:.3f}',z.reason,z.pending])
                 traces.append([*key,name,labels[z.status],z.reason,len(z.increments),sum(a>=7200 for a in age),
                                sum(a>=900 for a in age),int(max(r["pending"] for r in active)),
                                f"{max(age):.1f}",z.pending,ms(1000*z.delay if z.delay is not None else None),
@@ -297,9 +376,27 @@ def two_weeks(out,runs):
                           sum(v>0 for v in periods),ms(np.median(periods))])
             mechanism.append([*key,ms(final),*map(ms,change),ms(gap(168)),*map(ms,contributions)])
     table(out,["场景","请求/s","图","状态","风险码","计分期","未过7200","未过900","最大在途","最大已历和","结束在途","结清均值","最高单期份额"],traces)
+    if risks:
+        out.extend(["### 长程停算","", "首次未过指完整计分期末的已历和首次达到 7200 请求·秒。时刻从空系统起算。"])
+        table(out,["场景","请求/s","图","六小时分摊","首次未过","停算期","触发秒","风险码","触发在途"],risks)
     out.extend(["### 共同结清的时间对照","",
                 "每格为 B 减 A 的毫秒差，正值表示 A 更快。两个星期分开计算。末列按各期独立增量差取中位，未计尾段。相对差按 A 结清值归一。"])
     table(out,["场景","请求/s","均过7200","首期","首三期","第一周","第二周","最终","相对差","A 更快的期数","单期差中位"],pairs)
+    out.extend(["### 严格配对的合并结果","",
+                "双方均自然结清且所有计分边界均通过 7200 检查。各档内分别合并同一组计分请求的时延。"
+                "降幅按 B 为分母。基准仅有一个场景，不能把三行的均值之差解释为改变负载的效果。"])
+    merged = []
+    for k in ARMS:
+        seeds = [s for s in SEEDS if all(result(runs[s,k,x])=="settled" and clear(runs[s,k,x],168)
+                                         for x in ("A","B"))]
+        if not seeds:
+            continue
+        totals = [sum(runs[s,k,x][-1]["report"]["arrived"] for s in seeds) for x in ("A","B")]
+        assert totals[0]==totals[1]
+        a,b = [1000*sum(runs[s,k,x][-1]["report"]["delay"] for s in seeds)/totals[0]
+               for x in ("A","B")]
+        merged.append([rate(k),"、".join(str(s)[-3:] for s in seeds),totals[0],ms(a),ms(b),ms(b-a),pct(1-a/b)])
+    table(out,["请求/s","场景","共同计分数","A","B","B 减 A","A 相对 B 降幅"],merged)
     out.extend(["### 共同结清的分项差","",
                 "前五列时延为结清后全部计分任务的平均端到端时延及各部分差。后四列只截至第 168 期结束时，用于排除背景流对忙碌统计的影响。仍按 B 减 A。"])
     table(out,["场景","请求/s","最终","无线","首段有线","阶段间有线","CPU 驻留","168期分摊差","CPU 服务","有线服务","竞争"],mechanism)
@@ -310,6 +407,7 @@ def detail(out,runs):
                 "对同一场景同档的 7200 子集，按六小时分摊取两端。下表分期值用每期已发生时延增量除以当期到达，单位毫秒。"
                 "峰值是计分请求的最大同时在途数，最忙 CPU 和最忙链路为六小时内单资源最大忙碌时间占比，不代表尚未到达该资源的工作量。"])
     records = []
+    by_day = []
     for seed in SEEDS:
         for k in ARMS:
             g = sorted((measured(runs[seed,k,n],3),n,runs[seed,k,n]) for n in NAMES if clear(runs[seed,k,n],3))
@@ -332,15 +430,15 @@ def detail(out,runs):
             a,b = [runs[seed,k,n] for n in ("A","B")]
             if any(result(g)!="settled" for g in (a,b)):
                 continue
-            def days(g):
-                z = outcome(g,168)
-                return np.array(z.increments).reshape(14,12).sum(1)
-            n = np.diff([0]+[a[i]["report"]["arrived"] for i in range(11,168,12)])
-            day = days(b)-days(a)
+            day,n = paired_days(a,b)
+            by_day.append([str(seed)[-3:],rate(k),*map(ms,1000*day/n)])
             v = (day.sum()-day)*1000/(n.sum()-n)
-            records.append([str(seed)[-3:],rate(k),int((day>0).sum()),ms(day.sum()*1000/n.sum()),
+            records.append([str(seed)[-3:],rate(k),n.sum(),f"{n.sum()/1209600:.3f}",
+                            int((day>0).sum()),ms(day.sum()*1000/n.sum()),
                             ms(min(v)),ms(max(v))])
-    table(out,["场景","请求/s","A 更快天数","全部均值差","逐日剔除最小差","逐日剔除最大差"],records)
+    table(out,["场景","请求/s","共同计分数","实际请求/s","A 更快天数","全部均值差","逐日剔除最小差","逐日剔除最大差"],records)
+    out.append("按日计算 B 减 A 的已发生时延差除以当日到达数。正值为 A 当日更快。")
+    table(out,["场景","请求/s",*[str(d) for d in range(1,15)]],by_day)
 
 
 def appendix(out,runs,graphs):
@@ -427,19 +525,26 @@ def main():
         raise RuntimeError("assertions required")
     runs,graphs,m,digest = load()
     out = ["# REBUILD130　固定部署的配对证据","",
-           f'执行提交 `{m["sha"]}`，见[事前协议](PROTOCOL.md)与[离线脚本](../../tests/report_rebuild130.py)。'
+           f'续跑提交 `{m["sha"]}`，见[事前协议](PROTOCOL.md)、[续跑约定](RECOVERY.md)与[离线脚本](../../tests/report_rebuild130.py)。'
            "场景标为种子末三位，单位为毫秒/请求或毫秒/到达。",""]
     distribution(out,runs)
     controlled(out,runs)
+    within_source(out,runs)
     two_weeks(out,runs)
     detail(out,runs)
     appendix(out,runs,graphs)
+    initial = read(ROOT/"manifest.json")
+    proof = read(ROOT/"recovery/probe/manifest.json")
     out.extend(["## 核验","",
-        f'完成 {m["finished"]} 条分支，实际推进 {m["calls"]} 次，运行 {m["seconds"]:.1f} 秒，末次记录 {m["size"]} 字节。'
-        f'首批六张图分摊方差 {m["variance"]:.8g} 平方秒。',"",
+        f'初次执行 `{initial["sha"]}`，首批六个分支的分摊方差 {initial["variance"]:.8g} 平方秒。'
+        f'原库诊断 `{proof["sha"]}`，第 169 次调用时在仿真第 {proof["at"]["time"]:.9f} 秒返回 `{proof["native"]}`。'
+        f'复核首轮已存的 1464 期未完成分支前缀。共 {len(runs)} 条不同轨迹，去除重复重放后的有效推进 {sum(map(len,runs.values()))} 次。',"",
+        f'初次执行按 2320 次上界计，原库诊断 169 次，隔离重放 {m["calls"]} 次，合计不超过 {m["charged_upper"]} 次。'
+        f'从原库诊断开始至续跑结束 {m["recovery_elapsed"]:.1f} 秒，末次记录占用 {m["size"]} 字节。',"",
         f'- 129 输入合并 SHA-256 `{m["source"]}`。',
-        f'- 129 引擎 SHA-256 `{m["engine"]}`。',
-        f'- 清单、矩阵表、192 条分支的 194 个 JSON 合并 SHA-256 `{digest}`。每行文件名、空格、文件 SHA-256、LF，按行排序后拼接。'])
+        f'- 129 引擎 SHA-256 `{proof["engine"]}`。',
+        f'- 结清审计隔离引擎 SHA-256 `{m["engine"]}`。',
+        f'- 三份清单、矩阵表、192 条最终记录的 196 个 JSON 合并 SHA-256 `{digest}`。每行相对路径（正斜杠）、空格、文件 SHA-256、LF，按行排序后拼接。'])
     (OUT/"EVIDENCE.md").write_bytes(("\n".join(out)+"\n").encode("utf8"))
 
 

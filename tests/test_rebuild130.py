@@ -3,9 +3,9 @@ import unittest
 import numpy as np
 
 if __package__:
-    from .report_rebuild130 import clear, measured, service_gap, valid
+    from .report_rebuild130 import clear, measured, paired_days, service_gap, valid
 else:
-    from report_rebuild130 import clear, measured, service_gap, valid
+    from report_rebuild130 import clear, measured, paired_days, service_gap, valid
 
 
 def step(n, t, area, age=0., reason=0, cpu=0., wire=0.):
@@ -47,3 +47,25 @@ class TestCapacity(unittest.TestCase):
         b["report"]["time"] = 168*7200+1
         with self.assertRaises(AssertionError):
             service_gap(b,b)
+
+    def test_tail_attributed_to_last_day(self):
+        def series(tail):
+            rows = []
+            for j in range(1,169+bool(tail)):
+                n = 10*min(j,168)
+                t = 7200*j if j<=168 else 1209601
+                age = .5 if j==168 and tail else 0.
+                area = n+int(j==169)
+                row = step(n,t,area,age)
+                row["report"].update(completed=n-int(bool(age)),delay=area-age,
+                                     pending=int(bool(age)),done=(j==168+bool(tail)))
+                row["risk"].update(pending=int(bool(age)),time=t)
+                rows.append(row)
+            return rows
+        a,b = series(False),series(True)
+        daily,n = paired_days(a,b)
+        np.testing.assert_array_equal(daily,[0]*13+[1])
+        np.testing.assert_array_equal(n,[120]*14)
+        b[24]["fingerprint"] += 1
+        with self.assertRaises(AssertionError):
+            paired_days(a,b)

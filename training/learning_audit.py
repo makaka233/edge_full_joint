@@ -182,10 +182,18 @@ def evaluate(seed, tag):
 
 
 def main():
-    assert __debug__ and not (ROOT/"manifest.json").exists()
+    assert __debug__
     ROOT.mkdir(exist_ok=True,parents=True)
-    start=monotonic()
-    timer=Timer(6000,lambda:os._exit(124))
+    previous = read(ROOT/"manifest.json") if (ROOT/"manifest.json").exists() else None
+    if previous:
+        # Only resume after a process-pool creation failure, before any rollout of this round's models.
+        assert previous["stage"]=="replayed" and previous["calls"]==8 and previous["steps"]==0
+        assert previous["signature"]==signature() and not any(p.is_dir() for p in ROOT.iterdir())
+        for seed in SEEDS:
+            assert read(ROOT/f"replay-{seed}.json")==read(PREVIOUS/str(seed)/"eval-2-best.json")[:2]
+    elapsed = previous["seconds"]+2 if previous else 0
+    start=monotonic()-elapsed
+    timer=Timer(6000-elapsed,lambda:os._exit(124))
     timer.daemon=True
     timer.start()
     meta=dict(sha=version(),signature=signature(),done=False,updates=0,steps=0,
@@ -197,9 +205,13 @@ def main():
         print(stage,calls,round(meta["seconds"],1),size,flush=True)
         assert size<1450000000 and calls<=5064 and meta["steps"]<=192
     try:
-        record("preflight",0)
-        initial=replay()
-        record("replayed",initial)
+        if previous:
+            meta["replay_sha"]=previous.get("replay_sha",previous["sha"])
+            initial=previous["calls"]
+        else:
+            record("preflight",0)
+            initial=replay()
+            record("replayed",initial)
         with ExitStack() as stack:
             pools=[stack.enter_context(ProcessPoolExecutor(max_workers=1)) for _ in MODES]
             def pair(fn,*args):

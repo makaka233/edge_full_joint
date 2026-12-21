@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["agent-d128"]:
+        from training.placement_cli import main
+        main(sys.argv[2:])
+        sys.exit(0)
     if sys.argv[1:] == ["rebuild128"]:
         from training.placement_study import main
         main()

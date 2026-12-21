@@ -2,7 +2,7 @@
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-from time import monotonic
+from time import monotonic, time
 from types import SimpleNamespace
 
 import numpy as np
@@ -215,14 +215,45 @@ def fit(model,arm,deadline,source):
     assert forwards==10752 and steps<=384
     return dict(model=model,arm=arm,initial=initial,updates=steps,forwards=forwards)
 
-def main():
-    if not __debug__ or (ROOT/"manifest.json").exists():
-        raise RuntimeError("fresh output and assertions required")
+
+def checked_measurements():
+    meta = read(ROOT/"manifest.json")
+    assert not meta["done"] and not meta["updates"] and meta["progress"][-1][0]=="measured"
+    assert (meta["calls"],meta["forwards"])==(2410,482)
+    assert meta["sha"]=="c6b85ad8855acb7075c65b3dba0a81fc0217459e"
+    assert meta["entry"]=="59ca1297477a40f72eb3cc510419ea7a1e3af9ab727b8b9e4860e25c71fdafb9"
+    assert meta["software"]==software() and meta["prior"]==PRIOR and meta["error"]==verify()
+    assert not any(p.is_dir() for p in ROOT.iterdir())
+    seeds = PREVIOUS[:2]+TRAIN+TEST
+    digest = sha256("".join(f"{s}.json {sha(ROOT/f'{s}.json')}\n" for s in seeds).encode()).hexdigest()
+    assert digest=="38db1bce23239ad4fd23f150567f988f91a80a25df3405f8002ef378754c5a87"
+    for s in seeds:
+        obj = read(ROOT/f"{s}.json")
+        rows = obj["rows"]
+        b = unpack(rows[0]["base"])
+        assert len(rows)==5 and s==obj["seed"]
+        for r,x in zip(rows,[b,*alternatives(b,np.array(obj["caps"]),s)]):
+            assert r["seed"]==s and r["steps"][0]["packed"]==packed(x)
+            match([rows[0]],[r])
+            z = outcome(r["steps"],1)
+            assert (r["f"],r["n"],r["area"])==(z.failure,z.arrivals,z.area)
+    meta.update(measurement_sha=meta["sha"],measurement_entry=meta["entry"],measurements=digest,
+                sha=version(),entry=sha(Path(__file__)))
+    return meta
+
+
+def main(resume=False):
+    if not __debug__ or (ROOT/"manifest.json").exists()!=resume:
+        raise RuntimeError("expected fresh output or measured-only recovery with assertions")
     t0 = monotonic()
-    guard = watchdog(3600)
     ROOT.mkdir(parents=True,exist_ok=True)
-    meta = dict(sha=version(),entry=sha(Path(__file__)),software=software(),prior=PRIOR,
-                done=False,calls=0,updates=0,forwards=0,progress=[],error=verify())
+    if resume:
+        meta = checked_measurements()
+        t0 -= meta["seconds"]+max(0.,time()-(ROOT/"manifest.json").stat().st_mtime)
+    else:
+        meta = dict(sha=version(),entry=sha(Path(__file__)),software=software(),prior=PRIOR,
+                    done=False,calls=0,updates=0,forwards=0,progress=[],error=verify())
+    guard = watchdog(t0+3600-monotonic())
 
     def record(label):
         size = sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
@@ -237,9 +268,12 @@ def main():
             print(*line,flush=True)
 
     try:
-        record("start")
-        collect(meta,record)
-        record("measured")
+        if not resume:
+            record("start")
+            collect(meta,record)
+            record("measured")
+        else:
+            print("verified measured-only recovery",meta["measurements"],flush=True)
         with ProcessPoolExecutor(max_workers=6) as pool:
             jobs = [pool.submit(fit,m,a,t0+3600,meta["sha"]) for m in MODELS for a in ARMS]
             runs = [j.result() for j in jobs]

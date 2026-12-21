@@ -182,9 +182,9 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["rebuild137"]:
+    if sys.argv[1:] in (["rebuild137"],["rebuild137","fit-measured"]):
         from training.placement_terminal import main
-        main()
+        main(resume=len(sys.argv)==3)
         sys.exit(0)
     if sys.argv[1:] == ["rebuild136"]:
         from training.placement_credit import main

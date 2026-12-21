@@ -1,0 +1,11 @@
+{
+  "horizon": 2,
+  "batch": 8,
+  "dev_size": 8,
+  "workers": 8,
+  "seed": 12401,
+  "train_first": 125790001,
+  "dev_first": 125790101,
+  "value_lr": 0.003,
+  "value_steps": 10
+}

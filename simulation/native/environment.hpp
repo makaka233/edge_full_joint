@@ -110,6 +110,21 @@ class Environment {
     Cohort cohort;
 
     bool generate(Input& x) {
+#ifdef REBUILD129_LOAD
+        // Draw once per original arrival, independently of demand and policy.
+        // Audit all three nested streams up to this exact physical instant.
+        const double draw=load129.unit()*122.25;
+        const int last=draw<50 ? 2 : (draw<80 ? 1 : 0);
+        uint64_t raw_time;
+        memcpy(&raw_time,&x.t,sizeof(raw_time));
+        for(int k=0;k<=last;++k){
+            ++counts129[k];
+            auto& hash=hash129[k];
+            hash=(hash^raw_time)*1099511628211ULL;
+            hash=(hash^uint64_t(x.user*256+x.access*8+x.service))*1099511628211ULL;
+        }
+        if(last<arm129)return false;
+#endif
         // Engine event order puts same-time completions first.
         // Open traffic admits every mark, including during settlement.
         const bool scored=x.t<double(window)*period;
@@ -205,6 +220,12 @@ class Environment {
         }
     }
 public:
+#ifdef REBUILD129_LOAD
+    demand::Random load129{seed^0xa133c9184029751dULL};
+    int arm129=0;
+    array<uint64_t,3> counts129{};
+    array<uint64_t,3> hash129{14695981039346656037ULL,14695981039346656037ULL,14695981039346656037ULL};
+#endif
 #ifdef REBUILD93_AUDIT
     bool permute93=false;
     std::mt19937_64 order93;

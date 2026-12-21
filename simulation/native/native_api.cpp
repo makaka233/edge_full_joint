@@ -262,6 +262,22 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef REBUILD129_LOAD
+FAST_API int rebuild129_select(void* x,int arm){
+ if(!x || arm<0 || arm>2)return -1;
+ auto& env=*static_cast<simulation::Environment*>(x);
+ if(env.engine.now!=0 || env.counts129[0])return -2;
+ env.arm129=arm;
+ return 0;
+}
+FAST_API int rebuild129_streams(void* x,uint64_t* out,size_t n){
+ if(!x || !out || n!=6)return -1;
+ const auto& env=*static_cast<simulation::Environment*>(x);
+ std::copy(env.counts129.begin(),env.counts129.end(),out);
+ std::copy(env.hash129.begin(),env.hash129.end(),out+3);
+ return env.arm129;
+}
+#endif
 #ifdef REBUILD95_AUDIT
 FAST_API int rebuild95_watch(void* x,int a,int b){
  if(!x || a<0 || b<0 || a>=704 || b>=704 || a==b)return -1;

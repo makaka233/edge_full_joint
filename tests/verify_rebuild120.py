@@ -253,7 +253,7 @@ def diagnose(sha, kind):
     _,man,files = prior.source()
     first = prior.load(prior.OLD/(k+".json"),files[k+".json"])["end"]
     x = prev.unpack(fixed["choices"][k][0])
-    path = prior.CURRENT_ENGINE if kind=="original" else folder/"engine.dll"
+    path = prior.CURRENT_ENGINE if kind=="original" else folder/("detail.dll" if kind=="detail" else "engine.dll")
     if kind!="original":
         assert audit.read(folder/"original.json")["key"]==k
     dll = load_library(path)
@@ -285,7 +285,7 @@ def diagnose(sha, kind):
 
 if __name__=="__main__":
     args = sys.argv[1:]
-    if not __debug__ or args not in (["rebuild120"],["rebuild120","original"],["rebuild120","diagnostic"]):
+    if not __debug__ or args not in (["rebuild120"],["rebuild120","original"],["rebuild120","diagnostic"],["rebuild120","detail"]):
         raise ValueError("requires rebuild120")
     timer = Timer(2280, lambda: os._exit(124))
     timer.daemon = True

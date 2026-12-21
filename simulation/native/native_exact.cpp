@@ -1114,7 +1114,26 @@ public:
   if(hop>=ROUTE_L[src][dst]){
     inflight_cpu_work[dst]-=work_for(r,stage);
     if(abs(inflight_cpu_work[dst])<1.e-10)inflight_cpu_work[dst]=0.;
-    if(inflight_cpu_work[dst]<-1.e-7)throw runtime_error("inflight CPU underflow");
+    if(inflight_cpu_work[dst]<-1.e-7){
+#ifdef REBUILD120_EXCEPTION
+      // Only inspect the already-failed state. Never clamp or continue.
+      size_t on_wire=0;
+      double outstanding=0.;
+      for(const auto& q:ring_requests){
+        if(q.state!=1 || q.id==rid || q.dest!=dst || q.active_res<32 || q.active_res>=136)continue;
+        ++on_wire;
+        outstanding+=work_for(q,STAGES[START[q.service]+q.stage]);
+      }
+      ostringstream msg;
+      msg<<setprecision(17)<<"inflight CPU underflow; now="<<now<<" dst="<<dst
+         <<" rid="<<rid<<" stage="<<stage<<" frame="<<r.frame<<" hop="<<hop
+         <<" work="<<work_for(r,stage)<<" balance="<<inflight_cpu_work[dst]
+         <<" compact="<<compact_requests<<" on_wire="<<on_wire<<" outstanding="<<outstanding;
+      throw runtime_error(msg.str());
+#else
+      throw runtime_error("inflight CPU underflow");
+#endif
+    }
     add(dst,work_for(r,stage),rid,hop);
   }
   else add(32+ROUTE[src][dst][hop],input_for(r,stage),rid,hop);

@@ -470,6 +470,10 @@ FAST_API int rebuild110_validate(void* x,const uint8_t* mask,size_t bytes){
  catch(...){return -1;}
 }
 #endif
+#ifdef REBUILD120_EXCEPTION
+static thread_local std::string rebuild120_error;
+FAST_API const char* rebuild120_exception(){return rebuild120_error.c_str();}
+#endif
 FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
  if(!x)return -1;
  Layout matrix{};
@@ -478,6 +482,11 @@ FAST_API int rebuild03_step(void* x,const uint8_t* mask,size_t bytes){
    auto& env=*static_cast<simulation::Environment*>(x);
    env.step(matrix);
    return env.done()?1:0;
+#ifdef REBUILD120_EXCEPTION
+ }catch(const std::exception& e){
+   rebuild120_error=e.what();
+   return -2;
+#endif
  }catch(...){return -2;}
 }
 FAST_API int rebuild03_report(void* x,double* out,size_t length){

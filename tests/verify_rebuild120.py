@@ -240,8 +240,52 @@ def run(sha):
     prior.save(OUT/"end.json",dict(sha=sha,counts=counts,seconds=monotonic()-start,files=hashes))
 
 
+def diagnose(sha, kind):
+    """Replay exactly the failed input. Never supply a replacement training label."""
+    import ctypes as ct
+    folder = OUT.parent/"diagnosis"
+    folder.mkdir(exist_ok=True)
+    save = folder/(kind+".json")
+    assert not save.exists()
+    fixed = prior.load(OUT/"batch4.json","6e807ddc257473f9b28e25e460d33ddab0e629ba24dfee42129229855bdb49ef")
+    k = audit.read(OUT/"config.json")["train"][24]
+    assert k=="116790001-11504-1-column-3"
+    _,man,files = prior.source()
+    first = prior.load(prior.OLD/(k+".json"),files[k+".json"])["end"]
+    x = prev.unpack(fixed["choices"][k][0])
+    path = prior.CURRENT_ENGINE if kind=="original" else folder/"engine.dll"
+    if kind!="original":
+        assert audit.read(folder/"original.json")["key"]==k
+    dll = load_library(path)
+    record = dict(sha=sha,source=fixed["sha"],key=k,i=0,engine=sha256(path.read_bytes()).hexdigest(),
+                  action=sha256(x.tobytes()).hexdigest(),steps=2)
+    with Environment(dll,116790001,168,occupancy=True) as env:
+        assert prior.snapshot(env)==man["initial"]["116790001"]
+        y = prior.matrix(man,k)
+        env.validate_layout(y)
+        assert not env.step(y)
+        assert prior.snapshot(env)==first
+        env.validate_layout(x)
+        try:
+            t = prev.check_step(env,first,x)
+        except RuntimeError as exc:
+            if str(exc)!="simulation DLL error -2":
+                raise
+            record["error"]=str(exc)
+            if kind!="original":
+                dll.rebuild120_exception.restype = ct.c_char_p
+                record["message"] = dll.rebuild120_exception().decode()
+            # The partially advanced clock is only a locator, never a label.
+            record["partial_time"]=env.risk()["time"]
+        else:
+            record["complete"]=t
+    prior.save(save,record)
+    print({k:v for k,v in record.items() if k!="complete"})
+
+
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:] != ["rebuild120"]:
+    args = sys.argv[1:]
+    if not __debug__ or args not in (["rebuild120"],["rebuild120","original"],["rebuild120","diagnostic"]):
         raise ValueError("requires rebuild120")
     timer = Timer(2280, lambda: os._exit(124))
     timer.daemon = True
@@ -251,6 +295,10 @@ if __name__=="__main__":
         subprocess.run([git,"diff","--quiet","HEAD","--","training","simulation/native",
                         "tests/verify_rebuild*.py","tests/gradient_rebuild117.py",
                         "tests/report_rebuild119.py","research/REBUILD120/PROTOCOL.md"],check=True)
-        run(subprocess.check_output([git,"rev-parse","HEAD"],text=True).strip())
+        sha = subprocess.check_output([git,"rev-parse","HEAD"],text=True).strip()
+        if len(args)==2:
+            diagnose(sha,args[1])
+        else:
+            run(sha)
     finally:
         timer.cancel()

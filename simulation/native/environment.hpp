@@ -232,8 +232,14 @@ public:
     vector<array<double,4>> samples93;
 #endif
     Engine engine;
+#ifdef REBUILD138_AUDIT
+    explicit Environment(uint64_t seed_,int periods):Environment(seed_,periods,seed_) {}
+    Environment(uint64_t seed_,int periods,uint64_t demand_seed)
+        : seed(seed_),generator(demand_seed),window(periods) {
+#else
     explicit Environment(uint64_t seed_,int periods)
         : seed(seed_),generator(seed),window(periods) {
+#endif
         if(window<=0)throw invalid_argument("expected a positive number of periods");
         engine.use_compact_requests();
 #ifdef REBUILD30_ACCEPTANCE

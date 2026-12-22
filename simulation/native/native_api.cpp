@@ -256,6 +256,23 @@ FAST_API int rebuild04_catalog(double* nodes,size_t nn,double* links,size_t ne,
 }
 
 // REBUILD03 online interface. Environment handles are distinct from fast_* Engine handles.
+#ifdef REBUILD138_AUDIT
+FAST_API void* rebuild138_create(uint64_t resources,int periods,uint64_t demand){
+ try{return new simulation::Environment(resources,periods,demand);}catch(...){return nullptr;}
+}
+FAST_API int rebuild138_read(void* x,double* out,size_t n){
+ if(!x || !out || n!=22*104+1)return -1;
+ const auto& e=static_cast<simulation::Environment*>(x)->engine;
+ std::copy(e.entered138.begin(),e.entered138.end(),out);
+ double radio=e.radio138;
+ for(int i=136;i<168;++i){
+   const auto& r=e.resources[i];
+   radio+=(e.now-r.last)*r.jobs.size();
+ }
+ out[22*104]=radio;
+ return 0;
+}
+#endif
 FAST_API void* rebuild03_create(uint64_t seed,int periods){
  try{return new simulation::Environment(seed,periods);}catch(...){return nullptr;}
 }

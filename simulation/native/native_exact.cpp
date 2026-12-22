@@ -271,6 +271,10 @@ public:
  function<void(const Req&)> on_completion;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
+#ifdef REBUILD138_AUDIT
+ array<double,22*104> entered138{};
+ double radio138=0.;
+#endif
 #ifdef REBUILD95_AUDIT
  // Passive counters for one open first period. No heap, priority or time changes.
  array<int,2> watch95{{-1,-1}};
@@ -647,6 +651,9 @@ public:
    if(dt<0)throw runtime_error("resource time reversed");
 #ifdef REBUILD95_AUDIT
    const auto idx95=&r-resources.data();
+#ifdef REBUILD138_AUDIT
+   if(idx95>=136)radio138+=dt*r.jobs.size();
+#endif
    if(idx95<136){
      residence95[idx95]+=dt*r.jobs.size();
      if(active95[idx95][0] && active95[idx95][1])overlap95[idx95]+=dt;
@@ -1258,7 +1265,12 @@ public:
     }
     add(dst,work_for(r,stage),rid,hop);
   }
-  else add(32+ROUTE[src][dst][hop],input_for(r,stage),rid,hop);
+  else {
+#ifdef REBUILD138_AUDIT
+    entered138[stage*104+ROUTE[src][dst][hop]]+=1.;
+#endif
+    add(32+ROUTE[src][dst][hop],input_for(r,stage),rid,hop);
+  }
  }
  void finish_stage(RequestId rid){
   Req&r=R(rid);if(r.state!=1)return;

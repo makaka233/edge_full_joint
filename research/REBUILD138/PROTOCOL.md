@@ -26,3 +26,45 @@
 复现 137791001–096 的所有五图，需求重复号 1 至 3 的种子为 138000000 加重复号乘 100000 加场景偏移乘 100，资源种子保持原编号。新检验 138791001–384。计数采用 95 的派发和驻留、25 的忙碌与共享，另记各阶段实际进入有向链路的次数和无线驻留，用三类驻留之和核对已发生时延。对比原流指纹与测量逐项一致。新增数据不训练。
 
 直接读出沿用 137 同编号 GATv2 初值和优化，末层为共享的 16 到 1 线性映射、无偏置、零初始化，经 2 tanh(x/2) 有界化。只对 137 已存训练对求原回报期望梯度，初始和末批核验，旧八维复读存档。检验以两种输入各半和同随机数单次抽样分别对照。优先判全样本稳定改善，其次记录普通样本差异。预先固定两种读出和末批，不按旧反例或新检验结果修改模型。
+
+## 复核及隔离构建说明
+
+以下为实际运行补记，不改变上述判断条件。原入口在同一检出中，依赖 121 精确库、133 起图模型和 137 完整归档。Windows x64、Zig 0.13.0、CPU 双精度。已经存在数据时只运行离线复核。未上传 DLL、缓存、原始记录或权重。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONIOENCODING='utf-8'
+python -B tests/report_rebuild138_archive.py
+python -B tests/report_rebuild138_physics.py
+python -B tests/report_rebuild138.py
+python -B tests/plot_rebuild138.py
+python -B -m unittest discover -s tests -p "test_rebuild1[23]*.py"
+```
+
+全新执行需在本轮目录尚无实验结果时使用下列命令。保留同一组 Python 环境变量。实际执行中 fit 在原流全部核对通过后与替换流并行，15 个仿真线程和 1 个训练进程。也可依次运行。统计运行耗时按三段程序计时合计，重叠部分保守计两次。
+
+```powershell
+New-Item -ItemType Directory -Force -Path runs/results/REBUILD138 | Out-Null
+$res="runs/results/REBUILD138"
+$zig=".\runs\results\NATIVE_7200S_WINDOWS\toolchain\ziglang\zig.exe"
+$env:ZIG_LOCAL_CACHE_DIR="$PWD/$res/zig-local"
+$env:ZIG_GLOBAL_CACHE_DIR="$PWD/$res/zig-global"
+$env:TEMP="$PWD\runs\results\REBUILD138"
+$env:TMP=$env:TEMP
+$flags=@("-std=c++17","-O2","-DREBUILD25_ACCEPTANCE","-DREBUILD29_ACCEPTANCE","-DREBUILD30_ACCEPTANCE","-DREBUILD47_CAPACITY","-DREBUILD51_OPEN","-DREBUILD58","-DREBUILD60","-DREBUILD61","-DREBUILD110","-DREBUILD111","-DREBUILD120_EXCEPTION","-DREBUILD121_AUDIT","-DREBUILD121_EXACT","-DREBUILD95_AUDIT","-DREBUILD138_AUDIT")
+& $zig version
+& $zig c++ @flags -shared simulation/native/native_api.cpp -o "$res/observed.dll" 2> "$res/build.log"
+if ($LASTEXITCODE -ne 0) {Get-Content "$res/build.log" -Tail 16;exit 1}
+Get-FileHash "$res/observed.dll" | Format-List Hash
+python -B -u -m training.deployment rebuild138 measure
+python -B -u -m training.deployment rebuild138 fit
+python -B -u -m training.deployment rebuild138 evaluate
+```
+
+### 运行中断与接续
+
+初次测量 `e6202264014edbdff2c1b68aa883cd463d84d69b`，读出训练 `265cdb5eba9877ca3560eb706e569a84d8192c95`。第 2055 次推进后，正式清单尚在第 2040 次，Windows 拒绝将临时清单替换到正式路径。此时所有 411 对 JSON 与 NPZ 文件已落盘。末批 15 个分支已通过核对。记录见[初次日志](../../runs/results/REBUILD138/measure-err.log)及[已恢复清单](../../runs/results/REBUILD138/prefix.json)。
+
+在 `272e8cbaa724650be4f5fcf23aa88d3e5bf77267` 补充了批次完整性核验及短时重试。按路径核对 822 个文件的摘要 `e1e78cdb687614413dd76192b77bd518f6b8153b40c2c84f38e8eb8c4aaeb358`，核对 137 旧记录、每个交换的部署合法性、配对及请求时间守恒后，执行 `python -B -u -m training.deployment rebuild138 resume`。该命令限定在本次中断点，后续从场景 138791028 开始。它不用于常规复现。无重复推进、未改权重、未重抽场景。直接读出训练全过程只读旧训练记录，新场景仅在全部测量和训练完成后才调用冻结模型。

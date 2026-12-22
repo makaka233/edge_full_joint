@@ -1,7 +1,7 @@
 """REBUILD143: compare whole-trajectory and single-decision acceptance gradients."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from time import monotonic
+from time import monotonic,time
 
 import numpy as np
 import torch
@@ -11,7 +11,8 @@ from training import placement_proposal as old
 from training.placement_proposal import (q,joint,prev,layout_digest,save,check,packed,SEEDS,STEPS,
                                          ORDER,count_draws,Equal,compare)
 
-ROOT = old.ROOT.parent/"REBUILD143"
+FIRST = old.ROOT.parent/"REBUILD143"
+ROOT = FIRST/"paired"
 PRIOR = "abadcc424f5c169cade4c676a6b460fabe48b2f08fc40d3778f898b92d2030ff"
 TRAIN = list(range(143790001,143790769))
 DEV = list(range(143791001,143791017))
@@ -77,7 +78,7 @@ def inputs(feat,pick,host,k,base,load,rate,cpu,work):
 
 
 @torch.no_grad()
-def generate(net,prop,scorer,cases,reps,invert,meta):
+def generate(net,prop,scorer,cases,reps,invert,meta,linked=False,diagnose=None):
     """invert[i] is a quantity-step index, -1 for natural trajectories.
 
     Each active quantity step stores its actual conditional proposal distribution,
@@ -92,20 +93,38 @@ def generate(net,prop,scorer,cases,reps,invert,meta):
     traces = [dict(rep=r,invert=k,steps=[],lp=0.,layers=[]) for r,k in zip(reps,invert)]
     tape = []
     cost = q.counter()
+    # A pair is a single sample until the selected quantity step, inclusive.
+    # The alternate path becomes active only after the opposite action is applied.
+    live = np.ones(len(x),bool)
+    if linked:
+        live[1::2] = False
+        for i in range(1,len(x),2):
+            assert cases[i] is cases[i-1] and reps[i]==reps[i-1]
+            assert invert[i-1]==-1 and 0<=invert[i]<32
     for kind,k in ORDER:
+        shared = np.flatnonzero(~live)
+        if len(shared):
+            assert np.array_equal(x[shared],x[shared-1])
         y = x.copy()
         for t in traces:
             t["steps"].append([1,0])
         if kind=="count":
             host = nodes[:,k]
             here,valid = old.support(x,host,caps)
-            ids = np.flatnonzero(valid.any(1))
+            ids = np.flatnonzero(valid.any(1)&live)
             if not len(ids):
                 continue
             feat = old.features(prop,scorer,x[ids],host[ids],here[ids],cpu[ids],work[ids],cost)
             cost["forwards"] += len(ids)
             lp = prop(feat,torch.from_numpy(valid[ids]))
             probs = lp.exp().numpy()
+            if diagnose is not None:
+                for j,i in enumerate(ids):
+                    if i%2 and k<=invert[i]:
+                        assert ids[j-1]==i-1 and np.array_equal(x[i-1],x[i])
+                        assert np.array_equal(valid[i-1],valid[i])
+                        diagnose.append([int(i//2),k,float((feat[j]-feat[j-1]).abs().max()),
+                                         float(abs(probs[j]-probs[j-1]).max())])
             pick = old.draw(probs,w[ids,k,0])
             y[ids,pick,host[ids]] ^= 1
             coin = w[ids,k,1]
@@ -118,6 +137,8 @@ def generate(net,prop,scorer,cases,reps,invert,meta):
         else:
             active = []
             for i,(pairs,u) in enumerate(plans):
+                if not live[i]:
+                    continue
                 n,y[i] = joint.proposal(x[i],caps[i],pairs[k],u[k,0])
                 if n>1:
                     active.append(i)
@@ -147,6 +168,20 @@ def generate(net,prop,scorer,cases,reps,invert,meta):
                 traces[i]["lp"] += float(torch.log(p[j]) if a else torch.log1p(-p[j]))
                 if a:
                     x[i] = y[i]
+        for i in shared:
+            src,dst = traces[i-1],traces[i]
+            step = src["steps"][-1].copy()
+            dst["steps"][-1] = step
+            dst["lp"] = src["lp"]
+            if kind=="count" and invert[i]==k and step[0]>1:
+                live[i] = True
+                p1 = step[2]
+                step[3] = 1-step[3]
+                dst["lp"] += (2*step[3]-1)*(np.log(p1)-np.log1p(-p1))
+                if step[3]:
+                    x[i] = y[i-1]
+            else:
+                x[i] = x[i-1]
         if kind=="position" and k%16==15:
             for t,v in zip(traces,x):
                 t["layers"].append(packed(v))
@@ -208,7 +243,10 @@ def update(net,opt,rows,tape,forks,meta):
                 loss=float(loss.detach()),updated=changed,digest=layout_digest(net))
 
 def verify(pool,dll,equal,actors,scorers,props,initial,meta):
-    q.replay(pool,dll,actors,{f"{m}-warm":s for m,s in scorers.items()},meta)
+    local = q.counter()
+    q.replay(pool,dll,actors,{f"{m}-warm":s for m,s in scorers.items()},local)
+    assert local["joint_replay"] and local["reproduced"]
+    q.account(meta,local)
     cache,records,obs = {},[],[]
     for no,arm,step in REJECTED:
         m,kind = arm.split("-")
@@ -257,7 +295,7 @@ def train(pool,dll,cases,models,opts,props,scorers,meta,batch):
         paired_mode = name.endswith("branch")
         reps = [0,0 if paired_mode else 1]*8
         flip = [i for k in forks for i in (-1,k)] if paired_mode else [-1]*16
-        ends,tr,tape = generate(net,props[m],scorers[m],expanded,reps,flip,meta)
+        ends,tr,tape = generate(net,props[m],scorers[m],expanded,reps,flip,meta,linked=paired_mode)
         if paired_mode:
             for j,k in enumerate(forks):
                 paired(tr[2*j],tr[2*j+1],k)
@@ -281,19 +319,28 @@ def train(pool,dll,cases,models,opts,props,scorers,meta,batch):
 @torch.no_grad()
 def evaluate(pool,dll,cases,reps,jobs,props,scorers,meta,path,probes=None,models=None):
     pending,keys,traces,diagnostic = {},{},{},{}
+    opposite = {}
     for name,source,net in jobs:
         m,kind = name.split("-")
         m = int(m)
         if net is None:
             ends,paths = q.fixed(scorers[m],source,reps,meta)
+        elif kind=="other":
+            ends,paths = opposite[m]
+            for a,b,c in zip(traces[f"{m}-base"],paths,source):
+                paired(a,b,fork(c.info["seed"]))
         else:
-            flip = [fork(c.info["seed"]) if kind=="other" else -1 for c in source]
-            ends,paths,tape = generate(net,props[m],scorers[m],source,reps,flip,meta)
+            if kind=="base":
+                expanded = [c for c in source for _ in range(2)]
+                flip = [v for c in source for v in (-1,fork(c.info["seed"]))]
+                ee,tt,tape = generate(net,props[m],scorers[m],expanded,np.repeat(reps,2).tolist(),
+                                      flip,meta,linked=True)
+                ends,paths = ee[::2],tt[::2]
+                opposite[m] = ee[1::2],tt[1::2]
+            else:
+                ends,paths,tape = generate(net,props[m],scorers[m],source,reps,[-1]*len(source),meta)
             if probes is not None:
                 probes[name].extend([(z,b) for _,_,z,b,_,_ in tape])
-            if kind=="other":
-                for a,b,k in zip(traces[f"{m}-base"],paths,flip):
-                    paired(a,b,k)
             if kind=="base":
                 for tag in ("whole","branch"):
                     key = f"{m}-{tag}"
@@ -302,8 +349,9 @@ def evaluate(pool,dll,cases,reps,jobs,props,scorers,meta,path,probes=None,models
                         assert (b.sigmoid()==p).all()
                         prob = models[key](z,b)
                         meta["forwards"] += len(ids)
-                        for j,i in enumerate(ids.tolist()):
-                            if fork(source[i].info["seed"])==k:
+                        for j,index in enumerate(ids.tolist()):
+                            i = index//2
+                            if index%2==0 and fork(source[i].info["seed"])==k:
                                 values[i] = float(prob[j])
                     diagnostic[key] = values
         traces[name] = paths
@@ -372,10 +420,15 @@ def test(pool,dll,equal,actors,models,initial,props,scorers,meta,progress):
 
 
 def main(args):
-    if not __debug__ or args!=["run"]:
-        raise ValueError("use rebuild143 run with assertions")
-    start = monotonic()
-    guard = prev.watchdog(8700)
+    if not __debug__ or args!=["paired"]:
+        raise ValueError("use rebuild143 paired with assertions")
+    first = prev.read(FIRST/"manifest.json")
+    assert first["progress"][-1][0]=="dev-0" and first["calls"]==91 and not first["updates"]
+    assert not list((FIRST/"train").iterdir())
+    elapsed = time()-(FIRST/"manifest.json").stat().st_mtime+first["seconds"]+5
+    start = monotonic()-elapsed
+    assert 0<elapsed<8700
+    guard = prev.watchdog(8700-elapsed)
     for sub in ("train","dev","test","models"):
         (ROOT/sub).mkdir()
     archive()
@@ -409,13 +462,33 @@ def main(args):
         save(ROOT/"manifest.json",meta)
         print(*line,flush=True)
 
+    # The first arm had submitted 16 jobs. Both generation passes are charged
+    # at their maximum possible number of calls (80*2 + 32*5 per trajectory).
+    meta.update(first=first["sha"],calls=first["calls"]+16,
+                forwards=first["forwards"]+8+32*320)
     progress("start")
+    cases = [joint.prepare(dll,equal,s,meta) for s in TRAIN[:8]]
+    expanded = [c for c in cases for _ in range(2)]
+    flip = [v for c in cases for v in (-1,fork(c.info["seed"]))]
+    audit = []
+    _,tr,_ = generate(initial[SEEDS[0]],props[SEEDS[0]],scorers[SEEDS[0]],expanded,
+                      [0]*16,flip,meta,diagnose=audit)
+    save(ROOT/"roundoff.json",audit)
+    high = max(r[-1] for r in audit)
+    assert 1e-10<high<1e-4
+    _,tr,_ = generate(initial[SEEDS[0]],props[SEEDS[0]],scorers[SEEDS[0]],expanded,
+                      [0]*16,flip,meta,linked=True)
+    for i in range(0,len(tr),2):
+        paired(tr[i],tr[i+1],flip[i+1])
+    progress("diagnosed")
     with ThreadPoolExecutor(max_workers=15) as pool:
         verify(pool,dll,equal,actors,scorers,props,initial,meta)
         progress("verified")
         dev = [joint.prepare(dll,equal,s,meta) for s in DEV]
         probes = {a:[] for a in ARMS}
         develop(pool,dll,dev,models,props,scorers,meta,0,probes)
+        for j in (0,8):
+            assert prev.read(ROOT/f"dev/000-{j}.json")==prev.read(FIRST/f"dev/000-{j}.json")
         progress("dev-0")
         for k in range(1,97):
             cases = [joint.prepare(dll,equal,s,meta) for s in TRAIN[8*(k-1):8*k]]

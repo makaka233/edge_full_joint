@@ -20,3 +20,27 @@
 ### 预算
 
 原主入口 `python -B -u -m training.deployment rebuild142 run`。复核 139 实测 15 次及 140、141 轨迹和概率，训练 6144 次，开发至多 1024 次，检验 1280 次，共至多 8463 次。批准上限 9000 次两小时推进、384 次更新、320 万张图前向、16 路、145 分钟、1 GB。前向计入起图、预测、提议、采纳评分及更新时的概率复算。风险停该支，复现、概率、合法性、守恒及配对校验失败停止扩样。沿用 138 隔离库、原负载及临时调度，不改物理、默认算法和部署时机。
+
+## 完成记录与复现
+
+实测提交 `f66e455e3b66fa101f68719ded0d3e58cd086fb9`。沿用 [141 的本地依赖](../REBUILD141/PROTOCOL.md) 及完整原始记录，Windows、PyTorch 2.11.0+cpu、NumPy 2.4.6。程序在已有项目根目录执行。旧输入、引擎与模型依赖摘要见 [清单](../../runs/results/REBUILD142/manifest.json)。设置环境变量后，最后一行仅用于有全量输入、结果目录已创建且还没有本轮实测数据时的首次运行。已有结果请跳过最后一行。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONIOENCODING='utf-8'
+python -B -u -m training.deployment rebuild142 run
+```
+
+旧图复现及全部 32 条 141 均匀提议路径的逐步核对通过。主实验耗时 4046.36 秒，15 个仿真工作线程加主线程。推进 8335 次，更新 384 次，前向 2380909 张图，运行结束记录约 141 MB。原计划 8463 次中，同场景同一评价批次相同矩阵复用 128 次。未修改已冻结的训练程序。
+
+在保留上述环境变量的情况下从原始记录核查，不推进仿真或更新参数。
+
+```powershell
+python -B -m unittest discover -s tests -p "test_rebuild1[234]*.py"
+python -B tests/report_rebuild142.py
+python -B tests/plot_rebuild142.py
+```
+
+96 项回归测试通过。复核包括候选集合、概率归一化、动作抽样、整条路径对数概率、起图、阶段覆盖、容量、终图、请求配对与守恒、工作量记录、更新和前向计数、检查点与文件摘要。[证据表](EVIDENCE.md) 中同时满足所有方法的条件子集、相同数量和方向内的概率差、最大驻留资源与共同失败场景为补充诊断。未增加环境反馈或改变主判据。[本地交互图](../../runs/results/REBUILD142/learning.html) 已检查重复生成的摘要，模拟页面元素验证 15 项指标与 3 种分组的切换，未核验浏览器实际显示。

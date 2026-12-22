@@ -16,6 +16,7 @@ def unpack(x):
 
 
 def advance(env, act, period, previous):
+    before = env.resource_times()
     if period < PERIODS:
         env.validate_layout(act.action)
     done = env.step(act.action)
@@ -28,10 +29,17 @@ def advance(env, act, period, previous):
     if f["reason"] & 2:
         np.testing.assert_allclose(f["high"], 3600, atol=1e-5)
     s = dict(report=asdict(u), risk=f, fingerprint=a["fingerprint"])
+    times = env.resource_times() - before
+    if not np.isfinite(times).all():
+        raise ArithmeticError("invalid resource audit")
+    for name, loads in (("cpu", times[:, :32]), ("links", times[:, 32:])):
+        s[name] = dict(busiest=int(loads[0].argmax()), busy=float(loads[0].max()),
+                       shared=float(loads[1].max()))
     if period < PERIODS:
         s.update(packed=np.packbits(act.action).tobytes().hex(), lp=act.logp)
         if not done and not f["reason"]:
             obs, valid = env.observe()
+            s["service_area"] = (900*obs[7016:9064].reshape(-1,8).sum(0)).tolist()
             assert valid == min(24, (period+1)*8)
             np.testing.assert_array_equal(obs[6144:6848].reshape(22, 32), act.action)
             assert round(900*sum(obs[:2048])) == u.arrived-previous[0]

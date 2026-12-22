@@ -1,0 +1,107 @@
+"""Current environment and cold-start policy contracts, without training on fixtures."""
+import json
+from unittest import TestCase
+
+import numpy as np
+import torch
+
+from agents.deployment.actor import AgentD, State
+from agents.deployment.distribution import log_distribution, sample
+from training.deployment import CONFIG, fingerprint, setup
+from training.deployment_feedback import NOMINAL
+from training.environment import Environment
+from training.learning import advantages
+from training.rollout import assess, pairing
+
+
+class TestDeployment(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cfg = json.loads(CONFIG.read_bytes())
+        cls.dll, cls.cat, cls.routes = setup(cls.cfg)
+
+    def new(self, seed=101):
+        return AgentD(self.cat, self.routes, seed)
+
+    def test_no_checkpoint_dependency(self):
+        a, b = self.new(), self.new(102)
+        self.assertNotEqual(fingerprint(a), fingerprint(b))
+        self.assertEqual(fingerprint(a), fingerprint(self.new()))
+        self.assertFalse(torch.optim.Adam(a.parameters()).state)
+
+    def test_extreme_log_odds(self):
+        logits = torch.tensor([[3000., -4000., 1e6]], requires_grad=True)
+        p = log_distribution(logits, torch.tensor([[True, True, False]]))
+        self.assertGreater(float(p[0, 1].detach().exp()), 0.)
+        self.assertEqual(float(p[0, 2].detach().exp()), 0.)
+        self.assertAlmostEqual(float(p.detach().exp().sum()), 1., places=12)
+        p[0, 1].backward()
+        self.assertTrue(torch.isfinite(logits.grad).all())
+
+    def test_initial_observation_and_replay(self):
+        model = self.new()
+        for seed in (101, 102, 103):
+            with Environment(self.dll, seed, 168, occupancy=True) as env:
+                state = State.read(*env.observe(), env.resources())
+                actions, tape = sample(model, [state]*8, [[seed, i] for i in range(8)], True)
+                logp = tape.replay(model)
+                np.testing.assert_allclose(logp.detach().numpy(), tape.old, atol=1e-5)
+                np.testing.assert_allclose(np.bincount(tape.batch, weights=tape.old),
+                                           [a.logp for a in actions])
+                for act in actions:
+                    env.validate_layout(act.action)
+                    self.assertTrue(act.action.any(1).all())
+                    self.assertLessEqual(act.logp, 0)
+                np.testing.assert_array_equal(actions[0].action,
+                                              model.act(*env.observe(), env.resources(), [seed, 0]).action)
+                model.zero_grad()
+                logp.sum().backward()
+                for layer in (model.physical, model.chain, model.place, model.finish):
+                    self.assertGreater(sum(float(p.grad.norm()) for p in layer.parameters()), 0.)
+
+    def test_inputs_affect_distribution(self):
+        model = self.new()
+        with Environment(self.dll, 100, 168, occupancy=True) as env:
+            a = np.zeros(13160)
+            b = a.copy()
+            b[:32] = 5
+            frame = env.resources()
+            states = [State.read(x, 24, frame) for x in (a, b)]
+            w = model(states)[0]
+            self.assertGreater(float((w[1]-w[0]).abs().max().detach()), 1.e-6)
+            invalid = frame.copy()
+            invalid[32:64] = 1
+            with self.assertRaises(ValueError):
+                sample(model, [State.read(a, 24, invalid)], [[1]])
+            a[0] = np.nan
+            with self.assertRaises(ValueError):
+                State.read(a, 24, frame)
+
+    def test_delay_is_linear_and_causal(self):
+        def trajectory(a, b):
+            return dict(seed=1, status="window", failed=False,
+                        steps=[dict(risk=dict(area=x*NOMINAL)) for x in [a, a+b]])
+        mode, a = advantages([trajectory(2, 1), trajectory(1, 1)], 2, 2)
+        self.assertEqual(mode, "area")
+        np.testing.assert_allclose(a, [[.5, 0], [-.5, 0]])
+        _, b = advantages([trajectory(101, 1), trajectory(1, 1)], 2, 2)
+        np.testing.assert_allclose(b, 100*a)
+        mode, risk = advantages([trajectory(2, 1), dict(seed=1, status="risk", failed=True,
+                                                        seconds=7200)], 2, 2)
+        self.assertEqual(mode, "risk")
+        self.assertTrue((risk[1] > 0).all())
+
+    def test_missing_pairs_and_exogenous_mismatch(self):
+        seeds = self.cfg["test_seeds"]
+        def rows(d):
+            return [dict(seed=s, status="settled", steps=[], area=d*10, arrivals=10, delay=d)
+                    for s in seeds]
+        a, b = rows(.4), rows(.35)
+        self.assertEqual(assess(a, b, seeds)["verdict"], "passed")
+        a[1]["status"] = "risk"
+        self.assertEqual(assess(a, b, seeds)["verdict"], "incomplete_pairs")
+        b[2]["status"] = "risk"
+        self.assertEqual(assess(a, b, seeds)["verdict"], "failed")
+        row = dict(stamp="a", fingerprint=1, report=dict(time=7200, arrived=20))
+        with self.assertRaises(AssertionError):
+            pairing([(1, [row]), (1, [dict(row, fingerprint=2)])])

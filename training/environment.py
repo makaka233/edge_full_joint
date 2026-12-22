@@ -132,6 +132,12 @@ class Environment:
         reason = checked(self.dll.rebuild58_risk(self.handle, out, 4))
         return dict(reason=reason, area=out[0], high=out[1], pending=int(out[2]), time=out[3])
 
+    def resource_times(self):
+        """Cumulative busy and shared seconds, read after an action for audit only."""
+        out = np.empty(5+2*136)
+        checked(self.dll.rebuild25_audit(self.handle, out.ctypes.data_as(DoublePtr), out.size))
+        return out[5:].reshape(2, 136)
+
     def _layout_args(self, layout):
         if layout.shape != (22, 32) or layout.dtype != np.uint8 or not layout.flags.c_contiguous:
             raise ValueError("expected contiguous stage-major byte matrix")

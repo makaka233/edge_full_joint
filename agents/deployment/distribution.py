@@ -4,6 +4,29 @@ import numpy as np
 import torch
 
 
+def log_distribution(logits, mask):
+    """Bound feasible log odds, preserving their ordering and the exact mask."""
+    scores = logits.double().masked_fill(~mask, -torch.inf)
+    peak = scores.amax(1, keepdim=True)
+    relative = (scores-peak).masked_fill(~mask, 0.)
+    stable = 16*torch.tanh(relative/16)
+    return stable.masked_fill(~mask, -torch.inf).log_softmax(1)
+
+
+def proximity(prefix, stage, linked, duration):
+    """Incident directed path features to the partially built service chain."""
+    result = []
+    for offset in (-1, 0, 1):
+        peer = (stage+offset).clip(0, 21)
+        present = prefix[np.arange(len(prefix)), peer]*linked[stage, peer, None]
+        paths = duration.T if offset == 1 else duration
+        count = present.sum(1, keepdims=True)
+        mean = (present @ paths.T)/np.maximum(count, 1)
+        near = np.where(present[:, None, :], paths, np.inf).min(2)
+        result.extend([mean, np.where(count, near, 0)])
+    return np.stack(result, axis=2)
+
+
 @dataclass
 class Action:
     action: np.ndarray
@@ -29,7 +52,7 @@ class Sample:
         peers = torch.bmm(cross[i, k, None], torch.from_numpy(self.prefix).float()).squeeze(1)
         end = (stop[i, k]*torch.from_numpy(self.finish)).sum(1, keepdim=True)
         logits = torch.cat((edge+peers, end), 1)
-        prob = logits.masked_fill(~torch.from_numpy(self.mask), -torch.inf).log_softmax(1)
+        prob = log_distribution(logits, torch.from_numpy(self.mask))
         return prob.gather(1, torch.from_numpy(self.selected)[:, None]).flatten()
 
 
@@ -38,6 +61,8 @@ def sample(model, states, keys, record=False):
     if not states or len(states) != len(keys):
         raise ValueError("one key per observation required")
     w, stop, cross = [v.numpy() for v in model(states)]
+    linked = model.linked.numpy()
+    duration = model.duration.numpy()*10
     n = len(keys)
     need = model.need
     caps = np.stack([s.caps for s in states])
@@ -75,16 +100,17 @@ def sample(model, states, keys, record=False):
             remain = (room[i]-need[k, None])/caps[i]
             # Scores depend on the prefix. No target replica count or target utilization.
             features = np.concatenate((np.ones((*legal.shape, 1)), used, remain,
-                                       prefix.sum(1)[..., None]/8), 2).astype(np.float32)
+                                       prefix.sum(1)[..., None]/8,
+                                       proximity(prefix, k, linked, duration)), 2).astype(np.float32)
             finish = np.column_stack((np.ones(len(i)), np.full(len(i), np.log1p(count)),
                                       np.full(len(i), count == 1), legal.mean(1))).astype(np.float32)
             logits = (w[i, k]*features).sum(2) + np.einsum("ij,ijk->ik", cross[i, k], prefix)
             logits = np.column_stack((logits, (stop[i, k]*finish).sum(1))).astype(float)
             mask = np.column_stack((legal, np.full(len(i), count > 0)))
-            logits[~mask] = -np.inf
-            weights = np.exp(logits-logits.max(1, keepdims=True))
-            if not np.isfinite(weights).all() or not (weights[mask] > 0).all():
-                raise ArithmeticError("invalid categorical weights")
+            law = log_distribution(torch.from_numpy(logits), torch.from_numpy(mask)).numpy()
+            weights = np.exp(law)
+            if not np.isfinite(logits).all() or not np.allclose(weights.sum(1), 1, rtol=0, atol=1e-12):
+                raise ArithmeticError(f"invalid choice distribution on pass {count} for {k.tolist()}")
             cdf = np.cumsum(weights, 1)
             u = np.minimum(coins[i, count, j]*cdf[:, -1], np.nextafter(cdf[:, -1], 0))
             choice = (cdf <= u[:, None]).sum(1).astype(np.int64)

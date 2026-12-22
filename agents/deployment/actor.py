@@ -87,8 +87,9 @@ class AgentD(nn.Module):
         self.physical = Attention(dim, 3)
         self.chain = Attention(dim, 1)
         self.access = nn.Sequential(nn.Linear(7, dim), nn.SiLU(), nn.Linear(dim, dim))
-        self.pair = nn.Sequential(nn.Linear(4*dim+2, 32), nn.SiLU(), nn.Linear(32, 16), nn.SiLU())
-        self.place = nn.Linear(16, 6)
+        self.pair = nn.Sequential(nn.Linear(4*dim+2, 32), nn.SiLU(), nn.Linear(32, 16),
+                                  nn.LayerNorm(16))
+        self.place = nn.Linear(16, 12)
         self.finish = nn.Linear(16, 4)
         self.coexist = nn.Linear(16, 8, bias=False)
         self.peer = nn.Linear(16, 8, bias=False)
@@ -116,7 +117,7 @@ class AgentD(nn.Module):
                        batch("previous")[..., None], work[:, :, None, :1]/batch("nodes")[:, None, :, :1]), -1)
         z = self.pair(f)
         pool = z.mean(2)
-        together = self.coexist(pool) @ self.peer(pool).transpose(1, 2)
+        together = torch.tanh(self.coexist(pool) @ self.peer(pool).transpose(1, 2))
         return self.place(z), self.finish(pool), together
 
     def act(self, obs, valid, frame, key):

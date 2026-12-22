@@ -32,3 +32,19 @@ $$
 - 每次生成在每个节点对上重新计算两张完整图分数。三组编号沿用 139。分支训练各从冻结流量组开始，不按评价筛选。训练两条独立随机路径，取策略梯度损失的 5 倍，叠加全部走满终图派发、CPU、链路负载均方误差，权重分别 1、10、50。逐步按相同批次重算概率再求导。Adam 接入参数、注意力层、共享层和评分层的学习率分别为 0.0005、0.00025、0.0005、0.001，各组梯度范数上限 1。风险截断时仍按回报零处理，但不给流量监督。若全批停算则跳过更新。
 - 训练每批固定 8 个新场景各两条轨迹，三个初始化共用配对与随机数。检验各模型每场景独立生成一次，所有方法共用检验用的随机数。测量第一轮只针对冻结流量组，取同一条五轮路径的首轮。整图检验不把相对随机改善作为超过起图的依据。
 - 原主入口 `python -B -u -m training.deployment rebuild140 run`。从项目根目录使用 139 的运行环境与单线程 BLAS，结果在 `runs/results/REBUILD140/`，初次运行前仅创建该空目录。现有结果禁止覆盖。
+
+## 从已完成记录复核
+
+实测版本 `dbd2d35fcf336be0f9442720b0d8ca32c4713df0`。已有记录时在根目录运行以下命令，无须重新训练或仿真。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONIOENCODING='utf-8'
+python -B -m unittest discover -s tests -p "test_rebuild1[234]*.py"
+python -B tests/report_rebuild140.py
+python -B tests/plot_rebuild140.py
+```
+
+复核程序从原始记录重建每条路径，使用独立的原分配排除方法核查抽样，校验同源请求、资源、覆盖、数量、计数、权重与文件摘要，生成 [EVIDENCE.md](EVIDENCE.md)。图表程序仅使用现有实测记录，生成 [joint.html](../../runs/results/REBUILD140/joint.html)。读取首轮和终图时仅使用实际测过的图，其他轮次只显示部署矩阵。事后补充的共同普通样本、路径分化和严重失败资源诊断不改变原比较判据。

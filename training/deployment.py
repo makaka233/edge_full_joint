@@ -182,6 +182,10 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["rebuild139"]:
+        from training.placement_flow import main
+        main(sys.argv[2:])
+        sys.exit(0)
     if sys.argv[1:2] == ["rebuild138"]:
         from training.placement_visibility import main
         main(sys.argv[2:])

@@ -1,7 +1,6 @@
 """Agent-D feedback with separate failure, window and settled outcomes."""
 from dataclasses import dataclass
 from math import fsum, isclose, isfinite
-import numpy as np
 
 NOMINAL = 880_200
 PERIODS = 168
@@ -16,11 +15,6 @@ class Outcome:
     area: float
     increments: tuple
     horizon: int
-
-    @property
-    def rewards(self):
-        # Diagnostics for any observed prefix, including interrupted paths.
-        return tuple(-x/NOMINAL for x in self.increments)
 
     @property
     def failure(self):
@@ -74,30 +68,3 @@ def outcome(steps, horizon):
     if not isclose(fsum(delta), area, rel_tol=1e-12, abs_tol=1e-6):
         raise ArithmeticError("area mismatch")
     return Outcome(status, reason, arrived, r["pending"], area, tuple(delta), horizon)
-
-
-def feedback(batch):
-    """Coefficients multiplying each trajectory's log probability for descent.
-
-    Use the sum of the weighted log probabilities. Do not divide by n again.
-    """
-    n = len(batch)
-    if n < 2 or len({o.horizon for o in batch}) != 1:
-        raise ValueError("need comparable trajectories")
-    if any(o.failure is None for o in batch):
-        raise ValueError("resume or account for interrupted sampling first")
-    y = np.array([o.failure for o in batch], dtype=float)
-    if y.all():
-        return "stop", np.zeros(n)
-    if y.any():
-        return "risk", (y-y.mean())/(n-1)
-    scale = NOMINAL*batch[0].horizon
-    a = np.array([o.area for o in batch])/scale
-    m = np.array([o.arrivals for o in batch])/scale
-    if not m.any():
-        return "empty", np.zeros(n)
-    # Exact cancellation of equal per-request ratios, up to roundoff.
-    w = (a*m.sum()-m*a.sum())/(n*(n-1))
-    if not np.isfinite(w).all():
-        raise ArithmeticError("invalid delay coefficients")
-    return batch[0].status, w

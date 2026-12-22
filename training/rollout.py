@@ -1,289 +1,157 @@
-"""Continuous Agent-D training, paired evaluation and inference."""
-import argparse
-import hashlib
-import json
-import platform
-import re
-import subprocess
-from concurrent.futures import ThreadPoolExecutor
+"""Simulation boundary, conservation checks and paired evaluation."""
 from contextlib import ExitStack
-from pathlib import Path
-from time import perf_counter
-
+from dataclasses import asdict
+import hashlib
+import math
 import numpy as np
-import torch
 
-from agents.deployment.feasibility import Feasibility
-from agents.deployment.inference import Deployer, load_weights
-from agents.deployment.joint import JointAgentD
-from agents.deployment.model import AgentD
-from training.a2c import update
-from training.environment import load_library, read_catalog, read_routes
-from training.joint_update import pooled_reference, update_joint
-from training.trajectory import Lane, step_all
-
-ROOT = Path("runs/results/REBUILD06")
-DLL = ROOT / "engine.dll"
-CONFIG = Path("configs/rebuild06.json")
-FEEDBACK_ROOT = ROOT.parent / "REBUILD07"
-CENTER_ROOT = ROOT.parent / "REBUILD08"
-RATIO_ROOT = ROOT.parent / "REBUILD10"
-JOINT_ROOT = ROOT.parent / "REBUILD32"
-PREFIX_ROOT = ROOT.parent / "REBUILD35"
-SYNC_ROOT = ROOT.parent / "REBUILD39"
+from agents.deployment.actor import State
+from agents.deployment.distribution import Action, sample
+from training.environment import Environment
+from training.deployment_feedback import outcome, PERIODS
 
 
-def atomic(path, obj):
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    if path.suffix == ".json":
-        tmp.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    else:
-        torch.save(obj, tmp)
-    tmp.replace(path)
+def unpack(x):
+    return np.unpackbits(np.frombuffer(bytes.fromhex(x), dtype=np.uint8)).reshape(22, 32)
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def advance(env, act, period, previous):
+    if period < PERIODS:
+        env.validate_layout(act.action)
+    done = env.step(act.action)
+    u, f, a = env.report(), env.risk(), env.audit()
+    if (done != u.done or a["marks"] != sum(a["counts"]) or a["marks"] != u.arrived
+            or not math.isclose(sum(a["delay"]), u.delay, rel_tol=1e-8, abs_tol=1e-5)):
+        raise ArithmeticError("request conservation failure")
+    if f["reason"] & 1:
+        np.testing.assert_allclose(f["area"], 4436208000, rtol=1e-8)
+    if f["reason"] & 2:
+        np.testing.assert_allclose(f["high"], 3600, atol=1e-5)
+    s = dict(report=asdict(u), risk=f, fingerprint=a["fingerprint"])
+    if period < PERIODS:
+        s.update(packed=np.packbits(act.action).tobytes().hex(), lp=act.logp)
+        if not done and not f["reason"]:
+            obs, valid = env.observe()
+            assert valid == min(24, (period+1)*8)
+            np.testing.assert_array_equal(obs[6144:6848].reshape(22, 32), act.action)
+            assert round(900*sum(obs[:2048])) == u.arrived-previous[0]
+            np.testing.assert_allclose(900*sum(obs[7016:9064]), f["area"]-previous[1],
+                                       rtol=1e-7, atol=.001)
+    return s
 
 
-def manifest(cfg, weights, folder):
-    source = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if folder.exists():
-        source = json.loads((folder / "manifest.json").read_text("utf-8"))["source_commit"]
-    subprocess.run(["git", "diff", "--quiet", source, "--", "training", "agents/deployment",
-                    "simulation/native", "configs"], check=True)
-    return dict(source_commit=source, config=cfg, torch=str(torch.__version__),
-                numpy=np.__version__, python=platform.python_version(),
-                dll_sha256=digest(folder.parent / "engine.dll"),
-                weights_sha256=digest(weights) if weights else None)
+
+def stamp(obs,valid,frame):
+    return hashlib.sha256(frame.tobytes()+obs[:valid*256].tobytes()).hexdigest()
 
 
-def cohort(cfg, mode, group):
-    offset = group * cfg["lanes"]
-    stride = cfg.get("seed_stride", 1)
-    return [Lane(cfg[f"{mode}_demand_start"] + stride*i, cfg[f"{mode}_policy_start"] + stride*i)
-            for i in range(offset, offset + cfg["lanes"])]
+def pairing(steps):
+    # Compare every same endpoint, including when the first lane failed earlier.
+    frames,requests = {},{}
+    for seed,trace in steps:
+        for j,v in enumerate(trace):
+            assert frames.setdefault((seed,j),v["stamp"])==v["stamp"]
+            r = v["report"]
+            evidence = (v["fingerprint"],r["arrived"])
+            assert requests.setdefault((seed,r["time"]),evidence)==evidence
 
 
-def results(state, cfg, mode):
-    rows = list(state["finished"]) + [lane.result() for lane in state["lanes"]]
-    complete = len(state["finished"]) == cfg[f"{mode}_groups"] * cfg["lanes"]
-    count = sum(row["report"]["arrived"] for row in rows)
-    delay = sum(row["report"]["delay"] for row in rows)
-    mean = None
-    if mode == "eval" and complete and count and all(row["report"]["done"] for row in rows):
-        mean = 1000 * delay / count
-    return dict(complete=complete, updates=state["updates"], boundaries=state["tick"],
-                regular_steps=sum(not s["tail"] for row in rows for s in row["steps"]),
-                mean_ms=mean, trajectories=rows)
+def summarize(seed,rep,steps,horizon):
+    z = outcome(steps,horizon)
+    return dict(seed=seed,rep=rep,status=z.status,failed=z.failure,arrivals=z.arrivals,
+                area=z.area,delay=z.delay,pending=z.pending,reason=z.reason,
+                peak_pending=max(s["report"]["pending"] for s in steps),
+                seconds=steps[-1]["report"]["time"],
+                sum_s=z.area/z.arrivals if z.arrivals else None,
+                severe=bool(z.failure or z.area>=10*z.arrivals),steps=steps)
 
 
-def finish_segment(state, folder, cfg, model, optimizer, regular):
-    lanes = state["lanes"]
-    # Preserve the actual actions and their observations before releasing the batch.
-    atomic(folder / f"actions-{state['tick']:04}.pt",
-           {lane.seed: lane.steps for lane in lanes})
-    if optimizer is not None:
-        segments = [(lane.steps, lane.boundary) for lane in lanes]
-        start = perf_counter()
-        batch_cfg = dict(cfg, regular_decisions=regular * len(lanes))
-        if cfg.get("joint"):
-            metrics = update_joint(model, optimizer, lanes, batch_cfg, state.get("reference"))
-        else:
-            metrics = update(model, optimizer, segments, batch_cfg)
-        metrics.update(seconds=perf_counter() - start, seeds=[lane.seed for lane in lanes],
-                       lengths=[len(lane.steps) for lane in lanes])
-        state["updates"].append(metrics)
-        index = len(state["updates"])
-        atomic(folder / f"policy-{index:03}.pt", model.state_dict())
-        print(f"update={index} grad={metrics['gradient_norm']:.4f} "
-              f"critic={metrics['critic_loss']:.5g}", flush=True)
-    for lane in lanes:
-        lane.steps.clear()
-    if all(lane.report.done for lane in lanes):
-        if cfg.get("joint") and optimizer is not None:
-            state["reference"] = pooled_reference(lanes)
-            state["updates"][-1]["next_reference"] = state["reference"]
-        state["finished"].extend(lane.result() for lane in lanes)
-        state["lanes"] = []
-        state["group"] += 1
-        state["offset"] = 0
-    else:
-        state["offset"] += regular
+def active(step):
+    return not (step["report"]["done"] or step["risk"]["reason"])
 
 
-def run(args, cfg, dll, catalog):
-    mode = "eval" if args.command == "evaluate" else "train"
-    folder = args.root / args.name
-    deadline = perf_counter() + args.seconds
-    resume = args.resume or args.verify
-    if folder.exists() != resume:
-        raise ValueError("use a fresh run name, or --resume/--verify with an existing run")
-    info = manifest(cfg, args.weights, folder)
-    torch.manual_seed(cfg["model_seed"])
-    joint = cfg.get("joint", False)
-    if joint:
-        model = JointAgentD(catalog, read_routes(dll))
-    else:
-        model = AgentD(catalog, feedback=cfg.get("feedback", False), center=cfg.get("center", False),
-                       occupancy=cfg.get("ratio_mc", False))
-    if args.weights:
-        load_weights(model, args.weights)
-    optimizer = torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"]) if mode == "train" else None
-    check = catalog if joint else Feasibility(catalog.nodes[:, 1:], catalog.stages[:, 6:])
-    checkpoint = folder / "checkpoint.pt"
-    if resume:
-        # Private trusted run files contain RNG and trajectory objects.
-        state = torch.load(checkpoint, map_location="cpu", weights_only=False)
-        if state["manifest"] != info:
-            raise ValueError("source, config, software, DLL or evaluation weights changed")
-        model.load_state_dict(state["model"])
-        if optimizer:
-            optimizer.load_state_dict(state["optimizer"])
-        torch.set_rng_state(state["torch_rng"])
-    else:
-        folder.mkdir(parents=True)
-        atomic(folder / "manifest.json", info)
-        atomic(folder / "policy-000.pt", model.state_dict())
-        state = dict(manifest=info, model=model.state_dict(), torch_rng=torch.get_rng_state(),
-                     optimizer=optimizer.state_dict() if optimizer else None,
-                     tick=0, offset=0, group=0, lanes=[], finished=[], updates=[])
-        atomic(checkpoint, state)
+def rollout(dll,pool,model,seeds,n,horizon,stream,reserve,record=False,progress=None):
+    """A fixed caller outside the policy. Never re-query after risk or during clearance."""
+    keys = [(s,i) for s in seeds for i in range(n)]
+    logs = [[] for _ in keys]
+    records = []
 
-    def stop():
-        return (state.get("unsettled", False) or perf_counter() >= deadline or state["tick"] >= args.until_boundary
-                or len(state["updates"]) >= args.until_update)
-
-    with ThreadPoolExecutor(max_workers=cfg["lanes"]) as pool:
-        while state["group"] < cfg[f"{mode}_groups"]:
-            if not state["lanes"]:
-                if args.verify or stop():
-                    break
-                state["lanes"] = cohort(cfg, mode, state["group"])
-            lanes = state["lanes"]
-            with ExitStack() as stack:
-                envs = [lane.open(stack, dll, cfg, folder) for lane in lanes]
-                if args.verify:
-                    break
-                while state["lanes"] and not stop():
-                    state["tick"] += 1
-                    print(f"group={state['group']} boundary={state['tick']}", flush=True)
-                    step_all(pool, lanes, envs, model, check, cfg, state.get("reference"))
-                    for lane, env in zip(lanes, envs):
-                        lane.save(env, folder, state["tick"] % 2, joint)
-
-                    remaining = cfg["window_periods"] - state["offset"]
-                    regular = min(remaining, cfg["steps_per_env"])
-                    if joint and mode == "train" and state["group"] == 0:
-                        regular = remaining
-                    if joint and any(not l.report.done and l.report.time >= 7200*cfg["window_periods"]
-                                     for l in lanes):
-                        state["unsettled"] = True
-                    # Do not truncate the last segment at the end of arrivals.
-                    if not state.get("unsettled") and (all(lane.report.done for lane in lanes) or
-                            (regular < remaining and len(lanes[0].steps) == regular)):
-                        finish_segment(state, folder, cfg, model, optimizer, regular)
-                    state.update(model=model.state_dict(), torch_rng=torch.get_rng_state(),
-                                 optimizer=optimizer.state_dict() if optimizer else None)
-                    atomic(checkpoint, state)
-                    if not joint or not state["lanes"] or not lanes[0].steps:
-                        atomic(folder / "results.json", results(state, cfg, mode))
-            if stop():
+    limit = horizon+(3 if horizon==PERIODS else 0)
+    with ExitStack() as stack:
+        envs = [stack.enter_context(Environment(dll,s,PERIODS,occupancy=True)) for s,_ in keys]
+        ids = list(range(len(keys)))
+        for j in range(limit):
+            if not ids:
                 break
-    report = results(state, cfg, mode)
-    if not args.verify:
-        atomic(folder / "results.json", report)
-    print(f"{args.name} complete={report['complete']} steps={report['regular_steps']} "
-          f"updates={len(state['updates'])} mean_ms={report['mean_ms']}", flush=True)
+            stamps = {}
+            if j<PERIODS:
+                states,rng = [],[]
+                for i in ids:
+                    obs,valid = envs[i].observe()
+                    frame = envs[i].resources()
+                    assert valid==min(j*8,24)
+                    stamps[i] = stamp(obs,valid,frame)
+                    states.append(State.read(obs,valid,frame))
+                    rng.append([stream,*keys[i],j])
+                actions,tape = sample(model,states,rng,record)
+                if record:
+                    records.append((ids,tape))
+            else:
+                actions = [Action(action=unpack(logs[i][PERIODS-1]["packed"]),logp=None)
+                           for i in ids]
+                stamps = dict.fromkeys(ids,"tail")
+            reserve(len(ids))
+            jobs = []
+            for i,a in zip(ids,actions,strict=True):
+                last = logs[i][-1] if j else None
+                previous = (last["report"]["arrived"],last["risk"]["area"]) if j else (0,0.)
+                jobs.append(pool.submit(advance,envs[i],a,j,previous))
+            for i,a,job in zip(ids,actions,jobs,strict=True):
+                v = job.result()
+                v["stamp"] = stamps[i]
+                if j<PERIODS:
+                    v["copies"] = a.action.sum(1).tolist()
+                logs[i].append(v)
+                outcome(logs[i],horizon)
+            pairing([(keys[i][0],[logs[i][-1]]) for i in ids])
+            ids = [i for i in ids if active(logs[i][-1])]
+            if progress:
+                progress(j+1,logs)
+    rows = [summarize(*k,t,horizon) for k,t in zip(keys,logs)]
+    assert all(r["failed"] is not None for r in rows) or horizon==PERIODS
+    return rows,records
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="command", required=True)
-    for command in ("train", "evaluate", "deploy"):
-        p = sub.add_parser(command)
-        p.add_argument("name", help="unique run name in the selected round")
-        p.add_argument("--config", type=Path, default=CONFIG,
-                       help="use configs/rebuild10.json for finite-source ratio training")
-        if command != "train":
-            p.add_argument("--weights", type=Path, required=True)
-        if command == "deploy":
-            p.add_argument("--seed", type=int, required=True)
-            p.add_argument("--observation", type=Path, required=True, help="NPZ containing raw and valid")
-            continue
-        p.add_argument("--seconds", type=float, required=False, default=1800)
-        p.add_argument("--until-boundary", type=int, default=float("inf"))
-        if command == "train":
-            p.add_argument("--groups", type=int, help="total prefix training groups including pilot")
-            p.add_argument("--until-update", type=int, default=float("inf"))
-            p.set_defaults(weights=None)
-        else:
-            p.set_defaults(until_update=float("inf"))
-        restart = p.add_mutually_exclusive_group()
-        restart.add_argument("--resume", action="store_true")
-        restart.add_argument("--verify", action="store_true")
-    args = parser.parse_args()
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", args.name):
-        parser.error("invalid run name")
-    torch.set_num_threads(1)
-    cfg = json.loads(args.config.read_text("utf-8"))
-    args.root = FEEDBACK_ROOT if cfg.get("feedback", False) else ROOT
-    if cfg.get("center", False):
-        if not cfg.get("feedback", False):
-            parser.error("centered policy requires stage feedback")
-        args.root = CENTER_ROOT
-    if cfg.get("matching48"):
-        args.root = ROOT.parent / "REBUILD48"
-    elif cfg.get("branch47"):
-        args.root = ROOT.parent / "REBUILD47"
-    elif cfg.get("prefix_a2c"):
-        if cfg.get("prefix_ppo") or not cfg.get("joint"):
-            parser.error("incompatible prefix configuration")
-        args.root = SYNC_ROOT
-    elif cfg.get("prefix_ppo"):
-        args.root = PREFIX_ROOT
-    elif cfg.get("joint"):
-        if (cfg.get("ratio_mc") or cfg.get("peer_baseline") or cfg["block_size"] < 1
-                or not cfg.get("feedback") or not cfg.get("center")
-                or cfg["cost_scale"] != cfg["window_periods"]*7200*122.25):
-            parser.error("invalid joint configuration")
-        args.root = JOINT_ROOT
-    elif cfg.get("ratio_mc", False):
-        if (cfg.get("peer_baseline") or cfg["window_periods"] != cfg["steps_per_env"]
-                or not cfg.get("center")):
-            parser.error("ratio training requires a full window, centered policy and no peer baseline")
-        args.root = RATIO_ROOT
-    dll = load_library(args.root / "engine.dll")
-    catalog = read_catalog(dll)
-    if args.command == "deploy":
-        routes = read_routes(dll) if cfg.get("joint") else None
-        policy = Deployer(catalog, args.weights, args.seed, routes=routes)
-        from agents.deployment.prefix import PrefixAgentD
-        matched = cfg.get("matching48", False)
-        branch = cfg.get("branch47", False) or matched
-        is_prefix = branch or cfg.get("prefix_ppo", False) or cfg.get("prefix_a2c", False)
-        if (isinstance(policy.model, PrefixAgentD) != is_prefix
-                or branch != hasattr(dll, "rebuild47_capacity_version")
-                or matched != hasattr(policy.model, "capacity48")
-                or (is_prefix and policy.model.branch != branch)
-                or (is_prefix and not branch and policy.model.stage_rows != cfg.get("prefix_a2c", False))):
-            parser.error("model and deployment configuration disagree")
-        if not policy.live and ((policy.model.feedback_cpu is not None) != cfg.get("feedback", False)
-                or (policy.model.mean_logit is not None) != cfg.get("center", False)
-                or policy.model.occupancy != cfg.get("ratio_mc", False)):
-            parser.error("select the configuration matching the policy weights")
-        with np.load(args.observation, allow_pickle=False) as obs:
-            layout = policy.act((obs["raw"], int(obs["valid"].item())),
-                                obs["frame"] if policy.live else None)
-        with (args.root / (args.name + ".npy")).open("xb") as out:
-            np.save(out, layout)
-        return
-    if (cfg["lanes"] < 2 or min(cfg["train_groups"], cfg["eval_groups"],
-                               cfg["steps_per_env"], cfg["window_periods"]) < 1
-            or min(cfg["cost_scale"], cfg["max_grad_norm"], cfg["learning_rate"]) <= 0):
-        parser.error("invalid configuration")
-    if cfg.get("prefix_ppo") or cfg.get("prefix_a2c") or cfg.get("branch47") or cfg.get("matching48"):
-        from training.prefix_run import run_prefix
-        run_prefix(args, cfg, dll, catalog)
-    else:
-        run(args, cfg, dll, catalog)
+def assess(initial,final,seeds):
+    if [r["seed"] for r in initial]!=seeds or [r["seed"] for r in final]!=seeds:
+        raise ValueError("incorrect acceptance seeds")
+    pairing([(r["seed"],r["steps"]) for r in initial+final])
+    def summary(rows):
+        completed = [r for r in rows if r["status"]=="settled"]
+        return dict(settled=len(completed),risk=sum(r["status"]=="risk" for r in rows),
+                    interrupted=sum(r["status"]=="interrupted" for r in rows),
+                    delay=sum(r["area"] for r in completed)/sum(r["arrivals"] for r in completed)
+                    if len(completed)==8 else None)
+    a,b = summary(initial),summary(final)
+    pairs = [(x["delay"],y["delay"]) for x,y in zip(initial,final)
+             if x["status"]==y["status"]=="settled"]
+    wins = sum(y<x for x,y in pairs)
+    worse = sum(y>1.1*x for x,y in pairs)
+    gain = 1-b["delay"]/a["delay"] if len(pairs)==8 else None
+    capacity = b["settled"]==8 and b["delay"]<1
+    verdict = "interrupted" if b["interrupted"] else "failed" if not capacity else ("incomplete_pairs" if gain is None else
+               ("passed" if gain>=.05 and wins>=6 and worse<=1 else "failed"))
+    return dict(initial=a,final=b,pairs=len(pairs),faster=wins,worse10=worse,
+                gain=gain,capacity=capacity,verdict=verdict)
+
+
+def screen(rows):
+    full = [r for r in rows if r["status"] in ("window","settled")]
+    n = sum(r["arrivals"] for r in full)
+    ordinary = [r for r in full if r["sum_s"]<1]
+    return dict(episodes=len(rows),risk=sum(r["status"]=="risk" for r in rows),
+                severe=sum(r["severe"] for r in rows),finished=len(full),
+                weighted_s=sum(r["area"] for r in full)/n if n else None,
+                under_one=len(ordinary),conditional_s=sum(r["area"] for r in ordinary)/
+                sum(r["arrivals"] for r in ordinary) if ordinary else None,
+                peak_pending=max(r["peak_pending"] for r in rows))

@@ -7,7 +7,7 @@ import numpy as np
 
 DoublePtr = ct.POINTER(ct.c_double)
 BytePtr = ct.POINTER(ct.c_ubyte)
-CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/rebuild111/engine.dll"
+CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/edge/engine.dll"
 
 
 @dataclass(frozen=True)

@@ -23,3 +23,20 @@
 ### 第一批停止及配对实现修订
 
 首次版本 `4fe4ca6ad26ef78b40fb68e4a7adcbb08819b4e7` 在第 0 批后、首次更新前，分叉前两个独立计算的提议分布未通过 1e−10 一致性检查，停止扩样。首轮已用 91 次并另提交 16 次，未落盘部分按 16 次全计，前向按运行清单加 8 张起图与 32 条完整路径的上限计。保留记录。修订入口 `python -B -u -m training.deployment rebuild143 paired` 在独立文件名下先用原批核对相同状态和合法选项、检查数值偏差，再将分叉点及以前的采样只计算一次，分叉后恢复各自计算。保持原配对检查和预算。独立抽样组与两个训练目标不变。原批诊断或复现、第 0 批重放验证失败则停止。
+
+## 复现及交接
+
+- 首次实测提交 `4fe4ca6ad26ef78b40fb68e4a7adcbb08819b4e7`。[首次清单](../../runs/results/REBUILD143/manifest.json) 和 [检查停止日志](../../runs/results/REBUILD143/run-err.log) 均保留。复现第一批 136 个配对输入的计算差异，输入特征最大差为 0，提议概率最大差为 5.33041 × 10⁻⁸。见 [诊断记录](../../runs/results/REBUILD143/paired/roundoff.json)。修订没有放宽 1e−10 检查。
+- 修订实测提交 `94417859eed0d55a65ffe8f6b6f829406fb53c5d`。[修订清单](../../runs/results/REBUILD143/paired/manifest.json) 已含首次用量。首次未写入清单的前向按 8 张起图加 32 条路径各至多 320 张计入。合计 8376 次推进、384 次更新、至多 2633350 张图前向，含中间诊断和等待约 4717 秒。15 个仿真工作线程加主线程，整个目录约 146 MB。两条训练轨迹触发风险后停止，仍计入反馈，独立检验均走满。
+- 运行环境 Windows，CPU，沿用 [142 输入与依赖](../REBUILD142/PROTOCOL.md)。首次启动使用首次提交和空的本轮结果目录。首次停止后修订版本要求保留首轮清单、重放和开发集数据并准备空的 `paired` 子目录，用同一工作区主入口 `python -B -u -m training.deployment rebuild143 paired` 及时衔接。该入口用首轮清单时间计算剩余时限，不能将过期目录当成新的试验。已有记录无需再训练。
+- 离线复核在项目根目录读取两次记录。程序按实际路径独立重算候选、抽样、分叉、概率、各轮终图、资源与覆盖、请求和积分守恒、梯度记录、校验和、各批用量及统计。另报按操作方向拆分的采纳概率与训练回报差集中程度。101 项测试通过。交互图用模拟页面元素测试 19 项指标与 3 种分组，未进行浏览器视觉检查。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONIOENCODING='utf-8'
+python -B -m unittest discover -s tests -p "test_rebuild1[234]*.py"
+python -B tests/report_rebuild143.py
+python -B tests/plot_rebuild143.py
+```

@@ -6,11 +6,11 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD, State
-from agents.deployment.distribution import log_distribution, sample
+from agents.deployment.distribution import log_distribution, order_logp, sample
 from training.deployment import CONFIG, fingerprint, setup
 from training.deployment_feedback import NOMINAL
 from training.environment import Environment
-from training.learning import advantages, service_advantages
+from training.learning import advantages, service_advantages, update_block
 from training.rollout import assess, pairing
 
 
@@ -96,6 +96,31 @@ class TestDeployment(TestCase):
         signal = service_advantages([row(3), row(1)], 2, 2)
         self.assertEqual(signal[0, 0, 0], 1.)
         self.assertEqual(np.count_nonzero(signal), 2)
+
+    def test_order_probability_and_live_update(self):
+        import itertools
+        permutations = np.array(list(itertools.permutations(range(3))))
+        score = torch.tensor([1., .5, -1.]).expand(6, 3)
+        self.assertAlmostEqual(float(order_logp(score, permutations).exp().sum()), 1.)
+        with Environment(self.dll, 101, 168, occupancy=True) as env:
+            frame = env.resources()
+        model = self.new()
+        opt = torch.optim.Adam(model.parameters())
+        obs = np.zeros(13160)
+        obs[:6144:8] = 1.
+        state = State.read(obs, 24, frame)
+        records = []
+        for j in range(2):
+            _, tape = sample(model, [state]*3, [[i,j] for i in range(3)], True)
+            np.testing.assert_allclose(tape.replay_order(model).detach(), tape.order_lp)
+            records.append(([0,1,2],tape))
+        def steps(t):
+            return [dict(report=dict(time=(i+1)*7200), risk=dict(reason=0, area=(i+1)*8*t),
+                         service_area=[t]*8) for i in range(4)]
+        keys = [(1,0), (1,1), (2,0), (2,1)]
+        r = update_block(model, opt, [steps(100), steps(2), steps(1), []], keys, records, 2, 2)
+        self.assertTrue(r["updated"])
+        self.assertGreater(float(model.priority.weight.detach().abs().sum()), 0)
 
     def test_delay_is_linear_and_causal(self):
         def trajectory(a, b):

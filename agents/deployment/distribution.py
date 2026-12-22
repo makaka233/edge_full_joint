@@ -13,6 +13,13 @@ def log_distribution(logits, mask):
     return stable.masked_fill(~mask, -torch.inf).log_softmax(1)
 
 
+def order_logp(priority, order):
+    """Plackett-Luce likelihood of one permutation, stable at low temperatures."""
+    ranked = priority.double().gather(1, torch.as_tensor(order, dtype=torch.long))
+    normalizer = torch.logcumsumexp(ranked.flip(1), 1).flip(1)
+    return (ranked-normalizer).sum(1)
+
+
 def proximity(prefix, stage, linked, duration, common, demand):
     """Candidate paths to adjacent stages, accounting for existing alternatives."""
     result = []
@@ -64,6 +71,12 @@ class Sample:
     prefix: np.ndarray
     old: np.ndarray
     temperature: float
+    order: np.ndarray
+    order_lp: np.ndarray
+
+    def replay_order(self, model):
+        valid = torch.tensor([bool(s.valid) for s in self.states])
+        return order_logp(model.urgency(self.states)/self.temperature, self.order)*valid
 
     def replay(self, model):
         w, stop, cross = model(self.states)
@@ -97,9 +110,18 @@ def sample(model, states, keys, record=False):
     rng = [np.random.default_rng(key) for key in keys]
     orders = np.stack([r.random((33, 22)).argsort(1) for r in rng])
     coins = np.stack([r.random((33, 22)) for r in rng])
+    temperature = 1. if model.training else model.temperature
+    priority = model.urgency(states)/temperature
+    # A single sampled ranking for all passes with measured demand. On the
+    # initial empty state every order is equally likely and exogenous.
+    noise = np.stack([r.gumbel(size=22) for r in rng])
+    order = np.argsort(-(priority.numpy()+noise), axis=1)
+    valid = np.array([bool(s.valid) for s in states])
+    orders[valid] = order[valid, None, :]
+    order_lp = order_logp(priority, order).numpy()*valid
     x = np.zeros((n, 22, 32), np.uint8)
     done = np.zeros((n, 22), bool)
-    lp = np.zeros(n)
+    lp = order_lp.copy()
     tape = []
     for count in range(33):
         if done.all():
@@ -153,5 +175,5 @@ def sample(model, states, keys, record=False):
     assert done.all() and x.any(2).all() and (x.transpose(0, 2, 1) @ need <= caps).all()
     actions = [Action(mat, float(p)) for mat, p in zip(x, lp)]
     replay = Sample(states, *(np.concatenate(t) for t in zip(*tape)),
-                    1. if model.training else model.temperature) if record else None
+                    temperature, order, order_lp) if record else None
     return actions, replay

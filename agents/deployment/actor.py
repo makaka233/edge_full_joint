@@ -107,6 +107,18 @@ class AgentD(nn.Module):
             nn.init.normal_(layer.weight, std=.025)
             if layer.bias is not None:
                 nn.init.zeros_(layer.bias)
+        # A neutral order in the absence of history. Coefficients learn how
+        # observed load affects competition for limited placement capacity.
+        self.priority = nn.Linear(5, 1, bias=False)
+        nn.init.zeros_(self.priority.weight)
+
+    def urgency(self, states):
+        signals = torch.from_numpy(np.stack([s.demand for s in states]))
+        rates = signals[..., :3].expm1().sum(2)[:, self.service]/16
+        rates = rates-rates.mean(1, keepdim=True)
+        work = torch.from_numpy(np.stack([s.work for s in states]))
+        h = torch.cat((rates, rates[:, :, :1]*work), 2)
+        return 5*torch.tanh(self.priority(h).squeeze(-1))
 
     def forward(self, states):
         def batch(field):

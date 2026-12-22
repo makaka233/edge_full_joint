@@ -14,8 +14,8 @@ import torch
 
 from agents.deployment.actor import AgentD
 from training.environment import CURRENT_ENGINE, load_library, read_catalog, read_routes
-from training.learning import update
-from training.rollout import assess, rollout, screen
+from training.learning import update, update_block
+from training.rollout import assess, rollout, screen, pairing
 
 ROOT = Path("runs/results/REBUILD147")
 CONFIG = Path("configs/deployment.json")
@@ -91,15 +91,25 @@ class Run:
         self.meta["period"] = 0
         training = optimizer is not None
         model.train(training)
+        blocks = []
+        def consume(logs, keys, samples, start):
+            result = update_block(model, optimizer, logs, keys, samples, start, count)
+            blocks.append(dict(period=start+1, **result))
+            self.meta["latest_block"] = blocks[-1]
         rows, tapes = rollout(self.dll, self.pool, model, seeds, count, horizon,
-                              {"train":14701, "dev":14702, "eval":14703}[kind],
-                              self.reserve, record=training, progress=progress)
+                              {"train":14701, "dev":14702, "eval":14703, "stream":14704}[kind],
+                              self.reserve, record=training, progress=progress,
+                              on_block=consume if kind=="stream" else None)
         metrics = screen(rows)
         metrics.update(seed=seed, kind=kind, batch=k, horizon=horizon)
-        if training:
+        if blocks:
+            metrics.update(updates=sum(b["updated"] for b in blocks),
+                           complete_history=sum(b["complete_history"] for b in blocks),
+                           priority=model.priority.weight.detach().tolist())
+        elif training:
             metrics.update(update(model, optimizer, rows, tapes, horizon, count))
         metrics["seconds"] = round(time.monotonic()-begin, 3)
-        write(self.path/(name+".json"), dict(metrics=metrics, rows=rows))
+        write(self.path/(name+".json"), dict(metrics=metrics, rows=rows, blocks=blocks))
         self.meta.update(last=metrics, current=None)
         with (self.path/"metrics.jsonl").open("a", encoding="utf8") as f:
             print(json.dumps(metrics, allow_nan=False), file=f)
@@ -113,7 +123,9 @@ class Run:
         for seed in c["seeds"]:
             agent = AgentD(self.cat, self.routes, seed)
             self.meta["initial"][seed] = fingerprint(agent)
-            opt = torch.optim.Adam(agent.parameters(), lr=c["learning_rate"])
+            shared = [p for name,p in agent.named_parameters() if not name.startswith("priority.")]
+            opt = torch.optim.Adam([dict(params=shared, lr=c["learning_rate"]),
+                                    dict(params=agent.priority.parameters(), lr=c["order_rate"])])
             assert not opt.state
             arms[seed] = agent, opt
         assert len(set(self.meta["initial"].values())) == len(c["seeds"])
@@ -121,14 +133,15 @@ class Run:
             for seed, (agent, opt) in arms.items():
                 if k:
                     start = c["train_start"] + c["scenes"]*(k-1)
-                    horizon = 1 if k <= c["single_period_batches"] else c["horizon"]
-                    self.unit(agent, seed, "train", k, range(start, start+c["scenes"]),
-                              c["repeats"], horizon, opt)
+                    stream = k > c["single_period_batches"]
+                    if stream:
+                        opt.param_groups[0]["lr"] = c["stream_rate"]
+                    self.unit(agent, seed, "stream" if stream else "train", k,
+                              range(start, start+c["scenes"]), c["repeats"], 168 if stream else 1, opt)
                 if k in c["checkpoints"]:
                     start = c["development_start"]
                     rows = self.unit(agent, seed, "dev", k, range(start, start+8), 1, c["horizon"])
                     if k:
-                        from training.rollout import pairing
                         paired = json.loads((self.path/f"{seed}-dev-000.json").read_bytes())["rows"]
                         pairing([(r["seed"],r["steps"]) for r in rows+paired])
         for seed, (agent, _) in arms.items():

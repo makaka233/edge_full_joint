@@ -78,7 +78,8 @@ def active(step):
     return not (step["report"]["done"] or step["risk"]["reason"])
 
 
-def rollout(dll,pool,model,seeds,n,horizon,stream,reserve,record=False,progress=None):
+def rollout(dll,pool,model,seeds,n,horizon,stream,reserve,record=False,progress=None,
+            on_block=None):
     """A fixed caller outside the policy. Never re-query after risk or during clearance."""
     keys = [(s,i) for s in seeds for i in range(n)]
     logs = [[] for _ in keys]
@@ -123,6 +124,9 @@ def rollout(dll,pool,model,seeds,n,horizon,stream,reserve,record=False,progress=
                 outcome(logs[i],horizon)
             pairing([(keys[i][0],[logs[i][-1]]) for i in ids])
             ids = [i for i in ids if active(logs[i][-1])]
+            if on_block is not None and records and (len(records)==2 or not ids):
+                on_block(logs, keys, records, j+1-len(records))
+                records = []
             if progress:
                 progress(j+1,logs)
     rows = [summarize(*k,t,horizon) for k,t in zip(keys,logs)]

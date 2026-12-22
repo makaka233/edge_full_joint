@@ -13,3 +13,31 @@
 
 - 逐阶段派发量按每秒请求数表示。CPU 和链路以每秒送入的工作量除以容量表示。共享时间为同时服务至少两个请求的时间占比，另估计每秒驻留时间减忙碌时间后加一取自然对数。预测误差同时包含绝对水平和换址之差的均方误差。每组均有相同的物理结构、双遍注意力与零初值评分层。
 - 采用两动作期望回报相对等概率的负值乘以 5。第二组起加派发、CPU、链路三项误差，系数分别 1、10、50。第三组再加两项共享误差，系数各 10。新图评分不读任何事后标签。按场景平均的三次初始化期望作为主结果，独立列出每个初始化与实际抽样。
+
+## 复现顺序
+
+在同一主项目根目录使用本轮代码。依赖既有 [137](../REBUILD137/PROTOCOL.md) 的固定模型与 [138](../REBUILD138/PROTOCOL.md) 原始记录及隔离库，源数据摘要 `5a940c701f52618c9af1cfcf681e3a1185b82de8bf4acb4161782b63cb7acc3b`。本轮测量从空的本轮结果目录开始。已有证据时直接使用最后的复算命令，不清理已有数据。测量先过旧场景复现再扩样，训练只读 138。所有拟合完成并且独立测量完毕后才能评价。
+
+```powershell
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:PYTHONIOENCODING='utf-8'
+python -B -u -m training.deployment rebuild139 measure
+python -B -u -m training.deployment rebuild139 fit 12401
+python -B -u -m training.deployment rebuild139 fit 12402
+python -B -u -m training.deployment rebuild139 fit 12403
+python -B -u -m training.deployment rebuild139 evaluate
+```
+
+训练与评价版本 `1e8a886369788ca5a084aa5053a1176bf42b06a2`。每组保存训练摘要、权重和指纹。读取旧八维模型时先以 137791076 重放两个方向共 16 张图前向，逐项要求与 137 已存选择概率、分差和抽样相等。新策略末轮按参数摘要复载。对每对核验 sigmoid 与双动作 softmax 的等价性及交换次序后的概率互补性。
+
+## 从文件复算
+
+```powershell
+python -B -m unittest discover -s tests -p "test_rebuild1[23]*.py"
+python -B tests/report_rebuild139.py
+python -B tests/plot_rebuild139.py
+```
+
+复算不更新模型、不重新推进环境。读取隔离库仅为核对场景固定目录与链路容量。图表使用所有双方走满且时延不同的配对，按实测时延差排序。在每对中标出实际驻留时间变化最大的资源，避免只展示成功样例。

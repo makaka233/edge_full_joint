@@ -171,8 +171,8 @@ def main(args):
         raise RuntimeError("assertions required")
     if args==["measure"]:
         measure_all()
-    elif args==["fit"]:
-        from training.placement_readout import fit
-        fit()
+    elif args in (["fit"],["evaluate"]):
+        from training.placement_readout import fit,evaluate
+        (fit if args==["fit"] else evaluate)()
     else:
-        raise ValueError("rebuild138 measure or fit")
+        raise ValueError("rebuild138 measure, fit or evaluate")

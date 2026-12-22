@@ -182,6 +182,9 @@ def run(folder, resume=False, verify=False):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["rebuild146"]:
+        from training.integrated_run import main
+        sys.exit(main(sys.argv[2:]))
     if sys.argv[1:2] == ["rebuild145"]:
         from training.placement_headroom import main
         main(sys.argv[2:])

@@ -29,8 +29,19 @@ def advantages(rows, horizon, repeats):
     return ("risk" if risk else "area"), difference.reshape(loss.shape)
 
 
+def service_advantages(rows, horizon, repeats):
+    """Auxiliary credit from residence measured per service, interval by interval."""
+    area = np.asarray([[s["service_area"] for s in row["steps"]] for row in rows])
+    future = np.cumsum(area[:, ::-1], axis=1)[:, ::-1]/(NOMINAL*horizon)
+    grouped = future.reshape(-1, repeats, horizon, 8)
+    return ((grouped-grouped.mean(1, keepdims=True))*repeats/(repeats-1)).reshape(future.shape)
+
+
 def update(model, optimizer, rows, records, horizon, repeats):
     objective, diff = advantages(rows, horizon, repeats)
+    local = service_advantages(rows, horizon, repeats) if objective == "area" else None
+    if local is not None:
+        np.testing.assert_allclose(local.sum(2), diff, rtol=1e-6, atol=1e-6)
     optimizer.zero_grad(set_to_none=True)
     error = 0.
     for j, (ids, tape) in enumerate(records):
@@ -38,7 +49,12 @@ def update(model, optimizer, rows, records, horizon, repeats):
         error = max(error, float(np.max(np.abs(logp.detach().numpy()-tape.old))))
         if not np.isfinite(error) or error > 2e-4 or not torch.isfinite(logp).all():
             raise ArithmeticError("inconsistent training probabilities")
-        coeff = torch.tensor(diff[ids, j][tape.batch], dtype=logp.dtype)
+        signal = diff[ids, j][tape.batch]
+        if local is not None:
+            # Retain the network-wide signal for interference between services.
+            service = model.service.numpy()[tape.stage]
+            signal += 4*local[ids, j][tape.batch, service]
+        coeff = torch.tensor(signal, dtype=logp.dtype)
         ((coeff @ logp)/len(rows)).backward()
     norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
     if norm > 0:

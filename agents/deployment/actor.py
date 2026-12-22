@@ -63,8 +63,11 @@ class Attention(nn.Module):
 
 class AgentD(nn.Module):
     """Emit the parameters of a joint distribution, without evaluating candidate layouts."""
-    def __init__(self, catalog, routes, seed, dim=24):
+    def __init__(self, catalog, routes, seed, dim=24, temperature=0.5):
         super().__init__()
+        if temperature <= 0:
+            raise ValueError("temperature must be positive")
+        self.temperature = temperature
         torch.manual_seed(seed)
         stage = catalog.stages
         self.need = stage[:, 6:].astype(np.int64)
@@ -77,6 +80,13 @@ class AgentD(nn.Module):
         self.register_buffer("paths", torch.tensor(incidence, dtype=torch.float32))
         self.register_buffer("duration", torch.tensor(incidence @ (100/catalog.links[:, 2]),
                                                      dtype=torch.float32))
+        # For two routes from the same source, the sum of shared reciprocal
+        # capacities measures how much of their transmission time is coupled.
+        scaled = routes * np.sqrt(1000/catalog.links[:, 2])
+        outgoing = scaled @ scaled.transpose(0, 2, 1)
+        incoming = scaled.transpose(1, 0, 2) @ scaled.transpose(1, 2, 0)
+        self.register_buffer("common", torch.tensor(np.stack((outgoing, incoming)),
+                                                    dtype=torch.float32))
         diff = stage[None, :, 1] - stage[:, None, 1]
         linked = (service[:, None] == service[None, :]) & (abs(diff) <= 1)
         self.register_buffer("linked", torch.from_numpy(linked))
@@ -89,7 +99,7 @@ class AgentD(nn.Module):
         self.access = nn.Sequential(nn.Linear(7, dim), nn.SiLU(), nn.Linear(dim, dim))
         self.pair = nn.Sequential(nn.Linear(4*dim+2, 32), nn.SiLU(), nn.Linear(32, 16),
                                   nn.LayerNorm(16))
-        self.place = nn.Linear(16, 12)
+        self.place = nn.Linear(16, 20)
         self.finish = nn.Linear(16, 4)
         self.coexist = nn.Linear(16, 8, bias=False)
         self.peer = nn.Linear(16, 8, bias=False)

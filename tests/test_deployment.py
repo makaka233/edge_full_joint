@@ -10,7 +10,7 @@ from agents.deployment.distribution import log_distribution, sample
 from training.deployment import CONFIG, fingerprint, setup
 from training.deployment_feedback import NOMINAL
 from training.environment import Environment
-from training.learning import advantages
+from training.learning import advantages, service_advantages
 from training.rollout import assess, pairing
 
 
@@ -76,6 +76,26 @@ class TestDeployment(TestCase):
             a[0] = np.nan
             with self.assertRaises(ValueError):
                 State.read(a, 24, frame)
+
+    def test_direction_and_temperature(self):
+        net = self.new().eval()
+        for u, v, w in [(0, 2, 15), (9, 18, 10), (7, 2, 2)]:
+            for d, pair in enumerate([((u, v), (u, w)), ((v, u), (w, u))]):
+                shared = self.routes[pair[0]] * self.routes[pair[1]]
+                actual = float(net.common[d, u, v, w])
+                self.assertAlmostEqual(actual, float(shared @ (1000/self.cat.links[:, 2])))
+        with Environment(self.dll, 100, 168, occupancy=True) as env:
+            state = State.read(*env.observe(), env.resources())
+            _, record = sample(net, [state], [[1]], True)
+            np.testing.assert_allclose(record.replay(net).detach().numpy(), record.old, atol=1.e-5)
+
+    def test_service_credit(self):
+        def row(x):
+            return dict(steps=[dict(service_area=[x*NOMINAL]+[0]*7),
+                               dict(service_area=[NOMINAL]*8)])
+        signal = service_advantages([row(3), row(1)], 2, 2)
+        self.assertEqual(signal[0, 0, 0], 1.)
+        self.assertEqual(np.count_nonzero(signal), 2)
 
     def test_delay_is_linear_and_causal(self):
         def trajectory(a, b):

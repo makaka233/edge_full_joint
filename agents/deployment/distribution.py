@@ -13,17 +13,36 @@ def log_distribution(logits, mask):
     return stable.masked_fill(~mask, -torch.inf).log_softmax(1)
 
 
-def proximity(prefix, stage, linked, duration):
-    """Incident directed path features to the partially built service chain."""
+def proximity(prefix, stage, linked, duration, common, demand):
+    """Candidate paths to adjacent stages, accounting for existing alternatives."""
     result = []
+    rows = np.arange(len(prefix))
+    placed = prefix[rows, stage].astype(np.float32)
     for offset in (-1, 0, 1):
         peer = (stage+offset).clip(0, 21)
-        present = prefix[np.arange(len(prefix)), peer]*linked[stage, peer, None]
+        neighbor = linked[stage, peer] & (stage+offset == peer)
+        present = prefix[rows, peer]*neighbor[:, None]
         paths = duration.T if offset == 1 else duration
         count = present.sum(1, keepdims=True)
         mean = (present @ paths.T)/np.maximum(count, 1)
         near = np.where(present[:, None, :], paths, np.inf).min(2)
         result.extend([mean, np.where(count, near, 0)])
+        if offset == 0:
+            continue
+        # Each candidate node is evaluated against all origins (or destinations).
+        # For an entry stage, use the measured arrival distribution when present.
+        weights = present.astype(np.float32)
+        if offset == -1:
+            weights = np.where(neighbor[:, None], weights, demand)
+        weights = weights / np.maximum(weights.sum(1, keepdims=True), 1.e-8)
+        best = np.where(placed[:, :, None], paths, np.inf).min(1)
+        best = np.where(np.isfinite(best), best, paths.max(0))
+        gain = np.maximum(best[:, None, :]-paths, 0)
+        worst = np.where(weights[:, None, :] > 0,
+                         np.minimum(best[:, None, :], paths), 0).max(2)
+        overlap = np.einsum("ba,acd,bd->bc", weights, common[int(offset == 1)], placed)
+        overlap /= np.maximum(1, placed.sum(1, keepdims=True))
+        result.extend([present, (weights[:, None, :]*gain).sum(2), worst, overlap])
     return np.stack(result, axis=2)
 
 
@@ -44,6 +63,7 @@ class Sample:
     selected: np.ndarray
     prefix: np.ndarray
     old: np.ndarray
+    temperature: float
 
     def replay(self, model):
         w, stop, cross = model(self.states)
@@ -52,7 +72,7 @@ class Sample:
         peers = torch.bmm(cross[i, k, None], torch.from_numpy(self.prefix).float()).squeeze(1)
         end = (stop[i, k]*torch.from_numpy(self.finish)).sum(1, keepdim=True)
         logits = torch.cat((edge+peers, end), 1)
-        prob = log_distribution(logits, torch.from_numpy(self.mask))
+        prob = log_distribution(logits/self.temperature, torch.from_numpy(self.mask))
         return prob.gather(1, torch.from_numpy(self.selected)[:, None]).flatten()
 
 
@@ -63,6 +83,9 @@ def sample(model, states, keys, record=False):
     w, stop, cross = [v.numpy() for v in model(states)]
     linked = model.linked.numpy()
     duration = model.duration.numpy()*10
+    common = model.common.numpy()
+    demand = np.stack([np.expm1(s.demand[..., 2]) if s.valid else np.ones((8, 32))
+                       for s in states])[:, model.service.numpy()]
     n = len(keys)
     need = model.need
     caps = np.stack([s.caps for s in states])
@@ -101,12 +124,15 @@ def sample(model, states, keys, record=False):
             # Scores depend on the prefix. No target replica count or target utilization.
             features = np.concatenate((np.ones((*legal.shape, 1)), used, remain,
                                        prefix.sum(1)[..., None]/8,
-                                       proximity(prefix, k, linked, duration)), 2).astype(np.float32)
+                                       proximity(prefix, k, linked, duration, common, demand[i, k])),
+                                      2).astype(np.float32)
             finish = np.column_stack((np.ones(len(i)), np.full(len(i), np.log1p(count)),
                                       np.full(len(i), count == 1), legal.mean(1))).astype(np.float32)
             logits = (w[i, k]*features).sum(2) + np.einsum("ij,ijk->ik", cross[i, k], prefix)
             logits = np.column_stack((logits, (stop[i, k]*finish).sum(1))).astype(float)
             mask = np.column_stack((legal, np.full(len(i), count > 0)))
+            if not model.training:
+                logits /= model.temperature
             law = log_distribution(torch.from_numpy(logits), torch.from_numpy(mask)).numpy()
             weights = np.exp(law)
             if not np.isfinite(logits).all() or not np.allclose(weights.sum(1), 1, rtol=0, atol=1e-12):
@@ -126,5 +152,6 @@ def sample(model, states, keys, record=False):
             x[a, b, c] = 1
     assert done.all() and x.any(2).all() and (x.transpose(0, 2, 1) @ need <= caps).all()
     actions = [Action(mat, float(p)) for mat, p in zip(x, lp)]
-    replay = Sample(states, *(np.concatenate(t) for t in zip(*tape))) if record else None
+    replay = Sample(states, *(np.concatenate(t) for t in zip(*tape)),
+                    1. if model.training else model.temperature) if record else None
     return actions, replay

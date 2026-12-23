@@ -283,3 +283,31 @@ class TestDeployment(TestCase):
                     self.assertEqual(x.sum(), 225)
                     env.validate_layout(x)
                     self.assertEqual(env.report().time, 0.)
+
+    def test_capacity_history_by_resource_class(self):
+        # Static counting only. No deployment matrices or policy actions are returned.
+        # Equal-resource stage IDs can be assigned cyclically within each class.
+        import itertools
+        old = [(3,24,192),(6,32,256),(3,40,384),(4,16,384),(8,20,448),(4,24,640),(4,40,640)]
+        current = [(3,24,256),(6,26,256),(3,32,384),(4,24,384),(8,24,424),(4,24,640),(1,36,640),(3,40,640)]
+        multiplicity = np.array([3,3,2,3,3,2,6])
+        dims = tuple(multiplicity+1)
+        states = np.array(list(itertools.product(*(range(v) for v in dims))))
+        need = np.array([[16,18],[20,22],[22,24],[8,232],[8,296],[8,328],[2,4]])
+        actual, count = np.unique(self.cat.stages[:,6:8], axis=0, return_counts=True)
+        self.assertEqual(dict(zip(map(tuple, actual), count)), dict(zip(map(tuple, need), multiplicity)))
+        for version, profile, maximum in ((109,old,[222,47]),(110,old,[222,56]),(111,current,[225,68])):
+            req = need.copy()
+            if version == 109:
+                req[0], req[3] = [18,20], [8,264]
+            best = np.full((len(states),2), -1000)
+            best[0] = 0
+            for n, ram, ssd in profile:
+                legal = states[((states@req) <= [ram,ssd]).all(1)]
+                choices = np.column_stack([legal.sum(1), legal[:,:6].sum(1)])
+                dest = np.minimum(states[:,None]+legal, multiplicity)
+                index = np.ravel_multi_index(tuple(dest.transpose(2,0,1)), dims)
+                for _ in range(n):
+                    values = best[:,None]+choices
+                    np.maximum.at(best,index,values)
+            self.assertEqual(best[-1].tolist(), maximum)

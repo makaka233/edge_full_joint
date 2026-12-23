@@ -1,5 +1,6 @@
 """Synthetic physical boundary tests; no DLL step or optimizer is called."""
 from dataclasses import asdict
+from threading import Barrier, Event
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -21,6 +22,7 @@ class FakeEnvironment:
         self.seed, self.period, self.closed = seed, 0, False
         self.current = Report(0., 0, 0, 0, 0., 0., False)
         self.seen = []
+        self.audits = 0
         self.created.append(self)
 
     def __enter__(self):
@@ -33,6 +35,7 @@ class FakeEnvironment:
         return self.current
 
     def validate_layout(self, matrix):
+        self.audits += 1
         if self.mode == "audit_mutates":
             matrix[0, 0] ^= 1
         if not matrix.any(1).all():
@@ -145,15 +148,73 @@ class TestBlockRollout(TestCase):
         self.assertEqual(rows[0]["seconds"], 171 * 7200.)
 
     def test_mutation_is_error_and_handles_are_released(self):
-        for mode in ("audit_mutates", "advance_mutates"):
-            with self.subTest(mode=mode):
-                FakeEnvironment.mode = mode
-                with self.assertRaisesRegex(ArithmeticError, "changed"):
-                    block_rollout(None, self.model, [1, 2], 1, 156)
-                self.assertTrue(all(e.closed for e in FakeEnvironment.created))
+        for workers in (1, 3):
+            for mode in ("audit_mutates", "advance_mutates"):
+                with self.subTest(mode=mode, workers=workers):
+                    FakeEnvironment.mode = mode
+                    with self.assertRaisesRegex(ArithmeticError, "changed"):
+                        block_rollout(None, self.model, [1, 2], 1, 156, workers=workers)
+                    self.assertTrue(all(e.closed for e in FakeEnvironment.created))
+
+    def test_worker_counts_preserve_every_record_and_proposal(self):
+        cases = (("legal", "ordinary", 4), ("illegal", "ordinary", 4),
+                 ("late_illegal", "ordinary", 4), ("legal", "risk", 4),
+                 ("legal", "settles", 168), ("legal", "ordinary", 168))
+        for mode, physics, horizon in cases:
+            with self.subTest(mode=mode, physics=physics, horizon=horizon):
+                self.mode, FakeEnvironment.mode = mode, physics
+                baseline = None
+                for workers in (1, 4):
+                    FakeEnvironment.created, self.calls = [], []
+                    decisions, rows = block_rollout(None, self.model, [1, 2, 3], horizon,
+                                                   158, frozen=True, workers=workers)
+                    evidence = (rows, list(self.calls), [d.batch for d in decisions],
+                                [list(e.seen) for e in FakeEnvironment.created])
+                    self.assertTrue(all(e.closed for e in FakeEnvironment.created))
+                    if baseline is None:
+                        baseline = evidence
+                    else:
+                        self.assertEqual(evidence, baseline)
+
+    def test_parallel_submission_follows_all_audits(self):
+        barrier = Barrier(2, timeout=2.)
+        def checked_advance(env, action, period, previous):
+            self.assertTrue(all(e.audits == 1 for e in FakeEnvironment.created))
+            self.assertFalse(env.closed)
+            barrier.wait()
+            return fake_advance(env, action, period, previous)
+        with patch("training.rollout.advance", checked_advance):
+            _, rows = block_rollout(None, self.model, [1, 2], 1, 158, workers=2)
+        self.assertEqual([r["seed"] for r in rows], [1, 2])
+        self.assertEqual([r["calls"] for r in rows], [1, 1])
+
+    def test_worker_exception_waits_for_peer_before_releasing_handles(self):
+        barrier, peer_finished = Barrier(2, timeout=2.), Event()
+        def failing_advance(env, action, period, previous):
+            barrier.wait()
+            if env.seed == 1:
+                raise RuntimeError("worker failure")
+            # Give the first worker's error time to propagate while this peer
+            # still owns its native handle; exit must wait for this operation.
+            Event().wait(.02)
+            self.assertTrue(all(not e.closed for e in FakeEnvironment.created))
+            step = fake_advance(env, action, period, previous)
+            peer_finished.set()
+            return step
+        with patch("training.rollout.advance", failing_advance):
+            with self.assertRaisesRegex(RuntimeError, "worker failure"):
+                block_rollout(None, self.model, [1, 2], 1, 158, workers=2)
+        self.assertTrue(peer_finished.is_set())
+        self.assertTrue(all(e.closed for e in FakeEnvironment.created))
 
     def test_invalid_horizon_has_no_environment_side_effect(self):
         for horizon in (0, 169, True, 1.5):
             with self.assertRaises(ValueError):
                 block_rollout(None, self.model, [1], horizon, 156)
+        self.assertFalse(FakeEnvironment.created)
+
+    def test_invalid_worker_count_has_no_environment_side_effect(self):
+        for workers in (0, -1, True, 1.5):
+            with self.assertRaises(ValueError):
+                block_rollout(None, self.model, [1], 1, 158, workers=workers)
         self.assertFalse(FakeEnvironment.created)

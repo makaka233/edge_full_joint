@@ -1,0 +1,6 @@
+# Versions used by the REBUILD158 local experiment (Python 3.11.7, Windows x64).
+# This minimal file is not a full transitive lock or a claim of a fresh install test.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.11.0+cpu
+numpy==2.4.6
+matplotlib==3.11.1

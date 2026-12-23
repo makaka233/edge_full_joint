@@ -1,5 +1,5 @@
 """Simulation boundary, conservation checks and paired evaluation."""
-from concurrent.futures import wait
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from dataclasses import asdict
 import hashlib
@@ -314,17 +314,21 @@ def screen(rows):
                 peak_pending=max(r["peak_pending"] for r in rows))
 
 
-def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
+def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False, workers=1):
     """One proposal per active lane and period; illegal proposals end the lane.
 
     The native environment always retains the 168-period physical definition.
     Shorter horizons are observation windows, not natural settlement. Decisions
     retain their graphs for the caller's update; this function never optimizes.
+    Independent environments may advance concurrently; sampling and audits
+    precede submission, and records retain their original lane order.
     """
     from agents.deployment.distribution import block_sample
 
     if isinstance(horizon, bool) or not isinstance(horizon, int) or not 1 <= horizon <= PERIODS:
         raise ValueError("block horizon must be between 1 and 168")
+    if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+        raise ValueError("block workers must be a positive integer")
     seeds = list(seeds)
     if not seeds:
         raise ValueError("block rollout requires at least one seed")
@@ -339,6 +343,9 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
                for seed in seeds]
     with ExitStack() as stack:
         envs = [stack.enter_context(Environment(dll, int(seed), PERIODS, occupancy=True)) for seed in seeds]
+        # LIFO exit waits for every submitted job before releasing any handle,
+        # including when another lane's worker or result audit raises.
+        pool = stack.enter_context(ThreadPoolExecutor(max_workers=workers, thread_name_prefix="block-rollout"))
         active = list(range(len(seeds)))
         last_actions = [None] * len(seeds)
         for period in range(horizon):
@@ -351,7 +358,7 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
                 raise ArithmeticError("sampler returned the wrong number of proposals")
             d_index = len(decisions)
             decisions.append(decision)
-            following = []
+            prepared = []
             for local, (i, action, state) in enumerate(zip(active, actions, states, strict=True)):
                 row, env = records[i], envs[i]
                 matrix = action.action
@@ -381,9 +388,16 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
                     continue
                 if violation > 0:
                     raise ArithmeticError("native audit accepted a resource or coverage violation")
-                previous = (row["arrivals"], row["area"])
-                step = advance(env, action, period, previous)
-                if matrix.tobytes() != raw:
+                prepared.append((i, action, raw))
+            jobs = [pool.submit(advance, envs[i], action, period,
+                                (records[i]["arrivals"], records[i]["area"]))
+                    for i, action, _ in prepared]
+            wait(jobs)
+            following = []
+            for (i, action, raw), job in zip(prepared, jobs, strict=True):
+                row = records[i]
+                step = job.result()
+                if action.action.tobytes() != raw:
                     raise ArithmeticError("block action changed during execution")
                 row["steps"].append(step)
                 row["calls"] += 1
@@ -399,11 +413,18 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
                     following.append(i)
             active = following
         if horizon == PERIODS:
-            for i in active:
-                row, action = records[i], last_actions[i]
-                raw = action.action.tobytes()
-                for _ in range(3):
-                    step = advance(envs[i], action, PERIODS, (row["arrivals"], row["area"]))
+            for _ in range(3):
+                if not active:
+                    break
+                prepared = [(i, last_actions[i], last_actions[i].action.tobytes()) for i in active]
+                jobs = [pool.submit(advance, envs[i], action, PERIODS,
+                                    (records[i]["arrivals"], records[i]["area"]))
+                        for i, action, _ in prepared]
+                wait(jobs)
+                following = []
+                for (i, action, raw), job in zip(prepared, jobs, strict=True):
+                    row = records[i]
+                    step = job.result()
                     if action.action.tobytes() != raw:
                         raise ArithmeticError("block tail action changed during execution")
                     row["steps"].append(step)
@@ -413,7 +434,9 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
                                seconds=report["time"], reason=risk["reason"])
                     if risk["reason"] or report["done"]:
                         row.update(status="risk" if risk["reason"] else "settled", terminal=True)
-                        break
+                    else:
+                        following.append(i)
+                active = following
         for row in records:
             if row["status"] == "illegal":
                 row["cost"] = 2. + row["illegal_violation"]

@@ -10,7 +10,7 @@ import torch
 from agents.deployment.actor import State
 from agents.deployment.distribution import Action, sample
 from training.environment import Environment
-from training.learning import reward
+from training.learning import reward, AREA_LIMIT
 from training.deployment_feedback import outcome, PERIODS
 
 
@@ -19,10 +19,15 @@ def unpack(x):
 
 
 def advance(env, act, period, previous):
+    raw = act.action.tobytes()
     before = env.resource_times()
     if period < PERIODS:
         env.validate_layout(act.action)
+    if act.action.tobytes()!=raw:
+        raise ArithmeticError("action changed before execution")
     done = env.step(act.action)
+    if act.action.tobytes()!=raw:
+        raise ArithmeticError("action changed during execution")
     u, f, a = env.report(), env.risk(), env.audit()
     if (done != u.done or a["marks"] != sum(a["counts"]) or a["marks"] != u.arrived
             or not math.isclose(sum(a["delay"]), u.delay, rel_tol=1e-8, abs_tol=1e-5)):
@@ -132,6 +137,7 @@ class Streams:
         self.dll, self.pool, self.reserve = dll, pool, reserve
         self.next_seed = cfg["train_start"]
         self.lanes = [None]*cfg["lanes"]
+        self.clocks = torch.zeros(cfg["lanes"],4)
 
     def __enter__(self):
         try:
@@ -152,6 +158,7 @@ class Streams:
             self.lanes[i][0].__exit__(None, None, None)
             self.lanes[i] = None
         env = Environment(self.dll, self.next_seed, PERIODS, occupancy=True)
+        self.clocks[i].zero_()
         self.lanes[i] = (env, self.next_seed, 0, (0, 0.))
         self.next_seed += 1
 
@@ -160,7 +167,9 @@ class Streams:
 
     def collect(self, model):
         keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
-        actions, decision = sample(model, self.states(), keys)
+        # Privileged summaries from the previous report are critic-only.
+        clock = self.clocks.clone()
+        actions, decision = sample(model, self.states(), keys, clock)
         if decision.forecast is not None:
             prior = [lane[0].traffic_totals() for lane in self.lanes]
             decision.targets = []
@@ -174,15 +183,18 @@ class Streams:
             env, seed, period, before = self.lanes[i]
             step = job.result()
             action = actions[i]
+            np.testing.assert_array_equal(action.action,decision.matrix[i].numpy())
             if decision.forecast is not None:
                 target = traffic_rates(prior[i], env.traffic_totals())
                 if (target[0][action.action == 0] != 0).any():
                     raise ArithmeticError("dispatch outside executed layout")
                 decision.targets.append(target)
+            tails = 0
             for _ in range(3):
                 if period != PERIODS-1 or step["report"]["done"] or step["risk"]["reason"]:
                     break
                 self.reserve(1)
+                tails += 1
                 previous = (step["report"]["arrived"], step["risk"]["area"])
                 step = advance(env, action, PERIODS, previous)
             r, f = step["report"], step["risk"]
@@ -195,11 +207,16 @@ class Streams:
                                 arrivals=r["arrived"]-before[0], delta=delta,
                                 reward=reward(delta, f["reason"]), copies=action.action.sum(1).tolist(),
                                 packed=np.packbits(action.action).tobytes().hex(),
+                                support=decision.available[i].tolist(),tail_calls=tails,
+                                clock_before=clock[i].tolist(),
+                                sha256=hashlib.sha256(action.action.tobytes()).hexdigest(),
                                 logp=[float(v[i].detach()) for v in
                                       (decision.coverage, decision.quantity, decision.placement)]))
             if done:
                 self.reset(i)
             else:
+                self.clocks[i] = torch.tensor([math.log1p(r["pending"]),f["area"]/AREA_LIMIT,
+                                               f["high"]/3600,(period+1)/PERIODS])
                 self.lanes[i] = (env, seed, period+1, (r["arrived"], f["area"]))
         return decision, records
 
@@ -241,6 +258,9 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                 step = job.result()
                 step["stamp"] = stamps[i]
                 if j < PERIODS:
+                    np.testing.assert_array_equal(action.action,decision.matrix[local].numpy())
+                    step["domain"] = np.packbits(decision.domain[local].numpy()).tobytes().hex()
+                    step["support"] = decision.available[local].tolist()
                     step["copies"] = action.action.sum(1).tolist()
                     if decision.forecast is not None:
                         duration = step["report"]["time"] - j*7200
@@ -249,6 +269,10 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                         if not (np.isfinite(predicted).all() and np.isfinite(measured).all()):
                             raise ArithmeticError("nonfinite sharing diagnostic")
                         error = np.abs(measured-predicted)
+                        step["peak_link"] = dict(predicted=int(predicted[32:].argmax()),
+                                                 actual=int(measured[32:].argmax()),
+                                                 shared=float(measured[32:].max()),
+                                                 predicted_at_peak=float(predicted[32+measured[32:].argmax()]))
                         step["shared_mae"] = dict(cpu=float(error[:32].mean()), link=float(error[32:].mean()))
                 logs[i].append(step)
             ids = [i for i in ids if not (logs[i][-1]["report"]["done"] or logs[i][-1]["risk"]["reason"])]

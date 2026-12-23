@@ -1,12 +1,13 @@
-"""One anchor per stage, then one cardinality and one unordered subset per stage."""
+"""Parallel random bipartite graph. The sampled adjacency itself is the action."""
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
 
-@dataclass
+@dataclass(frozen=True)
 class Action:
     action: np.ndarray
     logp: float
@@ -16,26 +17,37 @@ class Action:
 class Decision:
     value: torch.Tensor
     coverage: torch.Tensor
-    quantity: torch.Tensor
-    placement: torch.Tensor
+    counts: torch.Tensor
+    locations: torch.Tensor
+    domain: torch.Tensor
+    matrix: torch.Tensor
+    baselines: torch.Tensor
     forecast: object = None
     targets: object = None
 
     @property
+    def available(self):
+        return self.domain.sum(2)
+
+    @property
+    def quantity(self):
+        return self.counts.sum(1)
+
+    @property
+    def placement(self):
+        return self.locations.sum(1)
+
+    @property
     def logp(self):
-        # Conditional on the two exogenous permutations, including anchor choices.
         return self.coverage + self.quantity + self.placement
 
 
 def count_log_probs(logits, limit):
-    """P(K=k) = probability of k continuations and then a stop, capped by availability."""
-    if (limit < 0).any() or (limit > logits.shape[1]).any():
+    """Category j denotes j+1 copies. No products of continuation probabilities."""
+    if (limit < 1).any() or (limit > logits.shape[-1]).any():
         raise ValueError("invalid cardinality")
-    index = torch.arange(logits.shape[1]+1)
-    survival = F.pad(F.logsigmoid(logits.double()).cumsum(1), (1, 0))
-    stop = F.pad(F.logsigmoid(-logits.double()), (0, 1))
-    logp = survival + torch.where(index < limit[:, None], stop, 0.)
-    return logp.masked_fill(index > limit[:, None], -torch.inf)
+    legal = torch.arange(logits.shape[-1]) < limit[..., None]
+    return logits.double().masked_fill(~legal, -torch.inf).log_softmax(-1)
 
 
 def subset_tables(logits, legal, max_k):
@@ -77,75 +89,137 @@ def sample_subset(logits, legal, counts, uniforms):
     return selected, logp
 
 
-def categorical(logp, uniform):
-    if not torch.isfinite(logp.logsumexp(1)).all():
-        raise ArithmeticError("invalid categorical law")
+def mixture_likelihood(logits, legal, counts, selected, gate):
+    """Exact marginal log P(set | size); components are not executed candidates."""
+    n,heads,width = logits.shape
+    valid = legal[:,None,:].expand_as(logits).reshape(-1,width)
+    score,_,table = subset_tables(logits.reshape(-1,width),valid,int(counts.max()))
+    totals = (score.view(n,heads,width)*selected[:,None,:]).sum(-1)
+    z = table[:,-1].view(n,heads,-1).gather(2,counts[:,None,None].expand(n,heads,1))
+    return torch.logsumexp(gate.double().log_softmax(-1) + totals - z.squeeze(2).log(),dim=-1)
+
+
+def draw(logp, u):
     with torch.no_grad():
-        cdf = logp.exp().cumsum(1)
-        total = cdf[:, -1]
-        u = torch.minimum(uniform*total, torch.nextafter(total, torch.zeros_like(total)))
-        index = (cdf <= u[:, None]).sum(1)
-    chosen = logp[torch.arange(len(logp)), index]
-    if not torch.isfinite(chosen).all():
-        raise ArithmeticError("impossible categorical choice")
-    return index, chosen
+        cdf = logp.double().exp().cumsum(-1)
+        total = cdf[..., -1]
+        cut = torch.minimum(total*u, torch.nextafter(total, torch.zeros_like(total)))
+        idx = (cdf <= cut[..., None]).sum(-1)
+    return idx, logp.gather(-1, idx[..., None]).squeeze(-1)
 
 
-def sample(model, states, keys):
-    if not states or len(states) != len(keys):
-        raise ValueError("expected a random key per state")
-    n = len(states)
-    x, values = model(states)
-    traffic = model.traffic.prepare(states, x.detach()) if model.flow_enabled else None
-    random = [np.random.default_rng(k) for k in keys]
-    orders = torch.tensor(np.stack([r.random((2, 22)).argsort(1) for r in random]))
-    noise = torch.tensor(np.stack([r.random((22, 34)) for r in random]))
+@lru_cache(maxsize=4)
+def local_sets(needs, ram, ssd):
+    """Static vocabulary of subsets fitting one node. No scores or state inputs."""
+    bits = torch.zeros((1,len(needs)))
+    use = torch.zeros((1,2), dtype=torch.long)
+    for j, cost in enumerate(needs):
+        bigger = use + torch.tensor(cost)
+        ok = (bigger <= torch.tensor([ram,ssd])).all(1)
+        extra = bits[ok]
+        extra[:,j] = 1
+        bits = torch.cat((bits,extra))
+        use = torch.cat((use,bigger[ok]))
+    contains = torch.cat((bits.T.bool(),torch.ones(1,len(bits),dtype=torch.bool)))
+    # The base measure counts each resource composition once. Permuting
+    # identical resource types must not give a composition extra prior mass.
+    _,group = torch.unique(torch.tensor(needs),dim=0,return_inverse=True)
+    code = torch.zeros(len(bits),dtype=torch.long)
+    for label in group.unique():
+        same = group==label
+        code = code*(int(same.sum())+1)+bits[:,same].sum(1).long()
+    _,ids = code.unique(return_inverse=True)
+    multiplicity = torch.stack([torch.bincount(ids[row],minlength=int(ids.max())+1)[ids]
+                                for row in contains])
+    return bits,use,contains,multiplicity.clamp_min(1).float().log()
+
+
+def rank(logits, valid, u, n):
+    """Draw a shared random permutation using Gumbels; score its first n ranks."""
+    if (valid.sum(-1)<n).any():
+        raise ValueError("not enough universal hosts")
+    scores = logits.double().masked_fill(~valid,-1e100)
+    with torch.no_grad():
+        order = (scores - (-u.clamp_min(1e-30).log()).log()).argsort(-1,descending=True)
+    values = scores.gather(1,order)
+    logp = values - values.flip(1).logcumsumexp(1).flip(1)
+    return order[:,:n],logp[:,:n].sum(1)
+
+
+def domains(model,x,caps,noise):
+    # A matched edge only guarantees a nonempty support. It is not fixed in
+    # the output. Different stages need not select different final hosts.
     need = torch.from_numpy(model.need)
-    caps = torch.tensor(np.stack([s.caps for s in states]))
-    if ((caps[:, None] >= need[:, None]).all(-1).sum(-1) < 22).any():
-        raise ValueError("insufficient empty hosts for guaranteed coverage")
-    free = caps.clone()
-    rows = torch.arange(n)
-    matrix = torch.zeros((n, 22, 32), dtype=torch.bool)
-    coverage, count, placement = [], [], []
-    for phase in range(2):
-        for j in range(22):
-            stage = orders[:, phase, j]
-            cost = need[stage]
-            legal = (free >= cost[:, None]).all(2) & ~matrix[rows, stage]
-            h = model.decode(x, stage, matrix.float(), (free/caps).float())
-            adjustment = None
-            if traffic is not None:
-                features = model.traffic.features(traffic, matrix, stage)
-                adjustment = model.control(h, features)
-            if phase == 0:
-                # At most 21 hosts have been used before any anchor choice.
-                scores = model.anchor(h).squeeze(-1).double()
-                if adjustment is not None:
-                    scores = scores + adjustment[..., 0].double()
-                law = scores.masked_fill(~legal, -torch.inf).log_softmax(1)
-                host, lp = categorical(law, noise[:, j, 0])
-                chosen = F.one_hot(host, 32).bool()
-                coverage.append(lp)
-            else:
-                number = model.quantity(h.mean(1))
-                positions = model.location(h).squeeze(-1)
-                if adjustment is not None:
-                    positions = positions + adjustment[..., 1]
-                    number = number + adjustment[..., 2:].mean(1)
-                law = count_log_probs(number, legal.sum(1))
-                k, lp = categorical(law, noise[:, j, 1])
-                count.append(lp)
-                chosen, lp = sample_subset(positions, legal, k, noise[:, j, 2:])
-                placement.append(lp)
-            matrix[rows, stage] |= chosen
-            free -= chosen[..., None]*cost[:, None]
-    if (free < 0).any() or not matrix.any(2).all():
-        raise ArithmeticError("invalid layout")
-    decision = Decision(values, *(torch.stack(items).sum(0) for items in (coverage, count, placement)))
-    if not torch.isfinite(decision.logp).all() or (decision.logp > 1e-6).any():
-        raise ArithmeticError("invalid action probability")
-    if traffic is not None:
-        decision.forecast = model.traffic.project(traffic, matrix, True)
-    actions = [Action(m.numpy(), lp) for m, lp in zip(matrix.byte(), decision.logp.detach().tolist())]
-    return actions, decision
+    common = (caps>=need.amax(0)).all(-1)
+    scores = model.anchor(x)
+    stages,lp1 = rank(scores[...,0].mean(2),torch.ones(x.shape[:2],dtype=torch.bool),noise(22),22)
+    hosts,lp2 = rank(scores[...,1].mean(1),common,noise(32),22)
+    marker = torch.full((len(x),32),22).scatter(1,hosts,stages)
+    bits,use,contains,log_size = local_sets(tuple(map(tuple,model.need.tolist())),*caps.amax((0,1)).tolist())
+    valid = contains[marker] & (use[:,0]<=caps[...,0:1]) & (use[:,1]<=caps[...,1:2])
+    score = scores[...,2].transpose(1,2) @ bits.T
+    law = (score-log_size[marker]).masked_fill(~valid,-torch.inf).log_softmax(-1)
+    idx,lp3 = draw(law,noise(32))
+    return bits[idx].transpose(1,2).bool(), lp1+lp2+lp3.sum(1)
+
+
+def sample(model, states, keys, clock=None):
+    if not states or len(states)!=len(keys):
+        raise ValueError("expected a random key per state")
+    rng = [np.random.default_rng(k) for k in keys]
+
+    def noise(*shape):
+        return torch.from_numpy(np.stack([r.random(shape) for r in rng]))
+
+    x, value = model(states,clock)
+    encoded = x
+    caps = torch.from_numpy(np.stack([s.caps for s in states]))
+    inp = model.traffic.prepare(states,x.detach()) if model.flow_enabled else None
+    if inp is not None:
+        # No future observations: project a distribution on all individual hosts.
+        x = x + model.control(x,model.traffic.features(inp,inp.feasible))
+    domain,lp = domains(model,x,caps,noise)
+    h = model.decode(x,domain,caps)
+    if inp is not None:
+        h = h + model.control(h,model.traffic.features(inp,domain))
+    att = model.attend(h).squeeze(-1).masked_fill(~domain,-torch.inf).softmax(-1)
+    pooled = (h*att[...,None]).sum(2)
+    size = domain.sum(2)
+    law = count_log_probs(model.quantity(pooled),size)
+    k,counts = draw(law,noise(22))
+    # Each row selects its unordered set conditional on its own size.
+    if inp is not None and not model.location_flow:
+        # Paired evaluation only. The sampled support, k and random keys stay fixed.
+        if model.training:
+            raise RuntimeError("location ablation is evaluation only")
+        h = model.decode(encoded,domain,caps)
+        att = model.attend(h).squeeze(-1).masked_fill(~domain,-torch.inf).softmax(-1)
+        pooled = (h*att[...,None]).sum(2)
+    embedding = model.count_key(k)
+    gate = model.mix(torch.cat((pooled,embedding),-1)).flatten(0,1)
+    query = model.query(h).unflatten(-1,(model.components,8))
+    scores = model.location(h)+(query*embedding[:,:,None,None]).sum(-1)
+    scores = scores.flatten(0,1).transpose(1,2)
+    legal = domain.flatten(0,1)
+    sizes = (k+1).flatten()
+    with torch.no_grad():
+        component,_ = draw(gate.double().log_softmax(-1),noise(22).flatten())
+        logits = scores[torch.arange(len(component)),component]
+        chosen,_ = sample_subset(logits,legal,sizes,noise(22,32).reshape(-1,32))
+    loc = mixture_likelihood(scores,legal,sizes,chosen,gate)
+    matrix = chosen.reshape(-1,22,32)
+    if (not torch.equal(matrix.sum(2),k+1) or (matrix & ~domain).any()
+            or (matrix.long().transpose(1,2) @ torch.from_numpy(model.need)>caps).any()):
+        raise ArithmeticError("illegal output")
+    baseline = model.baselines(pooled,matrix,clock) if model.training else None
+    decision = Decision(value,lp,counts,loc.reshape(-1,22),domain,matrix,baseline)
+    if not torch.isfinite(decision.logp).all() or (decision.logp>1e-6).any():
+        raise ArithmeticError("invalid trace probability")
+    if inp is not None:
+        decision.forecast = model.traffic.project(inp,matrix,True)
+    actions = []
+    for row,p in zip(matrix.byte().contiguous(),decision.logp.detach().tolist(),strict=True):
+        a = row.numpy()
+        a.flags.writeable = False
+        actions.append(Action(a,p))
+    return actions,decision

@@ -35,6 +35,9 @@ class Traffic(nn.Module):
         self.register_buffer("last", torch.tensor(stages[:, 1] == stages[:, 2]-1))
         self.register_buffer("need", torch.tensor(stages[:, 6:8]))
         self.register_buffer("paths", torch.tensor(routes.reshape(1024, 104), dtype=torch.float32))
+        depth = int(self.paths.sum(1).max())
+        ids = torch.arange(104).expand_as(self.paths).masked_fill(self.paths==0,104)
+        self.register_buffer("edges", ids.sort(dim=1).values[:,:depth])
         self.register_buffer("band", torch.tensor(catalog.links[:, 2], dtype=torch.float32))
         self.register_buffer("seconds", (self.paths @ self.band.reciprocal()).view(32, 32))
         self.demand = nn.Sequential(nn.Linear(dim+2, 16), nn.SiLU(), nn.Linear(16, 1))
@@ -95,39 +98,39 @@ class Traffic(nn.Module):
         return sources, hosts, routing, loads, shared
 
     @torch.no_grad()
-    def features(self, inp, matrix, stage):
-        # Recompute all rows after every placement. The forecast is trained on
-        # observed traffic, not by optimizing its own predicted outcomes.
-        sources, hosts, routing, loads, shared = self.project(inp, matrix, False)
-        b = torch.arange(len(matrix))
-        nxt = (stage+1).clamp_max(21)
-        incoming = sources[b, stage]
-        demand = incoming.sum(1, keepdim=True).clamp_min(1e-8)
-        origin = (incoming/demand)[:, :, None]
-        onward = routing[b, nxt]*(~self.last[stage])[:, None, None]
-        cpu = loads[:, :32]
-        pressure = torch.stack([loads[:, 32:].log1p(), shared[:, 32:]], -1)
-        paths = (self.paths @ pressure).view(len(b), 32, 32, 2)
-        in_path = (origin[..., None]*paths).sum(1)
-        out_path = (onward[..., None]*paths).sum(2)
-        transferred = (origin*self.seconds).sum(1)*inp.payload[b, stage, None]
-        following = (onward*self.seconds).sum(2)*inp.payload[b, nxt, None]
-        current = hosts[b, stage]/demand
-        peak_cpu = (current*cpu).amax(1, keepdim=True).expand_as(cpu)
-        demand_work = demand*inp.work[b, stage, None]/inp.capacity
-        current_path = (current[..., None]*(in_path+out_path)).sum(1, keepdim=True)
-        scalar = torch.stack([cpu.log1p(), shared[:, :32], current, peak_cpu.log1p(),
-                              demand_work.log1p(), transferred*10, following*10,
-                              (~self.first[stage] & matrix[b, stage-1].any(-1))[:, None].expand_as(cpu),
-                              (~self.last[stage] & matrix[b, nxt].any(-1))[:, None].expand_as(cpu)], -1)
-        return torch.cat([scalar, in_path, out_path, current_path.expand(-1, 32, -1)], -1)
+    def features(self, inp, matrix):
+        """Simultaneous messages for all possible stage/host edges."""
+        sources, hosts, routing, loads, shared = self.project(inp,matrix,False)
+        n = len(matrix)
+        total = sources.sum(-1,keepdim=True).clamp_min(1e-8)
+        origin = sources/total
+        onward = routing.roll(-1,1)*(~self.last)[None,:,None,None]
+        cpu = loads[:,:32]
+        links = torch.stack((loads[:,32:].log1p(),shared[:,32:]),-1)
+        # Aggregate the worst segment as well as the route sum. Padding denotes
+        # no hop, with zero utilization even when edge 0 is very busy.
+        peak = F.pad(links,(0,0,0,1))[:,self.edges].amax(2)
+        path = torch.cat([self.paths@links,peak],-1).reshape(n,32,32,4)
+        inbound = torch.einsum('bsi,bijc->bsjc',origin,path)
+        outbound = torch.einsum('bsji,bjic->bsjc',onward,path)
+        current = hosts/total
+        scalar = torch.stack([
+            cpu[:,None].log1p().expand_as(hosts),shared[:,None,:32].expand_as(hosts),
+            current,(current*cpu[:,None]).amax(2,keepdim=True).log1p().expand_as(hosts),
+            (total*inp.work[...,None]/inp.capacity[:,None]).log1p(),
+            (origin@self.seconds)*inp.payload[...,None]*10,
+            (onward*self.seconds).sum(3)*inp.payload.roll(-1,1)[...,None]*10,
+            matrix.float().mean(2,keepdim=True).expand_as(hosts),
+            matrix.float().mean(1,keepdim=True).expand_as(hosts)],-1)
+        typical = (inbound*current[...,None]).sum(2,keepdim=True).expand_as(inbound)
+        return torch.cat([scalar,inbound,outbound,typical],-1)
 
 
 class FlowControl(nn.Module):
     """Policy gradient controls how forecasts affect the three action heads."""
     def __init__(self, dim):
         super().__init__()
-        self.joint = nn.Sequential(nn.Linear(15+dim, 32), nn.SiLU(), nn.Linear(32, 33, bias=False))
+        self.joint = nn.Sequential(nn.Linear(21+dim, 32), nn.SiLU(), nn.Linear(32, dim, bias=False))
         nn.init.zeros_(self.joint[-1].weight)
 
     def forward(self, h, features):

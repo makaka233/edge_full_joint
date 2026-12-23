@@ -98,15 +98,26 @@ class AgentD(nn.Module):
         self.network = Attention(dim, 8)
         self.chain = Attention(dim, 1)
         self.pair = nn.Sequential(nn.Linear(2*dim+10, dim), nn.SiLU(), nn.LayerNorm(dim))
-        self.critic = nn.Sequential(nn.Linear(dim, dim), nn.SiLU(), nn.Linear(dim, 1))
+        self.critic = nn.Sequential(nn.Linear(dim+4, dim), nn.SiLU(), nn.Linear(dim, 1))
         self.context = nn.Sequential(nn.Linear(3*dim+3, dim), nn.SiLU(), nn.LayerNorm(dim))
-        self.anchor = nn.Linear(dim, 1)
-        self.location = nn.Linear(dim, 1)
-        self.quantity = nn.Linear(dim, 31)
-        for head in (self.quantity, self.anchor, self.location):
+        self.anchor = nn.Linear(dim, 3)
+        self.attend = nn.Linear(dim, 1)
+        self.components = 4
+        self.query = nn.Linear(dim, 8*self.components)
+        self.mix = nn.Linear(dim+8,self.components)
+        self.count_key = nn.Embedding(32,8)
+        nn.init.normal_(self.count_key.weight,std=.05)
+        self.global_attention = nn.MultiheadAttention(dim,4,batch_first=True)
+        self.norm = nn.LayerNorm(dim)
+        self.number_value = nn.Sequential(nn.Linear(dim+36,48),nn.SiLU(),nn.Linear(48,1))
+        self.location_value = nn.Sequential(nn.Linear(dim+37,48),nn.SiLU(),nn.Linear(48,1))
+        self.location = nn.Linear(dim, self.components)
+        self.quantity = nn.Linear(dim, 32)
+        for head in (self.quantity, self.anchor, self.location, self.query, self.mix):
             nn.init.orthogonal_(head.weight, gain=.1)
             nn.init.zeros_(head.bias)
         self.flow_enabled = flow
+        self.location_flow = True
         if flow:
             from .flow import FlowControl, Traffic
             if max(stage[:, 2]) > 3:
@@ -114,7 +125,7 @@ class AgentD(nn.Module):
             self.traffic = Traffic(catalog, routes, dim)
             self.control = FlowControl(dim)
 
-    def forward(self, states):
+    def forward(self, states, clock=None):
         def batch(name):
             return torch.from_numpy(np.stack([getattr(s, name) for s in states]))
 
@@ -137,18 +148,36 @@ class AgentD(nn.Module):
                                  temporal.transpose(1, 2)[:, self.service],
                                  batch("previous")[..., None],
                                  (valid.float()/24)[:, None, None, None].expand(-1, 22, 32, 1)], -1))
-        return x, self.critic(x.mean((1, 2))).flatten()
+        stage_summary = x.mean(2)
+        msg,_ = self.global_attention(stage_summary,stage_summary,stage_summary,need_weights=False)
+        x = self.norm(x+msg[:,:,None])
+        # Separate critic gradients from the actor gradient budget.
+        if clock is None:
+            clock = x.new_zeros((n,4))
+        critic_input = torch.cat([x.detach().mean((1,2)),clock],-1)
+        return x, self.critic(critic_input).flatten()
 
-    def decode(self, x, stage, prefix, fraction):
-        # Prefix is an immutable snapshot. Pool learned representations of the
-        # hosts occupied by this stage and of the stages sharing each host.
-        rows = torch.arange(len(x))
-        target = x[rows, stage]
-        used = prefix[rows, stage, :, None]
-        column = (x * prefix[..., None]).sum(1)
-        placed = (target * used).sum(1, keepdim=True)
-        h = self.context(torch.cat([target, column, placed.expand_as(target), fraction, used], -1))
-        return h
+    def decode(self,x,domain,caps):
+        m = domain.to(x.dtype)
+        edges = x*m[...,None]
+        host = edges.sum(1)/m.sum(1).clamp_min(1)[...,None]
+        stage = edges.sum(2)/m.sum(2)[...,None]
+        use = domain.long().transpose(1,2) @ torch.from_numpy(self.need)
+        fraction = (use/caps).to(x.dtype)
+        return self.context(torch.cat((x,host[:,None].expand_as(x),stage[:,:,None].expand_as(x),
+                                       fraction[:,None].expand(-1,22,-1,-1),m[...,None]),-1))
+
+    def baselines(self,pooled,matrix,clock=None):
+        # Conditional on the shared domain the rows are independent. The
+        # number baseline excludes this row; the location baseline knows k.
+        m = matrix.float()
+        others = (m.sum(1,keepdim=True)-m)/21
+        if clock is None:
+            clock = pooled.new_zeros((len(m),4))
+        inputs = torch.cat([pooled.detach(),others,clock[:,None].expand(-1,22,-1)],-1)
+        quantity = self.number_value(inputs)
+        location = self.location_value(torch.cat([inputs,m.mean(2,keepdim=True)],-1))
+        return torch.cat([quantity,location],-1)
 
     @torch.no_grad()
     def act(self, obs, valid, frame, key):

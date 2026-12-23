@@ -41,14 +41,17 @@ class TestDeployment(TestCase):
         self.assertEqual(fingerprint(a), fingerprint(self.new()))
         self.assertFalse(torch.optim.Adam(a.parameters()).state)
 
-    def test_count_hazard_independent_of_host_multiplicity(self):
-        limit = torch.tensor([0, 1, 2, 20, 31])
-        logits = torch.zeros(len(limit), 31)
-        prob = count_log_probs(logits, limit).exp()
-        np.testing.assert_allclose(prob.sum(1), 1.)
-        np.testing.assert_allclose(prob[:, 0], [1, .5, .5, .5, .5])
-        np.testing.assert_allclose(prob[2, :3], [.5, .25, .25])
-        self.assertEqual(prob[1, 2:].sum(), 0.)
+    def test_count_direct_categories_and_tail_gradient(self):
+        limit = torch.tensor([1,2,20,32])
+        logits = torch.zeros(len(limit),32,requires_grad=True)
+        logp = count_log_probs(logits,limit)
+        for i,n in enumerate(limit.tolist()):
+            torch.testing.assert_close(logp[i,:n].exp(),torch.ones(n,dtype=torch.double)/n)
+            self.assertEqual(logp[i,n:].exp().sum(),0.)
+        logp[-1,-1].backward()
+        self.assertAlmostEqual(logits.grad[-1,-1].item(),31/32)
+        with self.assertRaises(ValueError):
+            count_log_probs(logits,torch.zeros_like(limit))
 
     def test_subset_likelihood_and_gradients(self):
         x = torch.tensor([[.4, .9, -.1, -.3, 1.]], dtype=torch.double, requires_grad=True)
@@ -65,6 +68,22 @@ class TestDeployment(TestCase):
             torch.testing.assert_close(lp[0], expected)
             torch.testing.assert_close(torch.autograd.grad(lp.sum(), x, retain_graph=True)[0],
                                        torch.autograd.grad(expected, x)[0])
+
+    def test_subset_mixture_interactions(self):
+        from agents.deployment.distribution import mixture_likelihood
+        sets = torch.tensor([[int(j in pair) for j in range(4)]
+                             for pair in itertools.combinations(range(4),2)],dtype=torch.bool)
+        raw = torch.tensor([[3.,3.,-3.,-3.],[-3.,-3.,3.,3.]],requires_grad=True)
+        gate = torch.tensor([.1,-.1],requires_grad=True)
+        logp = mixture_likelihood(raw.expand(6,-1,-1),torch.ones_like(sets),
+                                  torch.full((6,),2),sets,gate.expand(6,-1))
+        expected = (sets.double()@(6*(raw.double()/6).tanh()).T).softmax(0)@gate.double().softmax(0)
+        torch.testing.assert_close(logp.exp(),expected)
+        self.assertGreater(float((logp[0]+logp[5]-logp[1]-logp[4]).detach()),1.)
+        grad = torch.autograd.grad(logp[0],(raw,gate),retain_graph=True)
+        ref = torch.autograd.grad(expected[0].log(),(raw,gate))
+        for observed,want in zip(grad,ref):
+            torch.testing.assert_close(observed,want)
 
     def test_subset_sampler_uniform_exact_grid(self):
         # Conditional probabilities for two of four equal weights divide 12.
@@ -107,6 +126,7 @@ class TestDeployment(TestCase):
     def test_native_initial_observations_and_layouts(self):
         with patch.object(Environment, "step", side_effect=AssertionError("no stepping")):
             result = check_initial(self.cfg, setup(self.cfg))
+        self.assertEqual(len(result.pop('raw')),2)
         self.assertEqual(result, dict(scenes=8, layouts=16, simulation_seconds=0))
 
     def test_missing_history_is_not_a_measurement(self):
@@ -144,7 +164,7 @@ class TestDeployment(TestCase):
         t = torch.tensor([[True, False], [False, True]])
         a = advantages(r, torch.zeros_like(r), t, torch.tensor([4., 5.]), .5, 1.)
         torch.testing.assert_close(a, torch.tensor([[1., 1.5], [4., 3.]]))
-        self.assertEqual(reward(.5*NOMINAL, True), 0.)
+        self.assertEqual(reward(.5*NOMINAL,True),reward(.5*NOMINAL,False)-1.)
         self.assertGreater(reward(.2*NOMINAL, False), reward(NOMINAL, False))
 
     def test_actor_and_value_gradients_without_update(self):
@@ -167,10 +187,10 @@ class TestDeployment(TestCase):
         def reports(env, action, period, before):
             tail = period == 168
             return dict(report=dict(arrived=100, pending=0 if tail else 2, done=tail),
-                        risk=dict(reason=int(env == "stopped"), area=110. if tail else 100.))
+                        risk=dict(high=0., reason=int(env == "stopped"), area=110. if tail else 100.))
         calls = []
         with ThreadPoolExecutor(3) as pool:
-            streams = Streams(None, pool, self.cfg, calls.append)
+            streams = Streams(None, pool, dict(self.cfg,lanes=3), calls.append)
             streams.lanes = [("stopped", 11, 0, (0, 0.)), ("live", 12, 2, (50, 50.)),
                              ("final", 13, 167, (70, 90.))]
             with (patch.object(streams, "states", return_value=[state]*3),
@@ -180,8 +200,8 @@ class TestDeployment(TestCase):
             self.assertEqual([call.args[0] for call in reset.call_args_list], [0, 2])
             self.assertEqual(calls, [3, 1])
             self.assertEqual([v["delta"] for v in data], [100., 50., 20.])
-            self.assertEqual(data[0]["reward"], 0.)
-            self.assertGreater(data[1]["reward"], 0.)
+            self.assertEqual(data[0]["reward"],reward(100,True))
+            self.assertEqual(data[1]["reward"],reward(50,False))
             self.assertTrue(data[2]["settled"])
             self.assertEqual(streams.lanes[1], ("live", 12, 3, (100, 100.)))
 

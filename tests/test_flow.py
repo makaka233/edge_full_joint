@@ -140,21 +140,71 @@ class GraphContracts(TestCase):
         self.assertTrue(all(env.report().time==0 for env,_,_,_ in streams.lanes))
         json.dumps(b,allow_nan=False)
 
-    def test_no_actor_credit_for_inherited_failure(self):
-        from training.learning import objective,HIGH_PENDING
-        # The recovery action has zero actor derivative. The harm of the
-        # following stop still reaches the decision that led into that state.
-        def decision():
-            return SimpleNamespace(values=torch.zeros(1,45),shared=torch.zeros(1,136),
-                quantity=torch.zeros(1,22),location=torch.zeros(1,22),latent=torch.zeros(1,requires_grad=True))
-        pair = [decision(),decision()]
-        rows = [[dict(reward=0.,terminal=False,pending_before=0,shared=[0.]*136)],
-                [dict(reward=-1.,terminal=True,pending_before=HIGH_PENDING,shared=[0.]*136)]]
-        loss,_,stats = objective(pair,rows,torch.tensor([1e8]),self.cfg)
-        loss.backward()
-        self.assertEqual(stats["inherited_high"],1)
-        self.assertEqual(pair[1].latent.grad.item(),0.)
-        self.assertGreater(pair[0].latent.grad.item(),0.)
+    def test_pending_count_is_not_a_gradient_gate(self):
+        from training.learning import objective
+        def run(pending, stop, probability):
+            def decision():
+                values = torch.zeros(1,45,2)
+                values[...,1] = torch.logit(torch.tensor(probability))
+                return SimpleNamespace(values=values,shared=torch.zeros(1,136),
+                    quantity=torch.zeros(1,22),location=torch.zeros(1,22),latent=torch.zeros(1,requires_grad=True))
+            pair = [decision(),decision()]
+            rows = [[dict(reward=0.,terminal=False,risk=False,pending_before=0,shared=[0.]*136)],
+                    [dict(reward=-float(stop),terminal=True,risk=stop,pending_before=pending,shared=[0.]*136)]]
+            loss,adv,_ = objective(pair,rows,torch.tensor([[1e8,0.]]),self.cfg)
+            loss.backward()
+            return tuple(d.latent.grad.item() for d in pair)
+        a = run(73349,True,.25)
+        self.assertEqual(a,run(73350,True,.25))
+        self.assertGreater(a[0],0.)
+        self.assertGreater(a[1],0.)
+        self.assertLess(run(100000,False,.25)[1],0.)
+        self.assertLess(run(100000,True,.95)[1],a[1])
+
+    def test_failure_decomposition_and_termination(self):
+        from training.learning import returns
+        # Each column has a different true endpoint. The third ends at a batch cut.
+        r = torch.tensor([[-.2,-.3,-.1],[-1.,-.3,-.1],[-.1,-.4,-.2]])
+        f = torch.tensor([[0.,0.,0.],[1.,0.,0.],[0.,0.,0.]])
+        done = torch.tensor([[False,False,False],[True,False,False],[False,True,False]])
+        p = torch.full_like(r,.25)
+        v = torch.full_like(r,-.1)
+        last_p = torch.tensor([.1,.9,.7])
+        last_v = torch.tensor([-1.,-.3,-.2])
+        for trace in (0., .98, 1.):
+            prob = returns(f,done,p,last_p,trace)
+            other = returns(r+f,done,v,last_v,trace)
+            direct = returns(r,done,v-p,last_v-last_p,trace)
+            torch.testing.assert_close(other-prob,direct)
+            self.assertEqual(prob[1,0],1.)
+            self.assertEqual(prob[2,1],0.)
+            self.assertAlmostEqual(float(prob[2,2]),.7)
+        self.assertAlmostEqual(float(direct[0,0]),-1.2,places=6)
+
+    def test_later_drain_does_not_erase_backlog_onset(self):
+        from training.flow_checks import boundary_summary
+        pair = [dict(pending_before=0,pending=80000,risk=False,delta=40000.,arrivals=81000),
+                dict(pending_before=80000,pending=30,risk=False,delta=80000.,arrivals=10)]
+        result = boundary_summary(pair)
+        self.assertEqual(result["started_below"]["ended_high_without_stop"],1)
+        self.assertEqual(result["started_high"]["ended_below_without_stop"],1)
+        self.assertEqual(sum(x["observed_seconds"] for x in result.values()),120000.)
+
+    def test_actual_protocol_and_overlapping_seeds(self):
+        from training.deployment import validate_protocol
+        validate_protocol(self.cfg)
+        for group in ("test_seeds","development_seeds","probe_seeds"):
+            overlap = dict(self.cfg,train_start=self.cfg[group][0]-5)
+            with self.assertRaisesRegex(ValueError,"seed separation"):
+                validate_protocol(overlap)
+
+    def test_clock_cannot_change_generated_graph(self):
+        env = self.stack.enter_context(Environment(self.devices[0],148200002,168,occupancy=True))
+        obs = [observe(env)]
+        a = self.model(obs,[[15201]],torch.zeros(1,4))
+        b = self.model(obs,[[15201]],torch.ones(1,4))
+        for name in ("matrix","available","quantity","location","latent"):
+            torch.testing.assert_close(getattr(a,name),getattr(b,name),rtol=0,atol=0)
 
     def test_tail_attributed_to_last_graph(self):
         streams = self.stack.enter_context(Streams(self.devices[0],self.pool,self.cfg,lambda n:None))
@@ -194,7 +244,7 @@ class GraphContracts(TestCase):
                     evidence={"1": dict(training=[dict(reward=-2., observed_s=.6)])})
         costs = feedback(6., 6., 1, True)
         grid = np.eye(22,32,dtype=np.uint8)
-        item = dict(pending_before=0,delta=6., seed=10, period=1, risk=True, reason=2, arrivals=10, terminal=True,
+        item = dict(pending_before=0,pending=0,predicted_risk=.3,settled=False,delta=6., seed=10, period=1, risk=True, reason=2, arrivals=10, terminal=True,
                     reward=-2., costs=costs, packed=np.packbits(grid).tobytes().hex(), copies=[1]*22, available=[1]*22,
                     action_sha256=hashlib.sha256(grid.tobytes()).hexdigest())
         def record(p):
@@ -216,6 +266,10 @@ class GraphContracts(TestCase):
             self.assertEqual(result["conclusion"], "unmet_or_incomplete")
             self.assertIn("no_improvement_in_sampled_success", result["seeds"]["1"]["concerns"])
             self.assertEqual(curves(result).count("<svg"), 6)
+            item["pending_before"] = 1
+            with self.assertRaisesRegex(ValueError, "backlog discontinuity"):
+                audit(Path("."), meta)
+            item["pending_before"] = 0
             item["reward"] = 0.
             with self.assertRaisesRegex(ValueError, "reward"):
                 audit(Path("."), meta)

@@ -5,8 +5,6 @@ from torch.nn import functional as F
 from training.deployment_feedback import PERIODS
 
 AREA_LIMIT = 4_436_208_000.
-# Native RiskClock high-water count. Crossing it alone is NOT a terminal.
-HIGH_PENDING = 73_350
 
 
 def feedback(delta, area, period, stopped):
@@ -32,18 +30,25 @@ def objective(decisions,rows,bootstrap,cfg):
     values = torch.stack([d.values for d in decisions])
     rewards = torch.tensor([[r["reward"] for r in step] for step in rows])
     terminal = torch.tensor([[r["terminal"] for r in step] for step in rows])
-    target = returns(rewards,terminal,values[:,:,0],bootstrap,cfg["trace"])
+    failure = torch.tensor([[float(r["risk"]) for r in step] for step in rows])
+    if (failure.bool() & ~terminal).any():
+        raise ValueError("stop must terminate its episode")
+    # r = (r + F) - F, F is paid exactly once at the first risk stop.
+    # Apply the same linear lambda return to both parts. Do not double-penalize.
+    prob = values[...,1].sigmoid()
+    risk_target = returns(failure,terminal,prob[:,:,0],bootstrap[:,1].sigmoid(),cfg["trace"])
+    residual = returns(rewards+failure,terminal,values[:,:,0,0],bootstrap[:,0],cfg["trace"])
+    risk_adv = risk_target[...,None]-prob.detach()
+    adv = residual[...,None]-values[...,0].detach()-risk_adv
     lp = torch.stack([torch.cat([d.latent[:,None],d.quantity,d.location],1) for d in decisions])
-    adv = target[...,None]-values.detach()
-    # Retain all physical outcomes and the return to the preceding action,
-    # but do not optimize recovery decisions made in inherited high backlog.
-    normal = torch.tensor([[r["pending_before"] < HIGH_PENDING for r in block] for block in rows])
-    actor = -((adv*lp).sum(2)*normal).mean()
-    critic = F.mse_loss(values,target[...,None].expand_as(values))
+    actor = -(adv*lp).sum(2).mean()
+    risk_loss = F.binary_cross_entropy_with_logits(values[...,1],risk_target[...,None].expand_as(prob))
+    critic = F.mse_loss(values[...,0],residual[...,None].expand_as(prob))+risk_loss
     labels = torch.tensor([[r["shared"] for r in step] for step in rows],dtype=torch.float32)
     auxiliary = F.mse_loss(torch.stack([d.shared for d in decisions]),labels)
     total = actor+cfg["value_weight"]*critic+cfg["auxiliary"]*auxiliary
-    return total,adv,dict(inherited_high=int((~normal).sum()),value_loss=critic.item(),sharing_loss=auxiliary.item(),
+    return total,adv,dict(risk_loss=risk_loss.item(),risk_adv_rms=risk_adv.square().mean().sqrt().item(),
+                          value_loss=critic.item(),sharing_loss=auxiliary.item(),
                           quantity_adv_std=adv[:,:,1:23].std().item(),
                           location_adv_std=adv[:,:,23:].std().item())
 
@@ -57,20 +62,22 @@ class Learner:
         self.pending = {}
         self.parameters = tuple(online.parameters())
 
-    def _credit(self,first,adv):
+    def _credit(self,first,target):
         # Only a continuing lane may receive the next batch's actual TD error.
-        for lane,(seed,t,scale,grads) in self.pending.items():
+        for lane,(seed,t,scale,grads,previous_estimate) in self.pending.items():
             if (first[lane]["seed"],first[lane]["period"]) != (seed,t+1):
                 raise ArithmeticError("broken episode boundary")
             for param,g in zip(self.parameters,grads,strict=True):
                 if g is not None:
-                    param.grad.add_(g,alpha=-scale*float(adv[lane]))
+                    param.grad.add_(g,alpha=-scale*(float(target[lane])-previous_estimate))
 
-    def update(self,records,future,final):
+    def update(self,records,future,final,future_context=None):
         decisions,steps = zip(*records)
         with torch.no_grad():
             x,_ = self.online.encode(future)
-            bootstrap = self.online.value(x.mean((1,2))).squeeze(-1)
+            if future_context is None:
+                future_context = x.new_zeros((len(x),4))
+            bootstrap = self.online.state_value(x,future_context)
         self.opt.zero_grad(set_to_none=True)
         loss,adv,stats = objective(decisions,steps,bootstrap,self.cfg)
         if not torch.isfinite(loss):
@@ -81,11 +88,13 @@ class Learner:
             last = decisions[-1]
             logp = last.latent+last.quantity.sum(1)+last.location.sum(1)
             for i,r in enumerate(steps[-1]):
-                if not r["terminal"] and r["pending_before"] < HIGH_PENDING:
+                if not r["terminal"]:
                     grads = torch.autograd.grad(logp[i],self.parameters,retain_graph=True,allow_unused=True)
-                    future_credit[i] = (r["seed"],r["period"],self.cfg["trace"]/len(rows),grads)
+                    future_credit[i] = (r["seed"],r["period"],self.cfg["trace"]/len(rows),grads,
+                                        float(bootstrap[i,0]-bootstrap[i,1].sigmoid()))
         loss.backward()
-        self._credit(steps[0],adv[0,:,0])
+        start = decisions[0].values[:,0].detach()
+        self._credit(steps[0],adv[0,:,0]+start[:,0]-start[:,1].sigmoid())
         stats["cross_batch"] = len(self.pending)
         self.pending = future_credit
         for name in ("count","location","capacity","query"):

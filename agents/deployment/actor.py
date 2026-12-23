@@ -108,9 +108,9 @@ class AgentD(Encoder):
         self.cross = nn.MultiheadAttention(dim,4,batch_first=True)
         self.global_norm = nn.LayerNorm(dim)
         self.policy = GraphAction(dim,self.need)
-        self.value = nn.Sequential(nn.Linear(dim,48),nn.SiLU(),nn.Linear(48,1))
-        self.baseline = nn.Sequential(nn.Linear(2*dim+32,48),nn.SiLU(),nn.Linear(48,1))
-        self.given_count = nn.Sequential(nn.Linear(2*dim+33,48),nn.SiLU(),nn.Linear(48,1))
+        self.value = nn.Sequential(nn.Linear(dim+4,48),nn.SiLU(),nn.Linear(48,2))
+        self.baseline = nn.Sequential(nn.Linear(2*dim+36,48),nn.SiLU(),nn.Linear(48,2))
+        self.given_count = nn.Sequential(nn.Linear(2*dim+37,48),nn.SiLU(),nn.Linear(48,2))
         self.sharing = ResourceAttention(dim,catalog)
         for head in (self.value,self.baseline,self.given_count):
             nn.init.zeros_(head[-1].bias)
@@ -122,7 +122,13 @@ class AgentD(Encoder):
         context,_ = self.cross(pooled,pooled,pooled,need_weights=False)
         return self.global_norm(x+context[:,:,None]),paths
 
-    def baselines(self,x,matrix,domain):
+    def state_value(self,x,clock):
+        # The clock is pre-action training information only. No actor path.
+        return self.value(torch.cat([x.detach().mean((1,2)),clock],-1))
+
+    def baselines(self,x,matrix,domain,clock=None):
+        if clock is None:
+            clock = x.new_zeros((len(x),4))
         # No current row can influence its own unconditional baseline.
         # Row i's location baseline can additionally see its chosen count.
         x = x.detach()
@@ -131,18 +137,18 @@ class AgentD(Encoder):
         others = peers @ one
         context = peers @ (x*one[...,None]).sum(2)
         local = (x*domain[...,None]).sum(2)/domain.sum(2,keepdim=True)
-        z = torch.cat([local,context/22,others/22],-1)
-        v = self.value(x.mean((1,2)))
-        by_stage = self.baseline(z).squeeze(-1)
-        given = self.given_count(torch.cat([z,one.sum(2,keepdim=True)/32],-1)).squeeze(-1)
+        z = torch.cat([local,context/22,others/22,clock[:,None].expand(-1,22,-1)],-1)
+        v = self.state_value(x,clock)[:,None]
+        by_stage = self.baseline(z)
+        given = self.given_count(torch.cat([z,one.sum(2,keepdim=True)/32],-1))
         return torch.cat([v,by_stage,given],1)
 
-    def forward(self,states,keys=None):
+    def forward(self,states,keys=None,clock=None):
         x,paths = self.encode(states)
         caps = torch.tensor(np.stack([s.caps for s in states]))
         result = self.policy(x,caps,keys)
         if self.training:
-            result.values = self.baselines(x,result.matrix,result.available)
+            result.values = self.baselines(x,result.matrix,result.available,clock)
             result.shared = self.sharing(x,paths,self.routing.routes,result.matrix.float())
         return result
 

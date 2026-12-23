@@ -64,9 +64,24 @@ def review(path, seed, acceptance, comparison):
                 rapid_convergence="requires_curve_review")
 
 
+def boundary_summary(rows):
+    """Describe both sides of every boundary, including episodes stopped mid-period.
+    A boundary observation alone cannot identify the responsible decision.
+    """
+    threshold = 73_350
+    def describe(group):
+        return dict(periods=len(group), stops=sum(bool(r["risk"]) for r in group),
+                    ended_high_without_stop=sum(not r["risk"] and r["pending"]>=threshold for r in group),
+                    ended_below_without_stop=sum(not r["risk"] and r["pending"]<threshold for r in group),
+                    observed_seconds=sum(r["delta"] for r in group),
+                    arrivals=sum(r["arrivals"] for r in group))
+    return dict(started_below=describe([r for r in rows if r["pending_before"]<threshold]),
+                started_high=describe([r for r in rows if r["pending_before"]>=threshold]))
+
+
 def audit(path, status):
     """Reconstruct the endpoint and training windows without a model or native calls."""
-    from training.learning import feedback, HIGH_PENDING
+    from training.learning import feedback
     from training.rollout import assess, pairing, summarize
     if status["state"] != "done":
         raise ValueError("unfinished run has no final verdict")
@@ -121,7 +136,9 @@ def audit(path, status):
             for block in blocks:
                 check(len(block) == cfg["lanes"], "batch width")
                 for i, row in enumerate(block):
-                    old, t, area = last.get(i, (None, 0, 0.))
+                    old, t, area, pending = last.get(i, (None, 0, 0., 0))
+                    check(row["pending_before"]==pending, "backlog discontinuity")
+                    check(0<=row["predicted_risk"]<=1, "risk forecast")
                     check((old is None or old == row["seed"]) and row["period"] == t+1, "trace")
                     area += row["delta"]
                     charge = feedback(row["delta"], area, t+1, row["risk"])
@@ -135,7 +152,7 @@ def audit(path, status):
                           "action bytes")
                     check(all(a>=c for a,c in zip(row["available"],row["copies"],strict=True)),
                           "conditional domain")
-                    last[i] = (None, 0, 0.) if row["terminal"] else (row["seed"], t+1, area)
+                    last[i] = (None, 0, 0., 0) if row["terminal"] else (row["seed"], t+1, area, row["pending"])
                     total += 1
                     group.append(row)
             check(rec["metrics"]["processed_total"] == total, "decision count")
@@ -144,8 +161,8 @@ def audit(path, status):
                 seconds = sum(r["delta"] for r in group)/sum(r["arrivals"] for r in group)
                 rate = sum(not r["risk"] and r["delta"] < r["arrivals"] for r in group)/n
                 layout_counts = np.array([r["copies"] for r in group])
-                severe = [r for r in group if r["pending_before"]>=HIGH_PENDING]
-                windows.append(dict(inherited_high=len(severe),available_by_stage=np.mean([r["available"] for r in group],axis=0).tolist(),
+                boundary = boundary_summary(group)
+                windows.append(dict(boundary=boundary,available_by_stage=np.mean([r["available"] for r in group],axis=0).tolist(),
                                     update=k, reward=sum(r["reward"] for r in group)/n,
                                     by_stage=layout_counts.mean(0).tolist(),
                                     single=float((layout_counts == 1).sum(1).mean()),
@@ -175,7 +192,17 @@ def audit(path, status):
                         faster=sum(b["sum_s"]<a["sum_s"] for a,b in complete),
                         faster_rate=None if not complete else
                         sum(b["sum_s"]<a["sum_s"] for a,b in complete)/len(complete))
-        result[key] = dict(location_overlap=location,verdict=verdict, processed=total, first=first,
+        periods = []
+        for scene in hold[1]:
+            previous = 0
+            area = 0.
+            arrivals = 0
+            for step in scene["steps"][:168]:
+                r = step["report"]
+                periods.append(dict(pending_before=previous,pending=r["pending"],risk=bool(step["risk"]["reason"]),
+                                    delta=step["risk"]["area"]-area,arrivals=r["arrived"]-arrivals))
+                previous, area, arrivals = r["pending"],step["risk"]["area"],r["arrived"]
+        result[key] = dict(boundary=boundary_summary(periods),location_overlap=location,verdict=verdict, processed=total, first=first,
                            concerns=flags, sample_gain_pp=100*(after_n-before_n)/64,
                            settled_delays_s=[r["delay"] for r in hold[1]], windows=windows)
     return dict(commit=status["version"]["commit"], verification="consistent",

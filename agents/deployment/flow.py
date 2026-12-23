@@ -1,4 +1,4 @@
-"""Directed resource and service attention for the Q network."""
+"""Directed resource and service attention for the graph policy."""
 import torch
 from torch import nn
 from torch.nn import functional as F

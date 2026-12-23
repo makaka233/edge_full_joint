@@ -71,9 +71,25 @@ def planned_calls(cfg):
     return len(cfg["seeds"])*per_model
 
 
+def validate_protocol(c):
+    groups = [c[k] for k in ("test_seeds", "development_seeds", "probe_seeds")]
+    ids = [s for group in groups for s in group]
+    # At most one replacement scene per physical call plus the initial lanes.
+    train = range(c["train_start"], c["train_start"]+c["max_calls"]+c["lanes"])
+    if (len(c["seeds"]) != 2 or len(set(c["seeds"])) != 2
+            or any(len(group)!=8 for group in groups) or len(set(ids))!=24
+            or any(seed in train for seed in ids)):
+        raise ValueError("check seed separation")
+    if (c["updates"] != 256 or c["workers"] > 16 or c["max_calls"] > 22800
+            or c["steps"]!=4 or c["short_every"]!=8 or c["horizon"]!=4 or c["lanes"]!=8
+            or planned_calls(c) > c["max_calls"] or c["max_seconds"] > 18000):
+        raise ValueError("unexpected training protocol")
+
+
 @torch.no_grad()
 def check_initial(cfg, devices):
     """Exercise the native cold-start boundary without calling step or training."""
+    validate_protocol(cfg)
     dll, catalog, routes = devices
     seeds = cfg["development_seeds"]
     diagnostics = {}
@@ -154,16 +170,7 @@ class Run:
     def execute(self):
         c = self.cfg
         arms = {}
-        if (len(c["seeds"]) != 2 or len(set(c["seeds"])) != 2 or len(c["test_seeds"]) != 8
-                or len(c["development_seeds"]) != 8 or not 0 < c["horizon"] < 168
-                or len(set(c["test_seeds"]+c["development_seeds"])) != 16
-                or min(c["test_seeds"]+c["development_seeds"]) <= c["train_start"]+c["max_calls"]+c["lanes"]):
-            raise ValueError("check seed separation")
-        ids = c["test_seeds"]+c["development_seeds"]+c["probe_seeds"]
-        if (len(set(ids)) != 24 or min(ids) <= c["train_start"]+c["max_calls"]+c["lanes"]
-                or c["updates"] != 256 or c["workers"] > 16 or c["max_calls"] > 22800
-                or planned_calls(c) > c["max_calls"] or c["max_seconds"] > 18000):
-            raise ValueError("unexpected training protocol")
+        validate_protocol(c)
         self.meta.update(decoder_comparison={}, planned_max=planned_calls(c),
                          updates_by_seed={s: 0 for s in c["seeds"]})
         with ExitStack() as stack:
@@ -183,7 +190,8 @@ class Run:
                     model.train()
                     steps = c["steps"]-int(k % c["short_every"] == 0)
                     records = [streams.collect(model) for _ in range(steps)]
-                    metrics = learner.update(records, streams.states(), final=k == c["updates"])
+                    metrics = learner.update(records, streams.states(), final=k == c["updates"],
+                                             future_context=streams.context())
                     expected = c["lanes"]*(k*c["steps"]-k//c["short_every"])
                     if learner.count != expected:
                         raise ArithmeticError("decision accounting")

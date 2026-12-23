@@ -152,10 +152,20 @@ class Streams:
     def states(self):
         return [observe(lane[0]) for lane in self.lanes]
 
+    def context(self):
+        # Only counters already available at this boundary, never the outcome.
+        rows = []
+        for env, _, t, _ in self.lanes:
+            f = env.risk()
+            rows.append([math.log1p(f["pending"]), f["high"]/3600,
+                         f["area"]/AREA_LIMIT, t/PERIODS])
+        return torch.tensor(rows,dtype=torch.float32)
+
     def collect(self, model):
         keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
         states = self.states()
-        actions, decision = generate(model, states, keys)
+        clock = self.context()
+        actions, decision = generate(model, states, keys, clock)
         prior = [(lane[0].report(),lane[0].resource_times()[1]) for lane in self.lanes]
         self.reserve(len(actions))
         jobs = [self.pool.submit(advance, env, action, t, before)
@@ -189,7 +199,10 @@ class Streams:
             delta = f["area"]-before[1]
             costs = feedback(delta, f['area'], period+1, f['reason'])
             records.append(dict(seed=seed, period=period+1, terminal=done, risk=bool(f["reason"]),
-                                pending_before=prior[i][0].pending, reason=f["reason"], settled=bool(r["done"]), pending=r["pending"],
+                                pending_before=prior[i][0].pending, reason=f["reason"],
+                                high_seconds_before=float(clock[i,1])*3600,
+                                predicted_risk=float(decision.values[i,0,1].detach().sigmoid()),
+                                settled=bool(r["done"]), pending=r["pending"],
                                 arrivals=r["arrived"]-before[0], delta=delta,
                                 costs=costs, reward=-sum(costs), action_sha256=digest, copies=action.action.sum(1).tolist(),
                                 packed=np.packbits(action.action).tobytes().hex(),

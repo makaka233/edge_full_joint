@@ -129,9 +129,9 @@ class GraphAction(nn.Module):
         return result
 
 
-def generate(model,states,keys=None):
+def generate(model,states,keys=None,clock=None):
     """Views only. Neither training nor evaluation can edit the actor's bytes."""
-    d = model(states,keys)
+    d = model(states,keys,clock)
     items = []
     for m in d.matrix:
         a = m.numpy()

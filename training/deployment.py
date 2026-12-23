@@ -14,9 +14,10 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD
-from training.environment import CURRENT_ENGINE, load_library, read_catalog, read_routes
+from agents.deployment.distribution import sample
+from training.environment import CURRENT_ENGINE, Environment, load_library, read_catalog, read_routes
 from training.learning import update
-from training.rollout import Streams, assess, rollout, screen, pairing, progress_between
+from training.rollout import Streams, assess, observe, rollout, screen, pairing, progress_between
 
 ROOT = Path("runs/results/REBUILD148")
 CONFIG = Path("configs/deployment.json")
@@ -58,6 +59,28 @@ def setup(cfg):
     torch.use_deterministic_algorithms(True)
     dll = load_library()
     return dll, read_catalog(dll), read_routes(dll)
+
+
+@torch.no_grad()
+def check_initial(cfg, devices):
+    """Exercise the native cold-start boundary without calling step or training."""
+    dll, catalog, routes = devices
+    seeds = cfg["development_seeds"]
+    with ExitStack() as stack:
+        envs = [stack.enter_context(Environment(dll, s, 168, occupancy=True)) for s in seeds]
+        states = [observe(env) for env in envs]
+        if any(s.valid != 0 for s in states):
+            raise ValueError("initial history should be empty")
+        for seed in cfg["seeds"]:
+            model = AgentD(catalog, routes, seed).eval()
+            actions, decision = sample(model, states, [[14802, s, 0] for s in seeds])
+            if not (torch.isfinite(decision.value).all() and torch.isfinite(decision.logp).all()):
+                raise ArithmeticError("invalid initial policy output")
+            for env, action in zip(envs, actions, strict=True):
+                env.validate_layout(action.action)
+        if any(env.report().time != 0 for env in envs):
+            raise RuntimeError("preflight advanced the simulation")
+    return dict(scenes=len(seeds), layouts=len(seeds)*len(cfg["seeds"]), simulation_seconds=0)
 
 
 class Run:
@@ -173,7 +196,7 @@ def main():
         return
     devices = setup(cfg)
     if args.command == "check":
-        print(json.dumps(identity(), indent=2))
+        print(json.dumps(dict(**identity(), initial_check=check_initial(cfg, devices)), indent=2))
         return
     if args.command == "predict":
         if not args.run or not args.input or args.seed is None:

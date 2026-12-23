@@ -1,4 +1,4 @@
-"""Offline contracts only. No simulator instance, weight load or optimizer step."""
+"""Cold-start contracts. No simulation advance, weight load or optimizer step."""
 import itertools
 import json
 from unittest import TestCase
@@ -10,7 +10,8 @@ import torch
 
 from agents.deployment.actor import AgentD, State
 from agents.deployment.distribution import count_log_probs, sample, sample_subset, subset_tables
-from training.deployment import CONFIG, fingerprint, setup
+from training.deployment import CONFIG, check_initial, fingerprint, setup
+from training.environment import Environment
 from training.deployment_feedback import NOMINAL
 from training.learning import advantages, objective, reward
 from training.rollout import Streams, assess, pairing, progress_between
@@ -20,7 +21,6 @@ class TestDeployment(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cfg = json.loads(CONFIG.read_bytes())
-        # Static catalog and paths only. No calls to create or step.
         _, cls.cat, cls.routes = setup(cls.cfg)
 
     def new(self, seed=101):
@@ -103,6 +103,41 @@ class TestDeployment(TestCase):
         b = State.read(obs, valid, frame)
         np.testing.assert_array_equal(a.history, b.history)
         self.assertEqual(State.read(obs, 0, frame).history.sum(), 0)
+
+    def test_native_initial_observations_and_layouts(self):
+        with patch.object(Environment, "step", side_effect=AssertionError("no stepping")):
+            result = check_initial(self.cfg, setup(self.cfg))
+        self.assertEqual(result, dict(scenes=8, layouts=16, simulation_seconds=0))
+
+    def test_missing_history_is_not_a_measurement(self):
+        for valid in (0, 8, 16, 24):
+            with self.subTest(valid=valid):
+                obs, _, frame = self.inputs(valid)
+                reference = State.read(obs, valid, frame)
+                for offset in (0, 7016):
+                    obs[offset+256*valid:offset+6144] = np.nan
+                if valid == 0:
+                    obs[6144:6848] = np.nan
+                state = State.read(obs, valid, frame)
+                np.testing.assert_array_equal(state.history, reference.history)
+                np.testing.assert_array_equal(state.previous, reference.previous)
+                self.assertEqual(state.valid, valid)
+
+    def test_nonfinite_live_inputs_still_rejected(self):
+        for valid in (0, 8, 16, 24):
+            indices = [6848, 6911, 6912, 7015]
+            if valid:
+                indices.extend([0, valid*256-1, 6144, 6847, 7016, 7016+valid*256-1])
+            for i in indices:
+                with self.subTest(valid=valid, index=i):
+                    obs, _, frame = self.inputs(valid)
+                    obs[i] = np.nan
+                    with self.assertRaises(ValueError):
+                        State.read(obs, valid, frame)
+        obs, _, frame = self.inputs(0)
+        frame[112] = np.inf
+        with self.assertRaises(ValueError):
+            State.read(obs, 0, frame)
 
     def test_terminal_cuts_bootstrap(self):
         r = torch.tensor([[1., 0.], [2., 3.]])

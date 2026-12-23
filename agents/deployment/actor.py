@@ -21,8 +21,16 @@ class State:
     def read(cls, obs, valid, frame):
         if obs.shape != (13160,) or frame.shape != (157,) or not 0 <= valid <= 24:
             raise ValueError("invalid observation")
-        if not np.isfinite(frame).all() or not np.isfinite(obs).all():
-            raise ValueError("nonfinite observation")
+        # History::write and observe_extended pad unavailable bins with NaN.
+        # At t=0 the previous layout is absent too. Never sanitize live data.
+        if not np.isfinite(frame).all():
+            raise ValueError("nonfinite resource frame")
+        if not np.isfinite(obs[6848:7016]).all():
+            raise ValueError("nonfinite CPU or link workload")
+        if valid and not np.isfinite(obs[6144:6848]).all():
+            raise ValueError("nonfinite previous layout")
+        if np.isinf(obs).any():
+            raise ValueError("infinite observation")
         caps = frame[32:96].reshape(2, 32).T
         if (caps <= 0).any() or not np.array_equal(caps, caps.astype(int)):
             raise ValueError("invalid quota")
@@ -30,6 +38,8 @@ class State:
         series = np.zeros((24, 32, 8, 2), np.float32)
         for channel, offset in enumerate((0, 7016)):
             raw = obs[offset:offset+6144].reshape(24, 32, 8)[:valid]
+            if not np.isfinite(raw).all():
+                raise ValueError(f"nonfinite active history at offset {offset}, valid={valid}")
             if (raw < 0).any():
                 raise ValueError("negative history")
             series[:valid, :, :, channel] = np.log1p(raw[::-1])

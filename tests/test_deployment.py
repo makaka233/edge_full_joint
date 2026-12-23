@@ -1,152 +1,183 @@
-"""Current environment and cold-start policy contracts, without training on fixtures."""
+"""Offline contracts only. No simulator instance, weight load or optimizer step."""
+import itertools
 import json
 from unittest import TestCase
+from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD, State
-from agents.deployment.distribution import adjacent_room, log_distribution, order_logp, sample
+from agents.deployment.distribution import count_log_probs, sample, sample_subset, subset_tables
 from training.deployment import CONFIG, fingerprint, setup
 from training.deployment_feedback import NOMINAL
-from training.environment import Environment
-from training.learning import advantages, service_advantages, update_block
-from training.rollout import assess, pairing
+from training.learning import advantages, objective, reward
+from training.rollout import Streams, assess, pairing, progress_between
 
 
 class TestDeployment(TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cfg = json.loads(CONFIG.read_bytes())
-        cls.dll, cls.cat, cls.routes = setup(cls.cfg)
+        # Static catalog and paths only. No calls to create or step.
+        _, cls.cat, cls.routes = setup(cls.cfg)
 
     def new(self, seed=101):
         return AgentD(self.cat, self.routes, seed)
 
-    def test_no_checkpoint_dependency(self):
+    def inputs(self, valid=0):
+        frame = np.ones(157)
+        frame[:32] = np.linspace(10, 30, 32)
+        frame[32:64] = [24]*16 + [32]*16
+        frame[64:96] = [256]*9 + [424]*23
+        obs = np.zeros(13160)
+        obs[:256] = np.linspace(.05, 1., 256)
+        return obs, valid, frame
+
+    def test_cold_start(self):
         a, b = self.new(), self.new(102)
         self.assertNotEqual(fingerprint(a), fingerprint(b))
         self.assertEqual(fingerprint(a), fingerprint(self.new()))
         self.assertFalse(torch.optim.Adam(a.parameters()).state)
 
-    def test_adjacent_room_is_only_a_feature(self):
+    def test_count_hazard_independent_of_host_multiplicity(self):
+        limit = torch.tensor([0, 1, 2, 20, 31])
+        logits = torch.zeros(len(limit), 31)
+        prob = count_log_probs(logits, limit).exp()
+        np.testing.assert_allclose(prob.sum(1), 1.)
+        np.testing.assert_allclose(prob[:, 0], [1, .5, .5, .5, .5])
+        np.testing.assert_allclose(prob[2, :3], [.5, .25, .25])
+        self.assertEqual(prob[1, 2:].sum(), 0.)
+
+    def test_subset_likelihood_and_gradients(self):
+        x = torch.tensor([[.4, .9, -.1, -.3, 1.]], dtype=torch.double, requires_grad=True)
+        legal = torch.tensor([[True, False, True, True, True]])
+        for k in range(5):
+            scores, w, table = subset_tables(x, legal, k)
+            choices = list(itertools.combinations([0, 2, 3, 4], k))
+            exact = torch.stack([w[0, list(c)].prod() for c in choices]).sum()
+            torch.testing.assert_close(table[0,-1,k], exact)
+            chosen, lp = sample_subset(x, legal, torch.tensor([k]), torch.full_like(x, .4))
+            self.assertEqual(chosen.sum(), k)
+            self.assertFalse(chosen[0, 1])
+            expected = (scores*chosen).sum() - exact.log()
+            torch.testing.assert_close(lp[0], expected)
+            torch.testing.assert_close(torch.autograd.grad(lp.sum(), x, retain_graph=True)[0],
+                                       torch.autograd.grad(expected, x)[0])
+
+    def test_subset_sampler_uniform_exact_grid(self):
+        # Conditional probabilities for two of four equal weights divide 12.
+        grid = torch.tensor(list(itertools.product(range(12), repeat=3))).double()/12 + 1./24
+        draws = torch.cat([torch.zeros(len(grid),1), grid], 1)
+        chosen, lp = sample_subset(torch.zeros_like(draws), torch.ones_like(draws).bool(),
+                                   torch.full((len(grid),), 2), draws)
+        _, counts = torch.unique(chosen, dim=0, return_counts=True)
+        self.assertEqual(len(counts), 6)
+        self.assertTrue((counts == len(grid)//6).all())
+        np.testing.assert_allclose(lp.exp(), 1/6)
+
+    def test_single_draw_and_constraints(self):
         model = self.new()
-        prefix = np.zeros((2,22,32), np.uint8)
-        prefix[0,1,2] = 1
-        free = np.broadcast_to([40,640], (2,32,2)).copy()
-        free[:,1,1] = 200
-        x = adjacent_room(np.array([0,21]), prefix, free, model.need, model.linked.numpy())
-        self.assertFalse(x[0,:,0].any())
-        self.assertFalse(x[1,:,1].any())
-        self.assertTrue(x[0,0,1])
-        self.assertFalse(x[0,1,1] or x[0,2,1])
+        obs, valid, frame = self.inputs()
+        state = State.read(obs, valid, frame)
+        actions, d = sample(model, [state]*8, [[23, i] for i in range(8)])
+        self.assertTrue(torch.isfinite(d.logp).all())
+        for a in actions:
+            self.assertTrue(a.action.any(1).all())
+            self.assertTrue((a.action.T @ model.need <= state.caps).all())
+            self.assertLessEqual(a.logp, 0)
+        single = model.eval().act(obs, valid, frame, [23, 0])
+        np.testing.assert_array_equal(single.action, actions[0].action)
+        self.assertAlmostEqual(single.logp, actions[0].logp, places=4)
+        frame[32:64] = 1.
+        with self.assertRaises(ValueError):
+            model.act(obs, valid, frame, [23, 0])
 
-    def test_extreme_log_odds(self):
-        logits = torch.tensor([[3000., -4000., 1e6]], requires_grad=True)
-        p = log_distribution(logits, torch.tensor([[True, True, False]]))
-        self.assertGreater(float(p[0, 1].detach().exp()), 0.)
-        self.assertEqual(float(p[0, 2].detach().exp()), 0.)
-        self.assertAlmostEqual(float(p.detach().exp().sum()), 1., places=12)
-        p[0, 1].backward()
-        self.assertTrue(torch.isfinite(logits.grad).all())
+    def test_observation_padding_and_order(self):
+        obs, valid, frame = self.inputs(2)
+        obs[256:512] = 2.
+        a = State.read(obs, valid, frame)
+        np.testing.assert_allclose(a.history[0, :, :, 0], np.log(3))
+        obs[512:6144] = 5.
+        b = State.read(obs, valid, frame)
+        np.testing.assert_array_equal(a.history, b.history)
+        self.assertEqual(State.read(obs, 0, frame).history.sum(), 0)
 
-    def test_initial_observation_and_replay(self):
+    def test_terminal_cuts_bootstrap(self):
+        r = torch.tensor([[1., 0.], [2., 3.]])
+        t = torch.tensor([[True, False], [False, True]])
+        a = advantages(r, torch.zeros_like(r), t, torch.tensor([4., 5.]), .5, 1.)
+        torch.testing.assert_close(a, torch.tensor([[1., 1.5], [4., 3.]]))
+        self.assertEqual(reward(.5*NOMINAL, True), 0.)
+        self.assertGreater(reward(.2*NOMINAL, False), reward(NOMINAL, False))
+
+    def test_actor_and_value_gradients_without_update(self):
         model = self.new()
-        for seed in (101, 102, 103):
-            with Environment(self.dll, seed, 168, occupancy=True) as env:
-                state = State.read(*env.observe(), env.resources())
-                actions, tape = sample(model, [state]*8, [[seed, i] for i in range(8)], True)
-                logp = tape.replay(model)
-                np.testing.assert_allclose(logp.detach().numpy(), tape.old, atol=1e-5)
-                np.testing.assert_allclose(np.bincount(tape.batch, weights=tape.old),
-                                           [a.logp for a in actions])
-                for act in actions:
-                    env.validate_layout(act.action)
-                    self.assertTrue(act.action.any(1).all())
-                    self.assertLessEqual(act.logp, 0)
-                np.testing.assert_array_equal(actions[0].action,
-                                              model.act(*env.observe(), env.resources(), [seed, 0]).action)
-                model.zero_grad()
-                logp.sum().backward()
-                for layer in (model.physical, model.chain, model.place, model.finish):
-                    self.assertGreater(sum(float(p.grad.norm()) for p in layer.parameters()), 0.)
+        initial = fingerprint(model)
+        state = State.read(*self.inputs(8))
+        _, d = sample(model, [state]*4, [[19, i] for i in range(4)])
+        r = torch.tensor([[.25, .5, .75, 0.]])
+        loss, _, _ = objective([d], r, torch.ones_like(r).bool(), torch.zeros(4), self.cfg)
+        loss.backward()
+        for name in ("anchor", "location", "quantity", "critic", "temporal", "network", "chain"):
+            norm = sum(p.grad.norm().item() for p in getattr(model, name).parameters())
+            self.assertTrue(0 < norm < float("inf"), name)
+        self.assertEqual(initial, fingerprint(model))
 
-    def test_inputs_affect_distribution(self):
+    def test_episode_boundary_preserves_other_lanes_and_charges_tail(self):
+        # Fabricated reports only. Never instantiate or call a simulation DLL environment.
         model = self.new()
-        with Environment(self.dll, 100, 168, occupancy=True) as env:
-            a = np.zeros(13160)
-            b = a.copy()
-            b[:32] = 5
-            frame = env.resources()
-            states = [State.read(x, 24, frame) for x in (a, b)]
-            w = model(states)[0]
-            self.assertGreater(float((w[1]-w[0]).abs().max().detach()), 1.e-6)
-            invalid = frame.copy()
-            invalid[32:64] = 1
-            with self.assertRaises(ValueError):
-                sample(model, [State.read(a, 24, invalid)], [[1]])
-            a[0] = np.nan
-            with self.assertRaises(ValueError):
-                State.read(a, 24, frame)
+        state = State.read(*self.inputs(8))
+        def reports(env, action, period, before):
+            tail = period == 168
+            return dict(report=dict(arrived=100, pending=0 if tail else 2, done=tail),
+                        risk=dict(reason=int(env == "stopped"), area=110. if tail else 100.))
+        calls = []
+        with ThreadPoolExecutor(3) as pool:
+            streams = Streams(None, pool, self.cfg, calls.append)
+            streams.lanes = [("stopped", 11, 0, (0, 0.)), ("live", 12, 2, (50, 50.)),
+                             ("final", 13, 167, (70, 90.))]
+            with (patch.object(streams, "states", return_value=[state]*3),
+                  patch.object(streams, "reset") as reset,
+                  patch("training.rollout.advance", side_effect=reports)):
+                _, data = streams.collect(model)
+            self.assertEqual([call.args[0] for call in reset.call_args_list], [0, 2])
+            self.assertEqual(calls, [3, 1])
+            self.assertEqual([v["delta"] for v in data], [100., 50., 20.])
+            self.assertEqual(data[0]["reward"], 0.)
+            self.assertGreater(data[1]["reward"], 0.)
+            self.assertTrue(data[2]["settled"])
+            self.assertEqual(streams.lanes[1], ("live", 12, 3, (100, 100.)))
 
-    def test_direction_and_temperature(self):
-        net = self.new().eval()
-        for u, v, w in [(0, 2, 15), (9, 18, 10), (7, 2, 2)]:
-            for d, pair in enumerate([((u, v), (u, w)), ((v, u), (w, u))]):
-                shared = self.routes[pair[0]] * self.routes[pair[1]]
-                actual = float(net.common[d, u, v, w])
-                self.assertAlmostEqual(actual, float(shared @ (1000/self.cat.links[:, 2])))
-        with Environment(self.dll, 100, 168, occupancy=True) as env:
-            state = State.read(*env.observe(), env.resources())
-            _, record = sample(net, [state], [[1]], True)
-            np.testing.assert_allclose(record.replay(net).detach().numpy(), record.old, atol=1.e-5)
+    def test_development_diagnostics(self):
+        def row(seed, ms, hosts, risk=False):
+            x = np.zeros((22, 32), np.uint8)
+            x[0, hosts] = 1
+            step = dict(stamp="a", fingerprint=11, report=dict(time=1, arrived=5),
+                        packed=np.packbits(x).tobytes().hex())
+            return dict(seed=seed, steps=[step], sum_s=ms/1000,
+                        status="risk" if risk else "window")
+        a = [row(1, 600, [0, 1]), row(2, 1200, [2]), row(3, 300, [1])]
+        b = [row(1, 350, [1, 4, 5]), row(2, 600, [1]), row(3, 100, [1], True)]
+        result = progress_between(a, b)
+        self.assertEqual(result["excluded"], 1)
+        self.assertEqual(result["full"]["pairs"], 2)
+        self.assertEqual(result["both_under_one"], dict(
+            pairs=1, faster=1, median_gain_ms=250., mean_count_change=1., mean_relocated=1.))
 
-    def test_service_credit(self):
-        def row(x):
-            return dict(steps=[dict(service_area=[x*NOMINAL]+[0]*7),
-                               dict(service_area=[NOMINAL]*8)])
-        signal = service_advantages([row(3), row(1)], 2, 2)
-        self.assertEqual(signal[0, 0, 0], 1.)
-        self.assertEqual(np.count_nonzero(signal), 2)
-
-    def test_order_probability_and_live_update(self):
-        import itertools
-        permutations = np.array(list(itertools.permutations(range(3))))
-        score = torch.tensor([1., .5, -1.]).expand(6, 3)
-        self.assertAlmostEqual(float(order_logp(score, permutations).exp().sum()), 1.)
-        with Environment(self.dll, 101, 168, occupancy=True) as env:
-            frame = env.resources()
+    def test_no_unavailable_features_or_gradient_through_bootstrap(self):
         model = self.new()
-        opt = torch.optim.Adam(model.parameters())
-        obs = np.zeros(13160)
-        obs[:6144:8] = 1.
-        state = State.read(obs, 24, frame)
-        records = []
-        for j in range(2):
-            _, tape = sample(model, [state]*3, [[i,j] for i in range(3)], True)
-            np.testing.assert_allclose(tape.replay_order(model).detach(), tape.order_lp)
-            records.append(([0,1,2],tape))
-        def steps(t):
-            return [dict(report=dict(time=(i+1)*7200), risk=dict(reason=0, area=(i+1)*8*t),
-                         service_area=[t]*8) for i in range(4)]
-        keys = [(1,0), (1,1), (2,0), (2,1)]
-        r = update_block(model, opt, [steps(100), steps(2), steps(1), []], keys, records, 2, 2)
-        self.assertTrue(r["updated"])
-        self.assertGreater(float(model.priority.weight.detach().abs().sum()), 0)
-
-    def test_delay_is_linear_and_causal(self):
-        def trajectory(a, b):
-            return dict(seed=1, status="window", failed=False,
-                        steps=[dict(risk=dict(area=x*NOMINAL)) for x in [a, a+b]])
-        mode, a = advantages([trajectory(2, 1), trajectory(1, 1)], 2, 2)
-        self.assertEqual(mode, "area")
-        np.testing.assert_allclose(a, [[.5, 0], [-.5, 0]])
-        _, b = advantages([trajectory(101, 1), trajectory(1, 1)], 2, 2)
-        np.testing.assert_allclose(b, 100*a)
-        mode, risk = advantages([trajectory(2, 1), dict(seed=1, status="risk", failed=True,
-                                                        seconds=7200)], 2, 2)
-        self.assertEqual(mode, "risk")
-        self.assertTrue((risk[1] > 0).all())
+        a = State.read(*self.inputs(8))
+        obs, valid, frame = self.inputs(8)
+        obs[:256] = obs[:256][::-1]
+        b = State.read(obs, valid, frame)
+        x, _ = model([a, b])
+        self.assertFalse(torch.allclose(x[0], x[1]))
+        values = torch.ones(1, 2, requires_grad=True)
+        adv = advantages(values.detach(), values, torch.tensor([[True, False]]),
+                         torch.ones(2, requires_grad=True), .9, .9)
+        self.assertFalse(adv.requires_grad)
 
     def test_missing_pairs_and_exogenous_mismatch(self):
         seeds = self.cfg["test_seeds"]

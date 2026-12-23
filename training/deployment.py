@@ -1,5 +1,6 @@
-﻿"""Entry point. Training always creates new models and a new run directory."""
+"""Entry point. Training always creates new models and a new run directory."""
 import argparse
+from contextlib import ExitStack
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -14,10 +15,10 @@ import torch
 
 from agents.deployment.actor import AgentD
 from training.environment import CURRENT_ENGINE, load_library, read_catalog, read_routes
-from training.learning import update, update_block
-from training.rollout import assess, rollout, screen, pairing
+from training.learning import update
+from training.rollout import Streams, assess, rollout, screen, pairing, progress_between
 
-ROOT = Path("runs/results/REBUILD147")
+ROOT = Path("runs/results/REBUILD148")
 CONFIG = Path("configs/deployment.json")
 
 
@@ -80,85 +81,75 @@ class Run:
         self.meta["calls"] += n
         self.save()
 
-    def unit(self, model, seed, kind, k, seeds, count, horizon, optimizer=None):
-        name = f"{seed}-{kind}-{k:03}"
-        self.meta.update(current=name)
-        begin = time.monotonic()
-        def progress(step, logs):
-            self.meta["period"] = step
-            if step % 12 == 0:
-                self.save()
-        self.meta["period"] = 0
-        training = optimizer is not None
-        model.train(training)
-        blocks = []
-        def consume(logs, keys, samples, start):
-            result = update_block(model, optimizer, logs, keys, samples, start, count)
-            blocks.append(dict(period=start+1, **result))
-            self.meta["latest_block"] = blocks[-1]
-        rows, tapes = rollout(self.dll, self.pool, model, seeds, count, horizon,
-                              {"train":14701, "dev":14702, "eval":14703, "stream":14704,
-                               "holdout":14705}[kind],
-                              self.reserve, record=training, progress=progress,
-                              on_block=consume if kind=="stream" else None)
-        metrics = screen(rows)
-        metrics.update(seed=seed, kind=kind, batch=k, horizon=horizon)
-        if blocks:
-            metrics.update(updates=sum(b["updated"] for b in blocks),
-                           complete_history=sum(b["complete_history"] for b in blocks),
-                           priority=model.priority.weight.detach().tolist())
-        elif training:
-            metrics.update(update(model, optimizer, rows, tapes, horizon, count))
-        metrics["seconds"] = round(time.monotonic()-begin, 3)
-        write(self.path/(name+".json"), dict(metrics=metrics, rows=rows, blocks=blocks))
-        self.meta.update(last=metrics, current=None)
+    def log(self, tag, metrics, **data):
+        write(self.path/(tag+".json"), dict(metrics=metrics, **data))
         with (self.path/"metrics.jsonl").open("a", encoding="utf8") as f:
             print(json.dumps(metrics, allow_nan=False), file=f)
+        self.meta.update(last=metrics, current=None)
         self.save()
         print(json.dumps(metrics), flush=True)
+
+    def evaluate(self, model, seed, k, holdout=False):
+        c = self.cfg
+        kind = "holdout" if holdout else "dev"
+        seeds = c["test_seeds"] if holdout else c["development_seeds"]
+        tag = f"{seed}-{kind}-{k:04}"
+        self.meta.update(current=tag)
+        rows = rollout(self.dll, self.pool, model.eval(), seeds, 168 if holdout else c["horizon"],
+                       14803 if holdout else 14802, self.reserve)
+        if k:
+            first = json.loads((self.path/f"{seed}-{kind}-0000.json").read_bytes())["rows"]
+            pairing([(r["seed"], r["steps"]) for r in rows+first])
+        metrics = dict(seed=seed, kind=kind, update=k, **screen(rows))
+        if k and not holdout:
+            prior = max([0]+[point for point in c["checkpoints"] if point < k])
+            earlier = json.loads((self.path/f"{seed}-dev-{prior:04}.json").read_bytes())["rows"]
+            metrics.update(previous=prior, change=progress_between(earlier, rows))
+        self.log(tag, metrics, rows=rows)
         return rows
 
     def execute(self):
         c = self.cfg
         arms = {}
-        for seed in c["seeds"]:
-            agent = AgentD(self.cat, self.routes, seed)
-            self.meta["initial"][seed] = fingerprint(agent)
-            shared = [p for name,p in agent.named_parameters() if not name.startswith("priority.")]
-            opt = torch.optim.Adam([dict(params=shared, lr=c["learning_rate"]),
-                                    dict(params=agent.priority.parameters(), lr=c["order_rate"])])
-            assert not opt.state
-            arms[seed] = agent, opt
-        assert len(set(self.meta["initial"].values())) == len(c["seeds"])
-        for k in range(c["batches"]+1):
-            for seed, (agent, opt) in arms.items():
-                if k:
-                    start = c["train_start"] + c["scenes"]*(k-1)
-                    stream = k > c["single_period_batches"]
-                    if stream:
-                        opt.param_groups[0]["lr"] = c["stream_rate"]
-                    self.unit(agent, seed, "stream" if stream else "train", k,
-                              range(start, start+c["scenes"]), c["repeats"], 168 if stream else 1, opt)
-                if k in c["checkpoints"]:
-                    start = c["development_start"]
-                    rows = self.unit(agent, seed, "dev", k, range(start, start+8), 1, c["horizon"])
-                    if k:
-                        paired = json.loads((self.path/f"{seed}-dev-000.json").read_bytes())["rows"]
-                        pairing([(r["seed"],r["steps"]) for r in rows+paired])
-        for seed, (agent, _) in arms.items():
-            self.meta["final"][seed] = fingerprint(agent)
-            torch.save(agent.state_dict(), self.path/f"{seed}.pt")
-        for kind, seeds in (("eval", c["test_seeds"]), ("holdout", c["holdout_seeds"])):
-            results = {}
-            for seed, (agent, _) in arms.items():
-                initial = AgentD(self.cat, self.routes, seed)
-                assert fingerprint(initial) == self.meta["initial"][seed]
-                a = self.unit(initial, seed, kind, 0, seeds, 1, 168)
-                b = self.unit(agent, seed, kind, c["batches"], seeds, 1, 168)
-                assert fingerprint(agent) == self.meta["final"][seed]
-                results[seed] = assess(a, b, seeds)
-                self.meta["assessment"][kind] = results
-                self.save()
+        if (len(c["seeds"]) != 2 or len(set(c["seeds"])) != 2 or len(c["test_seeds"]) != 8
+                or len(c["development_seeds"]) != 8 or not 0 < c["horizon"] < 168
+                or len(set(c["test_seeds"]+c["development_seeds"])) != 16
+                or min(c["test_seeds"]+c["development_seeds"]) <= c["train_start"]+c["max_calls"]+c["lanes"]):
+            raise ValueError("check seed separation")
+        with ExitStack() as stack:
+            for seed in c["seeds"]:
+                model = AgentD(self.cat, self.routes, seed)
+                self.meta["initial"][seed] = fingerprint(model)
+                opt = torch.optim.Adam(model.parameters(), lr=c["learning_rate"])
+                assert not opt.state
+                streams = stack.enter_context(Streams(self.dll, self.pool, c, self.reserve))
+                arms[seed] = model, opt, streams
+                self.evaluate(model, seed, 0)
+            assert len(set(self.meta["initial"].values())) == len(arms)
+            for k in range(1, c["updates"]+1):
+                for seed, (model, opt, streams) in arms.items():
+                    tag = f"{seed}-train-{k:04}"
+                    self.meta.update(current=tag)
+                    model.train()
+                    records = [streams.collect(model) for _ in range(c["steps"])]
+                    metrics = update(model, opt, records, streams.states(), c)
+                    metrics.update(seed=seed, kind="train", update=k)
+                    self.log(tag, metrics, transitions=[data for _, data in records])
+                    del records
+                    if k in c["checkpoints"]:
+                        self.evaluate(model, seed, k)
+                    if k == c["updates"]:
+                        self.meta["final"][seed] = fingerprint(model)
+                        torch.save(model.state_dict(), self.path/f"{seed}.pt")
+                        self.save()
+        for seed, (model, _, _) in arms.items():
+            initial = AgentD(self.cat, self.routes, seed)
+            assert fingerprint(initial) == self.meta["initial"][seed]
+            a = self.evaluate(initial, seed, 0, True)
+            b = self.evaluate(model, seed, c["updates"], True)
+            assert fingerprint(model) == self.meta["final"][seed]
+            self.meta["assessment"][seed] = assess(a, b, c["test_seeds"])
+            self.save()
         self.meta["state"] = "done"
         self.save()
 
@@ -173,7 +164,11 @@ def main():
     args = parser.parse_args()
     cfg = json.loads(CONFIG.read_bytes())
     if args.command == "status":
-        latest = args.run or max(ROOT.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime).parent
+        last = max(ROOT.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
+        if args.run is None and last is None:
+            print(json.dumps(dict(state="not_started")))
+            return
+        latest = args.run or last.parent
         print(json.dumps(json.loads((latest/"status.json").read_bytes()), indent=2))
         return
     devices = setup(cfg)

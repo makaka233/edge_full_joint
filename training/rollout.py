@@ -1,13 +1,16 @@
 """Simulation boundary, conservation checks and paired evaluation."""
+from concurrent.futures import wait
 from contextlib import ExitStack
 from dataclasses import asdict
 import hashlib
 import math
 import numpy as np
+import torch
 
 from agents.deployment.actor import State
 from agents.deployment.distribution import Action, sample
 from training.environment import Environment
+from training.learning import reward
 from training.deployment_feedback import outcome, PERIODS
 
 
@@ -24,6 +27,12 @@ def advance(env, act, period, previous):
     if (done != u.done or a["marks"] != sum(a["counts"]) or a["marks"] != u.arrived
             or not math.isclose(sum(a["delay"]), u.delay, rel_tol=1e-8, abs_tol=1e-5)):
         raise ArithmeticError("request conservation failure")
+    if (u.arrived != u.completed + u.pending or u.pending != f["pending"]
+            or u.arrived < previous[0] or f["area"] < previous[1]
+            or not math.isclose(u.area, f["area"], rel_tol=1e-8, abs_tol=1e-6)
+            or (done and (u.pending or f["reason"] or period < PERIODS-1))
+            or (period >= PERIODS and u.arrived != previous[0])):
+        raise ArithmeticError("inconsistent counters or termination")
     if f["reason"] & 1:
         np.testing.assert_allclose(f["area"], 4436208000, rtol=1e-8)
     if f["reason"] & 2:
@@ -46,7 +55,6 @@ def advance(env, act, period, previous):
             np.testing.assert_allclose(900*sum(obs[7016:9064]), f["area"]-previous[1],
                                        rtol=1e-7, atol=.001)
     return s
-
 
 
 def stamp(obs,valid,frame):
@@ -74,64 +82,146 @@ def summarize(seed,rep,steps,horizon):
                 severe=bool(z.failure or z.area>=10*z.arrivals),steps=steps)
 
 
-def active(step):
-    return not (step["report"]["done"] or step["risk"]["reason"])
+def progress_between(previous, current):
+    """Paired diagnostics, never a training signal or online selection rule."""
+    if [r["seed"] for r in previous] != [r["seed"] for r in current]:
+        raise ValueError("mismatched development scenes")
+    pairing([(r["seed"], r["steps"]) for r in previous+current])
+    pairs = [(a, b) for a, b in zip(previous, current)
+             if a["status"] == b["status"] == "window"]
+    ordinary = [(a, b) for a, b in pairs if max(a["sum_s"], b["sum_s"]) < 1]
+    def compare(rows):
+        gains = [1000*(a["sum_s"]-b["sum_s"]) for a, b in rows]
+        changes, moves = [], []
+        for a, b in rows:
+            for x, y in zip(a["steps"], b["steps"], strict=True):
+                left, right = unpack(x["packed"]), unpack(y["packed"])
+                flips = np.count_nonzero(left != right, axis=1)
+                counts = np.abs(left.astype(int).sum(1)-right.astype(int).sum(1))
+                changes.append(int(counts.sum()))
+                moves.append(int((flips-counts).sum()//2))
+        return dict(pairs=len(rows), faster=sum(g > 0 for g in gains),
+                    median_gain_ms=float(np.median(gains)) if gains else None,
+                    mean_count_change=float(np.mean(changes)) if changes else None,
+                    mean_relocated=float(np.mean(moves)) if moves else None)
+    return dict(full=compare(pairs), both_under_one=compare(ordinary),
+                excluded=len(previous)-len(pairs))
 
 
-def rollout(dll,pool,model,seeds,n,horizon,stream,reserve,record=False,progress=None,
-            on_block=None):
-    """A fixed caller outside the policy. Never re-query after risk or during clearance."""
-    keys = [(s,i) for s in seeds for i in range(n)]
-    logs = [[] for _ in keys]
-    records = []
+def observe(env):
+    obs, valid = env.observe()
+    return State.read(obs, valid, env.resources())
 
-    limit = horizon+(3 if horizon==PERIODS else 0)
+
+class Streams:
+    """Independent episodes. Each risk stop ends its lane's episode immediately."""
+    def __init__(self, dll, pool, cfg, reserve):
+        self.dll, self.pool, self.reserve = dll, pool, reserve
+        self.next_seed = cfg["train_start"]
+        self.lanes = [None]*cfg["lanes"]
+
+    def __enter__(self):
+        try:
+            for i in range(len(self.lanes)):
+                self.reset(i)
+        except BaseException:
+            self.__exit__(None, None, None)
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        for lane in self.lanes:
+            if lane is not None:
+                lane[0].__exit__(*exc)
+
+    def reset(self, i):
+        if self.lanes[i] is not None:
+            self.lanes[i][0].__exit__(None, None, None)
+            self.lanes[i] = None
+        env = Environment(self.dll, self.next_seed, PERIODS, occupancy=True)
+        self.lanes[i] = (env, self.next_seed, 0, (0, 0.))
+        self.next_seed += 1
+
+    def states(self):
+        return [observe(lane[0]) for lane in self.lanes]
+
+    def collect(self, model):
+        keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
+        actions, decision = sample(model, self.states(), keys)
+        self.reserve(len(actions))
+        jobs = [self.pool.submit(advance, env, action, t, before)
+                for (env, _, t, before), action in zip(self.lanes, actions, strict=True)]
+        # Do not destroy native handles while another thread is using them.
+        wait(jobs)
+        records = []
+        for i, job in enumerate(jobs):
+            env, seed, period, before = self.lanes[i]
+            step = job.result()
+            action = actions[i]
+            for _ in range(3):
+                if period != PERIODS-1 or step["report"]["done"] or step["risk"]["reason"]:
+                    break
+                self.reserve(1)
+                previous = (step["report"]["arrived"], step["risk"]["area"])
+                step = advance(env, action, PERIODS, previous)
+            r, f = step["report"], step["risk"]
+            done = bool(r["done"] or f["reason"])
+            if period == PERIODS-1 and not done:
+                raise ArithmeticError("unsettled training episode")
+            delta = f["area"]-before[1]
+            records.append(dict(seed=seed, period=period+1, terminal=done, risk=bool(f["reason"]),
+                                reason=f["reason"], settled=bool(r["done"]), pending=r["pending"],
+                                arrivals=r["arrived"]-before[0], delta=delta,
+                                reward=reward(delta, f["reason"]), copies=action.action.sum(1).tolist(),
+                                packed=np.packbits(action.action).tobytes().hex(),
+                                logp=[float(v[i].detach()) for v in
+                                      (decision.coverage, decision.quantity, decision.placement)]))
+            if done:
+                self.reset(i)
+            else:
+                self.lanes[i] = (env, seed, period+1, (r["arrived"], f["area"]))
+        return decision, records
+
+
+@torch.no_grad()
+def rollout(dll, pool, model, seeds, horizon, stream, reserve):
+    """Evaluate each scene once. Same external draws across evaluation points."""
+    logs = [[] for _ in seeds]
     with ExitStack() as stack:
-        envs = [stack.enter_context(Environment(dll,s,PERIODS,occupancy=True)) for s,_ in keys]
-        ids = list(range(len(keys)))
-        for j in range(limit):
+        envs = [stack.enter_context(Environment(dll, s, PERIODS, occupancy=True)) for s in seeds]
+        ids = list(range(len(seeds)))
+        for j in range(horizon+(3 if horizon == PERIODS else 0)):
             if not ids:
                 break
             stamps = {}
-            if j<PERIODS:
-                states,rng = [],[]
+            if j < PERIODS:
+                states = []
                 for i in ids:
-                    obs,valid = envs[i].observe()
+                    obs, valid = envs[i].observe()
                     frame = envs[i].resources()
-                    assert valid==min(j*8,24)
-                    stamps[i] = stamp(obs,valid,frame)
-                    states.append(State.read(obs,valid,frame))
-                    rng.append([stream,*keys[i],j])
-                actions,tape = sample(model,states,rng,record)
-                if record:
-                    records.append((ids,tape))
+                    if valid != min(j*8, 24):
+                        raise ArithmeticError("history length mismatch")
+                    stamps[i] = stamp(obs, valid, frame)
+                    states.append(State.read(obs, valid, frame))
+                actions, _ = sample(model, states, [[stream, seeds[i], j] for i in ids])
             else:
-                actions = [Action(action=unpack(logs[i][PERIODS-1]["packed"]),logp=None)
-                           for i in ids]
-                stamps = dict.fromkeys(ids,"tail")
+                actions = [Action(unpack(logs[i][PERIODS-1]["packed"]), None) for i in ids]
+                stamps = dict.fromkeys(ids, "tail")
             reserve(len(ids))
             jobs = []
-            for i,a in zip(ids,actions,strict=True):
+            for i, action in zip(ids, actions, strict=True):
                 last = logs[i][-1] if j else None
-                previous = (last["report"]["arrived"],last["risk"]["area"]) if j else (0,0.)
-                jobs.append(pool.submit(advance,envs[i],a,j,previous))
-            for i,a,job in zip(ids,actions,jobs,strict=True):
-                v = job.result()
-                v["stamp"] = stamps[i]
-                if j<PERIODS:
-                    v["copies"] = a.action.sum(1).tolist()
-                logs[i].append(v)
-                outcome(logs[i],horizon)
-            pairing([(keys[i][0],[logs[i][-1]]) for i in ids])
-            ids = [i for i in ids if active(logs[i][-1])]
-            if on_block is not None and records and (len(records)==2 or not ids):
-                on_block(logs, keys, records, j+1-len(records))
-                records = []
-            if progress:
-                progress(j+1,logs)
-    rows = [summarize(*k,t,horizon) for k,t in zip(keys,logs)]
-    assert all(r["failed"] is not None for r in rows) or horizon==PERIODS
-    return rows,records
+                previous = (last["report"]["arrived"], last["risk"]["area"]) if j else (0, 0.)
+                jobs.append(pool.submit(advance, envs[i], action, j, previous))
+            wait(jobs)
+            for i, action, job in zip(ids, actions, jobs, strict=True):
+                step = job.result()
+                step["stamp"] = stamps[i]
+                if j < PERIODS:
+                    step["copies"] = action.action.sum(1).tolist()
+                logs[i].append(step)
+            ids = [i for i in ids if not (logs[i][-1]["report"]["done"] or logs[i][-1]["risk"]["reason"])]
+    return [summarize(s, 0, t, horizon) for s, t in zip(seeds, logs)]
 
 
 def assess(initial,final,seeds):

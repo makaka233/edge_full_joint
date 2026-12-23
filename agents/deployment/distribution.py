@@ -1,56 +1,9 @@
-"""Masked autoregressive placement. The only hard masks are feasibility constraints."""
+"""One anchor per stage, then one cardinality and one unordered subset per stage."""
 from dataclasses import dataclass
+
 import numpy as np
 import torch
-
-
-def log_distribution(logits, mask):
-    """Bound feasible log odds, preserving their ordering and the exact mask."""
-    scores = logits.double().masked_fill(~mask, -torch.inf)
-    peak = scores.amax(1, keepdim=True)
-    relative = (scores-peak).masked_fill(~mask, 0.)
-    stable = 16*torch.tanh(relative/16)
-    return stable.masked_fill(~mask, -torch.inf).log_softmax(1)
-
-
-def order_logp(priority, order):
-    """Plackett-Luce likelihood of one permutation, stable at low temperatures."""
-    ranked = priority.double().gather(1, torch.as_tensor(order, dtype=torch.long))
-    normalizer = torch.logcumsumexp(ranked.flip(1), 1).flip(1)
-    return (ranked-normalizer).sum(1)
-
-
-def proximity(prefix, stage, linked, duration, common, demand):
-    """Candidate paths to adjacent stages, accounting for existing alternatives."""
-    result = []
-    rows = np.arange(len(prefix))
-    placed = prefix[rows, stage].astype(np.float32)
-    for offset in (-1, 0, 1):
-        peer = (stage+offset).clip(0, 21)
-        neighbor = linked[stage, peer] & (stage+offset == peer)
-        present = prefix[rows, peer]*neighbor[:, None]
-        paths = duration.T if offset == 1 else duration
-        count = present.sum(1, keepdims=True)
-        mean = (present @ paths.T)/np.maximum(count, 1)
-        near = np.where(present[:, None, :], paths, np.inf).min(2)
-        result.extend([mean, np.where(count, near, 0)])
-        if offset == 0:
-            continue
-        # Each candidate node is evaluated against all origins (or destinations).
-        # For an entry stage, use the measured arrival distribution when present.
-        weights = present.astype(np.float32)
-        if offset == -1:
-            weights = np.where(neighbor[:, None], weights, demand)
-        weights = weights / np.maximum(weights.sum(1, keepdims=True), 1.e-8)
-        best = np.where(placed[:, :, None], paths, np.inf).min(1)
-        best = np.where(np.isfinite(best), best, paths.max(0))
-        gain = np.maximum(best[:, None, :]-paths, 0)
-        worst = np.where(weights[:, None, :] > 0,
-                         np.minimum(best[:, None, :], paths), 0).max(2)
-        overlap = np.einsum("ba,acd,bd->bc", weights, common[int(offset == 1)], placed)
-        overlap /= np.maximum(1, placed.sum(1, keepdims=True))
-        result.extend([present, (weights[:, None, :]*gain).sum(2), worst, overlap])
-    return np.stack(result, axis=2)
+from torch.nn import functional as F
 
 
 @dataclass
@@ -59,133 +12,122 @@ class Action:
     logp: float
 
 
-def adjacent_room(stage, prefix, room, need, linked):
-    """Additional colocations that remain possible after selecting this host."""
-    neighbors = stage[:, None] + np.array([-1, 1])
-    peers = neighbors.clip(0, 21)
-    valid = (neighbors == peers) & linked[stage[:, None], peers]
-    free = room-need[stage, None]
-    fits = (free[:, None] >= need[peers, None]).all(-1)
-    occupied = prefix[np.arange(len(stage))[:, None], peers]
-    return (valid[..., None] & fits & (occupied == 0)).transpose(0, 2, 1)
-
-
 @dataclass
-class Sample:
-    states: list
-    batch: np.ndarray
-    stage: np.ndarray
-    mask: np.ndarray
-    features: np.ndarray
-    finish: np.ndarray
-    selected: np.ndarray
-    prefix: np.ndarray
-    old: np.ndarray
-    temperature: float
-    order: np.ndarray
-    order_lp: np.ndarray
+class Decision:
+    value: torch.Tensor
+    coverage: torch.Tensor
+    quantity: torch.Tensor
+    placement: torch.Tensor
 
-    def replay_order(self, model):
-        valid = torch.tensor([bool(s.valid) for s in self.states])
-        return order_logp(model.urgency(self.states)/self.temperature, self.order)*valid
-
-    def replay(self, model):
-        w, stop, cross = model(self.states)
-        i, k = self.batch, self.stage
-        edge = (w[i, k]*torch.from_numpy(self.features)).sum(2)
-        peers = torch.bmm(cross[i, k, None], torch.from_numpy(self.prefix).float()).squeeze(1)
-        end = (stop[i, k]*torch.from_numpy(self.finish)).sum(1, keepdim=True)
-        logits = torch.cat((edge+peers, end), 1)
-        prob = log_distribution(logits/self.temperature, torch.from_numpy(self.mask))
-        return prob.gather(1, torch.from_numpy(self.selected)[:, None]).flatten()
+    @property
+    def logp(self):
+        # Conditional on the two exogenous permutations, including anchor choices.
+        return self.coverage + self.quantity + self.placement
 
 
-@torch.no_grad()
-def sample(model, states, keys, record=False):
+def count_log_probs(logits, limit):
+    """P(K=k) = probability of k continuations and then a stop, capped by availability."""
+    if (limit < 0).any() or (limit > logits.shape[1]).any():
+        raise ValueError("invalid cardinality")
+    index = torch.arange(logits.shape[1]+1)
+    survival = F.pad(F.logsigmoid(logits.double()).cumsum(1), (1, 0))
+    stop = F.pad(F.logsigmoid(-logits.double()), (0, 1))
+    logp = survival + torch.where(index < limit[:, None], stop, 0.)
+    return logp.masked_fill(index > limit[:, None], -torch.inf)
+
+
+def subset_tables(logits, legal, max_k):
+    """E[b,j,k] is the sum of products of weights for k-subsets of nodes [0,j)."""
+    scores = 6*torch.tanh(logits.double()/6)
+    weights = scores.exp().masked_fill(~legal, 0)
+    columns = [weights.new_ones((len(weights), weights.shape[1]+1))]
+    for _ in range(max_k):
+        # Group k-subsets by their last member. No permutation factor.
+        columns.append(F.pad((weights * columns[-1][:, :-1]).cumsum(1), (1, 0)))
+    return scores, weights, torch.stack(columns, dim=2)
+
+
+def sample_subset(logits, legal, counts, uniforms):
+    """Exact conditional sampling without replacement by backwards inclusion."""
+    if (counts < 0).any() or (counts > legal.sum(1)).any():
+        raise ValueError("impossible subset")
+    scores, weights, table = subset_tables(logits, legal, int(counts.max()))
+    rows = torch.arange(len(logits))
+    z = table[rows, -1, counts]
+    if not torch.isfinite(z).all() or (z <= 0).any():
+        raise ArithmeticError("invalid partition")
+    with torch.no_grad():
+        selected = torch.zeros_like(legal)
+        remain = counts.clone()
+        for j in range(legal.shape[1]-1, -1, -1):
+            if not remain.any():
+                break
+            previous = table[rows, j, (remain-1).clamp_min(0)]
+            include = weights[:, j]*previous
+            exclude = table[rows, j, remain]
+            prob = include/(include+exclude)
+            take = (remain > 0) & (uniforms[:, j] < prob)
+            selected[:, j] = take
+            remain -= take.long()
+        if remain.any() or (selected & ~legal).any():
+            raise ArithmeticError("invalid set")
+    logp = (scores*selected).sum(1)-z.log()
+    return selected, logp
+
+
+def categorical(logp, uniform):
+    if not torch.isfinite(logp.logsumexp(1)).all():
+        raise ArithmeticError("invalid categorical law")
+    with torch.no_grad():
+        cdf = logp.exp().cumsum(1)
+        total = cdf[:, -1]
+        u = torch.minimum(uniform*total, torch.nextafter(total, torch.zeros_like(total)))
+        index = (cdf <= u[:, None]).sum(1)
+    chosen = logp[torch.arange(len(logp)), index]
+    if not torch.isfinite(chosen).all():
+        raise ArithmeticError("impossible categorical choice")
+    return index, chosen
+
+
+def sample(model, states, keys):
     if not states or len(states) != len(keys):
-        raise ValueError("one key per observation required")
-    w, stop, cross = [v.numpy() for v in model(states)]
-    linked = model.linked.numpy()
-    duration = model.duration.numpy()*10
-    common = model.common.numpy()
-    demand = np.stack([np.expm1(s.demand[..., 2]) if s.valid else np.ones((8, 32))
-                       for s in states])[:, model.service.numpy()]
-    n = len(keys)
-    need = model.need
-    caps = np.stack([s.caps for s in states])
-    # Each row fits on at least 22 empty hosts in this environment. At its first
-    # selection at most 21 have been used. Verify this proof's premise at runtime.
-    if ((caps[:, None] >= need[:, None]).all(-1).sum(-1) < len(need)).any():
-        raise ValueError("coverage guarantee unavailable for these quotas")
-    room = caps.copy()
-    rng = [np.random.default_rng(key) for key in keys]
-    orders = np.stack([r.random((33, 22)).argsort(1) for r in rng])
-    coins = np.stack([r.random((33, 22)) for r in rng])
-    temperature = 1. if model.training else model.temperature
-    priority = model.urgency(states)/temperature
-    # A single sampled ranking for all passes with measured demand. On the
-    # initial empty state every order is equally likely and exogenous.
-    noise = np.stack([r.gumbel(size=22) for r in rng])
-    order = np.argsort(-(priority.numpy()+noise), axis=1)
-    valid = np.array([bool(s.valid) for s in states])
-    orders[valid] = order[valid, None, :]
-    order_lp = order_logp(priority, order).numpy()*valid
-    x = np.zeros((n, 22, 32), np.uint8)
-    done = np.zeros((n, 22), bool)
-    lp = order_lp.copy()
-    tape = []
-    for count in range(33):
-        if done.all():
-            break
+        raise ValueError("expected a random key per state")
+    n = len(states)
+    x, values = model(states)
+    random = [np.random.default_rng(k) for k in keys]
+    orders = torch.tensor(np.stack([r.random((2, 22)).argsort(1) for r in random]))
+    noise = torch.tensor(np.stack([r.random((22, 34)) for r in random]))
+    need = torch.from_numpy(model.need)
+    caps = torch.tensor(np.stack([s.caps for s in states]))
+    if ((caps[:, None] >= need[:, None]).all(-1).sum(-1) < 22).any():
+        raise ValueError("insufficient empty hosts for guaranteed coverage")
+    free = caps.clone()
+    rows = torch.arange(n)
+    matrix = torch.zeros((n, 22, 32), dtype=torch.bool)
+    coverage, count, placement = [], [], []
+    for phase in range(2):
         for j in range(22):
-            rows = orders[:, count, j]
-            i = np.flatnonzero(~done[np.arange(n), rows])
-            if not len(i):
-                continue
-            k = rows[i]
-            legal = (room[i] >= need[k, None]).all(-1) & (x[i, k] == 0)
-            if count == 0 and not legal.any(1).all():
-                raise ArithmeticError("no legal coverage")
-            done[i, k] = ~legal.any(1)
-            active = legal.any(1)
-            if not active.any():
-                continue
-            i, k, legal = i[active], k[active], legal[active]
-            prefix = x[i]
-            used = 1-room[i]/caps[i]
-            remain = (room[i]-need[k, None])/caps[i]
-            # Scores depend on the prefix. No target replica count or target utilization.
-            features = np.concatenate((np.ones((*legal.shape, 1)), used, remain,
-                                       prefix.sum(1)[..., None]/8,
-                                       proximity(prefix, k, linked, duration, common, demand[i, k]),
-                                       adjacent_room(k, prefix, room[i], need, linked)),
-                                      2).astype(np.float32)
-            finish = np.column_stack((np.ones(len(i)), np.full(len(i), np.log1p(count)),
-                                      np.full(len(i), count == 1), legal.mean(1))).astype(np.float32)
-            logits = (w[i, k]*features).sum(2) + np.einsum("ij,ijk->ik", cross[i, k], prefix)
-            logits = np.column_stack((logits, (stop[i, k]*finish).sum(1))).astype(float)
-            mask = np.column_stack((legal, np.full(len(i), count > 0)))
-            if not model.training:
-                logits /= model.temperature
-            law = log_distribution(torch.from_numpy(logits), torch.from_numpy(mask)).numpy()
-            weights = np.exp(law)
-            if not np.isfinite(logits).all() or not np.allclose(weights.sum(1), 1, rtol=0, atol=1e-12):
-                raise ArithmeticError(f"invalid choice distribution on pass {count} for {k.tolist()}")
-            cdf = np.cumsum(weights, 1)
-            u = np.minimum(coins[i, count, j]*cdf[:, -1], np.nextafter(cdf[:, -1], 0))
-            choice = (cdf <= u[:, None]).sum(1).astype(np.int64)
-            assert mask[np.arange(len(i)), choice].all()
-            logp = np.log(weights[np.arange(len(i)), choice]/cdf[:, -1])
-            lp[i] += logp
-            if record:
-                tape.append((i, k, mask, features, finish, choice, prefix, logp))
-            end = choice == 32
-            done[i[end], k[end]] = True
-            a, b, c = i[~end], k[~end], choice[~end]
-            room[a, c] -= need[b]
-            x[a, b, c] = 1
-    assert done.all() and x.any(2).all() and (x.transpose(0, 2, 1) @ need <= caps).all()
-    actions = [Action(mat, float(p)) for mat, p in zip(x, lp)]
-    replay = Sample(states, *(np.concatenate(t) for t in zip(*tape)),
-                    temperature, order, order_lp) if record else None
-    return actions, replay
+            stage = orders[:, phase, j]
+            cost = need[stage]
+            legal = (free >= cost[:, None]).all(2) & ~matrix[rows, stage]
+            h = model.decode(x, stage, matrix.float(), (free/caps).float())
+            if phase == 0:
+                # At most 21 hosts have been used before any anchor choice.
+                scores = model.anchor(h).squeeze(-1).double()
+                law = scores.masked_fill(~legal, -torch.inf).log_softmax(1)
+                host, lp = categorical(law, noise[:, j, 0])
+                chosen = F.one_hot(host, 32).bool()
+                coverage.append(lp)
+            else:
+                law = count_log_probs(model.quantity(h.mean(1)), legal.sum(1))
+                k, lp = categorical(law, noise[:, j, 1])
+                count.append(lp)
+                chosen, lp = sample_subset(model.location(h).squeeze(-1), legal, k, noise[:, j, 2:])
+                placement.append(lp)
+            matrix[rows, stage] |= chosen
+            free -= chosen[..., None]*cost[:, None]
+    if (free < 0).any() or not matrix.any(2).all():
+        raise ArithmeticError("invalid layout")
+    decision = Decision(values, *(torch.stack(items).sum(0) for items in (coverage, count, placement)))
+    actions = [Action(m.numpy(), lp) for m, lp in zip(matrix.byte(), decision.logp.detach().tolist())]
+    return actions, decision

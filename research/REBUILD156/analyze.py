@@ -1,13 +1,15 @@
-"""Unsmoothed REBUILD156 evidence, including rejected proposals and failures.
+"""Unsmoothed REBUILD156/157 evidence, including rejected proposals and failures.
 
 Run from the project root:
     python research/REBUILD156/analyze.py --run runs/results/REBUILD156/<run>
-This script reads saved evidence only. It never loads a model or simulator.
+This script reads saved evidence and final tensors only. It never executes a
+policy forward pass, samples a new action or starts a simulator.
 """
 from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -140,6 +142,65 @@ def distribution(matrices, rejected):
                 interpretation="All raw proposals; frequency shifts alone do not prove location learning.")
 
 
+def final_static(run, status):
+    """Inspect final tensors only: no policy forward pass, sampling or simulation."""
+    import torch
+
+    result = {}
+    for seed, metadata in status.get("final", {}).items():
+        path = run / f"{seed}-final.pt"
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != metadata["weights_sha256"]:
+            raise ValueError(f"final weight digest mismatch for seed {seed}")
+        tensors = torch.load(path, map_location="cpu", weights_only=True)
+        logits = tensors["endpoint_logits"].double()
+        probability = logits.sigmoid().numpy()
+        optional = (logits >= 0).numpy()
+        base_logits = tensors.get("coverage_logits")
+        base_probability = np.zeros((22, 32))
+        base = np.zeros((22, 32), dtype=bool)
+        if base_logits is not None:
+            base_probability = base_logits.double().softmax(-1).numpy()
+            base[np.arange(22), base_logits.argmax(-1).numpy()] = True
+        bits = optional | base[None]
+        blocks = bits.reshape(2, 22, 16, 2).sum(3)
+        # Gate choices are shared across stages: total extrema must first sum
+        # within each endpoint block, not sum separate per-stage extrema.
+        total_blocks = blocks.sum(1)
+        expected = base_probability[None] + (1 - base_probability[None]) * probability
+        expected_total_blocks = expected.reshape(2, 22, 16, 2).sum((1, 3))
+        need, caps = tensors["need"].numpy(), tensors["caps"].numpy()
+        use = bits.transpose(0, 2, 1).astype(int) @ need
+        coverage_lower = blocks.min(0).sum(1)
+        violations = np.argwhere(use > caps[None])
+        certificate = bool((coverage_lower >= 1).all() and not len(violations))
+        if certificate != metadata["certificate"]["legal"]:
+            raise ValueError(f"static certificate disagrees with status for seed {seed}")
+        quantiles = [0, .01, .1, .25, .5, .75, .9, .99, 1]
+        item = dict(weights=path.name, weights_sha256=digest, certificate=certificate,
+                    has_categorical_base=base_logits is not None,
+                    raw_optional_hard_copies_per_endpoint=optional.sum((1, 2)).tolist(),
+                    frozen_complete_endpoint_copies=bits.sum((1, 2)).tolist(),
+                    frozen_total_copies_min=int(total_blocks.min(0).sum()),
+                    frozen_total_copies_max=int(total_blocks.max(0).sum()),
+                    frozen_per_stage_copies_min=coverage_lower.tolist(),
+                    frozen_per_stage_copies_max=blocks.max(0).sum(1).tolist(),
+                    frozen_base_slot_per_stage=base.argmax(1).tolist() if base_logits is not None else None,
+                    frozen_endpoint_hamming_distance=int((bits[0] != bits[1]).sum()),
+                    optional_logit_quantiles=dict(zip(map(str, quantiles), np.quantile(logits.numpy(), quantiles).tolist(), strict=True)),
+                    optional_probability_quantiles=dict(zip(map(str, quantiles), np.quantile(probability, quantiles).tolist(), strict=True)),
+                    expected_raw_optional_copies_per_endpoint=probability.sum((1, 2)).tolist(),
+                    expected_stochastic_complete_endpoint_copies=expected.sum((1, 2)).tolist(),
+                    final_stochastic_expected_total_K_gate_envelope=[float(expected_total_blocks.min(0).sum()), float(expected_total_blocks.max(0).sum())],
+                    resource_violations=[dict(endpoint=int(e), slot=int(j), resource=int(q), used=int(use[e, j, q]), capacity=int(caps[j, q])) for e, j, q in violations],
+                    interpretation="Exact frozen gate count extrema; per-stage extrema need not be jointly attainable. Expected stochastic counts describe final parameters, not empirical training means. Physical node permutations preserve all copy counts.")
+        if base_logits is not None:
+            item["categorical_base_mean_entropy_nats"] = float(-(base_probability * np.log(np.maximum(base_probability, np.finfo(float).tiny))).sum(1).mean())
+            item["categorical_base_mean_max_probability"] = float(base_probability.max(1).mean())
+        result[seed] = item
+    return result
+
+
 def summarize(records, raw):
     grouped = defaultdict(list)
     for record in records:
@@ -248,7 +309,7 @@ def development_plot(run, records, colors):
     finish(fig, run / "development_trends.png")
 
 
-def constraint_plot(run, records, colors):
+def constraint_plot(run, records, colors, coverage=False):
     fig, axes = plt.subplots(1, 2, figsize=(12, 4), constrained_layout=True)
     for seed, color in colors.items():
         entries = sorted((r for r in records if str(r["seed"]) == seed and r["kind"] == "constraint"), key=order)
@@ -259,7 +320,8 @@ def constraint_plot(run, records, colors):
                 axes[1].plot(x, [r["hard_copies"][endpoint] for r in entries], marker=".", linestyle=style,
                              color=color, label=f"seed {seed}, endpoint {endpoint}")
     axes[0].set(title="Constraint-only sampled cost: recorded batches", ylabel="Mean certificate violation cost")
-    axes[1].set(title="Thresholded endpoints; NOT physical proposal counts", ylabel="Endpoint copies")
+    axes[1].set(title="Raw optional bits only; categorical base EXCLUDED" if coverage else "Thresholded endpoints; NOT physical proposal counts",
+                ylabel="Hard optional copies (not full matrix K)" if coverage else "Endpoint copies")
     for ax in axes:
         ax.set_xlabel("Constraint update")
         ax.grid(alpha=.2)
@@ -300,13 +362,16 @@ def main():
     colors = {seed: plt.get_cmap("tab10")(i % 10) for i, seed in enumerate(seeds)}
     status_path = args.run / "status.json"
     status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
+    experiment = status.get("experiment", args.run.parent.name)
+    coverage = experiment == "REBUILD157"
     train_rows = [row for identity, rows in raw.items() if identity[1] == "train" for row in rows]
     all_rows = [row for rows in raw.values() for row in rows]
-    analysis = dict(experiment="REBUILD156", interpretation=NOTES, seeds=seeds,
+    analysis = dict(experiment=experiment, interpretation=list(NOTES), seeds=seeds,
                     sources=["metrics.jsonl", *sources], raw_records_missing_from_jsonl=missing,
                     run_state=status.get("state"), run_commit=status.get("commit"),
                     initial_fingerprints=status.get("initial"),
                     final_certificates={seed: data["certificate"] for seed, data in status.get("final", {}).items()},
+                    final_static_parameters=final_static(args.run, status),
                     training_population=population(train_rows), all_saved_populations=population(all_rows),
                     recorded_simulator_calls=status.get("calls"), engine_feedback_updates=status.get("engine_feedback_updates"),
                     stage_summaries=summarize(records, raw),
@@ -316,9 +381,11 @@ def main():
         analysis["sources"].append("status.json")
         if status.get("state") == "completed" and analysis["all_saved_populations"]["simulator_calls"] != status.get("calls"):
             raise ValueError("saved raw simulator calls disagree with completed run status")
+    if coverage:
+        analysis["interpretation"].append("REBUILD157 hard_copies logs count raw optional bits only and exclude the categorical base; actual proposal K is recomputed from proposal_packed. Frozen categorical/optional endpoints differ from stochastic training distributions.")
     training_plot(args.run, records, raw, colors)
     development_plot(args.run, records, colors)
-    constraint_plot(args.run, records, colors)
+    constraint_plot(args.run, records, colors, coverage)
     distribution_plot(args.run, raw, colors)
     if any(identity[1] == "train" for identity in raw):
         analysis["figures"].append("proposal_distributions.png")

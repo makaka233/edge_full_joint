@@ -173,6 +173,9 @@ class Run:
             first = json.loads((self.path/f"{seed}-{kind}-0000.json").read_bytes())["rows"]
             pairing([(r["seed"], r["steps"]) for r in rows+first])
         metrics = dict(seed=seed, kind=kind, update=k, **screen(rows))
+        from training.deployment_feedback import population_accounting
+        metrics.update(accounting=population_accounting(rows),
+                       weighted_s_population="window_or_settled_episodes_only")
         if not k and not holdout:
             from training.rollout import unpack
             flow_checks.check_cold(seed,np.stack([unpack(row["steps"][0]["packed"]) for row in rows]))
@@ -251,13 +254,23 @@ class Run:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting"])
     parser.add_argument("--run", type=Path)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == "accounting":
+        if args.input is None or args.run or args.seed is not None or args.draw:
+            parser.error("accounting requires --input containing saved evaluation rows")
+        from training.deployment_feedback import population_accounting
+        saved = json.loads(args.input.read_bytes())
+        result = population_accounting(saved["rows"])
+        result.update(input=str(args.input), input_sha256=sha(args.input),
+                      audit_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip())
+        print(json.dumps(result, indent=2))
+        return
     cfg = json.loads(CONFIG.read_bytes()) | json.loads(FLOW_CONFIG.read_bytes())
     root = ROOT
     if args.command in ("status","audit"):

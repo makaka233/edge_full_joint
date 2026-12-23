@@ -68,3 +68,62 @@ def outcome(steps, horizon):
     if not isclose(fsum(delta), area, rel_tol=1e-12, abs_tol=1e-6):
         raise ArithmeticError("area mismatch")
     return Outcome(status, reason, arrived, r["pending"], area, tuple(delta), horizon)
+
+
+def population_accounting(rows):
+    """Keep every observed request, including stopped and unfinished episodes.
+
+    Observed residence is not a prediction of the unobserved suffix. Request
+    quantiles cannot be recovered from the aggregate reports stored by the DLL.
+    This is reporting only: it supplies no reward or policy input.
+    """
+    if not rows:
+        raise ValueError("empty evaluation population")
+    counts = dict.fromkeys(("settled", "window", "risk", "interrupted"), 0)
+    arrived = completed = pending = 0
+    delay, age, areas = [], [], []
+    for row in rows:
+        status = row["status"]
+        if status not in counts or not row["steps"]:
+            raise ValueError("missing outcome or final report")
+        # Legacy files do not store horizon. A window ends at its recorded
+        # decision count; other statuses must obey the full 168-period task.
+        horizon = len(row["steps"]) if status == "window" else PERIODS
+        audited = outcome(row["steps"], horizon)
+        if audited.status != status:
+            raise ValueError("outcome label disagrees with audited trajectory")
+        report = row["steps"][-1]["report"]
+        a, c, p = (report[k] for k in ("arrived", "completed", "pending"))
+        d, g = report["delay"], report["age"]
+        if (any(not isinstance(v, int) or isinstance(v, bool) or v < 0 for v in (a, c, p))
+                or a != c+p or a != row["arrivals"] or p != row["pending"]
+                or not all(isfinite(v) and v >= 0 for v in (d, g, row["area"]))
+                or not isclose(d+g, row["area"], rel_tol=1e-8, abs_tol=1e-6)
+                or not isclose(audited.area, row["area"], rel_tol=1e-8, abs_tol=1e-6)
+                or (status == "settled" and (p or g or not report["done"]))
+                or (report["done"] and status != "settled")):
+            raise ValueError("inconsistent population accounting")
+        counts[status] += 1
+        arrived += a
+        completed += c
+        pending += p
+        delay.append(d)
+        age.append(g)
+        areas.append(row["area"])
+    total = fsum(areas)
+    all_settled = counts["settled"] == len(rows)
+    return dict(
+        episodes=len(rows), outcomes=counts,
+        protected_stop_fraction=counts["risk"]/len(rows),
+        observed_arrivals=arrived, observed_completions=completed,
+        pending=pending, completed_delay_seconds=fsum(delay),
+        unfinished_age_seconds=fsum(age), observed_residence_seconds=total,
+        observed_residence_per_arrival_s=total/arrived if arrived else None,
+        completed_requests_mean_s=fsum(delay)/completed if completed else None,
+        all_episodes_naturally_settled=all_settled,
+        full_population_end_to_end_mean_s=total/arrived if all_settled and arrived else None,
+        request_delay_quantiles_s=None,
+        quantiles_unavailable_reason="Only request counts and delay sums were recorded.",
+        interpretation=("Observed residence includes failures and unfinished ages. "
+                        "Different stopping times give different observed populations; "
+                        "this ratio is not full-horizon end-to-end latency."))

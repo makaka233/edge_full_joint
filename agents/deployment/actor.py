@@ -63,7 +63,7 @@ class Attention(nn.Module):
 
 class AgentD(nn.Module):
     """Emit the parameters of a joint distribution, without evaluating candidate layouts."""
-    def __init__(self, catalog, routes, seed, dim=24, temperature=0.5):
+    def __init__(self, catalog, routes, seed, dim=24, temperature=0.30):
         super().__init__()
         if temperature <= 0:
             raise ValueError("temperature must be positive")
@@ -111,6 +111,9 @@ class AgentD(nn.Module):
         # observed load affects competition for limited placement capacity.
         self.priority = nn.Linear(5, 1, bias=False)
         nn.init.zeros_(self.priority.weight)
+        self.adjacent = nn.Linear(16, 2)
+        nn.init.zeros_(self.adjacent.weight)
+        nn.init.zeros_(self.adjacent.bias)
 
     def urgency(self, states):
         signals = torch.from_numpy(np.stack([s.demand for s in states]))
@@ -140,7 +143,7 @@ class AgentD(nn.Module):
         z = self.pair(f)
         pool = z.mean(2)
         together = torch.tanh(self.coexist(pool) @ self.peer(pool).transpose(1, 2))
-        return self.place(z), self.finish(pool), together
+        return torch.cat((self.place(z), self.adjacent(z)), -1), self.finish(pool), together
 
     def act(self, obs, valid, frame, key):
         from .distribution import sample

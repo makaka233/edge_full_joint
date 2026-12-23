@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD, State
-from agents.deployment.distribution import log_distribution, order_logp, sample
+from agents.deployment.distribution import adjacent_room, log_distribution, order_logp, sample
 from training.deployment import CONFIG, fingerprint, setup
 from training.deployment_feedback import NOMINAL
 from training.environment import Environment
@@ -28,6 +28,18 @@ class TestDeployment(TestCase):
         self.assertNotEqual(fingerprint(a), fingerprint(b))
         self.assertEqual(fingerprint(a), fingerprint(self.new()))
         self.assertFalse(torch.optim.Adam(a.parameters()).state)
+
+    def test_adjacent_room_is_only_a_feature(self):
+        model = self.new()
+        prefix = np.zeros((2,22,32), np.uint8)
+        prefix[0,1,2] = 1
+        free = np.broadcast_to([40,640], (2,32,2)).copy()
+        free[:,1,1] = 200
+        x = adjacent_room(np.array([0,21]), prefix, free, model.need, model.linked.numpy())
+        self.assertFalse(x[0,:,0].any())
+        self.assertFalse(x[1,:,1].any())
+        self.assertTrue(x[0,0,1])
+        self.assertFalse(x[0,1,1] or x[0,2,1])
 
     def test_extreme_log_odds(self):
         logits = torch.tensor([[3000., -4000., 1e6]], requires_grad=True)

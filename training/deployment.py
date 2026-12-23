@@ -97,7 +97,8 @@ class Run:
             blocks.append(dict(period=start+1, **result))
             self.meta["latest_block"] = blocks[-1]
         rows, tapes = rollout(self.dll, self.pool, model, seeds, count, horizon,
-                              {"train":14701, "dev":14702, "eval":14703, "stream":14704}[kind],
+                              {"train":14701, "dev":14702, "eval":14703, "stream":14704,
+                               "holdout":14705}[kind],
                               self.reserve, record=training, progress=progress,
                               on_block=consume if kind=="stream" else None)
         metrics = screen(rows)
@@ -147,12 +148,17 @@ class Run:
         for seed, (agent, _) in arms.items():
             self.meta["final"][seed] = fingerprint(agent)
             torch.save(agent.state_dict(), self.path/f"{seed}.pt")
-            initial = AgentD(self.cat, self.routes, seed)
-            assert fingerprint(initial) == self.meta["initial"][seed]
-            a = self.unit(initial, seed, "eval", 0, c["test_seeds"], 1, 168)
-            b = self.unit(agent, seed, "eval", c["batches"], c["test_seeds"], 1, 168)
-            self.meta["assessment"][seed] = assess(a, b, c["test_seeds"])
-            self.save()
+        for kind, seeds in (("eval", c["test_seeds"]), ("holdout", c["holdout_seeds"])):
+            results = {}
+            for seed, (agent, _) in arms.items():
+                initial = AgentD(self.cat, self.routes, seed)
+                assert fingerprint(initial) == self.meta["initial"][seed]
+                a = self.unit(initial, seed, kind, 0, seeds, 1, 168)
+                b = self.unit(agent, seed, kind, c["batches"], seeds, 1, 168)
+                assert fingerprint(agent) == self.meta["final"][seed]
+                results[seed] = assess(a, b, seeds)
+                self.meta["assessment"][kind] = results
+                self.save()
         self.meta["state"] = "done"
         self.save()
 

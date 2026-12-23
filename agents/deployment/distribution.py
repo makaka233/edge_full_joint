@@ -59,6 +59,17 @@ class Action:
     logp: float
 
 
+def adjacent_room(stage, prefix, room, need, linked):
+    """Additional colocations that remain possible after selecting this host."""
+    neighbors = stage[:, None] + np.array([-1, 1])
+    peers = neighbors.clip(0, 21)
+    valid = (neighbors == peers) & linked[stage[:, None], peers]
+    free = room-need[stage, None]
+    fits = (free[:, None] >= need[peers, None]).all(-1)
+    occupied = prefix[np.arange(len(stage))[:, None], peers]
+    return (valid[..., None] & fits & (occupied == 0)).transpose(0, 2, 1)
+
+
 @dataclass
 class Sample:
     states: list
@@ -146,7 +157,8 @@ def sample(model, states, keys, record=False):
             # Scores depend on the prefix. No target replica count or target utilization.
             features = np.concatenate((np.ones((*legal.shape, 1)), used, remain,
                                        prefix.sum(1)[..., None]/8,
-                                       proximity(prefix, k, linked, duration, common, demand[i, k])),
+                                       proximity(prefix, k, linked, duration, common, demand[i, k]),
+                                       adjacent_room(k, prefix, room[i], need, linked)),
                                       2).astype(np.float32)
             finish = np.column_stack((np.ones(len(i)), np.full(len(i), np.log1p(count)),
                                       np.full(len(i), count == 1), legal.mean(1))).astype(np.float32)

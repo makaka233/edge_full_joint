@@ -252,15 +252,204 @@ class Run:
         self.save()
 
 
+def block_run(config_path, folder=None):
+    """REBUILD156 fresh run. Static constraint feedback then real physical RL."""
+    from agents.deployment.actor import BlockAgentD
+    from agents.deployment.distribution import block_certificate
+    from training.learning import block_constraint_terms
+    from training.rollout import block_rollout
+    cfg = json.loads(config_path.read_bytes())
+    if cfg["experiment"] != "REBUILD156" or cfg["horizon"] not in range(1, 169):
+        raise ValueError("invalid block protocol")
+    ids = cfg["development_seeds"]+cfg["test_seeds"]
+    if len(set(ids)) != len(ids) or any(s in range(cfg["train_start"], cfg["train_start"]+cfg["updates"]*cfg["lanes"]) for s in ids):
+        raise ValueError("overlapping scenario splits")
+    dll, catalog, routes = setup(cfg)
+    with Environment(dll, 156900001, 168, occupancy=True) as env:
+        caps = env.resources()[32:96].reshape(2, 32).T.astype(int)
+    base = Path("runs/results/REBUILD156")
+    folder = folder or base/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
+    if folder.resolve().parent != base.resolve():
+        raise ValueError("run must be a direct child of REBUILD156 results")
+    folder.mkdir(parents=True, exist_ok=False)
+    paths = [config_path, *Path("agents/deployment").glob("*.py"), *Path("training").glob("*.py")]
+    meta = dict(experiment="REBUILD156", state="running", pid=os.getpid(), config=cfg,
+                commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                source={str(p):sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
+                initial={}, final={}, calls=0, policy_updates=0, engine_feedback_updates=0, started=time.time())
+    start = time.monotonic()
+    def save():
+        meta["elapsed"] = time.monotonic()-start
+        write(folder/"status.json", meta)
+    def budget(reserve=0):
+        if meta["calls"]+reserve > cfg["max_calls"] or time.monotonic()-start > cfg["max_seconds"]:
+            raise TimeoutError("registered block experiment budget reached")
+    def log(record):
+        with (folder/"metrics.jsonl").open("a", encoding="utf8") as f:
+            print(json.dumps(record, allow_nan=False), file=f)
+        print(json.dumps(record, allow_nan=False), flush=True)
+        save()
+    def certificate(model):
+        return block_certificate(model.endpoint_logits.detach() >= 0, model.need, model.caps)
+    def summary(rows):
+        n = sum(r["arrivals"] for r in rows)
+        return dict(episodes=len(rows), illegal=sum(r["status"] == "illegal" for r in rows),
+                    risk=sum(r["status"] == "risk" for r in rows),
+                    windows=sum(r["status"] in ("window", "settled") for r in rows),
+                    settled=sum(r["status"] == "settled" for r in rows),
+                    pending=sum(r["pending"] for r in rows),
+                    observed_residence_per_arrival_s=sum(r["area"] for r in rows)/n if n else None,
+                    full_end_to_end_s=sum(r["area"] for r in rows)/n
+                    if n and all(r["status"] == "settled" for r in rows) else None,
+                    mean_cost=float(np.mean([r["cost"] for r in rows]))
+                    if all(r["cost"] is not None for r in rows) else None)
+    def evaluate(model, seed, update, final=False, stage="physical"):
+        evaluation_seeds = cfg["test_seeds"] if final else cfg["development_seeds"]
+        budget(len(evaluation_seeds)*(cfg["evaluation_horizon"]+(3 if cfg["evaluation_horizon"] == 168 else 0)))
+        with torch.no_grad():
+            _, rows = block_rollout(dll, model.eval(), cfg["test_seeds"] if final else cfg["development_seeds"],
+                                    cfg["evaluation_horizon"], 15603 if final else 15602, frozen=True)
+        meta["calls"] += sum(r["calls"] for r in rows)
+        tag = "test" if final else "dev"
+        metrics = dict(kind=tag, seed=seed, update=update, stage=stage, certificate=certificate(model)["legal"], **summary(rows))
+        write(folder/f"{seed}-{tag}-{stage}-{update:04}.json", dict(metrics=metrics, rows=rows))
+        log(metrics)
+        return metrics
+    save()
+    try:
+        for seed in cfg["seeds"]:
+            model = BlockAgentD(catalog, routes, caps, seed)
+            meta["initial"][str(seed)] = fingerprint(model)
+            others = [p for p in model.parameters() if p is not model.endpoint_logits]
+            opt = torch.optim.Adam([dict(params=[model.endpoint_logits], lr=cfg["decoder_rate"]),
+                                    dict(params=others, lr=cfg["learning_rate"])])
+            assert not opt.state
+            rng = torch.Generator().manual_seed(seed+700000)
+            evaluate(model, seed, 0, stage="initial")
+            for k in range(1, cfg["constraint_updates"]+1):
+                budget()
+                with torch.no_grad():
+                    bits = torch.rand((cfg["constraint_batch"], 2, 22, 32), generator=rng) < model.endpoint_logits.sigmoid()
+                    costs, delta = block_constraint_terms(bits, model.need, model.caps)
+                loss = (model.endpoint_logits.sigmoid().double()*delta.mean(0)).sum()
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                opt.step()
+                if k % 32 == 0 or k == cfg["constraint_updates"]:
+                    cert = certificate(model)
+                    log(dict(kind="constraint", seed=seed, update=k, mean_cost=float(costs.mean()),
+                             certificate=cert["legal"], hard_copies=(model.endpoint_logits >= 0).sum((1,2)).tolist(),
+                             missing=len(cert["missing_stages"]), excess=len(cert["resource_violations"])))
+                    if cert["legal"]:
+                        break
+            evaluate(model, seed, 0, stage="constraint")
+            for k in range(1, cfg["updates"]+1):
+                budget(cfg["lanes"]*(cfg["horizon"]+(3 if cfg["horizon"] == 168 else 0)))
+                model.train()
+                scenes = list(range(cfg["train_start"]+(k-1)*cfg["lanes"], cfg["train_start"]+k*cfg["lanes"]))
+                decisions, rows = block_rollout(dll, model, scenes, cfg["horizon"], seed+15601)
+                meta["calls"] += sum(r["calls"] for r in rows)
+                if any(row["cost"] is None for row in rows):
+                    write(folder/f"{seed}-interrupted-{k:04}.json", dict(rows=rows))
+                    raise RuntimeError("unsettled suffix has unknown cost; evidence saved, no policy update")
+                phy = model.endpoint_logits.sum()*0
+                critic = phy
+                constraint = phy
+                copied = []
+                for row in rows:
+                    for idx, lane in row["decision_refs"]:
+                        d = decisions[idx]
+                        advantage = d.value.new_tensor(row["cost"])-d.value[lane].detach()
+                        phy = phy + advantage*d.logp[lane]/len(rows)
+                        critic = critic + (d.value[lane]-row["cost"]).square()/len(rows)
+                        copied.append(int(d.matrices[lane].sum()))
+                for d in decisions:
+                    with torch.no_grad():
+                        _, delta = block_constraint_terms(d.bits, model.need, model.caps)
+                    constraint = constraint+(model.endpoint_logits.sigmoid().double()*delta.sum(0)).sum()/len(rows)
+                opt.zero_grad(set_to_none=True)
+                policy_decoder_gradient = torch.autograd.grad(phy, model.endpoint_logits, retain_graph=True)[0]
+                loss = phy + .5*critic + cfg["constraint_weight"]*constraint
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_([model.endpoint_logits], 10, error_if_nonfinite=True)
+                torch.nn.utils.clip_grad_norm_(others, 1, error_if_nonfinite=True)
+                opt.step()
+                executed_calls = sum(r["calls"] for r in rows)
+                meta["policy_updates"] += 1
+                meta["engine_feedback_updates"] += int(executed_calls > 0)
+                metrics = dict(kind="train", seed=seed, update=k, **summary(rows),
+                               mean_copies=float(np.mean(copied)), reward=-float(np.mean([r["cost"] for r in rows])),
+                               executed_calls=executed_calls,
+                               policy_decoder_gradient=float(policy_decoder_gradient.norm()),
+                               certificate=certificate(model)["legal"])
+                write(folder/f"{seed}-train-{k:04}.json", dict(metrics=metrics, rows=rows))
+                log(metrics)
+                if k in cfg["checkpoints"]:
+                    evaluate(model, seed, k)
+            cert = certificate(model)
+            test = evaluate(model, seed, cfg["updates"], final=True)
+            weights = folder/f"{seed}-final.pt"
+            torch.save(model.state_dict(), weights)
+            meta["final"][str(seed)] = dict(certificate=cert, weights_sha256=sha(weights),
+                                             fingerprint=fingerprint(model), test=test)
+            save()
+        if len(set(meta["initial"].values())) != len(cfg["seeds"]):
+            raise ArithmeticError("initialization reuse")
+        meta["state"] = "completed"
+        meta["research_goal"] = "unmet_or_unverified"
+    except BaseException as exc:
+        meta.update(state="stopped", error=repr(exc), research_goal="unmet_or_unverified")
+        raise
+    finally:
+        save()
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block"])
+    parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == "train-block":
+        if args.input or args.seed is not None or args.draw:
+            parser.error("block training always creates fresh models; no weights or resume arguments")
+        print(block_run(args.config, args.run))
+        return
+    if args.command in ("status-block", "predict-block"):
+        root156 = Path("runs/results/REBUILD156")
+        last = max(root156.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
+        folder = args.run or (last.parent if last else None)
+        if folder is None:
+            print(json.dumps(dict(state="not_started")))
+            return
+        status = json.loads((folder/"status.json").read_bytes())
+        if args.command == "status-block":
+            print(json.dumps(status, indent=2))
+            return
+        if args.seed is None or args.input is None:
+            parser.error("predict-block requires --run --seed --input")
+        from agents.deployment.actor import BlockAgentD, State
+        from agents.deployment.distribution import block_certificate, block_sample
+        final = status["final"][str(args.seed)]
+        weights = folder/f"{args.seed}-final.pt"
+        if status["state"] != "completed" or not final["certificate"]["legal"] or sha(weights) != final["weights_sha256"]:
+            raise ValueError("model is incomplete, uncertified or has changed")
+        dll, cat, routes = setup(status["config"])
+        with np.load(args.input, allow_pickle=False) as data:
+            state = State.read(data["obs"], int(data["valid"]), data["frame"])
+        model = BlockAgentD(cat, routes, state.caps, args.seed)
+        model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
+        if not block_certificate(model.endpoint_logits.detach() >= 0, model.need, model.caps)["legal"]:
+            raise ValueError("final integer certificate failed")
+        with torch.no_grad():
+            action = block_sample(model.eval(), [state], [[args.draw]], frozen=True)[0][0]
+        print(json.dumps(dict(matrix=action.action.tolist(), path_log_probability=action.logp)))
+        return
     if args.command == "accounting":
         if args.input is None or args.run or args.seed is not None or args.draw:
             parser.error("accounting requires --input containing saved evaluation rows")

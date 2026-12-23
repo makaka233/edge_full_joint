@@ -308,3 +308,55 @@ def update(model, optimizer, transitions, next_states, config, *, eligibility=No
                 copies=sum(sum(r["copies"]) for r in data)/len(data),
                 residence_s=sum(r["delta"] for r in data),
                 arrivals=sum(r["arrivals"] for r in data))
+
+
+def block_constraint_terms(bits, need, caps):
+    """Cost and exact conditional bit differences for the two-endpoint certificate.
+
+    bits: (batch, 2, 22, 32), with adjacent canonical columns forming 16 blocks.
+    need: (22, 2), RAM/SSD per stage. caps: (32, 2) or (batch, 32, 2).
+    Cost is mean stage coverage deficit plus mean normalized resource excess
+    over both endpoints, all 32 columns and both resources (128 terms).
+
+    Returns float64 cost (batch,) and delta (batch, 2, 22, 32), where each
+    delta is C(bit=1)-C(bit=0) conditional on all other sampled bits. Only row
+    counts and local resource totals are updated algebraically; no alternative
+    deployment is constructed, selected, executed, or returned.
+    """
+    bits = torch.as_tensor(bits)
+    if bits.ndim != 4 or bits.shape[1:] != (2, 22, 32) or not len(bits):
+        raise ValueError("expected nonempty endpoint bits with shape (batch,2,22,32)")
+    if not ((bits == 0) | (bits == 1)).all():
+        raise ValueError("endpoint bits must be binary")
+    x = bits.detach().to(dtype=torch.float64)
+    need = torch.as_tensor(need, device=x.device, dtype=x.dtype)
+    caps = torch.as_tensor(caps, device=x.device, dtype=x.dtype)
+    if need.shape != (22, 2) or caps.shape not in ((32, 2), (len(x), 32, 2)):
+        raise ValueError("invalid stage requirements or endpoint capacities")
+    if (not torch.isfinite(need).all() or not torch.isfinite(caps).all()
+            or (need < 0).any() or (caps <= 0).any()):
+        raise ValueError("invalid resource values")
+    if caps.ndim == 2:
+        caps = caps.expand(len(x), -1, -1)
+
+    counts = x.reshape(len(x), 2, 22, 16, 2).sum(-1)
+    cover = counts.amin(1).sum(-1)
+    use = torch.einsum("beij,iq->bejq", x, need)
+    cost = (1-cover).clamp_min(0).mean(1)
+    cost = cost + (use/caps[:, None]-1).clamp_min(0).mean((1, 2, 3))
+
+    own = counts.repeat_interleave(2, dim=-1)
+    other = counts.flip(1).repeat_interleave(2, dim=-1)
+    without = own-x
+    base = cover[:, None, :, None]-torch.minimum(own, other)
+    cover0 = base+torch.minimum(without, other)
+    cover1 = base+torch.minimum(without+1, other)
+    delta = ((1-cover1).clamp_min(0)-(1-cover0).clamp_min(0))/22
+
+    demand = need[None, None, :, None, :]
+    used0 = use[:, :, None]-x[..., None]*demand
+    limit = caps[:, None, None]
+    excess0 = (used0/limit-1).clamp_min(0)
+    excess1 = ((used0+demand)/limit-1).clamp_min(0)
+    delta = delta+(excess1-excess0).sum(-1)/128
+    return cost, delta

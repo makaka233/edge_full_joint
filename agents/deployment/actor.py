@@ -190,3 +190,66 @@ class AgentD(nn.Module):
     def act(self, obs, valid, frame, key):
         from .distribution import sample
         return sample(self, [State.read(obs, valid, frame)], [key])[0][0]
+
+
+class BlockAgentD(nn.Module):
+    """Fresh graph policy with learned binary endpoints and sixteen shared gates."""
+    def __init__(self, catalog, routes, caps, seed, dim=24):
+        super().__init__()
+        torch.manual_seed(seed)
+        caps = np.asarray(caps, dtype=np.int64)
+        order = np.lexsort((caps[:, 1], caps[:, 0]))
+        self.register_buffer("caps", torch.tensor(caps[order], dtype=torch.long))
+        self.register_buffer("need", torch.tensor(catalog.stages[:, 6:8], dtype=torch.long))
+        self.register_buffer("service", torch.tensor(catalog.stages[:, 0], dtype=torch.long))
+        self.register_buffer("spec156", torch.tensor(catalog.stages[:, [1, 2, 6, 7]] /
+                                                     [2, 3, 24, 328], dtype=torch.float32))
+        self.register_buffer("routes156", torch.tensor(routes, dtype=torch.float32))
+        self.register_buffer("path_time156", torch.tensor(
+            (routes / catalog.links[None, None, :, 2]).sum(-1), dtype=torch.float32))
+        # No preferred count, service or host; all decoder entries start random.
+        self.endpoint_logits = nn.Parameter(torch.randn(2, 22, 32) * .25)
+        self.input156 = nn.Sequential(nn.Linear(16, dim), nn.SiLU(), nn.LayerNorm(dim))
+        self.node_id156 = nn.Embedding(32, dim)
+        self.stage_id156 = nn.Embedding(22, dim)
+        self.node_q156 = nn.Linear(dim, dim)
+        self.node_k156 = nn.Linear(dim, dim)
+        self.node_v156 = nn.Linear(dim, dim)
+        self.path156 = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+        self.stage_attention156 = nn.MultiheadAttention(dim, 4, batch_first=True)
+        self.norm156 = nn.LayerNorm(dim)
+        self.rank156 = nn.Sequential(nn.Linear(22*dim, 64), nn.SiLU(), nn.Linear(64, 1))
+        self.gates156 = nn.Sequential(nn.Linear(22*32*dim, 64), nn.SiLU(), nn.Linear(64, 16))
+        self.value156 = nn.Sequential(nn.Linear(54*dim, 64), nn.SiLU(), nn.Linear(64, 1))
+
+    def forward(self, states):
+        def batch(name):
+            return torch.from_numpy(np.stack([getattr(s, name) for s in states]))
+        b = len(states)
+        stats = []
+        for state in states:
+            if state.valid:
+                h = state.history[:state.valid]
+                stats.append(np.concatenate((h[-1], h.mean(0)), -1))
+            else:
+                stats.append(np.zeros((32, 8, 4), dtype=np.float32))
+        hist = torch.from_numpy(np.stack(stats)).transpose(1, 2)[:, self.service]
+        features = torch.cat((batch("nodes")[:, None].expand(-1, 22, -1, -1),
+                              batch("work")[:, :, None].expand(-1, -1, 32, -1),
+                              self.spec156[None, :, None].expand(b, -1, 32, -1),
+                              hist, batch("previous")[..., None]), -1)
+        pair = self.input156(features)
+        pair = pair + self.node_id156.weight[None, None] + self.stage_id156.weight[None, :, None]
+        nodes, stages = pair.mean(1), pair.mean(2)
+        edge_load = torch.einsum("ijl,bl->bij", self.routes156, batch("links"))
+        edge = torch.stack((self.path_time156.expand(b, -1, -1)*1000, edge_load), -1)
+        scores = self.node_q156(nodes) @ self.node_k156(nodes).transpose(1, 2) / nodes.shape[-1]**.5
+        nodes = nodes + (scores+self.path156(edge).squeeze(-1)).softmax(-1) @ self.node_v156(nodes)
+        stages = stages + self.stage_attention156(stages, stages, stages, need_weights=False)[0]
+        pair = self.norm156(pair + nodes[:, None] + stages[:, :, None])
+        rank = self.rank156(pair.transpose(1, 2).reshape(b, 32, -1)).squeeze(-1)
+        gates = self.gates156(pair.flatten(1))
+        value = self.value156(torch.cat((nodes, stages), 1).detach().flatten(1)).flatten()
+        if not all(torch.isfinite(v).all() for v in (gates, rank, value, self.endpoint_logits)):
+            raise ArithmeticError("nonfinite block policy")
+        return gates, rank, value

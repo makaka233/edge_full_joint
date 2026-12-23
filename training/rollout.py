@@ -312,3 +312,115 @@ def screen(rows):
                 under_one=len(ordinary),conditional_s=sum(r["area"] for r in ordinary)/
                 sum(r["arrivals"] for r in ordinary) if ordinary else None,
                 peak_pending=max(r["peak_pending"] for r in rows))
+
+
+def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False):
+    """One proposal per active lane and period; illegal proposals end the lane.
+
+    The native environment always retains the 168-period physical definition.
+    Shorter horizons are observation windows, not natural settlement. Decisions
+    retain their graphs for the caller's update; this function never optimizes.
+    """
+    from agents.deployment.distribution import block_sample
+
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or not 1 <= horizon <= PERIODS:
+        raise ValueError("block horizon must be between 1 and 168")
+    seeds = list(seeds)
+    if not seeds:
+        raise ValueError("block rollout requires at least one seed")
+    need = model.need.detach().cpu().numpy() if isinstance(model.need, torch.Tensor) else np.asarray(model.need)
+    if need.shape != (22, 2) or not np.isfinite(need).all() or (need < 0).any():
+        raise ValueError("invalid stage resource requirements")
+    decisions = []
+    records = [dict(seed=int(seed), steps=[], decision_refs=[], proposal_packed=[],
+                    status="window" if horizon < PERIODS else "interrupted",
+                    area=0., arrivals=0, pending=0, seconds=0., cost=0.,
+                    illegal_violation=0., calls=0, reason=0, terminal=False)
+               for seed in seeds]
+    with ExitStack() as stack:
+        envs = [stack.enter_context(Environment(dll, int(seed), PERIODS, occupancy=True)) for seed in seeds]
+        active = list(range(len(seeds)))
+        last_actions = [None] * len(seeds)
+        for period in range(horizon):
+            if not active:
+                break
+            states = [observe(envs[i]) for i in active]
+            keys = [[stream, int(seeds[i]), period] for i in active]
+            actions, decision = block_sample(model, states, keys, frozen=frozen)
+            if len(actions) != len(active):
+                raise ArithmeticError("sampler returned the wrong number of proposals")
+            d_index = len(decisions)
+            decisions.append(decision)
+            following = []
+            for local, (i, action, state) in enumerate(zip(active, actions, states, strict=True)):
+                row, env = records[i], envs[i]
+                matrix = action.action
+                if (matrix.shape != (22, 32) or matrix.dtype != np.uint8
+                        or not matrix.flags.c_contiguous or (matrix > 1).any()):
+                    raise ValueError("malformed block action")
+                raw = matrix.tobytes()
+                row["decision_refs"].append((d_index, local))
+                row["proposal_packed"].append(np.packbits(matrix).tobytes().hex())
+                quota = np.asarray(state.caps)
+                if quota.shape != (32, 2) or not np.isfinite(quota).all() or (quota <= 0).any():
+                    raise ValueError("invalid observed node quotas")
+                use = matrix.astype(np.int64).T @ need
+                violation = float((matrix.sum(1) == 0).sum() + np.maximum(use / quota - 1, 0).sum())
+                before_audit = env.report()
+                rejected = None
+                try:
+                    env.validate_layout(matrix)
+                except RuntimeError as exc:
+                    rejected = exc
+                if matrix.tobytes() != raw or env.report() != before_audit:
+                    raise ArithmeticError("legality audit changed the action or physical state")
+                if rejected is not None:
+                    if violation <= 0:
+                        raise rejected
+                    row.update(status="illegal", illegal_violation=violation, terminal=True)
+                    continue
+                if violation > 0:
+                    raise ArithmeticError("native audit accepted a resource or coverage violation")
+                previous = (row["arrivals"], row["area"])
+                step = advance(env, action, period, previous)
+                if matrix.tobytes() != raw:
+                    raise ArithmeticError("block action changed during execution")
+                row["steps"].append(step)
+                row["calls"] += 1
+                last_actions[i] = action
+                report, risk = step["report"], step["risk"]
+                row.update(area=risk["area"], arrivals=report["arrived"], pending=report["pending"],
+                           seconds=report["time"], reason=risk["reason"])
+                if risk["reason"]:
+                    row.update(status="risk", terminal=True)
+                elif report["done"]:
+                    row.update(status="settled", terminal=True)
+                else:
+                    following.append(i)
+            active = following
+        if horizon == PERIODS:
+            for i in active:
+                row, action = records[i], last_actions[i]
+                raw = action.action.tobytes()
+                for _ in range(3):
+                    step = advance(envs[i], action, PERIODS, (row["arrivals"], row["area"]))
+                    if action.action.tobytes() != raw:
+                        raise ArithmeticError("block tail action changed during execution")
+                    row["steps"].append(step)
+                    row["calls"] += 1
+                    report, risk = step["report"], step["risk"]
+                    row.update(area=risk["area"], arrivals=report["arrived"], pending=report["pending"],
+                               seconds=report["time"], reason=risk["reason"])
+                    if risk["reason"] or report["done"]:
+                        row.update(status="risk" if risk["reason"] else "settled", terminal=True)
+                        break
+        for row in records:
+            if row["status"] == "illegal":
+                row["cost"] = 2. + row["illegal_violation"]
+            elif row["status"] == "risk":
+                row["cost"] = 2. - min(row["seconds"] / (7200 * horizon), 1.)
+            elif row["status"] == "interrupted":
+                row["cost"] = None
+            else:
+                row["cost"] = row["area"] / AREA_LIMIT
+    return decisions, records

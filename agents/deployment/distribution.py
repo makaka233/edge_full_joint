@@ -257,3 +257,140 @@ def sample(model, states, keys, clock=None):
         a.flags.writeable = False
         actions.append(Action(a,p))
     return actions,decision
+
+
+@dataclass
+class BlockDecision:
+    """One augmented random path, not a matrix marginal probability."""
+    endpoint_logp_per_bit: torch.Tensor
+    gate_logp: torch.Tensor
+    rank_logp: torch.Tensor
+    value: torch.Tensor
+    bits: torch.Tensor
+    gates: torch.Tensor
+    canon_matrix: torch.Tensor
+    matrices: torch.Tensor
+    states: object
+    slot_to_node: torch.Tensor
+
+    @property
+    def logp(self):
+        return (self.endpoint_logp_per_bit.sum((1, 2, 3))
+                + self.gate_logp.sum(1) + self.rank_logp)
+
+
+def _block_integers(value, shape, name, *, positive=False):
+    if isinstance(value, torch.Tensor):
+        value = value.detach().cpu().numpy()
+    raw = np.asarray(value)
+    if (raw.shape != shape or not np.isfinite(raw).all()
+            or (raw < (1 if positive else 0)).any()
+            or (raw > np.iinfo(np.int64).max // 22).any()
+            or not np.equal(raw, np.floor(raw)).all()):
+        raise ValueError(f"invalid {name}")
+    return raw.astype(np.int64)
+
+
+def block_certificate(bits, need, caps):
+    """Read-only sufficient certificate for every combination of 16 gates.
+
+    Each gate chooses one of two learned two-column endpoints. Both endpoint
+    columns must fit; each row's sum of blockwise minimum coverage must be >=1.
+    No gate enumeration, action generation, parameter or bit modification.
+    """
+    b = _block_integers(bits, (2, 22, 32), "endpoint bits")
+    if (b > 1).any():
+        raise ValueError("endpoint bits must be binary")
+    costs = _block_integers(need, (22, 2), "stage requirements")
+    quotas = _block_integers(caps, (32, 2), "node quotas", positive=True)
+    used = b.transpose(0, 2, 1) @ costs
+    coverage = b.reshape(2, 22, 16, 2).sum(3).min(0).sum(1)
+    bad = np.argwhere(used > quotas[None])
+    return dict(legal=bool((coverage >= 1).all() and not len(bad)),
+                coverage_lower=coverage.tolist(),
+                column_ram_max=used[..., 0].max(0).tolist(),
+                column_ssd_max=used[..., 1].max(0).tolist(),
+                missing_stages=np.flatnonzero(coverage < 1).tolist(),
+                resource_violations=[dict(endpoint=int(e), slot=int(j), resource=int(r),
+                                          used=int(used[e, j, r]), capacity=int(quotas[j, r]))
+                                     for e, j, r in bad])
+
+
+def block_sample(model, states, keys, frozen=False):
+    """Generate once from learned endpoints, gates and quota-preserving ranks.
+
+    Training may return illegal matrices, which the caller must not execute.
+    Frozen inference requires the separate certificate; this sampler does not
+    reject, repair, retry or choose a different action after an audit failure.
+    """
+    if not states or len(states) != len(keys):
+        raise ValueError("expected a random key per state")
+    endpoints = model.endpoint_logits
+    if endpoints.shape != (2, 22, 32) or not torch.isfinite(endpoints).all():
+        raise ValueError("invalid endpoint logits")
+    caps = _block_integers(model.caps, (32, 2), "canonical quotas", positive=True)
+    order = np.lexsort((caps[:, 1], caps[:, 0]))
+    if not np.array_equal(order, np.arange(32)):
+        raise ValueError("canonical quotas must be sorted by RAM then SSD")
+    actual = [_block_integers(s.caps, (32, 2), "state quotas", positive=True) for s in states]
+    for quota in actual:
+        if not np.array_equal(quota[np.lexsort((quota[:, 1], quota[:, 0]))], caps):
+            raise ValueError("state quotas do not match the certified canonical multiset")
+    gate_logits, rank_logits, value = model(states)
+    batch = len(states)
+    if (gate_logits.shape != (batch, 16) or rank_logits.shape != (batch, 32)
+            or value.shape != (batch,)
+            or not all(torch.isfinite(t).all() for t in (gate_logits, rank_logits, value))):
+        raise ValueError("invalid block policy outputs")
+    device = endpoints.device
+    if gate_logits.device != device or rank_logits.device != device:
+        raise ValueError("mixed policy devices")
+    # Every key has its own stream. Keep draw consumption identical in frozen
+    # and stochastic mode, so gates and ranks can be paired without new draws.
+    noise = []
+    for key in keys:
+        rng = np.random.default_rng(key)
+        noise.append((rng.random((2, 22, 32)), rng.random(16), rng.random(32)))
+    bit_u = torch.as_tensor(np.stack([r[0] for r in noise]), device=device)
+    gate_u = torch.as_tensor(np.stack([r[1] for r in noise]), device=device)
+    expanded = endpoints.unsqueeze(0).expand(batch, -1, -1, -1)
+    with torch.no_grad():
+        bits = (expanded >= 0) if frozen else (bit_u < expanded.sigmoid())
+        gates = gate_u < gate_logits.sigmoid()
+    if frozen:
+        endpoint_lp = expanded * 0
+    else:
+        endpoint_lp = torch.where(bits, F.logsigmoid(expanded), F.logsigmoid(-expanded))
+    gate_lp = torch.where(gates, F.logsigmoid(gate_logits), F.logsigmoid(-gate_logits))
+    canon = torch.where(gates.repeat_interleave(2, 1)[:, None], bits[:, 1], bits[:, 0])
+    groups = [(np.flatnonzero((caps == quota).all(1)), quota)
+              for quota in np.unique(caps, axis=0)]
+    mappings, rank_lp = [], []
+    for lane, quota in enumerate(actual):
+        mapping = np.empty(32, np.int64)
+        terms = []
+        u = np.clip(noise[lane][2], np.nextafter(0., 1.), np.nextafter(1., 0.))
+        gumbel = -np.log(-np.log(u))
+        scores = rank_logits[lane].detach().double().cpu().numpy()
+        for slots, kind in groups:
+            nodes = np.flatnonzero((quota == kind).all(1))
+            ranked = nodes[np.argsort(-(scores[nodes] + gumbel[nodes]), kind="stable")]
+            mapping[slots] = ranked
+            chosen = rank_logits[lane, torch.as_tensor(ranked, device=device)].double()
+            terms.append((chosen - chosen.flip(0).logcumsumexp(0).flip(0)).sum())
+        mappings.append(mapping)
+        rank_lp.append(torch.stack(terms).sum())
+    slot_to_node = torch.as_tensor(np.stack(mappings), device=device)
+    inverse = slot_to_node.argsort(1)
+    # The only map into physical node coordinates. No resource-conditioned edits.
+    matrices = canon.to(torch.uint8).gather(2, inverse[:, None].expand(-1, 22, -1)).contiguous()
+    decision = BlockDecision(endpoint_lp, gate_lp, torch.stack(rank_lp), value,
+                             bits, gates, canon, matrices, states, slot_to_node)
+    if not torch.isfinite(decision.logp).all() or (decision.logp > 1e-6).any():
+        raise ArithmeticError("invalid augmented-path probability")
+    actions = []
+    for row, lp in zip(matrices.detach().cpu(), decision.logp.detach().cpu().tolist(), strict=True):
+        raw = row.numpy()
+        raw.flags.writeable = False
+        actions.append(Action(raw, lp))
+    return actions, decision

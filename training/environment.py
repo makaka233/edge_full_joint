@@ -8,7 +8,6 @@ import numpy as np
 DoublePtr = ct.POINTER(ct.c_double)
 BytePtr = ct.POINTER(ct.c_ubyte)
 CURRENT_ENGINE = Path(__file__).resolve().parents[1] / "tests/fixtures/edge/engine.dll"
-OBSERVER = CURRENT_ENGINE.with_name("observer.dll")
 
 
 @dataclass(frozen=True)
@@ -69,9 +68,6 @@ def load_library(path=None):
         dll.rebuild32_routes.argtypes = [DoublePtr, size]
         dll.rebuild30_resources.argtypes = [handle, DoublePtr, size]
         dll.rebuild25_audit.argtypes = [handle, DoublePtr, size]
-    if hasattr(dll, "rebuild138_read"):
-        dll.rebuild95_read.argtypes = [handle, DoublePtr, size]
-        dll.rebuild138_read.argtypes = [handle, DoublePtr, size]
     for fn in (dll.rebuild03_save, dll.rebuild03_restore):
         fn.argtypes = [handle, ct.c_char_p]
     return dll
@@ -141,14 +137,6 @@ class Environment:
         out = np.empty(5+2*136)
         checked(self.dll.rebuild25_audit(self.handle, out.ctypes.data_as(DoublePtr), out.size))
         return out[5:].reshape(2, 136)
-
-    def traffic_totals(self):
-        """Cumulative dispatch and link entry counts. Only the observer DLL exports these."""
-        dispatch, links = np.empty(704+272), np.empty(22*104+1)
-        for fn, buf in [(self.dll.rebuild95_read, dispatch), (self.dll.rebuild138_read, links)]:
-            checked(fn(self.handle, buf.ctypes.data_as(DoublePtr), buf.size))
-        return (self.report().time, dispatch[:704].reshape(22, 32),
-                links[:-1].reshape(22, 104), self.resource_times()[1])
 
     def _layout_args(self, layout):
         if layout.shape != (22, 32) or layout.dtype != np.uint8 or not layout.flags.c_contiguous:

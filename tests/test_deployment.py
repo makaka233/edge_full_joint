@@ -3,17 +3,16 @@
 import json
 from unittest import TestCase
 from unittest.mock import patch
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD, State
-from agents.deployment.distribution import cardinality_law, choose, catalog, assign_missing, sample
+from agents.deployment.distribution import generate, categorical, ranking
 from training.deployment import CONFIG, check_initial, fingerprint, setup
 from training.environment import Environment
-from training.learning import advantages, objective, feedback, AREA_LIMIT
-from training.rollout import Streams, assess, pairing, progress_between
+from training.learning import returns, feedback, AREA_LIMIT
+from training.rollout import assess, pairing, progress_between
 
 
 class TestDeployment(TestCase):
@@ -40,69 +39,52 @@ class TestDeployment(TestCase):
         self.assertEqual(fingerprint(a), fingerprint(self.new()))
         self.assertFalse(torch.optim.Adam(a.parameters()).state)
 
-    def test_size_mass_is_not_combination_count(self):
-        x = torch.zeros(1, 5, requires_grad=True)
-        size = torch.tensor([0, 1, 1, 1, 2])
-        mask = torch.tensor([[True, True, True, False, True]])
-        logit, ok = cardinality_law(torch.zeros(1, 4), x, mask, size)
-        torch.testing.assert_close(logit.masked_fill(~ok, -torch.inf).softmax(1),
-                                   torch.tensor([[1/3, 1/3, 1/3, 0.]]))
-        logit[0, 1].backward()
-        torch.testing.assert_close(x.grad, torch.tensor([[0., .5, .5, 0., 0.]]))
-
-    def test_exact_joint_law_and_replay_gradient(self):
-        x = torch.tensor([[.3, .7, -.1, 5., 1.]], requires_grad=True)
-        k = torch.tensor([0, 1, 1, 1, 2])
-        ok = torch.tensor([[True, True, True, False, True]])
-        base = torch.tensor([[.1, -.1, .3]])
-        logit, valid = cardinality_law(base, x, ok, k)
-        paths = []
-        for i in (0, 1, 2, 4):
-            _, lp = choose(logit, valid, None, k[i:i+1])
-            _, lp2 = choose(x, ok & (k == k[i]), None, torch.tensor([i]))
-            paths.append((lp+lp2).exp())
-        mass = torch.cat(paths)
-        exact = (base[0, k]+x[0]-torch.tensor([1.,2.,2.,1.,1.]).log())[ok[0]].softmax(0)
-        torch.testing.assert_close(mass, exact)
-        torch.testing.assert_close(torch.autograd.grad(mass[1], x, retain_graph=True)[0],
-                                   torch.autograd.grad(exact[1], x)[0])
+    def test_quantity_and_location_have_no_illegal_support(self):
+        scores = torch.tensor([[.2,1e8,.5,1e7]])
+        mask = torch.tensor([[True,False,True,False]])
+        for u in (None,.0001,.5,.999):
+            uniform = None if u is None else torch.full((1,),u)
+            k,lp = categorical(scores,mask,uniform)
+            self.assertTrue(mask[0,k[0]])
+            self.assertTrue(torch.isfinite(lp).all())
+            noise = None if u is None else uniform[:,None].expand_as(scores)
+            _,edges,lp = ranking(scores,mask,torch.tensor([2]),noise)
+            torch.testing.assert_close(edges,mask)
+            self.assertTrue(torch.isfinite(lp).all())
         with self.assertRaises(ArithmeticError):
-            choose(x, ok, None, torch.tensor([3]))
+            ranking(scores,mask,torch.tensor([3]),None)
 
-    def test_catalog_and_worst_case_collision(self):
-        masks, used, sizes, bits = catalog(((1, 2), (2, 1), (2, 2)), 3, 3)
-        self.assertEqual(sorted(bits.tolist()), [0, 1, 2, 3, 4])
-        self.assertEqual(sizes.max(), 2)
-        self.assertTrue((used <= 3).all())
-        x = torch.zeros((2,22,32), dtype=torch.bool)
-        feasible = torch.ones_like(x)
-        feasible[:, :, :10] = False
-        def greedy(logits, legal, *args):
-            return choose(logits, legal, None)[0]
-        placed, conflicts = assign_missing(x, ~x.any(2), feasible, x.float(),
-                                             x.float()[..., None], greedy)
-        self.assertEqual(conflicts.tolist(), [231, 231])
-        self.assertTrue((placed.sum(2) == 1).all())
-        self.assertTrue((placed.sum(1) <= 1).all())
-        self.assertFalse((placed & ~feasible).any())
+    def test_location_log_likelihood_and_derivative(self):
+        x = torch.tensor([[.8,-.1,1.,.2]],dtype=torch.double,requires_grad=True)
+        allowed = torch.tensor([[True,True,True,False]])
+        _,_,lp = ranking(x,allowed,torch.tensor([2]),None)
+        exact = x[0,2]-x[0,:3].logsumexp(0)+x[0,0]-x[0,:2].logsumexp(0)
+        torch.testing.assert_close(lp[0],exact)
+        torch.testing.assert_close(torch.autograd.grad(lp.sum(),x,retain_graph=True)[0],
+                                   torch.autograd.grad(exact,x)[0])
 
-    def test_single_draw_and_constraints(self):
+    def test_action_is_direct_frozen_adjacency(self):
         model = self.new()
-        obs, valid, frame = self.inputs()
-        state = State.read(obs, valid, frame)
-        actions, d = sample(model, [state]*8, [[23, i] for i in range(8)])
-        self.assertTrue(torch.isfinite(d.logp).all())
-        for a in actions:
+        s = State.read(*self.inputs())
+        actions,d = generate(model,[s]*8,[[19,i] for i in range(8)])
+        self.assertEqual(tuple(d.matrix.shape),(8,22,32))
+        for i,a in enumerate(actions):
+            self.assertFalse(a.action.flags.writeable)
+            self.assertEqual(a.original,d.matrix[i].numpy().tobytes())
+            self.assertTrue((a.action.T@model.need <= s.caps).all())
             self.assertTrue(a.action.any(1).all())
-            self.assertTrue((a.action.T @ model.need <= state.caps).all())
-            self.assertLessEqual(a.logp, 0)
-        single = model.eval().act(obs, valid, frame)
-        actions, _ = sample(model, [state]*8)
-        np.testing.assert_array_equal(single.action, actions[0].action)
-        self.assertAlmostEqual(single.logp, actions[0].logp, places=4)
-        frame[32:64] = 1.
-        with self.assertRaises(ValueError):
-            model.act(obs, valid, frame)
+            self.assertTrue((a.action<=d.available[i].numpy()).all())
+            self.assertTrue((d.available[i].numpy().T@model.need<=s.caps).all())
+        direct = model.eval().act(*self.inputs())
+        self.assertEqual(direct.original,model([s]).matrix[0].numpy().tobytes())
+
+    def test_permutation_law_ignores_input_iteration_order(self):
+        m = self.new().eval()
+        s = State.read(*self.inputs())
+        a = m([s,s],[[40],[41]])
+        b = m([s,s],[[41],[40]])
+        torch.testing.assert_close(a.matrix,b.matrix.flip(0))
+        torch.testing.assert_close(a.available,b.available.flip(0))
 
     def test_observation_padding_and_order(self):
         obs, valid, frame = self.inputs(2)
@@ -150,57 +132,13 @@ class TestDeployment(TestCase):
         with self.assertRaises(ValueError):
             State.read(obs, 0, frame)
 
-    def test_terminal_cuts_bootstrap(self):
-        r = torch.tensor([[1., 0.], [2., 3.]])
-        t = torch.tensor([[True, False], [False, True]])
-        a = advantages(r, torch.zeros_like(r), t, torch.tensor([4., 5.]), .5, 1.)
-        torch.testing.assert_close(a, torch.tensor([[1., 1.5], [4., 3.]]))
-        for delay in (1., 100., 200.):
-            self.assertAlmostEqual(sum(feedback(delay, delay, 1, False))*AREA_LIMIT, delay)
-        self.assertGreater(sum(feedback(0., 0., 1, True)), sum(feedback(100., 100., 167, True)))
-        self.assertAlmostEqual(sum(feedback(100., 100., 1, False))+
-                               sum(feedback(300., 400., 168, True)), 1+1/168)
-
-    def test_actor_and_value_gradients_without_update(self):
-        model = self.new()
-        initial = fingerprint(model)
-        state = State.read(*self.inputs(8))
-        _, d = sample(model, [state]*4, [[19, i] for i in range(4)])
-        rows = [[dict(costs=[v, 0.], terminal=True, risk=False) for v in (.25,.5,.75,0.)]]
-        actor, critic, _ = objective([d], rows, torch.zeros(4,3), .95, None, True)
-        (actor+critic).backward()
-        for name in ("cover", "location", "quantity", "critic", "prefix", "temporal", "network", "chain"):
-            norm = sum(p.grad.norm().item() for p in getattr(model, name).parameters())
-            self.assertTrue(0 < norm < float("inf"), name)
-        self.assertEqual(initial, fingerprint(model))
-
-    def test_episode_boundary_preserves_other_lanes_and_charges_tail(self):
-        # Fabricated reports only. Never instantiate or call a simulation DLL environment.
-        model = self.new()
-        state = State.read(*self.inputs(8))
-        def reports(env, action, period, before):
-            tail = period == 168
-            return dict(report=dict(arrived=100, pending=0 if tail else 2, done=tail),
-                        risk=dict(reason=int(env == "stopped"), area=110. if tail else 100.))
-        calls = []
-        with ThreadPoolExecutor(3) as pool:
-            streams = Streams(None, pool, self.cfg, calls.append)
-            streams.lanes = [("stopped", 11, 0, (0, 0.)), ("live", 12, 2, (50, 50.)),
-                             ("final", 13, 167, (70, 90.))]
-            raw = sample(model, [state]*3, [[1], [2], [3]])
-            raw[1].forecast = None
-            with (patch("training.rollout.sample", return_value=raw),
-                  patch.object(streams, "states", return_value=[state]*3),
-                  patch.object(streams, "reset") as reset,
-                  patch("training.rollout.advance", side_effect=reports)):
-                _, data = streams.collect(model)
-            self.assertEqual([call.args[0] for call in reset.call_args_list], [0, 2])
-            self.assertEqual(calls, [3, 1])
-            self.assertEqual([v["delta"] for v in data], [100., 50., 20.])
-            self.assertLess(data[0]["reward"], -1.)
-            self.assertLess(data[1]["reward"], 0.)
-            self.assertTrue(data[2]["settled"])
-            self.assertEqual(streams.lanes[1], ("live", 12, 3, (100, 100.)))
+    def test_returns_and_feedback(self):
+        y = returns(torch.tensor([[1.],[2.]]),torch.tensor([[True],[False]]),
+                    torch.zeros(2,1),torch.tensor([4.]),.9)
+        torch.testing.assert_close(y,torch.tensor([[1.],[6.]]))
+        self.assertAlmostEqual(sum(feedback(100.,100.,1,False))+
+                               sum(feedback(300.,400.,168,True)),1+1/168)
+        self.assertAlmostEqual(sum(feedback(200.,200.,1,False))*AREA_LIMIT,200.)
 
     def test_development_diagnostics(self):
         def row(seed, ms, hosts, risk=False):
@@ -224,12 +162,8 @@ class TestDeployment(TestCase):
         obs, valid, frame = self.inputs(8)
         obs[:256] = obs[:256][::-1]
         b = State.read(obs, valid, frame)
-        x, _ = model([a, b])
+        x, _ = model.encode([a, b])
         self.assertFalse(torch.allclose(x[0], x[1]))
-        values = torch.ones(1, 2, requires_grad=True)
-        adv = advantages(values.detach(), values, torch.tensor([[True, False]]),
-                         torch.ones(2, requires_grad=True), .9, .9)
-        self.assertFalse(adv.requires_grad)
 
     def test_missing_pairs_and_exogenous_mismatch(self):
         seeds = self.cfg["test_seeds"]
@@ -250,7 +184,14 @@ class TestDeployment(TestCase):
         """Only a mathematical witness. Never visible to the policy or optimizer."""
         dll, cat, _ = setup(self.cfg)
         needs = cat.stages[:, 6:8].astype(int)
-        masks, used, size, _ = catalog(tuple(map(tuple, needs.tolist())), 40, 640)
+        masks = torch.zeros(1, 22)
+        for j in range(22):
+            more = masks.clone()
+            more[:,j] = 1
+            fits = (more @ torch.tensor(needs).float() <= torch.tensor([40,640])).all(1)
+            masks = torch.cat([masks,more[fits]])
+        used = masks @ torch.tensor(needs).float()
+        size = masks.sum(1)
         large = masks[:, needs[:, 0] >= 16].sum(1)
         largest = masks[:, needs[:, 0] == 22].sum(1)
         # Exact local upper bound on copies plus two coverage surcharges.

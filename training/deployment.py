@@ -14,15 +14,14 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD
-from agents.deployment.distribution import sample
-from training.environment import CURRENT_ENGINE, OBSERVER, Environment, load_library, read_catalog, read_routes
+from agents.deployment.distribution import generate
+from training.environment import CURRENT_ENGINE, Environment, load_library, read_catalog, read_routes
 from training import flow_checks
-from training.learning import update
+from training.learning import Learner
 from training.rollout import Streams, assess, observe, rollout, screen, pairing, progress_between
 
-ROOT = Path("runs/results/REBUILD151")
+ROOT = Path("runs/results/REBUILD152")
 CONFIG = Path("configs/deployment.json")
-FLOW_CONFIG = Path("configs/flow.json")
 
 
 def sha(path):
@@ -32,7 +31,6 @@ def sha(path):
 def identity():
     paths = [CONFIG, *sorted(Path("training").glob("*.py")),
              *sorted(Path("agents/deployment").glob("*.py"))]
-    paths.extend([FLOW_CONFIG, OBSERVER])
     return dict(commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 source={p.resolve().relative_to(Path.cwd()).as_posix():sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
                 torch=str(torch.__version__), numpy=np.__version__)
@@ -64,18 +62,12 @@ def setup(cfg):
     return dll, read_catalog(dll), read_routes(dll)
 
 
-def optimizer_for(model, cfg):
-    base = [p for k, p in model.named_parameters() if not k.startswith("traffic.")]
-    return torch.optim.Adam([dict(params=base), dict(params=model.traffic.parameters(),
-                            lr=cfg["traffic_rate"])], lr=cfg["learning_rate"])
-
-
 def planned_calls(cfg):
     # Each lane can finish at most six episodes with <= 1024 decisions.
     t = cfg["updates"]*cfg["steps"]-cfg["updates"]//cfg["short_every"]
     per_model = (cfg["lanes"]*(t + 3*(t//168))
                  + len(cfg["development_seeds"])*(1+len(cfg["checkpoints"]))*cfg["horizon"]
-                 + 2*len(cfg["test_seeds"])*171 + len(cfg["probe_seeds"])*(3*cfg["horizon"] + 2*7) + 4)
+                 + 2*len(cfg["test_seeds"])*171 + len(cfg["probe_seeds"])*(3*cfg["horizon"] + 2*7))
     return len(cfg["seeds"])*per_model
 
 
@@ -92,17 +84,14 @@ def check_initial(cfg, devices):
             raise ValueError("initial history should be empty")
         for seed in cfg["seeds"]:
             model = AgentD(catalog, routes, seed).eval()
-            actions, decision = sample(model, states)
-            if not (torch.isfinite(decision.value).all() and torch.isfinite(decision.logp).all()):
-                raise ArithmeticError("invalid initial policy output")
+            actions, decision = generate(model, states)
             for env, action in zip(envs, actions, strict=True):
                 env.validate_layout(action.action)
                 single = model.act(*env.observe(), env.resources())
                 np.testing.assert_array_equal(single.action, action.action)
             diagnostics[seed] = dict(copies=[int(a.action.sum()) for a in actions],
                                      single=[int((a.action.sum(1)==1).sum()) for a in actions],
-                                     missing=[item["missing"] for item in decision.diagnostics],
-                                     conflicts=[item["conflicts"] for item in decision.diagnostics])
+                                     available=decision.available.sum(2).tolist())
         if any(env.report().time != 0 for env in envs):
             raise RuntimeError("preflight advanced the simulation")
     return dict(scenes=len(seeds), layouts=len(seeds)*len(cfg["seeds"]), simulation_seconds=0,
@@ -113,7 +102,6 @@ class Run:
     def __init__(self, folder, cfg, devices, pool):
         self.path, self.cfg, self.pool = folder, cfg, pool
         self.dll, self.cat, self.routes = devices
-        self.train_dll = flow_checks.observer(cfg, devices, sha)
         folder.mkdir(parents=True, exist_ok=False)
         self.start = time.monotonic()
         self.meta = dict(version=identity(), config=cfg, pid=os.getpid(), started=time.time(),
@@ -176,37 +164,29 @@ class Run:
                 or c["updates"] != 256 or c["workers"] > 16 or c["max_calls"] > 22800
                 or planned_calls(c) > c["max_calls"] or c["max_seconds"] > 18000):
             raise ValueError("unexpected training protocol")
-        self.meta.update(observer_checks={}, decoder_comparison={}, planned_max=planned_calls(c),
+        self.meta.update(decoder_comparison={}, planned_max=planned_calls(c),
                          updates_by_seed={s: 0 for s in c["seeds"]})
-        pending = dict.fromkeys(c["seeds"])
-        credited = dict.fromkeys(c["seeds"], 0)
         with ExitStack() as stack:
             for seed in c["seeds"]:
                 model = AgentD(self.cat, self.routes, seed)
                 self.meta["initial"][seed] = fingerprint(model)
-                opt = optimizer_for(model, c)
-                assert not opt.state
-                streams = stack.enter_context(Streams(self.train_dll, self.pool, c, self.reserve))
-                arms[seed] = model, opt, streams
-                rows = self.evaluate(model, seed, 0)
-                self.meta["observer_checks"][seed] = flow_checks.verify_observer(
-                    self.train_dll, rows, self.reserve)
-                self.save()
+                learner = Learner(model, c, seed)
+                assert not learner.opt.state and not learner.pending
+                streams = stack.enter_context(Streams(self.dll, self.pool, c, self.reserve))
+                arms[seed] = model, learner, streams
+                self.evaluate(model, seed, 0)
             assert len(set(self.meta["initial"].values())) == len(arms)
             for k in range(1, c["updates"]+1):
-                for seed, (model, opt, streams) in arms.items():
+                for seed, (model, learner, streams) in arms.items():
                     tag = f"{seed}-train-{k:04}"
                     self.meta.update(current=tag)
                     model.train()
                     steps = c["steps"]-int(k % c["short_every"] == 0)
                     records = [streams.collect(model) for _ in range(steps)]
-                    metrics, pending[seed] = update(model, opt, records, streams.states(), c,
-                                                    pending[seed], final=k == c["updates"])
-                    credited[seed] += metrics["credited"]
-                    expected = c["lanes"]*(k*c["steps"]-k//c["short_every"]-int(k < c["updates"]))
-                    if credited[seed] != expected:
+                    metrics = learner.update(records, streams.states(), final=k == c["updates"])
+                    expected = c["lanes"]*(k*c["steps"]-k//c["short_every"])
+                    if learner.count != expected:
                         raise ArithmeticError("decision accounting")
-                    metrics.update(credited_total=credited[seed], decisions=steps*c["lanes"])
                     metrics.update(seed=seed, kind="train", update=k)
                     self.log(tag, metrics, transitions=[data for _, data in records])
                     del records
@@ -244,7 +224,7 @@ def main():
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
-    cfg = json.loads(CONFIG.read_bytes()) | json.loads(FLOW_CONFIG.read_bytes())
+    cfg = json.loads(CONFIG.read_bytes())
     root = ROOT
     if args.command in ("status", "audit"):
         last = max(root.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
@@ -257,7 +237,7 @@ def main():
             if not __debug__:
                 parser.error("enable assertions for audit")
             if latest.resolve().parent != root.resolve():
-                parser.error("audit requires a run in runs/results/REBUILD151")
+                parser.error("audit requires a run in runs/results/REBUILD152")
             status = flow_checks.audit(latest, status)
             write(latest/"audit.json", status)
             (latest/"curves.html").write_text(flow_checks.curves(status), encoding="utf8")
@@ -266,8 +246,6 @@ def main():
     devices = setup(cfg)
     if args.command == "check":
         result = dict(**identity(), initial_check=check_initial(cfg, devices), planned_max=planned_calls(cfg))
-        dll = flow_checks.observer(cfg, devices, sha)
-        result["observer"] = flow_checks.check_observer(cfg, devices, dll, AgentD)
         print(json.dumps(result, indent=2))
         return
     if args.command == "predict":
@@ -280,12 +258,12 @@ def main():
             raise ValueError("model fingerprint mismatch")
         with np.load(args.input, allow_pickle=False) as data:
             a = model.eval().act(data["obs"], int(data["valid"]), data["frame"])
-        print(json.dumps(dict(matrix=a.action.tolist(), exploration_trace_logp=a.logp)))
+        print(json.dumps(dict(matrix=a.action.tolist())))
         return
     if args.run or args.input or args.seed is not None:
         parser.error("training always starts from scratch")
     if any(root.glob("run-*")):
-        parser.error("REBUILD151 run already exists. No automatic rerun or resume.")
+        parser.error("REBUILD152 run already exists. No automatic rerun or resume.")
     folder = root/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
     print(folder, flush=True)
     with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool:

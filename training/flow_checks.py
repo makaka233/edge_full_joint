@@ -1,74 +1,10 @@
 """Boundary and evaluation checks isolated from policy inference."""
 import json
+import hashlib
 
 import numpy as np
-import torch
 
-from agents.deployment.distribution import Action, sample
-from training.environment import CURRENT_ENGINE, Environment, OBSERVER, load_library, read_catalog, read_routes
-from training.rollout import advance, observe, progress_between, rollout, screen, stamp, traffic_rates, unpack
-
-REFERENCE = CURRENT_ENGINE.with_name("acceptance148.json")
-
-
-def observer(cfg, devices, digest):
-    if digest(OBSERVER) != cfg["observer_sha256"]:
-        raise RuntimeError("incorrect training observer")
-    dll = load_library(OBSERVER)
-    if not all(hasattr(dll, k) for k in ("rebuild95_read", "rebuild138_read", "rebuild130_tail")):
-        raise RuntimeError("missing audit exports")
-    _, catalog, routes = devices
-    np.testing.assert_array_equal(read_routes(dll), routes)
-    other = read_catalog(dll)
-    for name in ("stages", "nodes", "links"):
-        np.testing.assert_array_equal(getattr(other, name), getattr(catalog, name))
-    return dll
-
-
-def verify_observer(dll, rows, reserve):
-    """On server only. Same initial actions and horizons on both builds."""
-    count = 0
-    for row in rows[:2]:
-        with Environment(dll, row["seed"], 168, occupancy=True) as env:
-            totals = env.traffic_totals()
-            previous = (0, 0.)
-            for t, ref in enumerate(row["steps"][:2]):
-                if stamp(*env.observe(), env.resources()) != ref["stamp"]:
-                    raise ArithmeticError("observer inputs differ")
-                reserve(1)
-                x = unpack(ref["packed"])
-                obs = advance(env, Action(x, ref["lp"]), t, previous)
-                if any(obs[k] != ref[k] for k in ("report", "risk", "fingerprint", "links", "cpu", "packed")):
-                    raise ArithmeticError("observer changed trajectory")
-                after = env.traffic_totals()
-                dispatch, hops, shared = traffic_rates(totals, after)
-                if (not dispatch.any() or not hops.any() or not shared.any()
-                        or dispatch[x == 0].any()):
-                    raise ArithmeticError("observer counters invalid")
-                totals = after
-                previous = obs["report"]["arrived"], obs["risk"]["area"]
-                count += 1
-                if obs["risk"]["reason"]:
-                    break
-    return count
-
-
-def compare_reference(seed, rows):
-    reference = json.loads(REFERENCE.read_bytes())["stopped"][str(seed)]
-    results = []
-    if list(map(int, reference)) != [r["seed"] for r in rows]:
-        raise ValueError("wrong holdout seeds")
-    for r in rows:
-        old = reference[str(r["seed"])]
-        first = r["steps"][0]
-        if (first["stamp"] != old["input"] or
-                (first["report"]["time"] == 7200 and str(first["fingerprint"]) != old["first"])):
-            raise ArithmeticError("REBUILD148 first-period pairing failed")
-        results.append(dict(scene=r["seed"], previous_stop_h=old["seconds"]/3600,
-                            status=r["status"], observed_h=r["seconds"]/3600,
-                            later=r["seconds"] > old["seconds"], settled_s=r["delay"]))
-    return dict(pairs=results, later=sum(v["later"] for v in results),
-                settled=sum(r["status"] == "settled" for r in rows))
+from training.rollout import progress_between, rollout, screen, unpack
 
 
 def compare_decoders(trial, initial, model, seed):
@@ -79,7 +15,7 @@ def compare_decoders(trial, initial, model, seed):
         tag = f"{seed}-{name}-{k:04}"
         trial.meta["current"] = tag
         rows = rollout(trial.dll, trial.pool, net.eval(), cfg["probe_seeds"],
-                       cfg["horizon"], 15104, trial.reserve, stochastic=name == "sampled")
+                       cfg["horizon"], 15204, trial.reserve, stochastic=name == "sampled")
         trial.log(tag, dict(kind=name, seed=seed, update=k, **screen(rows)), rows=rows)
         arms[name if k else "initial"] = rows
     before, after, direct = arms["initial"], arms["sampled"], arms["direct"]
@@ -92,7 +28,7 @@ def compare_decoders(trial, initial, model, seed):
     for j in range(1, 8):
         for net, dest in zip((initial, model), draws):
             rows = rollout(trial.dll, trial.pool, net.eval(), cfg["probe_seeds"],
-                           1, 15104+j, trial.reserve, stochastic=True)
+                           1, 15204+j, trial.reserve, stochastic=True)
             for row in rows:
                 row["rep"] = j
             dest.extend(rows)
@@ -128,33 +64,9 @@ def review(path, seed, acceptance, comparison):
                 rapid_convergence="requires_curve_review")
 
 
-@torch.no_grad()
-def check_observer(cfg, devices, dll, agent):
-    """Time zero only. No initial action may depend on training counters."""
-    original, cat, routes = devices
-    n = 0
-    for scene in cfg["development_seeds"]:
-        with Environment(dll, scene, 168, occupancy=True) as b, Environment(
-                original, scene, 168, occupancy=True) as a:
-            initial = b.traffic_totals()
-            if initial[0] != 0 or any(v.any() for v in initial[1:]):
-                raise ArithmeticError("nonempty initial counters")
-            np.testing.assert_array_equal(a.resources(), b.resources())
-            np.testing.assert_array_equal(a.observe()[0], b.observe()[0])
-            for seed in cfg["seeds"]:
-                x, d = sample(agent(cat, routes, seed).eval(), [observe(b)], None)
-                y, ref = sample(agent(cat, routes, seed).eval(), [observe(a)], None)
-                np.testing.assert_array_equal(x[0].action, y[0].action)
-                torch.testing.assert_close(d.logp, ref.logp, rtol=0, atol=0)
-                b.validate_layout(x[0].action)
-                n += 1
-            assert b.report().time == a.report().time == 0
-    return dict(matched_initial_actions=n, simulation_seconds=0)
-
-
 def audit(path, status):
     """Reconstruct the endpoint and training windows without a model or native calls."""
-    from training.learning import feedback
+    from training.learning import feedback, HIGH_PENDING
     from training.rollout import assess, pairing, summarize
     if status["state"] != "done":
         raise ValueError("unfinished run has no final verdict")
@@ -166,6 +78,11 @@ def audit(path, status):
         return json.loads((path/(name+".json")).read_bytes())
     def restore(rows, ids, horizon):
         check([r["seed"] for r in rows] == ids, "scene IDs")
+        for row in rows:
+            for step in row["steps"][:horizon]:
+                m = unpack(step["packed"])
+                check(hashlib.sha256(m.tobytes()).hexdigest()==step["action_sha256"],"eval action bytes")
+                check(m.sum(1).tolist()==step["copies"] and min(step["copies"])>0,"eval copies")
         return [summarize(r["seed"], r["rep"], r["steps"], horizon) for r in rows]
 
     check(status["calls"] <= status["planned_max"] <= 22800, "budget")
@@ -214,16 +131,22 @@ def audit(path, status):
                           and row["risk"] == bool(row["reason"]), "terminal")
                     check(unpack(row["packed"]).sum(1).tolist() == row["copies"]
                           and min(row["copies"]) >= 1, "layout")
+                    check(hashlib.sha256(unpack(row["packed"]).tobytes()).hexdigest()==row["action_sha256"],
+                          "action bytes")
+                    check(all(a>=c for a,c in zip(row["available"],row["copies"],strict=True)),
+                          "conditional domain")
                     last[i] = (None, 0, 0.) if row["terminal"] else (row["seed"], t+1, area)
                     total += 1
                     group.append(row)
-            check(rec["metrics"]["credited_total"] == total-(k < end)*cfg["lanes"], "credit count")
+            check(rec["metrics"]["processed_total"] == total, "decision count")
             if k%16 == 0:
                 n = len(group)
                 seconds = sum(r["delta"] for r in group)/sum(r["arrivals"] for r in group)
                 rate = sum(not r["risk"] and r["delta"] < r["arrivals"] for r in group)/n
                 layout_counts = np.array([r["copies"] for r in group])
-                windows.append(dict(update=k, reward=sum(r["reward"] for r in group)/n,
+                severe = [r for r in group if r["pending_before"]>=HIGH_PENDING]
+                windows.append(dict(inherited_high=len(severe),available_by_stage=np.mean([r["available"] for r in group],axis=0).tolist(),
+                                    update=k, reward=sum(r["reward"] for r in group)/n,
                                     by_stage=layout_counts.mean(0).tolist(),
                                     single=float((layout_counts == 1).sum(1).mean()),
                                     over_sixty=float((layout_counts.sum(1)>60).mean()),
@@ -243,7 +166,16 @@ def audit(path, status):
             flags.append("no_improvement_in_sampled_success")
         if any(r["delay"] is not None and r["delay"] >= 1 for r in hold[1]):
             flags.append("individual_scene_at_or_above_one_second")
-        result[key] = dict(verdict=verdict, credited=total, first=first,
+        # A passive overlap count. Without matched per-stage counts, changing
+        # placements cannot be separated from changing quantities.
+        same = [(a,b) for a,b in zip(*samples) if a["steps"][0]["copies"]==b["steps"][0]["copies"]]
+        changed = [(a,b) for a,b in same if a["steps"][0]["packed"]!=b["steps"][0]["packed"]]
+        complete = [(a,b) for a,b in changed if a["status"]==b["status"]=="window"]
+        location = dict(same_counts=len(same), moved=len(changed), completed=len(complete),
+                        faster=sum(b["sum_s"]<a["sum_s"] for a,b in complete),
+                        faster_rate=None if not complete else
+                        sum(b["sum_s"]<a["sum_s"] for a,b in complete)/len(complete))
+        result[key] = dict(location_overlap=location,verdict=verdict, processed=total, first=first,
                            concerns=flags, sample_gain_pp=100*(after_n-before_n)/64,
                            settled_delays_s=[r["delay"] for r in hold[1]], windows=windows)
     return dict(commit=status["version"]["commit"], verification="consistent",

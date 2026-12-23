@@ -1,12 +1,12 @@
-"""State encoder for a policy over sets of hosts, with a state-value baseline."""
+"""Bipartite graph actor and centralized baselines. Inputs end strictly at the decision boundary."""
 from dataclasses import dataclass
 
 import numpy as np
 import torch
 from torch import nn
 
-from .flow import Traffic
-from torch.nn import functional as F
+from .flow import GraphAttention, Routing
+from .distribution import GraphAction
 
 
 @dataclass(frozen=True)
@@ -54,125 +54,121 @@ class State:
                    links.astype(np.float32), work.astype(np.float32), caps.astype(int))
 
 
-class Attention(nn.Module):
-    """GATv2 with edge messages. Indices are (receiver, sender)."""
-    def __init__(self, dim, edge):
-        super().__init__()
-        self.dst = nn.Linear(dim, dim)
-        self.src = nn.Linear(dim, dim, bias=False)
-        self.edge = nn.Linear(edge, dim, bias=False)
-        self.weight = nn.Linear(dim, 1, bias=False)
-        self.value = nn.Linear(dim, dim)
-        self.norm = nn.LayerNorm(dim)
 
-    def forward(self, x, features, allowed=None):
-        edge = self.edge(features)
-        pair = self.dst(x).unsqueeze(2) + self.src(x).unsqueeze(1) + edge
-        logits = self.weight(F.leaky_relu(pair, .2))
-        if allowed is not None:
-            logits = logits.masked_fill(~allowed[None, :, :, None], -torch.inf)
-        messages = self.value(x).unsqueeze(1) + edge
-        return self.norm(x + (logits.softmax(2)*messages).sum(2))
-
-
-class AgentD(nn.Module):
-    """Shared GAT encoder, parallel set policy and conditional values."""
-    def __init__(self, catalog, routes, seed, dim=24):
+class Encoder(nn.Module):
+    """Visible system state only. No partial deployment is input."""
+    def __init__(self, catalog, routes, seed, dim=32):
         super().__init__()
         torch.manual_seed(seed)
-        stage = catalog.stages
-        service = stage[:, 0].astype(int)
-        self.need = stage[:, 6:8].astype(np.int64)
-        offset = stage[None, :, 1] - stage[:, None, 1]
-        adjacent = (service[:, None] == service[None, :]) & (abs(offset) <= 1)
-        self.register_buffer("service", torch.tensor(service, dtype=torch.long))
-        self.register_buffer("spec", torch.tensor(stage[:, [1, 2, 6, 7]]/[2, 3, 24, 328],
-                                                  dtype=torch.float32))
-        self.register_buffer("paths", torch.tensor(routes.transpose(1, 0, 2), dtype=torch.float32))
-        self.register_buffer("bandwidth", torch.tensor(catalog.links[:, 2]/1000, dtype=torch.float32))
-        self.register_buffer("adjacent", torch.tensor(adjacent))
-        self.register_buffer("direction", torch.tensor(offset[..., None], dtype=torch.float32))
+        table = catalog.stages
+        self.need = table[:, 6:8].astype(np.int64)
+        service = torch.tensor(table[:, 0], dtype=torch.long)
+        self.register_buffer("service", service)
+        self.register_buffer("spec", torch.tensor(table[:, [1,2,6,7]]/[2,3,24,328], dtype=torch.float32))
+        order = torch.tensor(table[:,1], dtype=torch.float32)
+        offset = order[None]-order[:,None]
+        same = service[None] == service[:,None]
+        self.register_buffer("edge", torch.stack([offset, same.float()], -1))
+        self.register_buffer("adjacent", same & (offset.abs() <= 1))
         self.temporal = nn.GRU(2, 8, batch_first=True)
-        self.node = nn.Linear(5+8, dim)
-        self.stage = nn.Linear(6+8, dim)
-        self.identity = nn.Embedding(8, dim)
-        # The directed topology uses fixed host IDs across episodes. Distinct
-        # trainable roles allow similar hosts to learn complementary placements.
-        self.role = nn.Embedding(32, dim)
-        self.edge = nn.Sequential(nn.Linear(2, 8), nn.SiLU(), nn.Linear(8, 8))
-        self.network = Attention(dim, 8)
-        self.chain = Attention(dim, 1)
-        self.pair = nn.Sequential(nn.Linear(2*dim+10, dim), nn.SiLU(), nn.LayerNorm(dim))
-        if max(stage[:, 2]) > 3:
-            raise ValueError("unsupported service length")
-        self.traffic = Traffic(catalog, routes, dim)
-        # All 704 entries are updated together. Both set draws share weights.
-        self.context = nn.Sequential(nn.Linear(3*dim+20, dim), nn.SiLU(), nn.LayerNorm(dim))
-        self.quantity = nn.Linear(dim, 23)
-        self.location = nn.Linear(dim, 1)
-        self.cover = nn.Linear(dim, 1)
-        self.interactions = nn.Linear(dim, 8)
-        self.members = nn.Parameter(torch.randn(22, 8)*.1)
-        for head in (self.quantity, self.location, self.cover, self.interactions):
-            nn.init.orthogonal_(head.weight, gain=.1)
-            nn.init.zeros_(head.bias)
-        def value_net(width):
-            net = nn.Sequential(nn.Linear(width, 48), nn.SiLU(), nn.Linear(48, 3))
-            nn.init.zeros_(net[-1].bias)
-            nn.init.zeros_(net[-1].weight)
-            return net
-        self.critic = value_net(dim)
-        self.prefix = value_net(dim+9+32)
-
+        self.host = nn.Linear(13, dim)
+        self.stage = nn.Linear(14, dim)
+        self.service_id = nn.Embedding(8, dim)
+        self.routing = Routing(routes, catalog.links[:,2], dim)
+        self.chain = GraphAttention(dim, 2)
+        self.grid = nn.Sequential(nn.Linear(3*dim+9, dim), nn.SiLU(), nn.LayerNorm(dim))
     def forward(self, states):
         def batch(name):
             return torch.from_numpy(np.stack([getattr(s, name) for s in states]))
-
-        n = len(states)
+        b = len(states)
         valid = torch.tensor([s.valid for s in states])
-        history = batch("history").permute(0, 2, 3, 1, 4).reshape(-1, 24, 2)
-        seq, _ = self.temporal(history)
-        last = (valid-1).clamp_min(0).repeat_interleave(32*8)
-        temporal = seq[torch.arange(len(seq)), last].reshape(n, 32, 8, 8)
-        temporal = temporal * (valid > 0)[:, None, None, None]
-        link = torch.stack([self.bandwidth.expand(n, -1), batch("links")], -1)
-        edges = torch.einsum("ijl,bld->bijd", self.paths, self.edge(link))
-        hosts = self.node(torch.cat([batch("nodes"), temporal.mean(2)], -1))
-        hosts = self.network(hosts + self.role.weight, edges)
-        stages = self.stage(torch.cat([self.spec.expand(n, -1, -1), batch("work"),
-                                       temporal.mean(1)[:, self.service]], -1))
-        stages = self.chain(stages + self.identity(self.service), self.direction, self.adjacent)
-        x = self.pair(torch.cat([hosts[:, None].expand(-1, 22, -1, -1),
-                                 stages[:, :, None].expand(-1, -1, 32, -1),
-                                 temporal.transpose(1, 2)[:, self.service],
-                                 batch("previous")[..., None],
-                                 (valid.float()/24)[:, None, None, None].expand(-1, 22, 32, 1)], -1))
-        return x, self.critic(x.mean((1, 2)).detach())
+        history = batch("history")
+        raw = history.permute(0,2,3,1,4).reshape(-1,24,2)
+        seq, _ = self.temporal(raw)
+        end = (valid-1).clamp_min(0).repeat_interleave(256)
+        z = seq[torch.arange(len(seq)),end].reshape(b,32,8,8)
+        z = z * (valid > 0)[:,None,None,None]
+        nodes = self.host(torch.cat([batch("nodes"), z.mean(2)], -1))
+        demand = history[...,0].expm1().sum(1).transpose(1,2)[:,self.service]
+        nodes, spatial, paths = self.routing(nodes, batch("links"), demand)
+        stages = self.stage(torch.cat([self.spec.expand(b,-1,-1),batch("work"),
+                                      z.mean(1)[:, self.service]], -1))
+        stages = self.chain(stages+self.service_id(self.service), self.edge, self.adjacent)
+        x = self.grid(torch.cat([nodes[:,None].expand(-1,22,-1,-1),
+                                 stages[:,:,None].expand(-1,-1,32,-1), spatial,
+                                 z.transpose(1,2)[:,self.service], batch("previous")[...,None]], -1))
+        return x, paths
 
-    def decode(self, x, layout, protected, caps, traffic, phase):
-        # No candidate sees an execution result. Layout and protected are
-        # snapshots from completed parallel draws, never the current draw.
-        placed = layout.float()
-        column = (x*placed[..., None]).sum(1, keepdim=True)
-        row = (x*placed[..., None]).sum(2, keepdim=True)
-        occupancy = (protected.float().transpose(1, 2) @ self.traffic.need.float()) / caps.float()
-        extra = torch.cat([placed[..., None], protected.float()[..., None],
-                           occupancy[:, None].expand(-1, 22, -1, -1),
-                           torch.full_like(placed[..., None], phase/2)], -1)
-        features = self.traffic.features(traffic, layout)
-        return self.context(torch.cat([x, column.expand_as(x), row.expand_as(x), extra, features], -1))
 
-    def baseline(self, h, kind, count, available, outcomes):
-        indicator = h.new_zeros(*h.shape[:2], 7)
-        indicator[..., kind] = 1
-        # Conditional independence within a draw permits using all other
-        # simultaneous choices, but never this choice or a downstream repair.
-        others = (1-torch.eye(h.shape[1])) @ outcomes.detach()
-        inputs = torch.cat([h.detach(), indicator, count[..., None].float()/22,
-                            available[..., None].float().log1p()/4, others/8], -1)
-        return self.prefix(inputs)
+
+class AgentD(Encoder):
+    """One forward call emits the final binary graph, not a proposal."""
+    def __init__(self,catalog,routes,seed,dim=32):
+        super().__init__(catalog,routes,seed,dim)
+        self.cross = nn.MultiheadAttention(dim,4,batch_first=True)
+        self.global_norm = nn.LayerNorm(dim)
+        self.policy = GraphAction(dim,self.need)
+        self.value = nn.Sequential(nn.Linear(dim,48),nn.SiLU(),nn.Linear(48,1))
+        self.baseline = nn.Sequential(nn.Linear(2*dim+32,48),nn.SiLU(),nn.Linear(48,1))
+        self.given_count = nn.Sequential(nn.Linear(2*dim+33,48),nn.SiLU(),nn.Linear(48,1))
+        self.sharing = ResourceAttention(dim,catalog)
+        for head in (self.value,self.baseline,self.given_count):
+            nn.init.zeros_(head[-1].bias)
+            nn.init.zeros_(head[-1].weight)
+
+    def encode(self,states):
+        x,paths = super().forward(states)
+        pooled = x.mean(2)
+        context,_ = self.cross(pooled,pooled,pooled,need_weights=False)
+        return self.global_norm(x+context[:,:,None]),paths
+
+    def baselines(self,x,matrix,domain):
+        # No current row can influence its own unconditional baseline.
+        # Row i's location baseline can additionally see its chosen count.
+        x = x.detach()
+        one = matrix.float()
+        peers = 1-torch.eye(22)
+        others = peers @ one
+        context = peers @ (x*one[...,None]).sum(2)
+        local = (x*domain[...,None]).sum(2)/domain.sum(2,keepdim=True)
+        z = torch.cat([local,context/22,others/22],-1)
+        v = self.value(x.mean((1,2)))
+        by_stage = self.baseline(z).squeeze(-1)
+        given = self.given_count(torch.cat([z,one.sum(2,keepdim=True)/32],-1)).squeeze(-1)
+        return torch.cat([v,by_stage,given],1)
+
+    def forward(self,states,keys=None):
+        x,paths = self.encode(states)
+        caps = torch.tensor(np.stack([s.caps for s in states]))
+        result = self.policy(x,caps,keys)
+        if self.training:
+            result.values = self.baselines(x,result.matrix,result.available)
+            result.shared = self.sharing(x,paths,self.routing.routes,result.matrix.float())
+        return result
 
     @torch.no_grad()
-    def act(self, obs, valid, frame):
-        from .distribution import sample
-        return sample(self, [State.read(obs, valid, frame)], None)[0][0]
+    def act(self,obs,valid,frame):
+        from .distribution import generate
+        return generate(self,[State.read(obs,valid,frame)])[0][0]
+
+
+class ResourceAttention(nn.Module):
+    """Training-only sharing prediction from all edges of the executed graph."""
+    def __init__(self,dim,catalog):
+        super().__init__()
+        self.unit = nn.Sequential(nn.Linear(dim+1,dim),nn.SiLU(),nn.LayerNorm(dim))
+        self.send = nn.Linear(dim,8)
+        self.receive = nn.Linear(dim,8)
+        self.load = nn.Linear(dim,1)
+        self.wire = nn.Sequential(nn.Linear(2,12),nn.SiLU(),nn.Linear(12,1))
+        self.register_buffer("band",torch.as_tensor(catalog.links[:,2]/1000,dtype=torch.float32))
+
+    def forward(self,x,paths,routes,matrix):
+        columns = (x*matrix[...,None]).sum(1)
+        cols = self.unit(torch.cat([columns,matrix.sum(1)[...,None]],-1))
+        cpu = self.load(cols).squeeze(-1).sigmoid()
+        flow = self.send(cols) @ self.receive(cols).transpose(1,2)
+        intensity = torch.nn.functional.softplus(flow/8-paths[...,1])
+        hops = intensity.flatten(1) @ routes.reshape(1024,104)
+        wire = self.wire(torch.stack([hops.log1p(),self.band.expand_as(hops)],-1)).squeeze(-1).sigmoid()
+        return torch.cat([cpu,wire],1)

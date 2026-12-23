@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import State
-from agents.deployment.distribution import Action, sample
+from agents.deployment.distribution import Action, generate
 from training.environment import Environment
 from training.learning import feedback, AREA_LIMIT
 from training.deployment_feedback import outcome, PERIODS
@@ -19,10 +19,17 @@ def unpack(x):
 
 
 def advance(env, act, period, previous):
+    original = act.action.tobytes()
+    if period < PERIODS and original != act.original:
+        raise ArithmeticError("matrix changed before step")
     before = env.resource_times()
     if period < PERIODS:
         env.validate_layout(act.action)
+    if act.action.tobytes()!=original:
+        raise ArithmeticError("validation changed matrix")
     done = env.step(act.action)
+    if act.action.tobytes()!=original:
+        raise ArithmeticError("action modified across engine boundary")
     u, f, a = env.report(), env.risk(), env.audit()
     if (done != u.done or a["marks"] != sum(a["counts"]) or a["marks"] != u.arrived
             or not math.isclose(sum(a["delay"]), u.delay, rel_tol=1e-8, abs_tol=1e-5)):
@@ -45,7 +52,7 @@ def advance(env, act, period, previous):
         s[name] = dict(busiest=int(loads[0].argmax()), busy=float(loads[0].max()),
                        shared=float(loads[1].max()))
     if period < PERIODS:
-        s.update(packed=np.packbits(act.action).tobytes().hex(), lp=act.logp)
+        s.update(packed=np.packbits(act.action).tobytes().hex(), action_sha256=hashlib.sha256(original).hexdigest())
         if not done and not f["reason"]:
             obs, valid = env.observe()
             s["service_area"] = (900*obs[7016:9064].reshape(-1,8).sum(0)).tolist()
@@ -113,19 +120,6 @@ def observe(env):
     return State.read(obs, valid, env.resources())
 
 
-def traffic_rates(before, after):
-    """One physical decision interval, excluding any subsequent settlement call."""
-    dt = after[0]-before[0]
-    if not 0 < dt <= 7200.000001:
-        raise ArithmeticError("invalid observed duration")
-    dispatch, hops, shared = (y-x for x, y in zip(before[1:], after[1:]))
-    if (not all(np.isfinite(a).all() for a in (dispatch, hops, shared))
-            or min(dispatch.min(), hops.min()) < 0 or shared.min() < -1e-6
-            or shared.max() > dt+1e-6):
-        raise ArithmeticError("invalid traffic counters")
-    return dispatch/dt, hops/dt, np.clip(shared/dt, 0, 1)
-
-
 class Streams:
     """Independent episodes. Each risk stop ends its lane's episode immediately."""
     def __init__(self, dll, pool, cfg, reserve):
@@ -161,11 +155,8 @@ class Streams:
     def collect(self, model):
         keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
         states = self.states()
-        actions, decision = sample(model, states, keys)
-        decision.states = states
-        if decision.forecast is not None:
-            prior = [lane[0].traffic_totals() for lane in self.lanes]
-            decision.targets = []
+        actions, decision = generate(model, states, keys)
+        prior = [(lane[0].report(),lane[0].resource_times()[1]) for lane in self.lanes]
         self.reserve(len(actions))
         jobs = [self.pool.submit(advance, env, action, t, before)
                 for (env, _, t, before), action in zip(self.lanes, actions, strict=True)]
@@ -176,11 +167,15 @@ class Streams:
             env, seed, period, before = self.lanes[i]
             step = job.result()
             action = actions[i]
-            if decision.forecast is not None:
-                target = traffic_rates(prior[i], env.traffic_totals())
-                if (target[0][action.action == 0] != 0).any():
-                    raise ArithmeticError("dispatch outside executed layout")
-                decision.targets.append(target)
+            digest = hashlib.sha256(decision.matrix[i].numpy().tobytes()).hexdigest()
+            if digest != step["action_sha256"]:
+                raise ArithmeticError("actor and executed graph differ")
+            elapsed = step["report"]["time"] - prior[i][0].time
+            if elapsed <= 0:
+                raise ArithmeticError("nonpositive physical interval")
+            shared = (env.resource_times()[1]-prior[i][1])/elapsed
+            if not np.isfinite(shared).all() or shared.min() < -1e-6 or shared.max() > 1+1e-6:
+                raise ArithmeticError("invalid sharing label")
             for _ in range(3):
                 if period != PERIODS-1 or step["report"]["done"] or step["risk"]["reason"]:
                     break
@@ -194,12 +189,12 @@ class Streams:
             delta = f["area"]-before[1]
             costs = feedback(delta, f['area'], period+1, f['reason'])
             records.append(dict(seed=seed, period=period+1, terminal=done, risk=bool(f["reason"]),
-                                reason=f["reason"], settled=bool(r["done"]), pending=r["pending"],
+                                pending_before=prior[i][0].pending, reason=f["reason"], settled=bool(r["done"]), pending=r["pending"],
                                 arrivals=r["arrived"]-before[0], delta=delta,
-                                costs=costs, reward=-sum(costs), **decision.diagnostics[i], copies=action.action.sum(1).tolist(),
+                                costs=costs, reward=-sum(costs), action_sha256=digest, copies=action.action.sum(1).tolist(),
                                 packed=np.packbits(action.action).tobytes().hex(),
-                                choices=[c[i].tolist() for c in decision.choices],
-                                logp=[float(v[i].detach().sum()) for v in decision.scores]))
+                                shared=shared.tolist(),
+                                available=decision.available[i].sum(1).tolist()))
             if done:
                 self.reset(i)
             else:
@@ -228,11 +223,9 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve, *, stochastic=Fal
                     stamps[i] = stamp(obs, valid, frame)
                     states.append(State.read(obs, valid, frame))
                 keys = [[stream, seeds[i], j] for i in ids] if stochastic else None
-                actions, decision = sample(model, states, keys)
-                if decision.forecast is not None:
-                    before_shared = {i: envs[i].resource_times()[1] for i in ids}
+                actions, decision = generate(model, states, keys)
             else:
-                actions = [Action(unpack(logs[i][PERIODS-1]["packed"]), None) for i in ids]
+                actions = [Action(unpack(logs[i][PERIODS-1]["packed"]),None) for i in ids]
                 stamps = dict.fromkeys(ids, "tail")
             reserve(len(ids))
             jobs = []
@@ -245,16 +238,10 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve, *, stochastic=Fal
                 step = job.result()
                 step["stamp"] = stamps[i]
                 if j < PERIODS:
-                    step.update(**decision.diagnostics[local])
+                    if step["action_sha256"] != hashlib.sha256(decision.matrix[local].numpy().tobytes()).hexdigest():
+                        raise ArithmeticError("evaluation action changed")
+                    step["available"] = decision.available[local].sum(1).tolist()
                     step["copies"] = action.action.sum(1).tolist()
-                    if decision.forecast is not None:
-                        duration = step["report"]["time"] - j*7200
-                        measured = (envs[i].resource_times()[1]-before_shared[i])/duration
-                        predicted = decision.forecast.shared[local].detach().numpy()
-                        if not (np.isfinite(predicted).all() and np.isfinite(measured).all()):
-                            raise ArithmeticError("nonfinite sharing diagnostic")
-                        error = np.abs(measured-predicted)
-                        step["shared_mae"] = dict(cpu=float(error[:32].mean()), link=float(error[32:].mean()))
                 logs[i].append(step)
             ids = [i for i in ids if not (logs[i][-1]["report"]["done"] or logs[i][-1]["risk"]["reason"])]
     return [summarize(s, 0, t, horizon) for s, t in zip(seeds, logs)]

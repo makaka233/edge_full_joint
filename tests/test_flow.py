@@ -1,8 +1,9 @@
-"""Flow policy contracts: fresh initialization, zero physical time, no optimizer steps."""
+"""Graph-policy contracts. No simulation step or optimizer step is permitted."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from dataclasses import replace
+import hashlib
 import json
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -10,194 +11,161 @@ import numpy as np
 import torch
 
 from agents.deployment.actor import AgentD
-from agents.deployment.distribution import sample
-from training.deployment import CONFIG, FLOW_CONFIG, setup, sha, fingerprint, optimizer_for
-from training.environment import Environment
-from training.flow_checks import observer, check_observer, compare_reference, REFERENCE, verify_observer
-from training.learning import update
-from training.rollout import observe, traffic_rates, Streams, rollout
+from agents.deployment.distribution import generate,Action
+from training.deployment import CONFIG,setup,fingerprint
+from training.learning import Learner
+from training.environment import Environment,Report
+from training.rollout import Streams,advance,observe
 
 
-class FlowContracts(TestCase):
+class GraphContracts(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cfg = json.loads(CONFIG.read_bytes()) | json.loads(FLOW_CONFIG.read_bytes())
+        cls.cfg = json.loads(CONFIG.read_bytes())
         cls.devices = setup(cls.cfg)
-        cls.audit = observer(cls.cfg, cls.devices, sha)
 
     def setUp(self):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
-        self.stack.enter_context(patch.object(Environment, "step", side_effect=AssertionError("physical step")))
-        self.model = AgentD(*self.devices[1:], self.cfg["seeds"][0])
+        self.stack.enter_context(patch.object(Environment,"step",side_effect=AssertionError("physical step")))
+        self.model = AgentD(*self.devices[1:],self.cfg["seeds"][0])
         self.pool = self.stack.enter_context(ThreadPoolExecutor(max_workers=8))
 
-    def states(self, n):
-        return [observe(self.stack.enter_context(Environment(self.devices[0], s, 168, occupancy=True)))
-                for s in self.cfg["development_seeds"][:n]]
-
-    def test_empty_observer_and_initial_policy(self):
-        check = check_observer(self.cfg, self.devices, self.audit, AgentD)
-        self.assertEqual(check["matched_initial_actions"], 16)
-        self.assertEqual(check["simulation_seconds"], 0)
-
-    def test_flow_conservation_and_directed_routes(self):
-        states = self.states(2)
-        actions, d = sample(self.model, states, [[11], [12]])
-        matrix = torch.tensor(np.stack([a.action for a in actions]), dtype=torch.bool)
-        traffic = self.model.traffic
-        x, _ = self.model(states)
-        inp = traffic.prepare(states, x)
-        sources, hosts, routing, loads, shared = traffic.project(inp, matrix, False)
-        self.assertTrue(torch.isfinite(loads).all())
-        self.assertEqual(hosts[~matrix].abs().sum(), 0)
-        torch.testing.assert_close(hosts, d.forecast.dispatch)
-        torch.testing.assert_close(hosts.sum(2), sources.sum(2))
-        torch.testing.assert_close(sources[:, ~traffic.first], hosts[:, ~traffic.last])
-        torch.testing.assert_close(sources[:, traffic.first], inp.access[:, traffic.first])
-        self.assertTrue(((shared >= 0) & (shared <= 1)).all())
-        direct = torch.tensor(self.devices[2], dtype=torch.float32)
-        torch.testing.assert_close(d.forecast.entries,
-                                   torch.einsum("bsi,bsij,ijl->bsl", sources, routing, direct))
-
-    def test_whole_layout_changes_predictions_and_replay_matches(self):
-        states = self.states(2)
-        x, _ = self.model(states)
-        inp = self.model.traffic.prepare(states, x)
-        prefix = torch.zeros((2, 22, 32), dtype=torch.bool)
-        # Synthetic change in another business only. Check representation, not performance.
-        f = self.model.traffic.features(inp, prefix)
-        prefix[:, 2, 1] = True
-        changed = self.model.traffic.features(inp, prefix)
-        self.assertFalse(torch.allclose(f, changed))
-        self.assertFalse(f.requires_grad)
-        draw = [[17], [19]]
-        actions, d = sample(self.model, states, draw)
-        self.assertIsNotNone(d.forecast)
-        baseline, ref = sample(self.model, states, replay=d.choices)
-        self.assertIsNone(ref.forecast)
-        torch.testing.assert_close(d.logp, ref.logp)
-        for a, b in zip(actions, baseline):
-            np.testing.assert_array_equal(a.action, b.action)
-
-    def test_counter_difference_and_invalid_counters(self):
-        before = (7200., np.ones((22, 32)), np.ones((22, 104)), np.ones(136))
-        after = (7202., before[1]+4, before[2]+2, before[3]+1)
-        for a, expected in zip(traffic_rates(before, after), (2., 1., .5)):
-            np.testing.assert_allclose(a, expected)
-        with self.assertRaises(ArithmeticError):
-            traffic_rates(before, (7202., before[1], before[2], before[3]+3))
-        with self.assertRaises(ArithmeticError):
-            traffic_rates(before, before)
-
-    def test_full_batch_backward_without_update(self):
-        states = self.states(8)
-        initial = fingerprint(self.model)
-        opt = optimizer_for(self.model, self.cfg)
+    def test_actor_and_engine_boundary_byte_identity(self):
+        env = self.stack.enter_context(Environment(self.devices[0],148200001,168,occupancy=True))
+        action = generate(self.model,[observe(env)],[[151]])[0][0]
         calls = []
-        streams = self.stack.enter_context(Streams(self.audit, self.pool, self.cfg, calls.append))
-        # Fabricated counters, including zero hop entries and different arrival rates.
-        def fabricated(env, action, period, before):
-            env.test_dispatch = action.action.astype(float)*(period+1)
-            return dict(report=dict(arrived=before[0]+900, pending=0, done=False),
-                        risk=dict(reason=0, area=before[1]+5000*(period+1)))
-        def counts(env):
-            x = getattr(env, "test_dispatch", None)
-            if x is None:
-                return 0., np.zeros((22, 32)), np.zeros((22, 104)), np.zeros(136)
-            del env.test_dispatch
-            return 1., x, np.zeros((22, 104)), np.full(136, .15)
-        with (patch("training.rollout.advance", side_effect=fabricated),
-              patch.object(Environment, "traffic_totals", counts),
-              patch.object(streams, "states", return_value=states),
-              patch.object(opt, "step", return_value=None) as blocked):
-            batch = [streams.collect(self.model) for _ in range(4)]
-            result, pending = update(self.model, opt, batch, states, self.cfg)
-            self.assertEqual(result["credited"], 24)
-            self.assertIsNotNone(pending)
-            batch = [streams.collect(self.model) for _ in range(3)]
-            last, pending = update(self.model, opt, batch, states, self.cfg, pending, True)
-            self.assertEqual(last["credited"], 32)
-            self.assertEqual(last["deferred_weight"], 1)
-            self.assertIsNone(pending)
-        self.assertEqual(blocked.call_count, 2)
-        self.assertEqual(calls, [8]*7)
-        self.assertEqual(initial, fingerprint(self.model))
-        self.assertFalse(opt.state)
-        for key in ("interactions", "traffic", "cover", "quantity", "location", "network", "chain"):
-            self.assertGreater(result["grad_by_head"][key], 0)
-        self.assertGreater(self.model.traffic.demand[0].weight.grad.norm(), 0)
-        self.assertGreater(self.model.traffic.routing[0].weight.grad.norm(), 0)
-        self.assertGreater(self.model.traffic.contention[0].weight.grad.norm(), 0)
-        self.assertIn("choices", batch[-1][1][0])
-        json.dumps(result, allow_nan=False)
+        # Fake boundary with an immediate terminal report, no environment advancement.
+        stub = SimpleNamespace(resource_times=env.resource_times, validate_layout=env.validate_layout,
+            step=lambda a: calls.append(a.tobytes()) or False,
+            report=lambda:Report(3600.,2,1,1,1.,2.,False),
+            risk=lambda:dict(area=3.,pending=1,reason=2,high=3600.),
+            audit=lambda:dict(marks=2,counts=[2],delay=[1.],fingerprint=12))
+        outcome = advance(stub,action,0,(0,0.))
+        self.assertEqual(calls,[action.original])
+        self.assertEqual(outcome["action_sha256"],hashlib.sha256(action.original).hexdigest())
+        with self.assertRaises(ArithmeticError):
+            advance(stub,Action(action.action,b"modified"),0,(0,0.))
+        self.assertEqual(len(calls),1)
+        self.assertEqual(env.report().time,0.)
 
-    def test_eval_diagnostics_synthetic(self):
-        def stub(env, action, period, before):
-            return dict(report=dict(time=7200., arrived=100, completed=100, pending=0,
-                                    age=0., delay=50., done=False),
-                        risk=dict(area=50., reason=0, time=7200., pending=0),
-                        fingerprint=1, packed=np.packbits(action.action).tobytes().hex())
-        with patch("training.rollout.advance", side_effect=stub):
-            rows = rollout(self.devices[0], self.pool, self.model.eval(),
-                           self.cfg["probe_seeds"][:2], 1, 15004, lambda n: None)
-        self.assertTrue(all("shared_mae" in r["steps"][0] for r in rows))
-
-    def test_reference_inputs(self):
-        ref = json.loads(REFERENCE.read_bytes())["stopped"]
-        for seed in self.cfg["seeds"]:
-            rows = []
-            for s, old in ref[str(seed)].items():
-                step = dict(stamp=old["input"], report=dict(time=7200), fingerprint=int(old["first"]))
-                rows.append(dict(seed=int(s), status="risk", seconds=old["seconds"], steps=[step], delay=None))
-            self.assertEqual(compare_reference(seed, rows)["later"], 0)
-            rows[0]["steps"][0]["fingerprint"] += 1
-            with self.assertRaises(ArithmeticError):
-                compare_reference(seed, rows)
-
-    def test_single_action_matches_batch_with_history(self):
-        model = self.model.eval()
-        state = self.states(1)[0]
-        matrix = sample(model, [state], [[1]])[0][0].action
-        state = replace(state, previous=matrix.astype(np.float32), valid=8)
-        state.history[:8] = np.random.default_rng(950).uniform(size=(8, 32, 8, 2))
+    def test_equal_requirement_stage_order_has_no_priority(self):
+        # Swapping identities and their features must permute the graph, not
+        # give the lower row number exclusive access to shared resources.
+        torch.manual_seed(173)
+        features = torch.randn(2,22,32,32)
+        env = self.stack.enter_context(Environment(self.devices[0],148200001,168,occupancy=True))
+        caps = torch.tensor(observe(env).caps).expand(2,-1,-1)
+        perm = torch.arange(22)
+        perm[0],perm[9] = 9,0
+        self.assertTrue(torch.equal(self.model.policy.need[0],self.model.policy.need[9]))
         with torch.no_grad():
-            x, _ = sample(model, [state]*4, [[2, j] for j in range(4)])
-            single, _ = sample(model, [state], [[2, 1]])
-        np.testing.assert_array_equal(x[1].action, single[0].action)
-        self.assertAlmostEqual(x[1].logp, single[0].logp, places=4)
+            x = self.model.policy(features,caps,None)
+            y = self.model.policy(features[:,perm],caps,None)
+        torch.testing.assert_close(y.available,x.available[:,perm])
+        torch.testing.assert_close(y.matrix,x.matrix[:,perm])
 
-    def test_observer_replay_guard_synthetic(self):
-        # Exercise the server gate without physical transitions.
-        from training.rollout import stamp
-        seed = self.cfg["development_seeds"][0]
-        with Environment(self.audit, seed, 168, occupancy=True) as env:
-            digest = stamp(*env.observe(), env.resources())
-            action = sample(self.model.eval(), [observe(env)], [[341]])[0][0].action
-        ref = dict(stamp=digest, lp=0., packed=np.packbits(action).tobytes().hex(),
-                   report=dict(arrived=5), risk=dict(area=100., reason=0), fingerprint=1,
-                   links=dict(busy=1.), cpu=dict(busy=2.))
-        rows = [dict(seed=seed, steps=[ref])]
-        after = (7200., action.astype(float), np.ones((22, 104)), np.ones(136))
-        before = (0., np.zeros((22, 32)), np.zeros((22, 104)), np.zeros(136))
-        with (patch.object(Environment, "traffic_totals", side_effect=[before, after, before]),
-              patch("training.flow_checks.advance", side_effect=[ref, dict(ref, fingerprint=2)])):
-            self.assertEqual(verify_observer(self.audit, rows, lambda n: None), 1)
-            with self.assertRaises(ArithmeticError):
-                verify_observer(self.audit, rows, lambda n: None)
+    def test_actor_never_submits_illegal_draws_to_real_validator(self):
+        envs = [self.stack.enter_context(Environment(self.devices[0],s,168,occupancy=True))
+                for s in self.cfg["development_seeds"]]
+        states = [observe(e) for e in envs]
+        with torch.no_grad():
+            for seed in self.cfg["seeds"]:
+                m = AgentD(*self.devices[1:],seed).eval()
+                actions,d = generate(m,states,[[seed,j] for j in range(8)])
+                for i,(e,a) in enumerate(zip(envs,actions)):
+                    self.assertEqual(a.original,d.matrix[i].numpy().tobytes())
+                    e.validate_layout(a.action)
+                    self.assertEqual(e.report().time,0)
 
-    def test_own_choice_excluded_from_peer_baseline(self):
-        from torch import nn
-        h = torch.zeros(1, 3, 24)
-        counts = torch.ones(1, 3)
-        events = torch.zeros(1, 3, 32)
-        # Expose the exact inputs, without changing or training any weights.
-        with patch.object(self.model, "prefix", nn.Identity()):
-            a = self.model.baseline(h, 1, counts, counts, events)
-            events[:, 1, 5] = 1.
-            b = self.model.baseline(h, 1, counts, counts, events)
-        torch.testing.assert_close(a[:, 1], b[:, 1])
-        self.assertFalse(torch.equal(a[:, 0], b[:, 0]))
+    def test_no_own_action_leakage(self):
+        # Inspect the inputs to the baselines, before their zero-initialized readouts.
+        m = self.model
+        x = torch.randn(1,22,32,32)
+        domain = torch.ones(1,22,32,dtype=torch.bool)
+        matrix = torch.zeros(1,22,32)
+        matrix[:,:,0] = 1
+        inputs = []
+        handles = [net.register_forward_pre_hook(lambda mod,args: inputs.append(args[0].detach().clone()))
+                   for net in (m.baseline,m.given_count)]
+        try:
+            m.baselines(x,matrix,domain)
+            matrix[0,3,0:2] = torch.tensor([0.,1.])
+            m.baselines(x,matrix,domain)
+            matrix[0,3,2] = 1
+            m.baselines(x,matrix,domain)
+        finally:
+            for h in handles:
+                h.remove()
+        torch.testing.assert_close(inputs[0][:,3],inputs[4][:,3])
+        torch.testing.assert_close(inputs[1][:,3],inputs[3][:,3])
+        self.assertFalse(torch.equal(inputs[1][:,3],inputs[5][:,3]))
+        self.assertFalse(torch.equal(inputs[0][:,4],inputs[2][:,4]))
+
+    def test_actor_graph_has_gradient_for_number_position_and_cross_stage_context(self):
+        env = self.stack.enter_context(Environment(self.devices[0],148200002,168,occupancy=True))
+        d = self.model([observe(env)]*4,[[88,i] for i in range(4)])
+        (d.latent+d.quantity.sum(1)+d.location.sum(1)).mean().backward()
+        for mod in (self.model.policy.count,self.model.policy.query,self.model.policy.location,
+                    self.model.cross,self.model.routing.physical,self.model.chain):
+            norm = sum(p.grad.norm().item() for p in mod.parameters() if p.grad is not None)
+            self.assertTrue(0 < norm < float("inf"))
+
+    def test_cross_batch_credit_and_engine_stop(self):
+        seed = self.cfg["seeds"][0]
+        net = self.model
+        learner = Learner(net,self.cfg,seed)
+        first = fingerprint(net)
+        streams = self.stack.enter_context(Streams(self.devices[0],self.pool,self.cfg,lambda n:None))
+        # The first lane stops on the last step. Its replacement must not inherit credit.
+        def simulated(env,action,t,before):
+            stop = t==3 and env is streams.lanes[0][0]
+            return dict(report=dict(arrived=before[0]+100,pending=2,done=False,time=7200.),
+                        risk=dict(area=before[1]+(t+1)*500,reason=2 if stop else 0),
+                        action_sha256=hashlib.sha256(action.action.tobytes()).hexdigest())
+        with patch("training.rollout.advance",side_effect=simulated),patch.object(learner.opt,"step") as blocked:
+            records=[streams.collect(net) for _ in range(4)]
+            a = learner.update(records,streams.states(),False)
+            self.assertEqual(a["risk"],1)
+            self.assertNotIn(0,learner.pending)
+            self.assertEqual(len(learner.pending),7)
+            records=[streams.collect(net) for _ in range(3)]
+            b = learner.update(records,streams.states(),True)
+            self.assertEqual(b["cross_batch"],7)
+            self.assertEqual(b["processed_total"],56)
+            self.assertFalse(learner.pending)
+            self.assertEqual(blocked.call_count,2)
+            self.assertFalse(learner.opt.state)
+        self.assertEqual(fingerprint(net),first)
+        self.assertTrue(all(env.report().time==0 for env,_,_,_ in streams.lanes))
+        json.dumps(b,allow_nan=False)
+
+    def test_no_actor_credit_for_inherited_failure(self):
+        from training.learning import objective,HIGH_PENDING
+        # The recovery action has zero actor derivative. The harm of the
+        # following stop still reaches the decision that led into that state.
+        def decision():
+            return SimpleNamespace(values=torch.zeros(1,45),shared=torch.zeros(1,136),
+                quantity=torch.zeros(1,22),location=torch.zeros(1,22),latent=torch.zeros(1,requires_grad=True))
+        pair = [decision(),decision()]
+        rows = [[dict(reward=0.,terminal=False,pending_before=0,shared=[0.]*136)],
+                [dict(reward=-1.,terminal=True,pending_before=HIGH_PENDING,shared=[0.]*136)]]
+        loss,_,stats = objective(pair,rows,torch.tensor([1e8]),self.cfg)
+        loss.backward()
+        self.assertEqual(stats["inherited_high"],1)
+        self.assertEqual(pair[1].latent.grad.item(),0.)
+        self.assertGreater(pair[0].latent.grad.item(),0.)
+
+    def test_tail_attributed_to_last_graph(self):
+        streams = self.stack.enter_context(Streams(self.devices[0],self.pool,self.cfg,lambda n:None))
+        streams.lanes = [(e,s,167,(0,0.)) for e,s,_,_ in streams.lanes]
+        def simulated(env,action,t,before):
+            return dict(report=dict(arrived=3,pending=int(t==167),done=t==168,time=7200.),
+                        risk=dict(area=4. if t==167 else 5.,reason=0),
+                        action_sha256=hashlib.sha256(action.action.tobytes()).hexdigest())
+        with patch("training.rollout.advance",side_effect=simulated):
+            _,rows = streams.collect(self.model)
+        self.assertTrue(all(r["settled"] and r["delta"]==5. for r in rows))
 
     def test_audit_rebuilds_episode_from_steps_and_rejects_changed_rewards(self):
         from pathlib import Path
@@ -205,26 +173,30 @@ class FlowContracts(TestCase):
         from training.deployment import planned_calls
         from training.learning import feedback
         from training.rollout import assess, summarize, screen
-        self.assertEqual(planned_calls(self.cfg), 22712)
+        self.assertEqual(planned_calls(self.cfg), 22704)
         ids = self.cfg["probe_seeds"]
         def row(seed, rep=0, stop=False):
             r = dict(arrived=10, completed=10, pending=0, delay=6., age=0.,
                      time=3600 if stop else 7200, done=False)
             f = dict(reason=2 if stop else 0, pending=0, area=6., time=r["time"])
-            return summarize(seed, rep, [dict(report=r, risk=f, stamp="a", fingerprint=1)],
+            m = np.eye(22,32,dtype=np.uint8)
+            return summarize(seed, rep, [dict(report=r, risk=f, stamp="a", fingerprint=1,
+                packed=np.packbits(m).tobytes().hex(),copies=[1]*22,
+                action_sha256=hashlib.sha256(m.tobytes()).hexdigest())],
                              168 if stop else 1)
         held = [row(s, stop=True) for s in self.cfg["test_seeds"]]
         dev = [row(s) for s in self.cfg["development_seeds"]]
         draws = [row(s, rep) for rep in range(8) for s in ids]
         cfg = dict(self.cfg, seeds=[1], updates=16, lanes=1, horizon=1, checkpoints=[16])
         totals = assess(held, held, cfg["test_seeds"])
-        meta = dict(config=cfg, version=dict(commit="test"), calls=1, state="done", planned_max=22712,
+        meta = dict(config=cfg, version=dict(commit="test"), calls=1, state="done", planned_max=22704,
                     assessment={"1": totals}, decoder_comparison={"1": dict(first=dict(before=[8]*8, after=[8]*8, initial_rate=1., final_rate=1.))},
                     evidence={"1": dict(training=[dict(reward=-2., observed_s=.6)])})
         costs = feedback(6., 6., 1, True)
         grid = np.eye(22,32,dtype=np.uint8)
-        item = dict(delta=6., seed=10, period=1, risk=True, reason=2, arrivals=10, terminal=True,
-                    reward=-2., costs=costs, packed=np.packbits(grid).tobytes().hex(), copies=[1]*22)
+        item = dict(pending_before=0,delta=6., seed=10, period=1, risk=True, reason=2, arrivals=10, terminal=True,
+                    reward=-2., costs=costs, packed=np.packbits(grid).tobytes().hex(), copies=[1]*22, available=[1]*22,
+                    action_sha256=hashlib.sha256(grid.tobytes()).hexdigest())
         def record(p):
             if "holdout" in p.name:
                 data = dict(rows=held)
@@ -235,7 +207,7 @@ class FlowContracts(TestCase):
             else:
                 k = int(p.stem[-4:])
                 n = 4-int(k%8 == 0)
-                data = dict(metrics=dict(credited_total=4*k-k//8-int(k<16)), transitions=[[item]]*n)
+                data = dict(metrics=dict(processed_total=4*k-k//8), transitions=[[item]]*n)
             return json.dumps(data).encode()
         with patch.object(Path, "read_bytes", record):
             result = audit(Path("."), meta)

@@ -108,6 +108,10 @@ class FlowContracts(TestCase):
                 return 0., np.zeros((22, 32)), np.zeros((22, 104)), np.zeros(136)
             del env.test_dispatch
             return 1., x, np.zeros((22, 104)), np.full(136, .15)
+        # Exercise the full attribution route with the optimizer disabled.
+        # Zero LR in this test only makes the read-only Adam check exact.
+        for g in opt.param_groups:
+            g["lr"] = 0.
         with (patch("training.rollout.advance", side_effect=fabricated),
               patch.object(Environment, "traffic_totals", counts),
               patch.object(streams, "states", return_value=states),
@@ -116,15 +120,18 @@ class FlowContracts(TestCase):
             from training.learning import Eligibility
             trace = Eligibility(self.model)
             result = update(self.model, opt, batch, states, self.cfg, eligibility=trace,
-                            next_clock=streams.clocks)
+                            next_clock=streams.clocks, audit_index=1)
             self.assertEqual(len(trace.traces),8)
             self.assertTrue(all(g is None or torch.isfinite(g).all()
                                 for _,_,_,grads in trace.traces.values() for g in grads))
         blocked.assert_called_once()
         self.assertEqual(calls, [8]*4)
+        probes = [r["omission"] for _, step in batch for r in step if "omission" in r]
+        self.assertEqual(len(probes),1)
+        self.assertEqual(probes[0]["full"],probes[0]["without_count"])
         self.assertEqual(initial, fingerprint(self.model))
         self.assertFalse(opt.state)
-        for key in ("control", "traffic", "anchor", "quantity", "location", "network", "chain"):
+        for key in ("control", "traffic", "flow_count", "flow_location", "anchor", "quantity", "location", "network", "chain"):
             self.assertGreater(result["grad_by_head"][key], 0)
         self.assertTrue(torch.isfinite(self.model.control.joint[-1].weight.grad).all())
         for block in (slice(0, 1), slice(1, 2), slice(2, 24)):
@@ -133,6 +140,11 @@ class FlowContracts(TestCase):
         self.assertGreater(self.model.traffic.routing[0].weight.grad.norm(), 0)
         self.assertGreater(self.model.traffic.contention[0].weight.grad.norm(), 0)
         self.assertIn("value_target", batch[-1][1][0])
+        for _,step in batch:
+            for row in step:
+                credit = row["credit"]
+                np.testing.assert_allclose(credit["log_before"],credit["log_after"],atol=1e-7)
+                np.testing.assert_allclose(credit["single_before"],credit["single_after"],atol=1e-7)
         json.dumps(result, allow_nan=False)
 
     def test_eval_diagnostics_synthetic(self):
@@ -241,14 +253,18 @@ class FlowContracts(TestCase):
             d.targets = [(np.zeros((22,32)),np.zeros((22,104)),np.zeros(136)) for _ in states]
             return d,[dict(seed=i,period=t,risk=bool(stop and i==0),settled=False,
                            terminal=bool(stop and i==0),copies=d.matrix[i].sum(1).tolist(), support=d.available[i].tolist(),
-                           reward=-1. if stop and i==0 else -.001,arrivals=100,delta=100.)
+                           reward=0. if stop and i==0 else .6,arrivals=100,delta=100.)
                       for i in range(2)]
         with patch.object(opt,"step") as blocked:
             update(m,opt,[fake(1,False)],states,self.cfg,eligibility=trace)
             self.assertEqual(len(trace.traces),2)
             batch=[fake(2,True)]
             update(m,opt,batch,states,self.cfg,eligibility=trace)
-            self.assertIn('previous_advantage_delta',batch[0][1][0])
+            item = batch[0][1][0]
+            self.assertEqual(item["value_target"], 0.)
+            self.assertLess(item["advantage"], 0.)
+            self.assertLess(np.max(item["credit"]["advantage"]), 0.)
+            self.assertIn("previous_advantage_delta",item)
             self.assertEqual(set(trace.traces),{1})
             self.assertEqual(blocked.call_count,2)
         self.assertEqual(initial,fingerprint(m))
@@ -281,15 +297,41 @@ class FlowContracts(TestCase):
         simulate(True)
 
     def test_budget_and_episode_return(self):
-        from training.learning import AREA_LIMIT,reward
+        from training.learning import reward
+        from training.deployment_feedback import NOMINAL
         from training.deployment import planned_calls,validate_protocol
         validate_protocol(self.cfg)
         self.assertEqual(planned_calls(self.cfg),22792)
-        self.assertAlmostEqual(reward(.31*AREA_LIMIT,False)+reward(.33*AREA_LIMIT,True),-1.64)
-        self.assertAlmostEqual(reward(500.,False)+reward(300.,False),reward(800.,False))
+        self.assertEqual(reward(NOMINAL,False),.5)
+        self.assertEqual(reward(0,True), 0.)
+        self.assertEqual(reward(NOMINAL*1000,True),0.)
+        for delay in [.2, 1., 30., 1000.]:
+            prefix = reward(.5*NOMINAL, False)
+            longer = prefix + self.cfg["gamma"]*reward(delay*NOMINAL, False)
+            self.assertGreater(longer, prefix + self.cfg["gamma"]*reward(0, True))
+        with self.assertRaises(ValueError):
+            reward(float("nan"), True)
         with self.assertRaises(ValueError):
             validate_protocol(dict(self.cfg,max_calls=22791))
 
+
+    def test_first_period_failure_never_receives_positive_credit(self):
+        from training.learning import objective, reward
+        from training.deployment_feedback import NOMINAL
+        _, decision = sample(self.model, self.states(3), [[6],[7],[8]])
+        score = torch.tensor([[reward(0., True),reward(.3*NOMINAL, False),reward(60*NOMINAL, False)]])
+        loss,adv,_ = objective([decision],score,torch.tensor([[True,False,False]]),
+                               torch.tensor([1.,.5,.5]), self.cfg)
+        for x in (decision.coverage,decision.counts,decision.locations):
+            x.retain_grad()
+        loss.backward()
+        self.assertLess(adv[0,0],0.)
+        self.assertTrue((decision.counts.grad[0]>0).all())
+        self.assertTrue((decision.locations.grad[0]>0).all())
+        self.assertGreater(decision.coverage.grad[0],0.)
+        targets = adv[0]+decision.value.detach()
+        self.assertGreater(targets[1],targets[2])
+        self.assertGreater(targets[2],targets[0])
 
     def test_no_critic_clock_in_actor(self):
         states = self.states(2)
@@ -307,7 +349,7 @@ class FlowContracts(TestCase):
         from training.flow_checks import audit,compare_samples
         from training.rollout import assess,summarize,screen
         from training.learning import reward
-        cfg = dict(self.cfg,seeds=[1],lanes=1,checkpoints=[])
+        cfg = dict(self.cfg,seeds=[1],lanes=1,checkpoints=[256])
         bits = np.eye(22,32,dtype=np.uint8)
         code = np.packbits(bits).tobytes().hex()
 
@@ -323,6 +365,10 @@ class FlowContracts(TestCase):
         item = dict(seed=1,period=1,delta=100.,reward=reward(100.,True),terminal=True,risk=True,
                     reason=2,settled=False,packed=code,sha256=hashlib.sha256(bits.tobytes()).hexdigest(),
                     copies=[1]*22,support=[1]*22,tail_calls=0,arrivals=100)
+        zeros = np.zeros((22,2)).tolist()
+        item.update(domain=code, logp=[0,0,0], value=1., advantage=-1., value_target=0.,
+                    credit=dict(baseline=np.ones((22,2)).tolist(),advantage=(-np.ones((22,2))).tolist(),
+                                log_before=zeros,log_after=zeros,single_before=[1]*22,single_after=[1]*22))
         def read(p):
             if "-train-" in p.name:
                 u = int(p.stem[-4:])
@@ -333,17 +379,98 @@ class FlowContracts(TestCase):
                 entry(s) for s in cfg["development_seeds" if "dev" in p.name else "probe_seeds"]]
             return json.dumps(dict(rows=rows,metrics=screen(rows))).encode()
 
-        status = dict(config=cfg,state="done",observer_checks={"1":4},calls=992+4+40+184,
+        status = dict(config=cfg,state="done",observer_checks={"1":4},calls=992+4+48+184,
                       planned_max=22792,version=dict(commit="mock"),
                       assessment={"1":assess(hold,hold,cfg["test_seeds"])},
                       sampling={"1":compare_samples(arms,cfg["probe_seeds"])})
-        with patch.object(Path,"read_bytes",read):
+        from training.flow_checks import REGRESSION
+        fixture = REGRESSION.read_bytes()
+        status["version"]["source"] = {"tests/fixtures/edge/deployment_regression.json":
+                                        hashlib.sha256(fixture).hexdigest()}
+        with patch.object(Path,"read_bytes",lambda p:fixture if p==REGRESSION else read(p)), patch(
+                "training.flow_checks.regression",return_value={"regressed":True}):
             report = audit(Path("."),status)
             self.assertEqual(report["conclusion"],"unmet_or_incomplete")
             self.assertEqual(len(report["results"]["1"]["windows"]),16)
-            item["reward"] = 0
+            item["credit"]["advantage"][2][0] = 1.
+            with self.assertRaises(AssertionError):
+                audit(Path("."), status)
+            item["credit"]["advantage"][2][0] = -1.
+            item["reward"] = 1
             with self.assertRaises(AssertionError):
                 audit(Path("."),status)
         arms["no_location_flow"][0]["steps"][0]["copies"][1]=2
         with self.assertRaisesRegex(ValueError,"support or count"):
             compare_samples(arms,cfg["probe_seeds"])
+
+    def test_attribution_excludes_one_score_without_changing_actor(self):
+        from training.learning import adam_without, probe_terms, probe_effect, _Score
+        states = self.states(2)
+        opt = optimizer_for(self.model, self.cfg)
+        original = fingerprint(self.model)
+        _, d = sample(self.model, states, [[22],[23]])
+        policy = [p for k,p in self.model.named_parameters() if not
+                  k.startswith(("traffic.","critic.","number_value.","location_value."))]
+        local = torch.ones((1,2,22,2))
+        probe = probe_terms([d],local,policy,1)
+        t,i,j,(quantity,location) = probe
+        self.assertLess(int(d.matrix[i,j].sum()),int(d.available[i,j]))
+        (-d.logp.mean()).backward()
+        full = adam_without(self.model,opt,policy,[None]*len(policy),1.)
+        no_k = adam_without(self.model,opt,policy,quantity,1.)
+        no_x = adam_without(self.model,opt,policy,location,1.)
+        self.assertTrue(any(not torch.equal(full[k],no_k[k]) for k in full))
+        self.assertTrue(any(not torch.equal(full[k],no_x[k]) for k in full))
+        # A read-only first-step Adam comparison with an independent formula.
+        key = "actor.quantity.weight"
+        p = self.model.quantity.weight
+        scale = min(1.,1./(torch.stack([p.grad.norm() for p in policy if p.grad is not None]).norm()+1e-6))
+        g = p.grad * scale
+        expected = p - self.cfg["learning_rate"] * g / (g.abs()+1e-8)
+        torch.testing.assert_close(full[key],expected,rtol=1e-5,atol=1e-7)
+        actual = torch.func.functional_call(_Score(self.model),full,(d,))
+        batch = [[dict(credit=dict(log_after=x.tolist())) for x in actual]]
+        probe_effect(self.model,probe,[full,no_k,no_x],[d],batch)
+        self.assertEqual(batch[t][i]["omission"]["stage"],j)
+        self.assertFalse(opt.state)
+        self.assertEqual(fingerprint(self.model),original)
+        # A synthetic later Adam moment, never a continuation of prior weights.
+        opt.state[p] = dict(step=torch.tensor(17.),exp_avg=.3*torch.ones_like(p),
+                            exp_avg_sq=.1*torch.ones_like(p))
+        later = adam_without(self.model,opt,policy,[None]*len(policy),1.)
+        m = (.9*.3+.1*g)/(1-.9**18)
+        v = (.999*.1+.001*g*g)/(1-.999**18)
+        torch.testing.assert_close(later[key],p-self.cfg["learning_rate"]*m/(v.sqrt()+1e-8))
+        self.assertEqual(int(opt.state[p]["step"]),17)
+        self.assertEqual(fingerprint(self.model),original)
+
+    def test_real_record_ledger_and_rejection_of_invalid_feedback(self):
+        from training.flow_checks import validate_credit
+        from training.learning import record_credit, reward
+        _, d = sample(self.model,self.states(1),[[82]])
+        v = float(d.value.detach()[0])
+        row = dict(packed=np.packbits(d.matrix[0].numpy()).tobytes().hex(),
+                   support=d.available[0].tolist(),copies=d.matrix.sum(2)[0].tolist(),
+                   value=v, value_target=0., reward=reward(500,True), terminal=True,
+                   risk=True,advantage=-v,logp=[0.,d.quantity.item(),d.placement.item()])
+        base = d.baselines.detach()[None]
+        record_credit(self.model,[d],[[row]],base,-base)
+        validate_credit(row,None,self.cfg)
+        row["credit"]["advantage"][0][0] *= -1
+        with self.assertRaises(AssertionError):
+            validate_credit(row,None,self.cfg)
+
+    def test_reference_150_losses_cannot_pass_silently(self):
+        from training.flow_checks import REGRESSION, regression
+        ref = json.loads(REGRESSION.read_bytes())["148101"]
+        def scene(k,stamp):
+            return dict(seed=int(k),steps=[dict(stamp=stamp)],status="risk",severe=True,
+                        seconds=20,peak_pending=100)
+        dev = [scene(k,v) for k,v in ref["dev_inputs"].items()]
+        held = [scene(k,v["stamp"]) for k,v in ref["holdout"].items()]
+        result = regression(148101,dev,held)
+        self.assertTrue(result["regressed"])
+        self.assertEqual(result["lost_settled"],[148300008])
+        held[0]["steps"][0]["stamp"] = "mismatch"
+        with self.assertRaises(ArithmeticError):
+            regression(148101,dev,held)

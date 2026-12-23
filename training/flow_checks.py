@@ -174,6 +174,117 @@ def probes(trial,initial,model,seed):
     return result
 
 
+REGRESSION = CURRENT_ENGINE.with_name("deployment_regression.json")
+
+
+def check_cold(seed, matrices):
+    """Only a digest of 153's initial actions. Never feed an old action to the model."""
+    import hashlib
+    digest = hashlib.sha256(np.packbits(matrices, axis=-1).tobytes()).hexdigest()
+    if digest != json.loads(REGRESSION.read_bytes())[str(seed)]["initial_sha256"]:
+        raise ArithmeticError("cold-start distribution changed on fixed development draws")
+    return digest
+
+
+def regression(seed, development, held):
+    """Compare outcomes only. No influence on training, inference or checkpoint choice."""
+    reference = json.loads(REGRESSION.read_bytes())[str(seed)]
+    previous = reference["holdout"]
+    now = screen(development)
+    old = reference["dev"]
+    if {str(r["seed"]):r["steps"][0]["stamp"] for r in development} != reference["dev_inputs"]:
+        raise ArithmeticError("development inputs differ from 150")
+    hours, lost, paired = [], [], []
+    if [str(r["seed"]) for r in held] != list(previous):
+        raise ArithmeticError("unexpected holdout scenes")
+    for row in held:
+        ref = previous[str(row["seed"])]
+        if row["steps"][0]["stamp"] != ref["stamp"]:
+            raise ArithmeticError("holdout inputs differ from 150")
+        hours.append(min(336, row["seconds"]/3600) - ref["hours"])
+        if ref["status"] == "settled":
+            if row["status"] != "settled":
+                lost.append(row["seed"])
+            else:
+                paired.append(dict(scene=row["seed"], previous_s=ref["delay"], now_s=row["delay"]))
+    fewer = now["under_one"] < old["under_one"]
+    worse = (now["risk"] > old["risk"] or now["severe"] > old["severe"] or fewer
+             or (now["risk"] == old["risk"] and now["finished"] and now["weighted_s"] > old["weighted_s"]))
+    return dict(previous_dev=old, current_dev=now, lost_settled=lost, settled_pairs=paired,
+                mean_change_hours=float(np.mean(hours)), regressed=bool(worse or lost or sum(hours)<0))
+
+
+def validate_credit(r, prior, config):
+    from training.rollout import unpack
+    evidence = r["credit"]
+    base, adv, before, after = [np.asarray(evidence[k]) for k in
+                               ("baseline","advantage","log_before","log_after")]
+    one, new = [np.asarray(evidence[k]) for k in ("single_before","single_after")]
+    assert all(a.shape==(22,2) and np.isfinite(a).all() for a in (base,adv,before,after))
+    assert all(a.shape==(22,) and ((0<=a)&(a<=1)).all() for a in (one,new))
+    assert before.max() <= 1e-6 and after.max() <= 1e-6
+    domain = unpack(r["domain"])
+    assert domain.sum(1).tolist()==r["support"] and (domain>=unpack(r["packed"])).all()
+    k = np.asarray(r["copies"])
+    size = np.asarray(r["support"])
+    assert np.allclose(before.sum(0), r["logp"][1:], atol=1e-6, rtol=0)
+    for logs, singleton in ((before,one),(after,new)):
+        assert np.allclose(np.exp(logs[k==1,0]),singleton[k==1],atol=1e-7)
+        assert np.allclose(logs[size==k,1],0.,atol=1e-6)
+        assert np.allclose(singleton[size==1],1.,atol=1e-7)
+    if "omission" in r:
+        obs = r["omission"]
+        j = obs["stage"]
+        assert 0 <= j < 22 and k[j] < size[j]
+        for branch in ("full","without_count","without_location"):
+            lp = np.asarray(obs[branch])
+            assert lp.shape == (2,) and np.isfinite(lp).all() and lp.max() <= 1e-6
+        assert np.allclose(obs["full"],after[j],rtol=1e-6,atol=2e-5)
+    target = r["value_target"]
+    assert 0 <= r["value"] <= 2 and 0 <= base.min() <= base.max() <= 2
+    assert abs(r["advantage"]+r["value"]-target)<1e-6
+    assert np.max(np.abs(adv+base-target))<1e-6
+    if r["terminal"]:
+        assert abs(target-r["reward"]) < 1e-6
+    if r["risk"]:
+        assert target==0 and r["advantage"]<=0 and adv.max()<=0
+    if prior is not None:
+        gamma, lam = config["gamma"], config["gae_lambda"]
+        if "previous_advantage_delta" in r:
+            bootstrap = (prior["value_target"] - prior["reward"])/gamma
+            assert abs(r["previous_advantage_delta"]-gamma*lam*(target-bootstrap))<2e-6
+        else:
+            predicted = prior["reward"] + gamma*((1-lam)*r["value"]+lam*target)
+            assert abs(predicted-prior["value_target"])<2e-6
+
+
+def credit_summary(group):
+    c = [r["credit"] for r in group]
+    def array(key):
+        return np.array([x[key] for x in c])
+    k = np.array([r["copies"] for r in group])
+    n = np.array([r["support"] for r in group])
+    active = np.stack([n>1,k<n],-1)
+    adv = array("advantage")
+    change = array("log_after")-array("log_before")
+    one = array("single_before")
+    # Partial derivative of the local ascent objective w.r.t. the singleton logit.
+    # This excludes all other rows, old traces, clipping and optimizer momentum.
+    pressure = adv[...,0]*((k==1)-one)
+    obs = [r["omission"] for r in group if "omission" in r]
+    effects = np.asarray([[o["full"][0]-o["without_count"][0],
+                           o["full"][1]-o["without_location"][1]] for o in obs])
+    return dict(probes=len(obs), mean_omission_effect=effects.mean(0).tolist() if obs else None,
+                active=active.sum((0,1)).tolist(),
+                aligned=((change*adv>0)&active).sum((0,1)).tolist(),
+                singleton_logit_gradient=pressure.mean(0).tolist(),
+                singleton_probability_shift=(array("single_after")-one).mean(0).tolist(),
+                choice_single_rate=float(((k==1)&(n>1)).sum()/max(1,(n>1).sum())),
+                stopped=sum(r["risk"] for r in group),
+                stage_mean_advantage=adv.mean(0).tolist(),
+                stage_mean_log_change=change.mean(0).tolist())
+
+
 def audit(path,meta):
     """Recompute the frozen assessment and learning diagnostics from saved rows."""
     import hashlib
@@ -184,6 +295,9 @@ def audit(path,meta):
     cfg = meta["config"]
     calls = sum(meta["observer_checks"].values())
     results = {}
+    assert meta["version"].get("source",{}).get(
+        "tests/fixtures/edge/deployment_regression.json"
+    ) == hashlib.sha256(REGRESSION.read_bytes()).hexdigest()
     def read(tag):
         return json.loads((path/(tag+".json")).read_bytes())
     for s in cfg["seeds"]:
@@ -207,6 +321,8 @@ def audit(path,meta):
                         assert m.sum(1).tolist()==t["copies"] and m.any(1).all() and (m<=domain).all()
                         assert domain.sum(1).tolist()==t["support"]
                 assert all(record["metrics"][k]==v for k,v in screen(rows).items())
+                if kind=="dev" and u==256:
+                    dev = rows
                 if kind=="holdout":
                     hold.append(rows)
         pairing(tracks)
@@ -231,6 +347,7 @@ def audit(path,meta):
                     else:
                         assert r["seed"]==prior["seed"] and r["period"]==prior["period"]+1
                     assert ("previous_advantage_delta" in r)==(offset==0 and prior is not None)
+                    validate_credit(r,prior,cfg)
                     assert r["reward"]==reward(r["delta"],r["risk"])
                     assert r["terminal"]==(r["risk"] or r["settled"]) and r["risk"]==bool(r["reason"])
                     m = unpack(r["packed"])
@@ -241,10 +358,13 @@ def audit(path,meta):
                     calls += 1+r["tail_calls"]
                     last[i] = None if r["terminal"] else r
                     group.append(r)
+            batch = [r for step in log["transitions"] for r in step]
+            eligible = any(r["copies"] != r["support"] for r in batch)
+            assert sum("omission" in r for r in batch)==int(eligible)
             if u%16==0:
                 copies = np.array([r["copies"] for r in group])
                 support = np.array([r["support"] for r in group])
-                windows.append(dict(update=u,decisions=len(group),
+                windows.append(dict(update=u,decisions=len(group),credit=credit_summary(group),
                     reward=sum(r["reward"] for r in group)/len(group),
                     stop_rate=sum(r["risk"] for r in group)/len(group),
                     under_one=sum(not r["risk"] and r["delta"]<r["arrivals"] for r in group)/len(group),
@@ -253,13 +373,16 @@ def audit(path,meta):
                     stage_support=support.mean(0).tolist(),forced_one=(support==1).mean(0).tolist(),
                     single=(copies==1).mean(0).tolist()))
         flags = []
+        comparison = regression(s, dev, hold[1])
+        if comparison["regressed"]:
+            flags.append("below_150_reference")
         if verdict["verdict"]!="passed":
             flags.append(verdict["verdict"])
         if sample["rates"]["final"]<=sample["rates"]["initial"]:
             flags.append("sample_success_not_improved")
         if any(r["delay"] is not None and r["delay"]>=1 for r in hold[1]):
             flags.append("slow_settled_scene")
-        results[key] = dict(verdict=verdict,sampling=sample,concerns=flags,windows=windows)
+        results[key] = dict(verdict=verdict,sampling=sample,concerns=flags,windows=windows,comparison150=comparison)
     assert calls==meta["calls"]<=meta["planned_max"]<=22800
     return dict(commit=meta["version"]["commit"],calls=calls,results=results,
                 conclusion="unmet_or_incomplete" if any(r["concerns"] for r in results.values())

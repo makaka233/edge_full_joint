@@ -5,16 +5,21 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from agents.deployment.distribution import rescore
+from training.deployment_feedback import NOMINAL
+
 AREA_LIMIT = 4_436_208_000.0  # native RiskClock, request-seconds
 
 
 def reward(delta, stopped):
-    """One period's new residence, including settlement for the final action."""
+    """REBUILD150 utility. A stop and its unobserved suffix earn zero.
+
+    An additional full period always adds positive utility. No division by
+    observed lifetime. Settlement is charged to the last decision.
+    """
     if not math.isfinite(delta) or delta < 0:
         raise ValueError("invalid residence increment")
-    # Undiscounted episode sum: -observed residence / B - 1{risk}.
-    # Every settled episode stays above -1. No counterfactual completion time.
-    return -delta/AREA_LIMIT - float(bool(stopped))
+    return 0.0 if stopped else 1.0 / (1.0 + delta / NOMINAL)
 
 
 @torch.no_grad()
@@ -38,7 +43,9 @@ def objective(decisions, rewards, terminal, bootstrap, config):
     values = torch.stack([d.value for d in decisions])
     adv = advantages(rewards, values, terminal, bootstrap,
                      config["gamma"], config["gae_lambda"])
-    returns = adv + values.detach()
+    returns = torch.where(terminal, rewards, adv + values.detach())
+    if (returns < -1e-6).any() or (returns > 2.000001).any():
+        raise ArithmeticError("discounted utility outside bounds")
     baseline = torch.stack([d.baselines for d in decisions])
     local = returns[...,None,None] - baseline.detach()
     coverage = torch.stack([d.coverage for d in decisions])
@@ -124,7 +131,111 @@ class Eligibility:
                     p.grad.add_(g,alpha=-change)
 
 
-def update(model, optimizer, transitions, next_states, config, *, eligibility=None, final=False, next_clock=None):
+@torch.no_grad()
+def record_credit(model, decisions, measurements, baselines, advantages):
+    """Hold state, support, k and chosen set fixed, then score under the new weights.
+
+    Log the local loss coefficient separately from the net effect of shared
+    parameters, eligibility corrections, gradient clipping and Adam.
+    """
+    same_sign = torch.zeros(2, dtype=torch.long)
+    effective = torch.zeros_like(same_sign)
+    for t, (d, rows) in enumerate(zip(decisions, measurements, strict=True)):
+        after, one = rescore(model, d)
+        before = torch.stack((d.counts, d.locations), -1)
+        shift = after - before
+        if not torch.isfinite(after).all() or (after > 1e-6).any():
+            raise ArithmeticError("invalid post-update probability")
+        # A forced count or full host set has no local policy degree of freedom.
+        active = torch.stack((d.available > 1, d.matrix.sum(2) < d.available), -1)
+        effective += active.sum((0,1))
+        same_sign += ((shift * advantages[t] > 0) & active).sum((0,1))
+        for i, item in enumerate(rows):
+            item["domain"] = np.packbits(d.domain[i].numpy()).tobytes().hex()
+            item["credit"] = dict(
+                baseline=baselines[t,i].tolist(), advantage=advantages[t,i].tolist(),
+                log_before=before[i].tolist(), log_after=after[i].tolist(),
+                single_before=d.single_probability[i].tolist(), single_after=one[i].tolist())
+    return dict(active_rows=effective.tolist(), aligned_rows=same_sign.tolist(),
+                positive_stop_advantages=int(((advantages>0) & torch.tensor(
+                    [[r["risk"] for r in step] for step in measurements])[...,None,None]).sum()))
+
+
+class _Score(torch.nn.Module):
+    """Evaluate the stored decision under a parameter map, without a new draw."""
+    def __init__(self, actor):
+        super().__init__()
+        self.actor = actor
+
+    def forward(self, decision):
+        return rescore(self.actor, decision)[0]
+
+
+def probe_terms(decisions, local, policy, index):
+    # Rotate through the batch without looking at rewards. Only sets with a
+    # genuine alternative identify both terms. Never change the rollout.
+    active = torch.stack([d.matrix.sum(2) < d.available for d in decisions]).nonzero()
+    if not len(active):
+        return None
+    t, lane, stage = active[(index * 7919) % len(active)].tolist()
+    d = decisions[t]
+    terms = []
+    for head, score in enumerate((d.counts, d.locations)):
+        loss = -score[lane, stage] * local[t, lane, stage, head] / local.shape[:2].numel()
+        terms.append(torch.autograd.grad(loss, policy, retain_graph=True, allow_unused=True))
+    return t, lane, stage, terms
+
+
+@torch.no_grad()
+def adam_without(model, optimizer, policy, omitted, clip):
+    """Read-only one-step sensitivity of Adam. No step, new state, or parameter writes."""
+    gradients = {p: p.grad if term is None else p.grad - term
+                 for p, term in zip(policy, omitted, strict=True) if p.grad is not None}
+    norm = torch.linalg.vector_norm(torch.stack([g.norm() for g in gradients.values()]))
+    scale = (clip / (norm + 1.e-6)).clamp(max=1.)
+    names = {p: "actor." + key for key, p in model.named_parameters()}
+    overrides = {}
+    for group in optimizer.param_groups:
+        if group["weight_decay"] or group["amsgrad"] or group["maximize"]:
+            raise ValueError("credit probe requires unregularized Adam")
+        beta1, beta2 = group["betas"]
+        for p in group["params"]:
+            if p not in gradients:
+                continue
+            g = gradients[p] * scale
+            old = optimizer.state.get(p)
+            m = old["exp_avg"] if old else torch.zeros_like(p)
+            v = old["exp_avg_sq"] if old else torch.zeros_like(p)
+            step = int(old["step"]) + 1 if old else 1
+            m = m.lerp(g, 1-beta1)
+            v = v.mul(beta2).addcmul(g, g, value=1-beta2)
+            denom = v.sqrt().div((1-beta2**step)**.5).add(group["eps"])
+            overrides[names[p]] = p.addcdiv(m, denom, value=-group["lr"]/(1-beta1**step))
+    return overrides
+
+
+@torch.no_grad()
+def probe_effect(model, probe, overrides, decisions, measurements):
+    if probe is None:
+        return
+    t, lane, stage, _ = probe
+    d = decisions[t]
+    module = _Score(model)
+    def score(params):
+        y = torch.func.functional_call(module, params, (d,))[lane,stage]
+        if not torch.isfinite(y).all():
+            raise ArithmeticError("nonfinite attribution")
+        return y
+    full, no_number, no_location = [score(p) for p in overrides]
+    # Check the same formula with no omission against the actual optimizer.
+    actual = torch.tensor(measurements[t][lane]["credit"]["log_after"][stage],dtype=full.dtype)
+    torch.testing.assert_close(full, actual, atol=2e-5, rtol=1e-6)
+    measurements[t][lane]["omission"] = dict(
+        stage=stage, full=full.tolist(), without_count=no_number.tolist(),
+        without_location=no_location.tolist())
+
+
+def update(model, optimizer, transitions, next_states, config, *, eligibility=None, final=False, next_clock=None, audit_index=None):
     decisions, measurements = zip(*transitions)
     rewards = torch.tensor([[s["reward"] for s in step] for step in measurements])
     done = torch.tensor([[s["terminal"] for s in step] for step in measurements])
@@ -133,31 +244,45 @@ def update(model, optimizer, transitions, next_states, config, *, eligibility=No
     optimizer.zero_grad(set_to_none=True)
     loss, advantage, critic = objective(decisions, rewards, done, bootstrap, config)
     auxiliary = {}
+    with torch.no_grad():
+        values = torch.stack([d.value for d in decisions])
+        targets = torch.where(done, rewards, advantage + values)
+        base = torch.stack([d.baselines for d in decisions])
+        local = targets[..., None, None] - base
+        stop = done & (rewards == 0)
+        if ((advantage[stop] > 0).any() or (local[stop] > 0).any()
+                or not torch.isfinite(local).all()):
+            raise ArithmeticError("invalid terminal advantage")
     if model.flow_enabled:
         observed, report = forecast_loss(decisions)
         loss = loss + observed
         auxiliary.update(traffic=report, traffic_loss=observed.detach().item())
-        for decision, window, estimates in zip(decisions, measurements, advantage, strict=True):
-            for item, value, estimate in zip(window, decision.value.detach().tolist(),
-                                             estimates.tolist(), strict=True):
-                item.update(value=value, advantage=estimate, value_target=value+estimate)
+    for t, window in enumerate(measurements):
+        for i, item in enumerate(window):
+            item.update(value=float(values[t,i]), advantage=float(advantage[t,i]),
+                        value_target=float(targets[t,i]))
     if not torch.isfinite(loss):
         raise ArithmeticError("nonfinite loss")
     if eligibility is not None:
         corrections, count = eligibility.accumulate(decisions,measurements,advantage,bootstrap,
                                                     config["gamma"]*config["gae_lambda"],final)
         auxiliary.update(cross_batch=count,mean_abs_correction=sum(abs(c) for c,_ in corrections)/max(count,1))
+    baseline_names = ("critic.", "number_value.", "location_value.")
+    policy = [p for k,p in model.named_parameters() if not k.startswith(("traffic.",*baseline_names))]
+    probe = None if audit_index is None else probe_terms(decisions, local, policy, audit_index)
     loss.backward()
     if eligibility is not None:
         eligibility.apply(corrections)
+    overrides = []
+    if probe is not None:
+        for term in ([None]*len(policy), *probe[-1]):
+            overrides.append(adam_without(model,optimizer,policy,term,config["max_grad_norm"]))
     groups = {}
     heads = ["anchor", "quantity", "location", "network", "chain", "temporal", "critic", "mix", "query", "attend", "global_attention"]
-    for name in heads + (["control", "traffic"] if model.flow_enabled else []):
+    for name in heads + (["control", "traffic", "flow_count", "flow_location"] if model.flow_enabled else []):
         grads = [p.grad.detach().square().sum() for p in getattr(model, name).parameters()
                  if p.grad is not None]
         groups[name] = math.sqrt(float(sum(grads)))
-    baseline_names = ("critic.", "number_value.", "location_value.")
-    policy = [p for k,p in model.named_parameters() if not k.startswith(("traffic.",*baseline_names))]
     baseline = [p for k,p in model.named_parameters() if k.startswith(baseline_names)]
     auxiliary["critic_grad"] = float(torch.nn.utils.clip_grad_norm_(
         baseline,config["max_grad_norm"],error_if_nonfinite=True))
@@ -168,6 +293,8 @@ def update(model, optimizer, transitions, next_states, config, *, eligibility=No
     optimizer.step()
     if not all(torch.isfinite(p).all() for p in model.parameters()):
         raise ArithmeticError("invalid updated parameters")
+    auxiliary.update(record_credit(model, decisions, measurements, base, local))
+    probe_effect(model, probe, overrides, decisions, measurements)
     data = [row for step in measurements for row in step]
     copies = np.array([r["copies"] for r in data])
     available = np.array([r["support"] for r in data])

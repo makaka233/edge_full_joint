@@ -20,7 +20,7 @@ from training import flow_checks
 from training.learning import Eligibility, update
 from training.rollout import Streams, assess, observe, rollout, screen, pairing, progress_between
 
-ROOT = Path("runs/results/REBUILD153")
+ROOT = Path("runs/results/REBUILD154")
 CONFIG = Path("configs/deployment.json")
 FLOW_CONFIG = Path("configs/flow.json")
 
@@ -33,7 +33,7 @@ def identity(flow=False):
     paths = [CONFIG, *sorted(Path("training").glob("*.py")),
              *sorted(Path("agents/deployment").glob("*.py"))]
     if flow:
-        paths.extend([FLOW_CONFIG, OBSERVER, flow_checks.REFERENCE])
+        paths.extend([FLOW_CONFIG, OBSERVER, flow_checks.REFERENCE, flow_checks.REGRESSION])
     return dict(commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
                 source={p.resolve().relative_to(Path.cwd()).as_posix():sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
                 torch=str(torch.__version__), numpy=np.__version__)
@@ -81,7 +81,7 @@ def validate_protocol(c):
             or len(set(ids))!=24 or any(i in train for i in ids)
             or c["seeds"]!=[148101,148102] or c["test_seeds"]!=list(range(148300001,148300009))
             or c["updates"]!=256 or c["steps"]!=4 or c["lanes"]!=8 or c["horizon"]!=4
-            or c["gamma"]!=1 or not c["flow"] or c["workers"]>16
+            or c["gamma"]!=0.5 or c["gae_lambda"]!=0.95 or not c["flow"] or c["workers"]>16
             or planned_calls(c)>c["max_calls"] or c["max_calls"]>22800 or c["max_seconds"]>18000):
         raise ValueError("unexpected training protocol")
 
@@ -89,8 +89,10 @@ def validate_protocol(c):
 def optimizer_for(model, cfg):
     if not model.flow_enabled:
         return torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"])
-    base = [p for k, p in model.named_parameters() if not k.startswith(("control.", "traffic."))]
-    return torch.optim.Adam([dict(params=base), dict(params=model.control.parameters(), lr=cfg["control_rate"]),
+    controls = ("control.", "flow_count.", "flow_location.")
+    base = [p for k, p in model.named_parameters() if not k.startswith((*controls, "traffic."))]
+    flow_policy = [p for k, p in model.named_parameters() if k.startswith(controls)]
+    return torch.optim.Adam([dict(params=base), dict(params=flow_policy, lr=cfg["control_rate"]),
                              dict(params=model.traffic.parameters(), lr=cfg["traffic_rate"])],
                             lr=cfg["learning_rate"])
 
@@ -114,6 +116,7 @@ def check_initial(cfg, devices):
             diagnostics[seed] = dict(copies=decision.matrix.sum((1,2)).tolist(),
                                      single=decision.matrix.sum(2).eq(1).sum(1).tolist(),
                                      available=decision.available.tolist())
+            diagnostics[seed]["initial_sha256"] = flow_checks.check_cold(seed,decision.matrix.numpy())
             for env, action in zip(envs, actions, strict=True):
                 env.validate_layout(action.action)
         if any(env.report().time != 0 for env in envs):
@@ -170,6 +173,9 @@ class Run:
             first = json.loads((self.path/f"{seed}-{kind}-0000.json").read_bytes())["rows"]
             pairing([(r["seed"], r["steps"]) for r in rows+first])
         metrics = dict(seed=seed, kind=kind, update=k, **screen(rows))
+        if not k and not holdout:
+            from training.rollout import unpack
+            flow_checks.check_cold(seed,np.stack([unpack(row["steps"][0]["packed"]) for row in rows]))
         if k and not holdout:
             prior = max([0]+[point for point in c["checkpoints"] if point < k])
             earlier = json.loads((self.path/f"{seed}-dev-{prior:04}.json").read_bytes())["rows"]
@@ -205,7 +211,7 @@ class Run:
                     steps = c["steps"] - int(k%8==0)
                     records = [streams.collect(model) for _ in range(steps)]
                     metrics = update(model, opt, records, streams.states(), c, eligibility=eligibility,
-                                     final=k==c["updates"],next_clock=streams.clocks)
+                                     final=k==c["updates"],next_clock=streams.clocks,audit_index=k)
                     metrics.update(seed=seed, kind="train", update=k)
                     self.log(tag, metrics, transitions=[data for _, data in records])
                     del records
@@ -233,7 +239,13 @@ class Run:
                 self.meta["sampling"][seed] = flow_checks.probes(self,initial.eval(),model,seed)
                 assert fingerprint(model) == self.meta["final"][seed]
                 self.save()
-        self.meta["state"] = "done"
+        self.meta.update(state="auditing", current="audit")
+        self.save()
+        # Do not publish "done" while the final audit is still missing.
+        result = flow_checks.audit(self.path, dict(self.meta, state="done"))
+        write(self.path/"audit.json", result)
+        self.meta.update(state="done", current=None, conclusion=result["conclusion"],
+                         comparison150={key: entry["comparison150"] for key, entry in result["results"].items()})
         self.save()
 
 
@@ -257,7 +269,7 @@ def main():
         status = json.loads((latest/"status.json").read_bytes())
         if args.command=="audit":
             if not __debug__ or latest.resolve().parent!=ROOT.resolve():
-                parser.error("audit requires the original REBUILD153 results directory and assertions")
+                parser.error("audit requires the original REBUILD154 results directory and assertions")
             status = flow_checks.audit(latest,status)
             write(latest/"audit.json",status)
         print(json.dumps(status,indent=2))
@@ -285,7 +297,7 @@ def main():
     if args.run or args.input or args.seed is not None or args.draw:
         parser.error("training always starts from scratch")
     if any(root.glob("run-*")):
-        parser.error("Existing REBUILD153 run. No restart or resume.")
+        parser.error("Existing REBUILD154 run. No restart or resume.")
     folder = root/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
     print(folder, flush=True)
     with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool:
@@ -296,10 +308,8 @@ def main():
             trial.meta.update(state="stopped", error=repr(exc))
             trial.save()
             raise
-        result = flow_checks.audit(folder,json.loads((folder/"status.json").read_bytes()))
-        write(folder/"audit.json",result)
         print(json.dumps(dict(state="done",assessment=trial.meta["assessment"],
-                              audit=result["conclusion"],path=str(folder))))
+                              audit=trial.meta["conclusion"],path=str(folder))))
 
 
 if __name__ == "__main__":

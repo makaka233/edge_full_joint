@@ -1,0 +1,142 @@
+{
+  "source150": "edec640702070b9447e746a13b7c52e675acf7b4",
+  "148101": {
+    "dev": {
+      "risk": 0,
+      "severe": 0,
+      "under_one": 7,
+      "weighted_s": 0.5772444443745904
+    },
+    "dev_inputs": {
+      "148200001": "87e8eaa02333a11af072947b5890c65aeabe814e479a24df18b1334e89416c3c",
+      "148200002": "0a1edd9a7e54c4a153d5774f36aebb7ec2e89745b40853cfa0445cb8ec1823dd",
+      "148200003": "07c8b2de2e0fd680ca6b56bdc1b9b643115eb78902be28c505b5a59b81d2b756",
+      "148200004": "9cb120c5c8e2e4299507bfb8aa9a55e825e7525b1cdcdd002b21c8e42b9459be",
+      "148200005": "6ea1f0c9748c6893c493f42d4946cc365f8aa85beaff2abf083cfb957f3ac512",
+      "148200006": "470eaa87cd472efbb60615b0d3a7daf4a9c612a6ccfe6a9ac70d0c58d0893cca",
+      "148200007": "3eff0a94629ebefd257318a4d4114f3abdf3349422ec214a5366dea4ecfa90c7",
+      "148200008": "3f760a12f750c6d495c4760f1f646c14514c3be2513d242ead427c933905c883"
+    },
+    "holdout": {
+      "148300001": {
+        "status": "risk",
+        "hours": 109.9379021139297,
+        "delay": null,
+        "stamp": "3e41fdda39779838cdee3cbae8d5d12a4ebdb763bfa61dfd4740e31f2574bc1d"
+      },
+      "148300002": {
+        "status": "risk",
+        "hours": 113.97974475100646,
+        "delay": null,
+        "stamp": "d1d20cc543649cdd749a12e6e2c393b1af08cc920858b05879f602e2762be55e"
+      },
+      "148300003": {
+        "status": "risk",
+        "hours": 192.11007702388412,
+        "delay": null,
+        "stamp": "3574e3198347481c924a68b0f892d5f4fa6d0004805d7468974b01529c3a6f07"
+      },
+      "148300004": {
+        "status": "risk",
+        "hours": 163.7531754359226,
+        "delay": null,
+        "stamp": "fc76f03577166c77114c5224591bc66ef6882b83ec88876cd4b785b4323bcbf3"
+      },
+      "148300005": {
+        "status": "risk",
+        "hours": 62.536458951364764,
+        "delay": null,
+        "stamp": "0cdb133fcfefccfa4bf5e6245c058ffefd64a3d4f174c8afcc77f8e2d3c8b3cc"
+      },
+      "148300006": {
+        "status": "risk",
+        "hours": 120.3454465572497,
+        "delay": null,
+        "stamp": "0c0659d1ad317bb2c443e1128cf05eec83f62aa9ff4af0969e37c8d1e2f25bb3"
+      },
+      "148300007": {
+        "status": "risk",
+        "hours": 233.8539614197462,
+        "delay": null,
+        "stamp": "28a4ddd8823c60a642c339ab5a9d577b6dae15bb5c3ea6268c8754261880a41a"
+      },
+      "148300008": {
+        "status": "settled",
+        "hours": 336,
+        "delay": 5.51662702227684,
+        "stamp": "05a7853efc26fb5eb8753d0e3988d1a23f06ba0053af4d9511b667350b18adea"
+      }
+    },
+    "initial_sha256": "5d2658304c8ab18fdfc959f54d705e03be5d32d7f3ced3aa832c612f5007d801"
+  },
+  "148102": {
+    "dev": {
+      "risk": 1,
+      "severe": 2,
+      "under_one": 6,
+      "weighted_s": 4.710762122127557
+    },
+    "dev_inputs": {
+      "148200001": "87e8eaa02333a11af072947b5890c65aeabe814e479a24df18b1334e89416c3c",
+      "148200002": "0a1edd9a7e54c4a153d5774f36aebb7ec2e89745b40853cfa0445cb8ec1823dd",
+      "148200003": "07c8b2de2e0fd680ca6b56bdc1b9b643115eb78902be28c505b5a59b81d2b756",
+      "148200004": "9cb120c5c8e2e4299507bfb8aa9a55e825e7525b1cdcdd002b21c8e42b9459be",
+      "148200005": "6ea1f0c9748c6893c493f42d4946cc365f8aa85beaff2abf083cfb957f3ac512",
+      "148200006": "470eaa87cd472efbb60615b0d3a7daf4a9c612a6ccfe6a9ac70d0c58d0893cca",
+      "148200007": "3eff0a94629ebefd257318a4d4114f3abdf3349422ec214a5366dea4ecfa90c7",
+      "148200008": "3f760a12f750c6d495c4760f1f646c14514c3be2513d242ead427c933905c883"
+    },
+    "holdout": {
+      "148300001": {
+        "status": "risk",
+        "hours": 85.71678000917214,
+        "delay": null,
+        "stamp": "3e41fdda39779838cdee3cbae8d5d12a4ebdb763bfa61dfd4740e31f2574bc1d"
+      },
+      "148300002": {
+        "status": "risk",
+        "hours": 40.1495973041633,
+        "delay": null,
+        "stamp": "d1d20cc543649cdd749a12e6e2c393b1af08cc920858b05879f602e2762be55e"
+      },
+      "148300003": {
+        "status": "risk",
+        "hours": 102.35889734960116,
+        "delay": null,
+        "stamp": "3574e3198347481c924a68b0f892d5f4fa6d0004805d7468974b01529c3a6f07"
+      },
+      "148300004": {
+        "status": "risk",
+        "hours": 195.6902194800389,
+        "delay": null,
+        "stamp": "fc76f03577166c77114c5224591bc66ef6882b83ec88876cd4b785b4323bcbf3"
+      },
+      "148300005": {
+        "status": "risk",
+        "hours": 200.32193399877127,
+        "delay": null,
+        "stamp": "0cdb133fcfefccfa4bf5e6245c058ffefd64a3d4f174c8afcc77f8e2d3c8b3cc"
+      },
+      "148300006": {
+        "status": "settled",
+        "hours": 336,
+        "delay": 8.545080793996494,
+        "stamp": "0c0659d1ad317bb2c443e1128cf05eec83f62aa9ff4af0969e37c8d1e2f25bb3"
+      },
+      "148300007": {
+        "status": "settled",
+        "hours": 336,
+        "delay": 25.890334867938254,
+        "stamp": "28a4ddd8823c60a642c339ab5a9d577b6dae15bb5c3ea6268c8754261880a41a"
+      },
+      "148300008": {
+        "status": "risk",
+        "hours": 328.3851995726992,
+        "delay": null,
+        "stamp": "05a7853efc26fb5eb8753d0e3988d1a23f06ba0053af4d9511b667350b18adea"
+      }
+    },
+    "initial_sha256": "304645fa7be4921426510362dc367427b4c43dd2ff2c807c709e95ce0dc7bee5"
+  },
+  "source153": "c00d02dc78eb16b0d7cff6b7e8f42b083f9630f5"
+}

@@ -164,7 +164,7 @@ class TestDeployment(TestCase):
         t = torch.tensor([[True, False], [False, True]])
         a = advantages(r, torch.zeros_like(r), t, torch.tensor([4., 5.]), .5, 1.)
         torch.testing.assert_close(a, torch.tensor([[1., 1.5], [4., 3.]]))
-        self.assertEqual(reward(.5*NOMINAL,True),reward(.5*NOMINAL,False)-1.)
+        self.assertEqual(reward(.5*NOMINAL,True),0.)
         self.assertGreater(reward(.2*NOMINAL, False), reward(NOMINAL, False))
 
     def test_actor_and_value_gradients_without_update(self):

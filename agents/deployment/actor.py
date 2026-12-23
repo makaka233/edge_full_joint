@@ -124,6 +124,11 @@ class AgentD(nn.Module):
                 raise ValueError("traffic propagation requires chains of length <= 3")
             self.traffic = Traffic(catalog, routes, dim)
             self.control = FlowControl(dim)
+            # Direct learned logit paths, with no initial flow preference.
+            self.flow_count = nn.Linear(21, 32, bias=False)
+            self.flow_location = nn.Linear(21, self.components, bias=False)
+            nn.init.zeros_(self.flow_count.weight)
+            nn.init.zeros_(self.flow_location.weight)
 
     def forward(self, states, clock=None):
         def batch(name):
@@ -155,7 +160,9 @@ class AgentD(nn.Module):
         if clock is None:
             clock = x.new_zeros((n,4))
         critic_input = torch.cat([x.detach().mean((1,2)),clock],-1)
-        return x, self.critic(critic_input).flatten()
+        # The return lies in [0, 2] for r in [0, 1] and gamma=.5.
+        # All three baselines have the same support, including at cold start.
+        return x, 2 * self.critic(critic_input).flatten().sigmoid()
 
     def decode(self,x,domain,caps):
         m = domain.to(x.dtype)
@@ -177,7 +184,7 @@ class AgentD(nn.Module):
         inputs = torch.cat([pooled.detach(),others,clock[:,None].expand(-1,22,-1)],-1)
         quantity = self.number_value(inputs)
         location = self.location_value(torch.cat([inputs,m.mean(2,keepdim=True)],-1))
-        return torch.cat([quantity,location],-1)
+        return 2 * torch.cat([quantity,location],-1).sigmoid()
 
     @torch.no_grad()
     def act(self, obs, valid, frame, key):

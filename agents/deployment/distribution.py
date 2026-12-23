@@ -24,6 +24,8 @@ class Decision:
     baselines: torch.Tensor
     forecast: object = None
     targets: object = None
+    states: object = None
+    single_probability: torch.Tensor = None
 
     @property
     def available(self):
@@ -163,14 +165,13 @@ def domains(model,x,caps,noise):
     return bits[idx].transpose(1,2).bool(), lp1+lp2+lp3.sum(1)
 
 
-def sample(model, states, keys, clock=None):
-    if not states or len(states)!=len(keys):
-        raise ValueError("expected a random key per state")
-    rng = [np.random.default_rng(k) for k in keys]
+@torch.no_grad()
+def rescore(model, decision):
+    """Post-update conditional log probabilities of the original action, no draw."""
+    return _policy(model, decision.states, fixed=decision)
 
-    def noise(*shape):
-        return torch.from_numpy(np.stack([r.random(shape) for r in rng]))
 
+def _policy(model, states, clock=None, noise=None, fixed=None):
     x, value = model(states,clock)
     encoded = x
     caps = torch.from_numpy(np.stack([s.caps for s in states]))
@@ -178,15 +179,27 @@ def sample(model, states, keys, clock=None):
     if inp is not None:
         # No future observations: project a distribution on all individual hosts.
         x = x + model.control(x,model.traffic.features(inp,inp.feasible))
-    domain,lp = domains(model,x,caps,noise)
+    if fixed is None:
+        domain, lp = domains(model, x, caps, noise)
+    else:
+        # Condition on the exact support already sampled. Nothing here is executed.
+        domain, lp = fixed.domain, None
     h = model.decode(x,domain,caps)
     if inp is not None:
-        h = h + model.control(h,model.traffic.features(inp,domain))
+        features = model.traffic.features(inp,domain)
+        h = h + model.control(h,features)
     att = model.attend(h).squeeze(-1).masked_fill(~domain,-torch.inf).softmax(-1)
     pooled = (h*att[...,None]).sum(2)
     size = domain.sum(2)
-    law = count_log_probs(model.quantity(pooled),size)
-    k,counts = draw(law,noise(22))
+    number = model.quantity(pooled)
+    if inp is not None:
+        number = number + model.flow_count((features * att[...,None]).sum(2))
+    law = count_log_probs(number, size)
+    if fixed is None:
+        k, counts = draw(law,noise(22))
+    else:
+        k = fixed.matrix.sum(2) - 1
+        counts = law.gather(2, k[...,None]).squeeze(2)
     # Each row selects its unordered set conditional on its own size.
     if inp is not None and not model.location_flow:
         # Paired evaluation only. The sampled support, k and random keys stay fixed.
@@ -199,15 +212,21 @@ def sample(model, states, keys, clock=None):
     gate = model.mix(torch.cat((pooled,embedding),-1)).flatten(0,1)
     query = model.query(h).unflatten(-1,(model.components,8))
     scores = model.location(h)+(query*embedding[:,:,None,None]).sum(-1)
+    if inp is not None and model.location_flow:
+        scores = scores + model.flow_location(features)
     scores = scores.flatten(0,1).transpose(1,2)
     legal = domain.flatten(0,1)
     sizes = (k+1).flatten()
-    with torch.no_grad():
+    if fixed is not None:
+        chosen = fixed.matrix.flatten(0,1)
+    else:
         component,_ = draw(gate.double().log_softmax(-1),noise(22).flatten())
         logits = scores[torch.arange(len(component)),component]
-        chosen,_ = sample_subset(logits,legal,sizes,noise(22,32).reshape(-1,32))
+        chosen,_ = sample_subset(logits.detach(),legal,sizes,noise(22,32).reshape(-1,32))
     loc = mixture_likelihood(scores,legal,sizes,chosen,gate)
     matrix = chosen.reshape(-1,22,32)
+    if fixed is not None:
+        return torch.stack((counts, loc.reshape(-1,22)), -1), law[...,0].exp()
     if (not torch.equal(matrix.sum(2),k+1) or (matrix & ~domain).any()
             or (matrix.long().transpose(1,2) @ torch.from_numpy(model.need)>caps).any()):
         raise ArithmeticError("illegal output")
@@ -217,6 +236,21 @@ def sample(model, states, keys, clock=None):
         raise ArithmeticError("invalid trace probability")
     if inp is not None:
         decision.forecast = model.traffic.project(inp,matrix,True)
+    decision.states = states
+    decision.single_probability = law[...,0].exp().detach()
+    return decision
+
+
+def sample(model, states, keys, clock=None):
+    if not states or len(states)!=len(keys):
+        raise ValueError("expected a random key per state")
+    rng = [np.random.default_rng(k) for k in keys]
+
+    def noise(*shape):
+        return torch.from_numpy(np.stack([r.random(shape) for r in rng]))
+
+    decision = _policy(model, states, clock, noise)
+    matrix = decision.matrix
     actions = []
     for row,p in zip(matrix.byte().contiguous(),decision.logp.detach().tolist(),strict=True):
         a = row.numpy()

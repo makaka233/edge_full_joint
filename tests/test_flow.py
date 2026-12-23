@@ -29,7 +29,7 @@ class FlowContracts(TestCase):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         self.stack.enter_context(patch.object(Environment, "step", side_effect=AssertionError("physical step")))
-        self.model = AgentD(*self.devices[1:], self.cfg["seeds"][0], flow=True)
+        self.model = AgentD(*self.devices[1:], self.cfg["seeds"][0])
         self.pool = self.stack.enter_context(ThreadPoolExecutor(max_workers=8))
 
     def states(self, n):
@@ -60,23 +60,21 @@ class FlowContracts(TestCase):
         torch.testing.assert_close(d.forecast.entries,
                                    torch.einsum("bsi,bsij,ijl->bsl", sources, routing, direct))
 
-    def test_prefix_feedback_and_off_switch(self):
+    def test_whole_layout_changes_predictions_and_replay_matches(self):
         states = self.states(2)
         x, _ = self.model(states)
         inp = self.model.traffic.prepare(states, x)
         prefix = torch.zeros((2, 22, 32), dtype=torch.bool)
         # Synthetic change in another business only. Check representation, not performance.
-        stage = torch.tensor([0, 0])
-        f = self.model.traffic.features(inp, prefix, stage)
+        f = self.model.traffic.features(inp, prefix)
         prefix[:, 2, 1] = True
-        changed = self.model.traffic.features(inp, prefix, stage)
+        changed = self.model.traffic.features(inp, prefix)
         self.assertFalse(torch.allclose(f, changed))
         self.assertFalse(f.requires_grad)
         draw = [[17], [19]]
         actions, d = sample(self.model, states, draw)
         self.assertIsNotNone(d.forecast)
-        self.model.flow_enabled = False
-        baseline, ref = sample(self.model, states, draw)
+        baseline, ref = sample(self.model, states, replay=d.choices)
         self.assertIsNone(ref.forecast)
         torch.testing.assert_close(d.logp, ref.logp)
         for a, b in zip(actions, baseline):
@@ -114,20 +112,24 @@ class FlowContracts(TestCase):
               patch.object(streams, "states", return_value=states),
               patch.object(opt, "step", return_value=None) as blocked):
             batch = [streams.collect(self.model) for _ in range(4)]
-            result = update(self.model, opt, batch, states, self.cfg)
-        blocked.assert_called_once()
-        self.assertEqual(calls, [8]*4)
+            result, pending = update(self.model, opt, batch, states, self.cfg)
+            self.assertEqual(result["credited"], 24)
+            self.assertIsNotNone(pending)
+            batch = [streams.collect(self.model) for _ in range(3)]
+            last, pending = update(self.model, opt, batch, states, self.cfg, pending, True)
+            self.assertEqual(last["credited"], 32)
+            self.assertEqual(last["deferred_weight"], 1)
+            self.assertIsNone(pending)
+        self.assertEqual(blocked.call_count, 2)
+        self.assertEqual(calls, [8]*7)
         self.assertEqual(initial, fingerprint(self.model))
         self.assertFalse(opt.state)
-        for key in ("control", "traffic", "anchor", "quantity", "location", "network", "chain"):
+        for key in ("interactions", "traffic", "cover", "quantity", "location", "network", "chain"):
             self.assertGreater(result["grad_by_head"][key], 0)
-        self.assertTrue(torch.isfinite(self.model.control.joint[-1].weight.grad).all())
-        for block in (slice(0, 1), slice(1, 2), slice(2, 33)):
-            self.assertGreater(self.model.control.joint[-1].weight.grad[block].norm(), 0)
         self.assertGreater(self.model.traffic.demand[0].weight.grad.norm(), 0)
         self.assertGreater(self.model.traffic.routing[0].weight.grad.norm(), 0)
         self.assertGreater(self.model.traffic.contention[0].weight.grad.norm(), 0)
-        self.assertIn("value_target", batch[-1][1][0])
+        self.assertIn("choices", batch[-1][1][0])
         json.dumps(result, allow_nan=False)
 
     def test_eval_diagnostics_synthetic(self):
@@ -183,3 +185,65 @@ class FlowContracts(TestCase):
             self.assertEqual(verify_observer(self.audit, rows, lambda n: None), 1)
             with self.assertRaises(ArithmeticError):
                 verify_observer(self.audit, rows, lambda n: None)
+
+    def test_own_choice_excluded_from_peer_baseline(self):
+        from torch import nn
+        h = torch.zeros(1, 3, 24)
+        counts = torch.ones(1, 3)
+        events = torch.zeros(1, 3, 32)
+        # Expose the exact inputs, without changing or training any weights.
+        with patch.object(self.model, "prefix", nn.Identity()):
+            a = self.model.baseline(h, 1, counts, counts, events)
+            events[:, 1, 5] = 1.
+            b = self.model.baseline(h, 1, counts, counts, events)
+        torch.testing.assert_close(a[:, 1], b[:, 1])
+        self.assertFalse(torch.equal(a[:, 0], b[:, 0]))
+
+    def test_audit_rebuilds_episode_from_steps_and_rejects_changed_rewards(self):
+        from pathlib import Path
+        from training.flow_checks import audit
+        from training.deployment import planned_calls
+        from training.learning import feedback
+        from training.rollout import assess, summarize, screen
+        self.assertEqual(planned_calls(self.cfg), 22712)
+        ids = self.cfg["probe_seeds"]
+        def row(seed, rep=0, stop=False):
+            r = dict(arrived=10, completed=10, pending=0, delay=6., age=0.,
+                     time=3600 if stop else 7200, done=False)
+            f = dict(reason=2 if stop else 0, pending=0, area=6., time=r["time"])
+            return summarize(seed, rep, [dict(report=r, risk=f, stamp="a", fingerprint=1)],
+                             168 if stop else 1)
+        held = [row(s, stop=True) for s in self.cfg["test_seeds"]]
+        dev = [row(s) for s in self.cfg["development_seeds"]]
+        draws = [row(s, rep) for rep in range(8) for s in ids]
+        cfg = dict(self.cfg, seeds=[1], updates=16, lanes=1, horizon=1, checkpoints=[16])
+        totals = assess(held, held, cfg["test_seeds"])
+        meta = dict(config=cfg, version=dict(commit="test"), calls=1, state="done", planned_max=22712,
+                    assessment={"1": totals}, decoder_comparison={"1": dict(first=dict(before=[8]*8, after=[8]*8, initial_rate=1., final_rate=1.))},
+                    evidence={"1": dict(training=[dict(reward=-2., observed_s=.6)])})
+        costs = feedback(6., 6., 1, True)
+        grid = np.eye(22,32,dtype=np.uint8)
+        item = dict(delta=6., seed=10, period=1, risk=True, reason=2, arrivals=10, terminal=True,
+                    reward=-2., costs=costs, packed=np.packbits(grid).tobytes().hex(), copies=[1]*22)
+        def record(p):
+            if "holdout" in p.name:
+                data = dict(rows=held)
+            elif "dev" in p.name:
+                data = dict(rows=dev, metrics=screen(dev))
+            elif "first-draws" in p.name:
+                data = dict(initial=draws, final=draws)
+            else:
+                k = int(p.stem[-4:])
+                n = 4-int(k%8 == 0)
+                data = dict(metrics=dict(credited_total=4*k-k//8-int(k<16)), transitions=[[item]]*n)
+            return json.dumps(data).encode()
+        with patch.object(Path, "read_bytes", record):
+            result = audit(Path("."), meta)
+            self.assertEqual(result["seeds"]["1"]["verdict"]["verdict"], "failed")
+            from training.flow_checks import curves
+            self.assertEqual(result["conclusion"], "unmet_or_incomplete")
+            self.assertIn("no_improvement_in_sampled_success", result["seeds"]["1"]["concerns"])
+            self.assertEqual(curves(result).count("<svg"), 6)
+            item["reward"] = 0.
+            with self.assertRaisesRegex(ValueError, "reward"):
+                audit(Path("."), meta)

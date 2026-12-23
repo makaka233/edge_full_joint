@@ -1,5 +1,6 @@
-"""One anchor per stage, then one cardinality and one unordered subset per stage."""
-from dataclasses import dataclass
+"""Parallel constrained deployment. A trace describes draws, not the marginal matrix law."""
+from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
 import torch
@@ -15,137 +16,157 @@ class Action:
 @dataclass
 class Decision:
     value: torch.Tensor
-    coverage: torch.Tensor
-    quantity: torch.Tensor
-    placement: torch.Tensor
+    choices: list = field(default_factory=list)
+    scores: list = field(default_factory=list)
+    baselines: list = field(default_factory=list)
     forecast: object = None
     targets: object = None
+    states: object = None
+    diagnostics: list = field(default_factory=list)
 
     @property
     def logp(self):
-        # Conditional on the two exogenous permutations, including anchor choices.
-        return self.coverage + self.quantity + self.placement
+        return torch.cat(self.scores, 1).double().sum(1)
 
 
-def count_log_probs(logits, limit):
-    """P(K=k) = probability of k continuations and then a stop, capped by availability."""
-    if (limit < 0).any() or (limit > logits.shape[1]).any():
-        raise ValueError("invalid cardinality")
-    index = torch.arange(logits.shape[1]+1)
-    survival = F.pad(F.logsigmoid(logits.double()).cumsum(1), (1, 0))
-    stop = F.pad(F.logsigmoid(-logits.double()), (0, 1))
-    logp = survival + torch.where(index < limit[:, None], stop, 0.)
-    return logp.masked_fill(index > limit[:, None], -torch.inf)
+@lru_cache(maxsize=8)
+def catalog(needs, ram, ssd):
+    """Enumerate exact feasible subsets once per upper bound, pruning infeasible supersets."""
+    masks = torch.zeros(1, len(needs), dtype=torch.bool)
+    usage = torch.zeros(1, 2, dtype=torch.long)
+    for j, need in enumerate(needs):
+        larger = usage + torch.tensor(need)
+        ok = (larger <= torch.tensor([ram, ssd])).all(1)
+        more = masks[ok]
+        more[:, j] = True
+        masks = torch.cat([masks, more])
+        usage = torch.cat([usage, larger[ok]])
+    return masks.float(), usage, masks.sum(1), masks.long() @ (1 << torch.arange(len(needs)))
 
 
-def subset_tables(logits, legal, max_k):
-    """E[b,j,k] is the sum of products of weights for k-subsets of nodes [0,j)."""
-    scores = 6*torch.tanh(logits.double()/6)
-    weights = scores.exp().masked_fill(~legal, 0)
-    columns = [weights.new_ones((len(weights), weights.shape[1]+1))]
-    for _ in range(max_k):
-        # Group k-subsets by their last member. No permutation factor.
-        columns.append(F.pad((weights * columns[-1][:, :-1]).cumsum(1), (1, 0)))
-    return scores, weights, torch.stack(columns, dim=2)
+def cardinality_law(base, scores, allowed, size):
+    """Normalize total mass by the number of feasible sets of each size."""
+    ids = size.expand_as(scores)
+    counts = torch.zeros_like(base).scatter_add(-1, ids, allowed.float())
+    # Soft bound on scores, not on the physical feedback. Exponentials stay finite.
+    mass = torch.zeros_like(base).scatter_add(-1, ids, scores.exp()*allowed)
+    means = mass.clamp_min(1e-30).log()-counts.clamp_min(1).log()
+    return base + means, counts > 0
 
 
-def sample_subset(logits, legal, counts, uniforms):
-    """Exact conditional sampling without replacement by backwards inclusion."""
-    if (counts < 0).any() or (counts > legal.sum(1)).any():
-        raise ValueError("impossible subset")
-    scores, weights, table = subset_tables(logits, legal, int(counts.max()))
-    rows = torch.arange(len(logits))
-    z = table[rows, -1, counts]
-    if not torch.isfinite(z).all() or (z <= 0).any():
-        raise ArithmeticError("invalid partition")
+def choose(logits, allowed, uniform, recorded=None):
+    law = logits.masked_fill(~allowed, -torch.inf).log_softmax(-1)
     with torch.no_grad():
-        selected = torch.zeros_like(legal)
-        remain = counts.clone()
-        for j in range(legal.shape[1]-1, -1, -1):
-            if not remain.any():
-                break
-            previous = table[rows, j, (remain-1).clamp_min(0)]
-            include = weights[:, j]*previous
-            exclude = table[rows, j, remain]
-            prob = include/(include+exclude)
-            take = (remain > 0) & (uniforms[:, j] < prob)
-            selected[:, j] = take
-            remain -= take.long()
-        if remain.any() or (selected & ~legal).any():
-            raise ArithmeticError("invalid set")
-    logp = (scores*selected).sum(1)-z.log()
-    return selected, logp
+        if recorded is not None:
+            index = recorded
+        elif uniform is None:
+            index = law.argmax(-1)
+        else:
+            cdf = law.double().exp().cumsum(-1)
+            total = cdf[..., -1]
+            u = torch.minimum(uniform*total, torch.nextafter(total, torch.zeros_like(total)))
+            index = (cdf <= u[..., None]).sum(-1)
+    lp = law.gather(-1, index[..., None]).squeeze(-1)
+    if not torch.isfinite(lp).all() or (lp > 1e-6).any():
+        raise ArithmeticError("invalid categorical choice")
+    return index, lp
 
 
-def categorical(logp, uniform):
-    if not torch.isfinite(logp.logsumexp(1)).all():
-        raise ArithmeticError("invalid categorical law")
-    with torch.no_grad():
-        cdf = logp.exp().cumsum(1)
-        total = cdf[:, -1]
-        u = torch.minimum(uniform*total, torch.nextafter(total, torch.zeros_like(total)))
-        index = (cdf <= u[:, None]).sum(1)
-    chosen = logp[torch.arange(len(logp)), index]
-    if not torch.isfinite(chosen).all():
-        raise ArithmeticError("impossible categorical choice")
-    return index, chosen
+def assign_missing(protected, missing, feasible, logits, h, draw):
+    """Parallel bids and learned arbitration. Every round assigns at least one row."""
+    result = protected.clone()
+    active = missing.clone()
+    conflicts = torch.zeros(len(result), dtype=torch.long)
+    while active.any():
+        spare = feasible & ~result.any(1, keepdim=True)
+        if (active & ~spare.any(2)).any():
+            raise ValueError("no feasible coverage certificate")
+        allowed = torch.where(active[..., None], spare, torch.arange(32) == 0)
+        bid = draw(logits, allowed, h.mean(2), result.sum(2), 3)
+        bids = F.one_hot(bid, 32).bool() & active[..., None]
+        contenders = bids.transpose(1, 2)
+        taken = contenders.any(2)
+        allowed = torch.where(taken[..., None], contenders, torch.arange(22) == 0)
+        winner = draw(logits.transpose(1, 2), allowed, h.mean(1), contenders.sum(2), 6)
+        won = (F.one_hot(winner, 22).bool() & taken[..., None]).transpose(1, 2)
+        if (won & ~bids).any() or (active.any(1) & ~taken.any(1)).any():
+            raise ArithmeticError("invalid coverage assignment")
+        result |= won
+        active &= ~won.any(2)
+        conflicts += active.sum(1)
+    return result, conflicts
 
 
-def sample(model, states, keys):
-    if not states or len(states) != len(keys):
-        raise ValueError("expected a random key per state")
+def sample(model, states, keys=None, *, replay=None):
+    """None = deterministic deployment. Keys = exploration. Replay = teacher forcing."""
     n = len(states)
-    x, values = model(states)
-    traffic = model.traffic.prepare(states, x.detach()) if model.flow_enabled else None
-    random = [np.random.default_rng(k) for k in keys]
-    orders = torch.tensor(np.stack([r.random((2, 22)).argsort(1) for r in random]))
-    noise = torch.tensor(np.stack([r.random((22, 34)) for r in random]))
-    need = torch.from_numpy(model.need)
+    if not n or (keys is not None and (len(keys) != n or replay is not None)):
+        raise ValueError("invalid draw mode")
+    x, value = model(states)
+    d = Decision(value)
+    traffic = model.traffic.prepare(states, x.detach())
+    noise = None if keys is None else torch.tensor(np.stack([
+        np.random.default_rng(key).random((49, 32)) for key in keys]))
     caps = torch.tensor(np.stack([s.caps for s in states]))
-    if ((caps[:, None] >= need[:, None]).all(-1).sum(-1) < 22).any():
-        raise ValueError("insufficient empty hosts for guaranteed coverage")
-    free = caps.clone()
-    rows = torch.arange(n)
-    matrix = torch.zeros((n, 22, 32), dtype=torch.bool)
-    coverage, count, placement = [], [], []
-    for phase in range(2):
-        for j in range(22):
-            stage = orders[:, phase, j]
-            cost = need[stage]
-            legal = (free >= cost[:, None]).all(2) & ~matrix[rows, stage]
-            h = model.decode(x, stage, matrix.float(), (free/caps).float())
-            adjustment = None
-            if traffic is not None:
-                features = model.traffic.features(traffic, matrix, stage)
-                adjustment = model.control(h, features)
-            if phase == 0:
-                # At most 21 hosts have been used before any anchor choice.
-                scores = model.anchor(h).squeeze(-1).double()
-                if adjustment is not None:
-                    scores = scores + adjustment[..., 0].double()
-                law = scores.masked_fill(~legal, -torch.inf).log_softmax(1)
-                host, lp = categorical(law, noise[:, j, 0])
-                chosen = F.one_hot(host, 32).bool()
-                coverage.append(lp)
-            else:
-                number = model.quantity(h.mean(1))
-                positions = model.location(h).squeeze(-1)
-                if adjustment is not None:
-                    positions = positions + adjustment[..., 1]
-                    number = number + adjustment[..., 2:].mean(1)
-                law = count_log_probs(number, legal.sum(1))
-                k, lp = categorical(law, noise[:, j, 1])
-                count.append(lp)
-                chosen, lp = sample_subset(positions, legal, k, noise[:, j, 2:])
-                placement.append(lp)
-            matrix[rows, stage] |= chosen
-            free -= chosen[..., None]*cost[:, None]
-    if (free < 0).any() or not matrix.any(2).all():
-        raise ArithmeticError("invalid layout")
-    decision = Decision(values, *(torch.stack(items).sum(0) for items in (coverage, count, placement)))
-    if not torch.isfinite(decision.logp).all() or (decision.logp > 1e-6).any():
-        raise ArithmeticError("invalid action probability")
-    if traffic is not None:
-        decision.forecast = model.traffic.project(traffic, matrix, True)
-    actions = [Action(m.numpy(), lp) for m, lp in zip(matrix.byte(), decision.logp.detach().tolist())]
-    return actions, decision
+    need = torch.from_numpy(model.need)
+    feasible = (caps[:, None] >= need[:, None]).all(-1)
+    if (feasible.sum(2) < 22).any():
+        raise ValueError("insufficient hosts for guaranteed coverage")
+    masks, use, size, bits = catalog(tuple(map(tuple, model.need.tolist())),
+                                     *caps.amax((0, 1)).tolist())
+    within = (use[:, 0] <= caps[..., 0:1]) & (use[:, 1] <= caps[..., 1:2])
+    empty = torch.zeros(n, 22, 32, dtype=torch.bool)
+
+    def draw(logits, legal, h, count, kind):
+        j = len(d.scores)
+        slot = kind+43 if kind in (4, 5) else j
+        u = None if noise is None else noise[:, slot, :logits.shape[1]]
+        recorded = None if replay is None else replay[j]
+        index, lp = choose(logits, legal, u, recorded)
+        d.choices.append(index)
+        d.scores.append(lp)
+        if kind in (1, 5):
+            outcomes = F.pad(masks[index], (0, 10))
+        elif kind in (0, 4):
+            outcomes = F.one_hot(index, 32).float()
+        else:
+            outcomes = F.one_hot(index, 32).float() * (legal.sum(-1) > 1)[..., None]
+        d.baselines.append(model.baseline(h, kind, count, legal.sum(-1), outcomes))
+        return index
+
+    # Learned pair terms allow two stages on the same host to interact.
+    # (sum z)^2 - sum z^2 contains only the distinct pairs.
+    pairs = ((masks @ model.members).square() - masks @ model.members.square())*.5
+
+    def columns(h, required, kind):
+        hosts = h.mean(1)
+        code = required.transpose(1, 2).long() @ (1 << torch.arange(22))
+        allowed = within & ((bits & code[..., None]) == code[..., None])
+        scores = (model.location(h).squeeze(-1).transpose(1, 2) @ masks.T
+                  + model.interactions(hosts) @ pairs.T)
+        scores = 20*torch.tanh(scores/20)
+        logits, valid = cardinality_law(model.quantity(hosts), scores, allowed, size)
+        k = draw(logits, valid, hosts, required.sum(1), kind)
+        chosen = draw(scores, allowed & (size == k[..., None]), hosts, k, kind+1)
+        return masks[chosen].transpose(1, 2).bool()
+
+    draft = columns(model.decode(x, empty, empty, caps, traffic, 0), empty, 0)
+    h = model.decode(x, draft, empty, caps, traffic, 1)
+    logits = model.cover(h).squeeze(-1)
+    missing = ~draft.any(2)
+    # A masked placeholder has probability one and carries no policy gradient.
+    dummy = (torch.arange(32) == 0)
+    kept = draw(logits, torch.where(missing[..., None], dummy, draft), h.mean(2), draft.sum(2), 2)
+    protected = F.one_hot(kept, 32).bool() & ~missing[..., None]
+    required, conflicts = assign_missing(protected, missing, feasible, logits, h, draw)
+    matrix = columns(model.decode(x, draft, required, caps, traffic, 2), required, 4)
+    if (not matrix.any(2).all() or (matrix.long().transpose(1, 2) @ need > caps).any()
+            or (required & ~matrix).any()):
+        raise ArithmeticError("invalid deployment")
+    if replay is not None and len(replay) != len(d.choices):
+        raise ValueError("invalid trace length")
+    d.diagnostics = [dict(draft_copies=row, missing=row.count(0), conflicts=changed)
+                     for row, changed in zip(draft.sum(2).tolist(), conflicts.tolist())]
+    if replay is None:
+        d.forecast = model.traffic.project(traffic, matrix, True)
+    return [Action(m.numpy(), lp) for m, lp in zip(matrix.byte().contiguous(), d.logp.detach().tolist())], d

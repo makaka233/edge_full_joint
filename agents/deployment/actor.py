@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from torch import nn
+
+from .flow import Traffic
 from torch.nn import functional as F
 
 
@@ -74,8 +76,8 @@ class Attention(nn.Module):
 
 
 class AgentD(nn.Module):
-    """The critic observes the pre-decision state only."""
-    def __init__(self, catalog, routes, seed, dim=24, *, flow=False):
+    """Shared GAT encoder, parallel set policy and conditional values."""
+    def __init__(self, catalog, routes, seed, dim=24):
         super().__init__()
         torch.manual_seed(seed)
         stage = catalog.stages
@@ -94,25 +96,33 @@ class AgentD(nn.Module):
         self.node = nn.Linear(5+8, dim)
         self.stage = nn.Linear(6+8, dim)
         self.identity = nn.Embedding(8, dim)
+        # The directed topology uses fixed host IDs across episodes. Distinct
+        # trainable roles allow similar hosts to learn complementary placements.
+        self.role = nn.Embedding(32, dim)
         self.edge = nn.Sequential(nn.Linear(2, 8), nn.SiLU(), nn.Linear(8, 8))
         self.network = Attention(dim, 8)
         self.chain = Attention(dim, 1)
         self.pair = nn.Sequential(nn.Linear(2*dim+10, dim), nn.SiLU(), nn.LayerNorm(dim))
-        self.critic = nn.Sequential(nn.Linear(dim, dim), nn.SiLU(), nn.Linear(dim, 1))
-        self.context = nn.Sequential(nn.Linear(3*dim+3, dim), nn.SiLU(), nn.LayerNorm(dim))
-        self.anchor = nn.Linear(dim, 1)
+        if max(stage[:, 2]) > 3:
+            raise ValueError("unsupported service length")
+        self.traffic = Traffic(catalog, routes, dim)
+        # All 704 entries are updated together. Both set draws share weights.
+        self.context = nn.Sequential(nn.Linear(3*dim+20, dim), nn.SiLU(), nn.LayerNorm(dim))
+        self.quantity = nn.Linear(dim, 23)
         self.location = nn.Linear(dim, 1)
-        self.quantity = nn.Linear(dim, 31)
-        for head in (self.quantity, self.anchor, self.location):
+        self.cover = nn.Linear(dim, 1)
+        self.interactions = nn.Linear(dim, 8)
+        self.members = nn.Parameter(torch.randn(22, 8)*.1)
+        for head in (self.quantity, self.location, self.cover, self.interactions):
             nn.init.orthogonal_(head.weight, gain=.1)
             nn.init.zeros_(head.bias)
-        self.flow_enabled = flow
-        if flow:
-            from .flow import FlowControl, Traffic
-            if max(stage[:, 2]) > 3:
-                raise ValueError("traffic propagation requires chains of length <= 3")
-            self.traffic = Traffic(catalog, routes, dim)
-            self.control = FlowControl(dim)
+        def value_net(width):
+            net = nn.Sequential(nn.Linear(width, 48), nn.SiLU(), nn.Linear(48, 3))
+            nn.init.zeros_(net[-1].bias)
+            nn.init.zeros_(net[-1].weight)
+            return net
+        self.critic = value_net(dim)
+        self.prefix = value_net(dim+9+32)
 
     def forward(self, states):
         def batch(name):
@@ -128,7 +138,7 @@ class AgentD(nn.Module):
         link = torch.stack([self.bandwidth.expand(n, -1), batch("links")], -1)
         edges = torch.einsum("ijl,bld->bijd", self.paths, self.edge(link))
         hosts = self.node(torch.cat([batch("nodes"), temporal.mean(2)], -1))
-        hosts = self.network(hosts, edges)
+        hosts = self.network(hosts + self.role.weight, edges)
         stages = self.stage(torch.cat([self.spec.expand(n, -1, -1), batch("work"),
                                        temporal.mean(1)[:, self.service]], -1))
         stages = self.chain(stages + self.identity(self.service), self.direction, self.adjacent)
@@ -137,20 +147,32 @@ class AgentD(nn.Module):
                                  temporal.transpose(1, 2)[:, self.service],
                                  batch("previous")[..., None],
                                  (valid.float()/24)[:, None, None, None].expand(-1, 22, 32, 1)], -1))
-        return x, self.critic(x.mean((1, 2))).flatten()
+        return x, self.critic(x.mean((1, 2)).detach())
 
-    def decode(self, x, stage, prefix, fraction):
-        # Prefix is an immutable snapshot. Pool learned representations of the
-        # hosts occupied by this stage and of the stages sharing each host.
-        rows = torch.arange(len(x))
-        target = x[rows, stage]
-        used = prefix[rows, stage, :, None]
-        column = (x * prefix[..., None]).sum(1)
-        placed = (target * used).sum(1, keepdim=True)
-        h = self.context(torch.cat([target, column, placed.expand_as(target), fraction, used], -1))
-        return h
+    def decode(self, x, layout, protected, caps, traffic, phase):
+        # No candidate sees an execution result. Layout and protected are
+        # snapshots from completed parallel draws, never the current draw.
+        placed = layout.float()
+        column = (x*placed[..., None]).sum(1, keepdim=True)
+        row = (x*placed[..., None]).sum(2, keepdim=True)
+        occupancy = (protected.float().transpose(1, 2) @ self.traffic.need.float()) / caps.float()
+        extra = torch.cat([placed[..., None], protected.float()[..., None],
+                           occupancy[:, None].expand(-1, 22, -1, -1),
+                           torch.full_like(placed[..., None], phase/2)], -1)
+        features = self.traffic.features(traffic, layout)
+        return self.context(torch.cat([x, column.expand_as(x), row.expand_as(x), extra, features], -1))
+
+    def baseline(self, h, kind, count, available, outcomes):
+        indicator = h.new_zeros(*h.shape[:2], 7)
+        indicator[..., kind] = 1
+        # Conditional independence within a draw permits using all other
+        # simultaneous choices, but never this choice or a downstream repair.
+        others = (1-torch.eye(h.shape[1])) @ outcomes.detach()
+        inputs = torch.cat([h.detach(), indicator, count[..., None].float()/22,
+                            available[..., None].float().log1p()/4, others/8], -1)
+        return self.prefix(inputs)
 
     @torch.no_grad()
-    def act(self, obs, valid, frame, key):
+    def act(self, obs, valid, frame):
         from .distribution import sample
-        return sample(self, [State.read(obs, valid, frame)], [key])[0][0]
+        return sample(self, [State.read(obs, valid, frame)], None)[0][0]

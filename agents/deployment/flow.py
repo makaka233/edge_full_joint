@@ -95,43 +95,27 @@ class Traffic(nn.Module):
         return sources, hosts, routing, loads, shared
 
     @torch.no_grad()
-    def features(self, inp, matrix, stage):
-        # Recompute all rows after every placement. The forecast is trained on
-        # observed traffic, not by optimizing its own predicted outcomes.
+    def features(self, inp, matrix):
+        """All stage-host pairs in one pass, with directed incoming and outgoing paths."""
         sources, hosts, routing, loads, shared = self.project(inp, matrix, False)
-        b = torch.arange(len(matrix))
-        nxt = (stage+1).clamp_max(21)
-        incoming = sources[b, stage]
-        demand = incoming.sum(1, keepdim=True).clamp_min(1e-8)
-        origin = (incoming/demand)[:, :, None]
-        onward = routing[b, nxt]*(~self.last[stage])[:, None, None]
-        cpu = loads[:, :32]
+        demand = sources.sum(-1, keepdim=True).clamp_min(1e-8)
+        origin = sources/demand
+        onward = routing.roll(-1, 1)*(~self.last)[None, :, None, None]
+        cpu = loads[:, None, :32]
         pressure = torch.stack([loads[:, 32:].log1p(), shared[:, 32:]], -1)
-        paths = (self.paths @ pressure).view(len(b), 32, 32, 2)
-        in_path = (origin[..., None]*paths).sum(1)
-        out_path = (onward[..., None]*paths).sum(2)
-        transferred = (origin*self.seconds).sum(1)*inp.payload[b, stage, None]
-        following = (onward*self.seconds).sum(2)*inp.payload[b, nxt, None]
-        current = hosts[b, stage]/demand
-        peak_cpu = (current*cpu).amax(1, keepdim=True).expand_as(cpu)
-        demand_work = demand*inp.work[b, stage, None]/inp.capacity
-        current_path = (current[..., None]*(in_path+out_path)).sum(1, keepdim=True)
-        scalar = torch.stack([cpu.log1p(), shared[:, :32], current, peak_cpu.log1p(),
-                              demand_work.log1p(), transferred*10, following*10,
-                              (~self.first[stage] & matrix[b, stage-1].any(-1))[:, None].expand_as(cpu),
-                              (~self.last[stage] & matrix[b, nxt].any(-1))[:, None].expand_as(cpu)], -1)
-        return torch.cat([scalar, in_path, out_path, current_path.expand(-1, 32, -1)], -1)
-
-
-class FlowControl(nn.Module):
-    """Policy gradient controls how forecasts affect the three action heads."""
-    def __init__(self, dim):
-        super().__init__()
-        self.joint = nn.Sequential(nn.Linear(15+dim, 32), nn.SiLU(), nn.Linear(32, 33, bias=False))
-        nn.init.zeros_(self.joint[-1].weight)
-
-    def forward(self, h, features):
-        # Subtract the zero-input response. Disabling predictions removes the
-        # entire residual, including the influence of the hidden layer's bias.
-        empty = torch.zeros_like(features)
-        return self.joint(torch.cat([h, features], -1))-self.joint(torch.cat([h, empty], -1))
+        paths = (self.paths @ pressure).view(len(matrix), 32, 32, 2)
+        in_path = torch.einsum("bsi,bijd->bsjd", origin, paths)
+        out_path = torch.einsum("bsij,bijd->bsid", onward, paths)
+        transferred = (origin @ self.seconds)*inp.payload[..., None]
+        following = (onward*self.seconds).sum(-1)*inp.payload.roll(-1, 1)[..., None]
+        current = hosts/demand
+        peak = (current*cpu).amax(-1, keepdim=True)
+        work = demand*inp.work[..., None]/inp.capacity[:, None]
+        aggregate = (current[..., None]*(in_path+out_path)).sum(2, keepdim=True)
+        present = matrix.any(-1)
+        prev = ~self.first & present.roll(1, 1)
+        nxt = ~self.last & present.roll(-1, 1)
+        scalar = torch.stack(torch.broadcast_tensors(
+            cpu.log1p(), shared[:, None, :32], current, peak.log1p(), work.log1p(),
+            transferred*10, following*10, prev[..., None], nxt[..., None]), -1)
+        return torch.cat([scalar, in_path, out_path, aggregate.expand_as(in_path)], -1)

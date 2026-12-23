@@ -10,7 +10,7 @@ import torch
 from agents.deployment.actor import State
 from agents.deployment.distribution import Action, sample
 from training.environment import Environment
-from training.learning import reward
+from training.learning import feedback, AREA_LIMIT
 from training.deployment_feedback import outcome, PERIODS
 
 
@@ -34,7 +34,7 @@ def advance(env, act, period, previous):
             or (period >= PERIODS and u.arrived != previous[0])):
         raise ArithmeticError("inconsistent counters or termination")
     if f["reason"] & 1:
-        np.testing.assert_allclose(f["area"], 4436208000, rtol=1e-8)
+        np.testing.assert_allclose(f["area"], AREA_LIMIT, rtol=1e-8)
     if f["reason"] & 2:
         np.testing.assert_allclose(f["high"], 3600, atol=1e-5)
     s = dict(report=asdict(u), risk=f, fingerprint=a["fingerprint"])
@@ -160,7 +160,9 @@ class Streams:
 
     def collect(self, model):
         keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
-        actions, decision = sample(model, self.states(), keys)
+        states = self.states()
+        actions, decision = sample(model, states, keys)
+        decision.states = states
         if decision.forecast is not None:
             prior = [lane[0].traffic_totals() for lane in self.lanes]
             decision.targets = []
@@ -190,13 +192,14 @@ class Streams:
             if period == PERIODS-1 and not done:
                 raise ArithmeticError("unsettled training episode")
             delta = f["area"]-before[1]
+            costs = feedback(delta, f['area'], period+1, f['reason'])
             records.append(dict(seed=seed, period=period+1, terminal=done, risk=bool(f["reason"]),
                                 reason=f["reason"], settled=bool(r["done"]), pending=r["pending"],
                                 arrivals=r["arrived"]-before[0], delta=delta,
-                                reward=reward(delta, f["reason"]), copies=action.action.sum(1).tolist(),
+                                costs=costs, reward=-sum(costs), **decision.diagnostics[i], copies=action.action.sum(1).tolist(),
                                 packed=np.packbits(action.action).tobytes().hex(),
-                                logp=[float(v[i].detach()) for v in
-                                      (decision.coverage, decision.quantity, decision.placement)]))
+                                choices=[c[i].tolist() for c in decision.choices],
+                                logp=[float(v[i].detach().sum()) for v in decision.scores]))
             if done:
                 self.reset(i)
             else:
@@ -205,8 +208,8 @@ class Streams:
 
 
 @torch.no_grad()
-def rollout(dll, pool, model, seeds, horizon, stream, reserve):
-    """Evaluate each scene once. Same external draws across evaluation points."""
+def rollout(dll, pool, model, seeds, horizon, stream, reserve, *, stochastic=False):
+    """Evaluate each scene once. Fixed decoder unless explicitly running the paired exploration check."""
     logs = [[] for _ in seeds]
     with ExitStack() as stack:
         envs = [stack.enter_context(Environment(dll, s, PERIODS, occupancy=True)) for s in seeds]
@@ -224,7 +227,8 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                         raise ArithmeticError("history length mismatch")
                     stamps[i] = stamp(obs, valid, frame)
                     states.append(State.read(obs, valid, frame))
-                actions, decision = sample(model, states, [[stream, seeds[i], j] for i in ids])
+                keys = [[stream, seeds[i], j] for i in ids] if stochastic else None
+                actions, decision = sample(model, states, keys)
                 if decision.forecast is not None:
                     before_shared = {i: envs[i].resource_times()[1] for i in ids}
             else:
@@ -241,6 +245,7 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                 step = job.result()
                 step["stamp"] = stamps[i]
                 if j < PERIODS:
+                    step.update(**decision.diagnostics[local])
                     step["copies"] = action.action.sum(1).tolist()
                     if decision.forecast is not None:
                         duration = step["report"]["time"] - j*7200
@@ -282,7 +287,9 @@ def screen(rows):
     full = [r for r in rows if r["status"] in ("window","settled")]
     n = sum(r["arrivals"] for r in full)
     ordinary = [r for r in full if r["sum_s"]<1]
-    return dict(episodes=len(rows),risk=sum(r["status"]=="risk" for r in rows),
+    all_n = sum(r["arrivals"] for r in rows)
+    return dict(observed_s=sum(r["area"] for r in rows)/all_n if all_n else None,
+                episodes=len(rows),risk=sum(r["status"]=="risk" for r in rows),
                 severe=sum(r["severe"] for r in rows),finished=len(full),
                 weighted_s=sum(r["area"] for r in full)/n if n else None,
                 under_one=len(ordinary),conditional_s=sum(r["area"] for r in ordinary)/

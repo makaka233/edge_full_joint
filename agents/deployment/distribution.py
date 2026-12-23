@@ -18,6 +18,8 @@ class Decision:
     coverage: torch.Tensor
     quantity: torch.Tensor
     placement: torch.Tensor
+    forecast: object = None
+    targets: object = None
 
     @property
     def logp(self):
@@ -94,6 +96,7 @@ def sample(model, states, keys):
         raise ValueError("expected a random key per state")
     n = len(states)
     x, values = model(states)
+    traffic = model.traffic.prepare(states, x.detach()) if model.flow_enabled else None
     random = [np.random.default_rng(k) for k in keys]
     orders = torch.tensor(np.stack([r.random((2, 22)).argsort(1) for r in random]))
     noise = torch.tensor(np.stack([r.random((22, 34)) for r in random]))
@@ -111,23 +114,38 @@ def sample(model, states, keys):
             cost = need[stage]
             legal = (free >= cost[:, None]).all(2) & ~matrix[rows, stage]
             h = model.decode(x, stage, matrix.float(), (free/caps).float())
+            adjustment = None
+            if traffic is not None:
+                features = model.traffic.features(traffic, matrix, stage)
+                adjustment = model.control(h, features)
             if phase == 0:
                 # At most 21 hosts have been used before any anchor choice.
                 scores = model.anchor(h).squeeze(-1).double()
+                if adjustment is not None:
+                    scores = scores + adjustment[..., 0].double()
                 law = scores.masked_fill(~legal, -torch.inf).log_softmax(1)
                 host, lp = categorical(law, noise[:, j, 0])
                 chosen = F.one_hot(host, 32).bool()
                 coverage.append(lp)
             else:
-                law = count_log_probs(model.quantity(h.mean(1)), legal.sum(1))
+                number = model.quantity(h.mean(1))
+                positions = model.location(h).squeeze(-1)
+                if adjustment is not None:
+                    positions = positions + adjustment[..., 1]
+                    number = number + adjustment[..., 2:].mean(1)
+                law = count_log_probs(number, legal.sum(1))
                 k, lp = categorical(law, noise[:, j, 1])
                 count.append(lp)
-                chosen, lp = sample_subset(model.location(h).squeeze(-1), legal, k, noise[:, j, 2:])
+                chosen, lp = sample_subset(positions, legal, k, noise[:, j, 2:])
                 placement.append(lp)
             matrix[rows, stage] |= chosen
             free -= chosen[..., None]*cost[:, None]
     if (free < 0).any() or not matrix.any(2).all():
         raise ArithmeticError("invalid layout")
     decision = Decision(values, *(torch.stack(items).sum(0) for items in (coverage, count, placement)))
+    if not torch.isfinite(decision.logp).all() or (decision.logp > 1e-6).any():
+        raise ArithmeticError("invalid action probability")
+    if traffic is not None:
+        decision.forecast = model.traffic.project(traffic, matrix, True)
     actions = [Action(m.numpy(), lp) for m, lp in zip(matrix.byte(), decision.logp.detach().tolist())]
     return actions, decision

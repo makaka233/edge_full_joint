@@ -1,6 +1,7 @@
 """Synchronous on-policy actor-critic with truncated generalized advantage estimation."""
 import math
 
+import numpy as np
 import torch
 from torch.nn import functional as F
 
@@ -41,6 +42,27 @@ def objective(decisions, rewards, terminal, bootstrap, config):
     return policy + config["value_weight"]*critic, adv, critic
 
 
+def forecast_loss(decisions):
+    """Train only on the executed matrices, from the pre-action forecasts."""
+    targets = [target for d in decisions for target in d.targets]
+    truth = [torch.from_numpy(np.stack(a)).float() for a in zip(*targets)]
+    losses, metrics = [], {}
+    for name, actual in zip(("dispatch", "entries", "shared"), truth, strict=True):
+        predicted = torch.cat([getattr(d.forecast, name) for d in decisions])
+        if predicted.shape != actual.shape:
+            raise ValueError("misaligned traffic targets")
+        if name == "shared":
+            for resource, sl in (("cpu", slice(0, 32)), ("link", slice(32, None))):
+                residual = predicted[:, sl]-actual[:, sl]
+                losses.append(residual.square().mean())
+                metrics[resource+"_shared_mae"] = float(residual.detach().abs().mean())
+        else:
+            error = predicted.log1p()-actual.log1p()
+            losses.append((error.square().sum(-1)/(1+(actual > 0).sum(-1))).mean())
+            metrics[name+"_mae"] = float((predicted.detach()-actual).abs().mean())
+    return sum(losses), metrics
+
+
 def update(model, optimizer, transitions, next_states, config):
     decisions, measurements = zip(*transitions)
     rewards = torch.tensor([[s["reward"] for s in step] for step in measurements])
@@ -49,19 +71,32 @@ def update(model, optimizer, transitions, next_states, config):
         _, bootstrap = model(next_states)
     optimizer.zero_grad(set_to_none=True)
     loss, advantage, critic = objective(decisions, rewards, done, bootstrap, config)
+    auxiliary = {}
+    if model.flow_enabled:
+        observed, report = forecast_loss(decisions)
+        loss = loss + observed
+        auxiliary.update(traffic=report, traffic_loss=observed.detach().item())
+        for decision, window, estimates in zip(decisions, measurements, advantage, strict=True):
+            for item, value, estimate in zip(window, decision.value.detach().tolist(),
+                                             estimates.tolist(), strict=True):
+                item.update(value=value, advantage=estimate, value_target=value+estimate)
     if not torch.isfinite(loss):
         raise ArithmeticError("nonfinite loss")
     loss.backward()
     groups = {}
-    for name in ("anchor", "quantity", "location", "network", "chain", "temporal", "critic"):
+    heads = ["anchor", "quantity", "location", "network", "chain", "temporal", "critic"]
+    for name in heads + (["control", "traffic"] if model.flow_enabled else []):
         grads = [p.grad.detach().square().sum() for p in getattr(model, name).parameters()
                  if p.grad is not None]
         groups[name] = math.sqrt(float(sum(grads)))
-    norm = torch.nn.utils.clip_grad_norm_(model.parameters(), config["max_grad_norm"],
-                                          error_if_nonfinite=True)
+    policy = [p for k, p in model.named_parameters() if not k.startswith("traffic.")]
+    norm = torch.nn.utils.clip_grad_norm_(policy, config["max_grad_norm"], error_if_nonfinite=True)
+    if model.flow_enabled:
+        torch.nn.utils.clip_grad_norm_(model.traffic.parameters(), config["max_grad_norm"],
+                                      error_if_nonfinite=True)
     optimizer.step()
     data = [row for step in measurements for row in step]
-    return dict(reward=float(rewards.mean()), value_loss=critic.item(), grad=float(norm),
+    return dict(**auxiliary, reward=float(rewards.mean()), value_loss=critic.item(), grad=float(norm),
                 grad_by_head=groups, advantage_std=advantage.std(unbiased=False).item(),
                 risk=sum(r["risk"] for r in data), settled=sum(r["settled"] for r in data),
                 copies=sum(sum(r["copies"]) for r in data)/len(data),

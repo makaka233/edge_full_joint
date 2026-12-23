@@ -113,6 +113,19 @@ def observe(env):
     return State.read(obs, valid, env.resources())
 
 
+def traffic_rates(before, after):
+    """One physical decision interval, excluding any subsequent settlement call."""
+    dt = after[0]-before[0]
+    if not 0 < dt <= 7200.000001:
+        raise ArithmeticError("invalid observed duration")
+    dispatch, hops, shared = (y-x for x, y in zip(before[1:], after[1:]))
+    if (not all(np.isfinite(a).all() for a in (dispatch, hops, shared))
+            or min(dispatch.min(), hops.min()) < 0 or shared.min() < -1e-6
+            or shared.max() > dt+1e-6):
+        raise ArithmeticError("invalid traffic counters")
+    return dispatch/dt, hops/dt, np.clip(shared/dt, 0, 1)
+
+
 class Streams:
     """Independent episodes. Each risk stop ends its lane's episode immediately."""
     def __init__(self, dll, pool, cfg, reserve):
@@ -148,6 +161,9 @@ class Streams:
     def collect(self, model):
         keys = [[14801, seed, t] for _, seed, t, _ in self.lanes]
         actions, decision = sample(model, self.states(), keys)
+        if decision.forecast is not None:
+            prior = [lane[0].traffic_totals() for lane in self.lanes]
+            decision.targets = []
         self.reserve(len(actions))
         jobs = [self.pool.submit(advance, env, action, t, before)
                 for (env, _, t, before), action in zip(self.lanes, actions, strict=True)]
@@ -158,6 +174,11 @@ class Streams:
             env, seed, period, before = self.lanes[i]
             step = job.result()
             action = actions[i]
+            if decision.forecast is not None:
+                target = traffic_rates(prior[i], env.traffic_totals())
+                if (target[0][action.action == 0] != 0).any():
+                    raise ArithmeticError("dispatch outside executed layout")
+                decision.targets.append(target)
             for _ in range(3):
                 if period != PERIODS-1 or step["report"]["done"] or step["risk"]["reason"]:
                     break
@@ -203,7 +224,9 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                         raise ArithmeticError("history length mismatch")
                     stamps[i] = stamp(obs, valid, frame)
                     states.append(State.read(obs, valid, frame))
-                actions, _ = sample(model, states, [[stream, seeds[i], j] for i in ids])
+                actions, decision = sample(model, states, [[stream, seeds[i], j] for i in ids])
+                if decision.forecast is not None:
+                    before_shared = {i: envs[i].resource_times()[1] for i in ids}
             else:
                 actions = [Action(unpack(logs[i][PERIODS-1]["packed"]), None) for i in ids]
                 stamps = dict.fromkeys(ids, "tail")
@@ -214,11 +237,19 @@ def rollout(dll, pool, model, seeds, horizon, stream, reserve):
                 previous = (last["report"]["arrived"], last["risk"]["area"]) if j else (0, 0.)
                 jobs.append(pool.submit(advance, envs[i], action, j, previous))
             wait(jobs)
-            for i, action, job in zip(ids, actions, jobs, strict=True):
+            for local, (i, action, job) in enumerate(zip(ids, actions, jobs, strict=True)):
                 step = job.result()
                 step["stamp"] = stamps[i]
                 if j < PERIODS:
                     step["copies"] = action.action.sum(1).tolist()
+                    if decision.forecast is not None:
+                        duration = step["report"]["time"] - j*7200
+                        measured = (envs[i].resource_times()[1]-before_shared[i])/duration
+                        predicted = decision.forecast.shared[local].detach().numpy()
+                        if not (np.isfinite(predicted).all() and np.isfinite(measured).all()):
+                            raise ArithmeticError("nonfinite sharing diagnostic")
+                        error = np.abs(measured-predicted)
+                        step["shared_mae"] = dict(cpu=float(error[:32].mean()), link=float(error[32:].mean()))
                 logs[i].append(step)
             ids = [i for i in ids if not (logs[i][-1]["report"]["done"] or logs[i][-1]["risk"]["reason"])]
     return [summarize(s, 0, t, horizon) for s, t in zip(seeds, logs)]

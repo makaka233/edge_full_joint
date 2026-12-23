@@ -75,7 +75,7 @@ class Attention(nn.Module):
 
 class AgentD(nn.Module):
     """The critic observes the pre-decision state only."""
-    def __init__(self, catalog, routes, seed, dim=24):
+    def __init__(self, catalog, routes, seed, dim=24, *, flow=False):
         super().__init__()
         torch.manual_seed(seed)
         stage = catalog.stages
@@ -106,6 +106,13 @@ class AgentD(nn.Module):
         for head in (self.quantity, self.anchor, self.location):
             nn.init.orthogonal_(head.weight, gain=.1)
             nn.init.zeros_(head.bias)
+        self.flow_enabled = flow
+        if flow:
+            from .flow import FlowControl, Traffic
+            if max(stage[:, 2]) > 3:
+                raise ValueError("traffic propagation requires chains of length <= 3")
+            self.traffic = Traffic(catalog, routes, dim)
+            self.control = FlowControl(dim)
 
     def forward(self, states):
         def batch(name):

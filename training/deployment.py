@@ -15,23 +15,27 @@ import torch
 
 from agents.deployment.actor import AgentD
 from agents.deployment.distribution import sample
-from training.environment import CURRENT_ENGINE, Environment, load_library, read_catalog, read_routes
+from training.environment import CURRENT_ENGINE, OBSERVER, Environment, load_library, read_catalog, read_routes
+from training import flow_checks
 from training.learning import update
 from training.rollout import Streams, assess, observe, rollout, screen, pairing, progress_between
 
 ROOT = Path("runs/results/REBUILD148")
 CONFIG = Path("configs/deployment.json")
+FLOW_CONFIG = Path("configs/flow.json")
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def identity():
+def identity(flow=False):
     paths = [CONFIG, *sorted(Path("training").glob("*.py")),
              *sorted(Path("agents/deployment").glob("*.py"))]
+    if flow:
+        paths.extend([FLOW_CONFIG, OBSERVER, flow_checks.REFERENCE])
     return dict(commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
-                source={p.as_posix():sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
+                source={p.resolve().relative_to(Path.cwd()).as_posix():sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
                 torch=str(torch.__version__), numpy=np.__version__)
 
 
@@ -61,6 +65,15 @@ def setup(cfg):
     return dll, read_catalog(dll), read_routes(dll)
 
 
+def optimizer_for(model, cfg):
+    if not model.flow_enabled:
+        return torch.optim.Adam(model.parameters(), lr=cfg["learning_rate"])
+    base = [p for k, p in model.named_parameters() if not k.startswith(("control.", "traffic."))]
+    return torch.optim.Adam([dict(params=base), dict(params=model.control.parameters(), lr=cfg["control_rate"]),
+                             dict(params=model.traffic.parameters(), lr=cfg["traffic_rate"])],
+                            lr=cfg["learning_rate"])
+
+
 @torch.no_grad()
 def check_initial(cfg, devices):
     """Exercise the native cold-start boundary without calling step or training."""
@@ -72,7 +85,7 @@ def check_initial(cfg, devices):
         if any(s.valid != 0 for s in states):
             raise ValueError("initial history should be empty")
         for seed in cfg["seeds"]:
-            model = AgentD(catalog, routes, seed).eval()
+            model = AgentD(catalog, routes, seed, flow=cfg.get("flow", False)).eval()
             actions, decision = sample(model, states, [[14802, s, 0] for s in seeds])
             if not (torch.isfinite(decision.value).all() and torch.isfinite(decision.logp).all()):
                 raise ArithmeticError("invalid initial policy output")
@@ -87,14 +100,18 @@ class Run:
     def __init__(self, folder, cfg, devices, pool):
         self.path, self.cfg, self.pool = folder, cfg, pool
         self.dll, self.cat, self.routes = devices
+        self.flow = cfg.get("flow", False)
+        self.train_dll = flow_checks.observer(cfg, devices, sha) if self.flow else self.dll
         folder.mkdir(parents=True, exist_ok=False)
         self.start = time.monotonic()
-        self.meta = dict(version=identity(), config=cfg, pid=os.getpid(), started=time.time(),
+        self.meta = dict(version=identity(self.flow), config=cfg, pid=os.getpid(), started=time.time(),
                          state="running", calls=0, initial={}, final={}, assessment={})
         self.save()
 
     def save(self):
         self.meta["elapsed"] = round(time.monotonic()-self.start, 2)
+        if self.flow:
+            self.meta["remaining_s"] = max(0, self.cfg["max_seconds"]-self.meta["elapsed"])
         write(self.path/"status.json", self.meta)
 
     def reserve(self, n):
@@ -105,10 +122,14 @@ class Run:
         self.save()
 
     def log(self, tag, metrics, **data):
+        if self.flow and sum(f.stat().st_size for f in self.path.iterdir()) > 900_000_000:
+            raise RuntimeError("output budget")
         write(self.path/(tag+".json"), dict(metrics=metrics, **data))
         with (self.path/"metrics.jsonl").open("a", encoding="utf8") as f:
             print(json.dumps(metrics, allow_nan=False), file=f)
         self.meta.update(last=metrics, current=None)
+        if self.flow and metrics["kind"] == "train":
+            self.meta["updates_by_seed"][metrics["seed"]] = metrics["update"]
         self.save()
         print(json.dumps(metrics), flush=True)
 
@@ -139,15 +160,27 @@ class Run:
                 or len(set(c["test_seeds"]+c["development_seeds"])) != 16
                 or min(c["test_seeds"]+c["development_seeds"]) <= c["train_start"]+c["max_calls"]+c["lanes"]):
             raise ValueError("check seed separation")
+        if self.flow:
+            ids = c["test_seeds"]+c["development_seeds"]+c["probe_seeds"]
+            if (len(set(ids)) != 24 or min(ids) <= c["train_start"]+c["max_calls"]+c["lanes"]
+                    or c["updates"] != 256 or c["workers"] > 16 or c["max_calls"] > 22800
+                    or c["max_seconds"] > 18000):
+                raise ValueError("unexpected flow protocol")
+            self.meta.update(observer_checks={}, comparison148={}, ablation={},
+                             updates_by_seed={s: 0 for s in c["seeds"]})
         with ExitStack() as stack:
             for seed in c["seeds"]:
-                model = AgentD(self.cat, self.routes, seed)
+                model = AgentD(self.cat, self.routes, seed, flow=self.flow)
                 self.meta["initial"][seed] = fingerprint(model)
-                opt = torch.optim.Adam(model.parameters(), lr=c["learning_rate"])
+                opt = optimizer_for(model, c)
                 assert not opt.state
-                streams = stack.enter_context(Streams(self.dll, self.pool, c, self.reserve))
+                streams = stack.enter_context(Streams(self.train_dll, self.pool, c, self.reserve))
                 arms[seed] = model, opt, streams
-                self.evaluate(model, seed, 0)
+                rows = self.evaluate(model, seed, 0)
+                if self.flow:
+                    self.meta["observer_checks"][seed] = flow_checks.verify_observer(
+                        self.train_dll, rows, self.reserve)
+                    self.save()
             assert len(set(self.meta["initial"].values())) == len(arms)
             for k in range(1, c["updates"]+1):
                 for seed, (model, opt, streams) in arms.items():
@@ -166,13 +199,20 @@ class Run:
                         torch.save(model.state_dict(), self.path/f"{seed}.pt")
                         self.save()
         for seed, (model, _, _) in arms.items():
-            initial = AgentD(self.cat, self.routes, seed)
+            initial = AgentD(self.cat, self.routes, seed, flow=self.flow)
             assert fingerprint(initial) == self.meta["initial"][seed]
             a = self.evaluate(initial, seed, 0, True)
             b = self.evaluate(model, seed, c["updates"], True)
             assert fingerprint(model) == self.meta["final"][seed]
             self.meta["assessment"][seed] = assess(a, b, c["test_seeds"])
+            if self.flow:
+                self.meta["comparison148"][seed] = flow_checks.compare_reference(seed, b)
             self.save()
+        if self.flow:
+            for seed, (model, _, _) in arms.items():
+                self.meta["ablation"][seed] = flow_checks.ablation(self, model, seed)
+                assert fingerprint(model) == self.meta["final"][seed]
+                self.save()
         self.meta["state"] = "done"
         self.save()
 
@@ -184,10 +224,17 @@ def main():
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--draw", type=int, default=0)
+    parser.add_argument("--flow", action="store_true", help="REBUILD150 traffic-conditioned policy")
     args = parser.parse_args()
     cfg = json.loads(CONFIG.read_bytes())
+    root = ROOT
+    if args.flow:
+        if args.command == "rebuild149":
+            parser.error("rebuild149 does not use --flow")
+        cfg.update(json.loads(FLOW_CONFIG.read_bytes()))
+        root = ROOT.parent / "REBUILD150"
     if args.command == "status":
-        last = max(ROOT.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
+        last = max(root.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
         if args.run is None and last is None:
             print(json.dumps(dict(state="not_started")))
             return
@@ -202,12 +249,16 @@ def main():
         verify(devices, identity(), write)
         return
     if args.command == "check":
-        print(json.dumps(dict(**identity(), initial_check=check_initial(cfg, devices)), indent=2))
+        result = dict(**identity(args.flow), initial_check=check_initial(cfg, devices))
+        if args.flow:
+            dll = flow_checks.observer(cfg, devices, sha)
+            result["observer"] = flow_checks.check_observer(cfg, devices, dll, AgentD)
+        print(json.dumps(result, indent=2))
         return
     if args.command == "predict":
         if not args.run or not args.input or args.seed is None:
             parser.error("predict requires --run --seed --input")
-        model = AgentD(*devices[1:], args.seed)
+        model = AgentD(*devices[1:], args.seed, flow=args.flow)
         model.load_state_dict(torch.load(args.run/f"{args.seed}.pt", weights_only=True, map_location="cpu"))
         with np.load(args.input, allow_pickle=False) as data:
             a = model.eval().act(data["obs"], int(data["valid"]), data["frame"], [args.draw])
@@ -215,7 +266,7 @@ def main():
         return
     if args.run or args.input or args.seed is not None:
         parser.error("training always starts from scratch")
-    folder = ROOT/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
+    folder = root/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
     print(folder, flush=True)
     with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool:
         trial = Run(folder, cfg, devices, pool)

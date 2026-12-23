@@ -179,7 +179,7 @@ class Run:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "rebuild149"])
     parser.add_argument("--run", type=Path)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
@@ -195,6 +195,12 @@ def main():
         print(json.dumps(json.loads((latest/"status.json").read_bytes()), indent=2))
         return
     devices = setup(cfg)
+    if args.command == "rebuild149":
+        if args.run or args.input or args.seed is not None or args.draw:
+            parser.error("rebuild149 uses only the fixed archived comparison")
+        from research.REBUILD149.pairs import verify
+        verify(devices, identity(), write)
+        return
     if args.command == "check":
         print(json.dumps(dict(**identity(), initial_check=check_initial(cfg, devices)), indent=2))
         return

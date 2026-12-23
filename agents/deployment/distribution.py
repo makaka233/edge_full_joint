@@ -272,11 +272,20 @@ class BlockDecision:
     matrices: torch.Tensor
     states: object
     slot_to_node: torch.Tensor
+    optional_bits: torch.Tensor = None
+    coverage: torch.Tensor = None
+    coverage_logp: torch.Tensor = None
+
+    @property
+    def rawbit(self):
+        """The sampled Bernoulli variables, before the optional shared base."""
+        return self.bits if self.optional_bits is None else self.optional_bits
 
     @property
     def logp(self):
-        return (self.endpoint_logp_per_bit.sum((1, 2, 3))
-                + self.gate_logp.sum(1) + self.rank_logp)
+        result = (self.endpoint_logp_per_bit.sum((1, 2, 3))
+                  + self.gate_logp.sum(1) + self.rank_logp)
+        return result if self.coverage_logp is None else result + self.coverage_logp.sum(1)
 
 
 def _block_integers(value, shape, name, *, positive=False):
@@ -319,6 +328,14 @@ def block_certificate(bits, need, caps):
 def block_sample(model, states, keys, frozen=False):
     """Generate once from learned endpoints, gates and quota-preserving ranks.
 
+    With coverage logits, C_i is categorical on all 32 slots and U_eij is
+    Bernoulli. The native endpoint is B_eij = 1[C_i=j] OR U_eij. Both
+    endpoints contain the same base, so every gate combination covers every
+    stage; this invariant does not imply RAM or SSD feasibility. The scored
+    augmented path has independent categorical, Bernoulli, gate and ranking
+    factors. Redundant latent paths are retained, not treated as a matrix
+    marginal probability. Frozen C and U contribute zero log probability.
+
     Training may return illegal matrices, which the caller must not execute.
     Frozen inference requires the separate certificate; this sampler does not
     reject, repair, retry or choose a different action after an audit failure.
@@ -328,6 +345,10 @@ def block_sample(model, states, keys, frozen=False):
     endpoints = model.endpoint_logits
     if endpoints.shape != (2, 22, 32) or not torch.isfinite(endpoints).all():
         raise ValueError("invalid endpoint logits")
+    coverage_logits = getattr(model, "coverage_logits", None)
+    if coverage_logits is not None and (coverage_logits.shape != (22, 32)
+            or not torch.isfinite(coverage_logits).all() or coverage_logits.device != endpoints.device):
+        raise ValueError("invalid coverage logits")
     caps = _block_integers(model.caps, (32, 2), "canonical quotas", positive=True)
     order = np.lexsort((caps[:, 1], caps[:, 0]))
     if not np.array_equal(order, np.arange(32)):
@@ -348,19 +369,40 @@ def block_sample(model, states, keys, frozen=False):
     # Every key has its own stream. Keep draw consumption identical in frozen
     # and stochastic mode, so gates and ranks can be paired without new draws.
     noise = []
+    coverage_noise = []
     for key in keys:
         rng = np.random.default_rng(key)
         noise.append((rng.random((2, 22, 32)), rng.random(16), rng.random(32)))
+        if coverage_logits is not None:
+            # Independent draws, never recycled endpoint/gate/rank uniforms.
+            # Appending preserves all three REBUILD156 streams exactly.
+            coverage_noise.append(rng.random((22, 32)))
     bit_u = torch.as_tensor(np.stack([r[0] for r in noise]), device=device)
     gate_u = torch.as_tensor(np.stack([r[1] for r in noise]), device=device)
     expanded = endpoints.unsqueeze(0).expand(batch, -1, -1, -1)
     with torch.no_grad():
-        bits = (expanded >= 0) if frozen else (bit_u < expanded.sigmoid())
+        raw_bits = (expanded >= 0) if frozen else (bit_u < expanded.sigmoid())
         gates = gate_u < gate_logits.sigmoid()
     if frozen:
         endpoint_lp = expanded * 0
     else:
-        endpoint_lp = torch.where(bits, F.logsigmoid(expanded), F.logsigmoid(-expanded))
+        endpoint_lp = torch.where(raw_bits, F.logsigmoid(expanded), F.logsigmoid(-expanded))
+    bits, optional_bits, coverage, coverage_lp = raw_bits, None, None, None
+    if coverage_logits is not None:
+        law = coverage_logits.double().log_softmax(-1).unsqueeze(0).expand(batch, -1, -1)
+        with torch.no_grad():
+            if frozen:
+                # torch.argmax resolves ties by the first (lowest) slot.
+                coverage = coverage_logits.argmax(-1).unsqueeze(0).expand(batch, -1)
+            else:
+                u = np.clip(np.stack(coverage_noise), np.nextafter(0., 1.), np.nextafter(1., 0.))
+                gumbel = torch.as_tensor(-np.log(-np.log(u)), device=device)
+                coverage = (law + gumbel).argmax(-1)
+            base = F.one_hot(coverage, num_classes=32).bool()
+            bits = raw_bits | base[:, None]
+        optional_bits = raw_bits
+        coverage_lp = (law.gather(2, coverage[..., None]).squeeze(2) * 0 if frozen else
+                       law.gather(2, coverage[..., None]).squeeze(2))
     gate_lp = torch.where(gates, F.logsigmoid(gate_logits), F.logsigmoid(-gate_logits))
     canon = torch.where(gates.repeat_interleave(2, 1)[:, None], bits[:, 1], bits[:, 0])
     groups = [(np.flatnonzero((caps == quota).all(1)), quota)
@@ -385,7 +427,8 @@ def block_sample(model, states, keys, frozen=False):
     # The only map into physical node coordinates. No resource-conditioned edits.
     matrices = canon.to(torch.uint8).gather(2, inverse[:, None].expand(-1, 22, -1)).contiguous()
     decision = BlockDecision(endpoint_lp, gate_lp, torch.stack(rank_lp), value,
-                             bits, gates, canon, matrices, states, slot_to_node)
+                             bits, gates, canon, matrices, states, slot_to_node,
+                             optional_bits, coverage, coverage_lp)
     if not torch.isfinite(decision.logp).all() or (decision.logp > 1e-6).any():
         raise ArithmeticError("invalid augmented-path probability")
     actions = []

@@ -256,24 +256,25 @@ def block_run(config_path, folder=None):
     """REBUILD156 fresh run. Static constraint feedback then real physical RL."""
     from agents.deployment.actor import BlockAgentD
     from agents.deployment.distribution import block_certificate
-    from training.learning import block_constraint_terms
+    from training.learning import block_constraint_terms, coverage_constraint_terms
     from training.rollout import block_rollout
     cfg = json.loads(config_path.read_bytes())
-    if cfg["experiment"] != "REBUILD156" or cfg["horizon"] not in range(1, 169):
+    if cfg["experiment"] not in ("REBUILD156", "REBUILD157") or cfg["horizon"] not in range(1, 169):
         raise ValueError("invalid block protocol")
+    coverage_enabled = cfg["experiment"] == "REBUILD157"
     ids = cfg["development_seeds"]+cfg["test_seeds"]
     if len(set(ids)) != len(ids) or any(s in range(cfg["train_start"], cfg["train_start"]+cfg["updates"]*cfg["lanes"]) for s in ids):
         raise ValueError("overlapping scenario splits")
     dll, catalog, routes = setup(cfg)
     with Environment(dll, 156900001, 168, occupancy=True) as env:
         caps = env.resources()[32:96].reshape(2, 32).T.astype(int)
-    base = Path("runs/results/REBUILD156")
+    base = Path("runs/results")/cfg["experiment"]
     folder = folder or base/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
     if folder.resolve().parent != base.resolve():
-        raise ValueError("run must be a direct child of REBUILD156 results")
+        raise ValueError("run must be a direct child of this experiment's results")
     folder.mkdir(parents=True, exist_ok=False)
     paths = [config_path, *Path("agents/deployment").glob("*.py"), *Path("training").glob("*.py")]
-    meta = dict(experiment="REBUILD156", state="running", pid=os.getpid(), config=cfg,
+    meta = dict(experiment=cfg["experiment"], state="running", pid=os.getpid(), config=cfg,
                 commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 source={str(p):sha(p) for p in paths}, engine=sha(CURRENT_ENGINE),
                 initial={}, final={}, calls=0, policy_updates=0, engine_feedback_updates=0, started=time.time())
@@ -290,7 +291,28 @@ def block_run(config_path, folder=None):
         print(json.dumps(record, allow_nan=False), flush=True)
         save()
     def certificate(model):
-        return block_certificate(model.endpoint_logits.detach() >= 0, model.need, model.caps)
+        bits = model.endpoint_logits.detach() >= 0
+        if coverage_enabled:
+            cover = torch.nn.functional.one_hot(model.coverage_logits.detach().argmax(-1), 32).bool()
+            bits = bits | cover[None]
+        return block_certificate(bits, model.need, model.caps)
+    def constraint_loss(model, bits, coverage=None):
+        with torch.no_grad():
+            if coverage_enabled:
+                costs, delta, cat_delta = coverage_constraint_terms(bits, coverage, model.need, model.caps)
+            else:
+                costs, delta = block_constraint_terms(bits, model.need, model.caps)
+        loss = (model.endpoint_logits.sigmoid().double()*delta.mean(0)).sum()
+        if coverage_enabled:
+            loss = loss+(model.coverage_logits.softmax(-1).double()*cat_delta.mean(0)).sum()
+        return costs, loss
+    def registered_costs(rows):
+        if coverage_enabled:
+            # A bounded, prespecified utility of observed residence, not an
+            # estimate of the unknown settled end-to-end delay.
+            for row in rows:
+                if row["status"] in ("window", "settled"):
+                    row["cost"] = row["area"]/(row["area"]+max(row["arrivals"], 1)*cfg["residence_scale_s"])
     def summary(rows):
         n = sum(r["arrivals"] for r in rows)
         return dict(episodes=len(rows), illegal=sum(r["status"] == "illegal" for r in rows),
@@ -309,6 +331,7 @@ def block_run(config_path, folder=None):
         with torch.no_grad():
             _, rows = block_rollout(dll, model.eval(), cfg["test_seeds"] if final else cfg["development_seeds"],
                                     cfg["evaluation_horizon"], 15603 if final else 15602, frozen=True)
+        registered_costs(rows)
         meta["calls"] += sum(r["calls"] for r in rows)
         tag = "test" if final else "dev"
         metrics = dict(kind=tag, seed=seed, update=update, stage=stage, certificate=certificate(model)["legal"], **summary(rows))
@@ -318,10 +341,11 @@ def block_run(config_path, folder=None):
     save()
     try:
         for seed in cfg["seeds"]:
-            model = BlockAgentD(catalog, routes, caps, seed)
+            model = BlockAgentD(catalog, routes, caps, seed, coverage=coverage_enabled)
             meta["initial"][str(seed)] = fingerprint(model)
-            others = [p for p in model.parameters() if p is not model.endpoint_logits]
-            opt = torch.optim.Adam([dict(params=[model.endpoint_logits], lr=cfg["decoder_rate"]),
+            decoder = [model.endpoint_logits]+([model.coverage_logits] if coverage_enabled else [])
+            others = [p for p in model.parameters() if not any(p is q for q in decoder)]
+            opt = torch.optim.Adam([dict(params=decoder, lr=cfg["decoder_rate"]),
                                     dict(params=others, lr=cfg["learning_rate"])])
             assert not opt.state
             rng = torch.Generator().manual_seed(seed+700000)
@@ -330,8 +354,12 @@ def block_run(config_path, folder=None):
                 budget()
                 with torch.no_grad():
                     bits = torch.rand((cfg["constraint_batch"], 2, 22, 32), generator=rng) < model.endpoint_logits.sigmoid()
-                    costs, delta = block_constraint_terms(bits, model.need, model.caps)
-                loss = (model.endpoint_logits.sigmoid().double()*delta.mean(0)).sum()
+                    cover = None
+                    if coverage_enabled:
+                        indices = torch.multinomial(model.coverage_logits.softmax(-1), cfg["constraint_batch"],
+                                                    replacement=True, generator=rng).T
+                        cover = torch.nn.functional.one_hot(indices, 32)
+                costs, loss = constraint_loss(model, bits, cover)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 opt.step()
@@ -340,7 +368,7 @@ def block_run(config_path, folder=None):
                     log(dict(kind="constraint", seed=seed, update=k, mean_cost=float(costs.mean()),
                              certificate=cert["legal"], hard_copies=(model.endpoint_logits >= 0).sum((1,2)).tolist(),
                              missing=len(cert["missing_stages"]), excess=len(cert["resource_violations"])))
-                    if cert["legal"]:
+                    if cert["legal"] and k >= cfg.get("minimum_constraint_updates", 0):
                         break
             evaluate(model, seed, 0, stage="constraint")
             for k in range(1, cfg["updates"]+1):
@@ -348,6 +376,7 @@ def block_run(config_path, folder=None):
                 model.train()
                 scenes = list(range(cfg["train_start"]+(k-1)*cfg["lanes"], cfg["train_start"]+k*cfg["lanes"]))
                 decisions, rows = block_rollout(dll, model, scenes, cfg["horizon"], seed+15601)
+                registered_costs(rows)
                 meta["calls"] += sum(r["calls"] for r in rows)
                 if any(row["cost"] is None for row in rows):
                     write(folder/f"{seed}-interrupted-{k:04}.json", dict(rows=rows))
@@ -364,14 +393,14 @@ def block_run(config_path, folder=None):
                         critic = critic + (d.value[lane]-row["cost"]).square()/len(rows)
                         copied.append(int(d.matrices[lane].sum()))
                 for d in decisions:
-                    with torch.no_grad():
-                        _, delta = block_constraint_terms(d.bits, model.need, model.caps)
-                    constraint = constraint+(model.endpoint_logits.sigmoid().double()*delta.sum(0)).sum()/len(rows)
+                    cover = torch.nn.functional.one_hot(d.coverage, 32) if coverage_enabled else None
+                    _, local = constraint_loss(model, d.rawbit if coverage_enabled else d.bits, cover)
+                    constraint = constraint+local*len(d.bits)/len(rows)
                 opt.zero_grad(set_to_none=True)
                 policy_decoder_gradient = torch.autograd.grad(phy, model.endpoint_logits, retain_graph=True)[0]
                 loss = phy + .5*critic + cfg["constraint_weight"]*constraint
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_([model.endpoint_logits], 10, error_if_nonfinite=True)
+                torch.nn.utils.clip_grad_norm_(decoder, 10, error_if_nonfinite=True)
                 torch.nn.utils.clip_grad_norm_(others, 1, error_if_nonfinite=True)
                 opt.step()
                 executed_calls = sum(r["calls"] for r in rows)
@@ -421,7 +450,7 @@ def main():
         print(block_run(args.config, args.run))
         return
     if args.command in ("status-block", "predict-block"):
-        root156 = Path("runs/results/REBUILD156")
+        root156 = Path("runs/results")/json.loads(args.config.read_bytes())["experiment"]
         last = max(root156.glob("run-*/status.json"), key=lambda p:p.stat().st_mtime, default=None)
         folder = args.run or (last.parent if last else None)
         if folder is None:
@@ -442,9 +471,13 @@ def main():
         dll, cat, routes = setup(status["config"])
         with np.load(args.input, allow_pickle=False) as data:
             state = State.read(data["obs"], int(data["valid"]), data["frame"])
-        model = BlockAgentD(cat, routes, state.caps, args.seed)
+        coverage_enabled = status["experiment"] == "REBUILD157"
+        model = BlockAgentD(cat, routes, state.caps, args.seed, coverage=coverage_enabled)
         model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
-        if not block_certificate(model.endpoint_logits.detach() >= 0, model.need, model.caps)["legal"]:
+        bits = model.endpoint_logits.detach() >= 0
+        if coverage_enabled:
+            bits = bits | torch.nn.functional.one_hot(model.coverage_logits.detach().argmax(-1), 32).bool()[None]
+        if not block_certificate(bits, model.need, model.caps)["legal"]:
             raise ValueError("final integer certificate failed")
         with torch.no_grad():
             action = block_sample(model.eval(), [state], [[args.draw]], frozen=True)[0][0]

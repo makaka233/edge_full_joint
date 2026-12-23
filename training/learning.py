@@ -360,3 +360,69 @@ def block_constraint_terms(bits, need, caps):
     excess1 = ((used0+demand)/limit-1).clamp_min(0)
     delta = delta+(excess1-excess0).sum(-1)/128
     return cost, delta
+
+
+def coverage_constraint_terms(optional_bits, coverage, need, caps):
+    """Exact local expectation credit for learned coverage plus optional bits.
+
+    ``coverage`` has shape (batch,22,32), with exactly one selected column per
+    stage. ``optional_bits`` has shape (batch,2,22,32). Their Boolean union is
+    the two endpoints. The cost is normalized resource excess averaged over
+    both endpoints, all columns and both resources (128 terms).
+
+    ``optional_delta`` is C(bit=1)-C(bit=0), conditional on every other latent
+    sample. It is zero where coverage already supplies the same replica.
+    ``coverage_delta[b,i,j]`` is the cost added by choosing column j for stage
+    i, relative to removing only that stage's coverage choice and retaining
+    all optional bits. Its conditional baseline is independent of j. Thus
+    multiplying these detached terms by sigmoid/softmax probabilities gives
+    unbiased local expectation gradients for the static expected cost.
+
+    Only local resource totals are evaluated. No alternative deployment is
+    constructed, ranked, selected, executed, or returned.
+    """
+    optional_bits = torch.as_tensor(optional_bits)
+    if (optional_bits.ndim != 4 or optional_bits.shape[1:] != (2, 22, 32)
+            or not len(optional_bits)):
+        raise ValueError("expected nonempty optional bits with shape (batch,2,22,32)")
+    if not ((optional_bits == 0) | (optional_bits == 1)).all():
+        raise ValueError("optional bits must be binary")
+    optional = optional_bits.detach().to(dtype=torch.float64)
+    base = torch.as_tensor(coverage, device=optional.device).detach()
+    if base.shape != (len(optional), 22, 32):
+        raise ValueError("expected coverage with shape (batch,22,32)")
+    if not ((base == 0) | (base == 1)).all() or not (base.sum(-1) == 1).all():
+        raise ValueError("coverage must be binary with exactly one column per stage")
+    base = base.to(dtype=optional.dtype)
+    need = torch.as_tensor(need, device=optional.device, dtype=optional.dtype)
+    caps = torch.as_tensor(caps, device=optional.device, dtype=optional.dtype)
+    if need.shape != (22, 2) or caps.shape not in ((32, 2), (len(optional), 32, 2)):
+        raise ValueError("invalid stage requirements or endpoint capacities")
+    if (not torch.isfinite(need).all() or not torch.isfinite(caps).all()
+            or (need < 0).any() or (caps <= 0).any()):
+        raise ValueError("invalid resource values")
+    if caps.ndim == 2:
+        caps = caps.expand(len(optional), -1, -1)
+
+    endpoints = torch.maximum(optional, base[:, None])
+    used = torch.einsum("beij,iq->bejq", endpoints, need)
+    cost = (used/caps[:, None]-1).clamp_min(0).mean((1, 2, 3))
+    demand = need[None, None, :, None, :]
+    limit = caps[:, None, None]
+
+    # An optional bit affects only its endpoint column, unless the shared
+    # categorical choice already occupies that same cell.
+    optional_used0 = used[:, :, None]-optional[..., None]*demand
+    optional_excess0 = (optional_used0/limit-1).clamp_min(0)
+    optional_excess1 = ((optional_used0+demand)/limit-1).clamp_min(0)
+    optional_delta = (optional_excess1-optional_excess0).sum(-1)/128
+    optional_delta = optional_delta*(1-base[:, None])
+
+    # Removing the selected base cell removes only its contribution beyond O.
+    # Each j below is a scalar local resource increment, not an action proposal.
+    extra = (1-optional)[..., None]*demand
+    coverage_used0 = used[:, :, None]-base[:, None, :, :, None]*extra
+    coverage_excess0 = (coverage_used0/limit-1).clamp_min(0)
+    coverage_excess1 = ((coverage_used0+extra)/limit-1).clamp_min(0)
+    coverage_delta = (coverage_excess1-coverage_excess0).sum((1, 4))/128
+    return cost, optional_delta, coverage_delta

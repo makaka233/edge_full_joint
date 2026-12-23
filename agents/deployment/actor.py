@@ -194,7 +194,7 @@ class AgentD(nn.Module):
 
 class BlockAgentD(nn.Module):
     """Fresh graph policy with learned binary endpoints and sixteen shared gates."""
-    def __init__(self, catalog, routes, caps, seed, dim=24):
+    def __init__(self, catalog, routes, caps, seed, dim=24, *, coverage=False):
         super().__init__()
         torch.manual_seed(seed)
         caps = np.asarray(caps, dtype=np.int64)
@@ -209,6 +209,9 @@ class BlockAgentD(nn.Module):
             (routes / catalog.links[None, None, :, 2]).sum(-1), dtype=torch.float32))
         # No preferred count, service or host; all decoder entries start random.
         self.endpoint_logits = nn.Parameter(torch.randn(2, 22, 32) * .25)
+        if coverage:
+            # One shared categorical base per stage; every slot is available.
+            self.coverage_logits = nn.Parameter(torch.randn(22, 32) * .25)
         self.input156 = nn.Sequential(nn.Linear(16, dim), nn.SiLU(), nn.LayerNorm(dim))
         self.node_id156 = nn.Embedding(32, dim)
         self.stage_id156 = nn.Embedding(22, dim)
@@ -250,6 +253,9 @@ class BlockAgentD(nn.Module):
         rank = self.rank156(pair.transpose(1, 2).reshape(b, 32, -1)).squeeze(-1)
         gates = self.gates156(pair.flatten(1))
         value = self.value156(torch.cat((nodes, stages), 1).detach().flatten(1)).flatten()
-        if not all(torch.isfinite(v).all() for v in (gates, rank, value, self.endpoint_logits)):
+        finite = (gates, rank, value, self.endpoint_logits)
+        if hasattr(self, "coverage_logits"):
+            finite += (self.coverage_logits,)
+        if not all(torch.isfinite(v).all() for v in finite):
             raise ArithmeticError("nonfinite block policy")
         return gates, rank, value

@@ -1,4 +1,4 @@
-"""Unsmoothed REBUILD156/157 evidence, including rejected proposals and failures.
+"""Unsmoothed REBUILD156/157/158 evidence, including rejected proposals and failures.
 
 Run from the project root:
     python research/REBUILD156/analyze.py --run runs/results/REBUILD156/<run>
@@ -11,6 +11,7 @@ import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 
@@ -88,6 +89,8 @@ def load(run):
             raise ValueError(f"empty raw population in {path.name}")
         if "episodes" in metric and metric["episodes"] != len(rows):
             raise ValueError(f"episode count mismatch in {path.name}")
+        if "decisions" in metric and metric["decisions"] != sum(len(row.get("proposal_packed", [])) for row in rows):
+            raise ValueError(f"proposal decision count mismatch in {path.name}")
         if identity not in records:
             records[identity] = metric
             missing.append(path.name)
@@ -105,9 +108,23 @@ def population(rows):
     costs = [row.get("cost") for row in rows]
     all_known = bool(rows) and all(c is not None for c in costs)
     settled = bool(rows) and counts["settled"] == len(rows)
+    reports = [row["steps"][-1]["report"] for row in rows if row.get("steps")]
+    completed = sum(report["completed"] for report in reports)
+    completed_delay = math.fsum(report["delay"] for report in reports)
+    unfinished_age = math.fsum(report["age"] for report in reports)
+    pending = sum(row["pending"] for row in rows)
+    if arrivals != completed + pending or not math.isclose(area, completed_delay + unfinished_age, rel_tol=1e-8, abs_tol=1e-6):
+        raise ValueError("request counts or residence accounting disagree with final reports")
     return dict(episodes=len(rows), statuses=dict(counts), arrivals=arrivals,
                 simulator_calls=sum(row["calls"] for row in rows),
-                pending=sum(row["pending"] for row in rows), observed_residence_seconds=area,
+                raw_proposals=sum(len(row.get("proposal_packed", [])) for row in rows),
+                proposals_after_initial=sum(max(len(row.get("proposal_packed", []))-1, 0) for row in rows),
+                pending=pending, observed_residence_seconds=area,
+                observed_completions=completed, completed_delay_seconds=completed_delay,
+                unfinished_age_seconds=unfinished_age,
+                completed_requests_mean_s=completed_delay / completed if completed else None,
+                request_delay_quantiles_s=None,
+                request_quantiles_unavailable_reason="Aggregate counts and delay sums do not identify request delay quantiles.",
                 observed_residence_per_arrival_s=area / arrivals if arrivals else None,
                 full_population_end_to_end_mean_s=area / arrivals if settled and arrivals else None,
                 all_naturally_settled=settled,
@@ -180,6 +197,7 @@ def final_static(run, status):
         item = dict(weights=path.name, weights_sha256=digest, certificate=certificate,
                     has_categorical_base=base_logits is not None,
                     raw_optional_hard_copies_per_endpoint=optional.sum((1, 2)).tolist(),
+                    optional_hard_copies_outside_frozen_base=(optional & ~base[None]).sum((1, 2)).tolist(),
                     frozen_complete_endpoint_copies=bits.sum((1, 2)).tolist(),
                     frozen_total_copies_min=int(total_blocks.min(0).sum()),
                     frozen_total_copies_max=int(total_blocks.max(0).sum()),
@@ -213,9 +231,15 @@ def summarize(records, raw):
                     updates=[item["update"] for item in entries],
                     certified_recorded_checkpoints=sum(bool(item.get("certificate")) for item in entries),
                     metric_records=entries)
+        if any("decisions" in item for item in entries):
+            part["reported_decisions"] = sum(item.get("decisions", 0) for item in entries)
+            part["reported_history_decisions"] = sum(item.get("history_decisions", 0) for item in entries)
         if rows:
             matrices, rejected = proposals(rows)
             part.update(population=population(rows), raw_proposals=distribution(matrices, rejected))
+            if kind in ("dev", "test"):
+                part["checkpoint_accounting"] = [dict(update=item["update"], **population(raw[key(item)]))
+                                                  for item in entries if key(item) in raw]
         else:
             part["population"] = None
             part["raw_proposals"] = None
@@ -330,6 +354,34 @@ def constraint_plot(run, records, colors, coverage=False):
     finish(fig, run / "constraint_trends.png")
 
 
+def development_accounting_plot(run, records, raw, colors):
+    entries = [r for r in records if r["kind"] == "dev"]
+    checkpoints = sorted({(stage(r), int(r["update"])) for r in entries}, key=lambda pair: (STAGES.get(pair[0], 3), pair[1]))
+    positions = {point: i for i, point in enumerate(checkpoints)}
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
+    markers = {"initial": "X", "constraint": "s", "physical": "o"}
+    for seed, color in colors.items():
+        selected = sorted((r for r in entries if str(r["seed"]) == seed), key=order)
+        for phase in dict.fromkeys(stage(r) for r in selected):
+            points = [r for r in selected if stage(r) == phase]
+            x = [positions[(phase, int(r["update"]))] for r in points]
+            populations = [population(raw[key(r)]) if key(r) in raw else None for r in points]
+            for ax, field in zip(axes, ("completed_requests_mean_s", "pending"), strict=True):
+                values = [number(p[field]) if p else float("nan") for p in populations]
+                ax.plot(x, values, marker=markers.get(phase, "o"), color=color,
+                        label=f"seed {seed}: {phase}", linestyle="-" if phase == "physical" else "none")
+    axes[0].set(title="Completed requests only: NOT all-request E2E", ylabel="Completed delay sum / completed count (s)")
+    axes[1].set(title="Unfinished requests at each observed stop", ylabel="Pending request count")
+    for ax in axes:
+        ax.set_xticks(range(len(checkpoints)), [f"{phase}\n{update}" for phase, update in checkpoints], rotation=45)
+        ax.set_xlabel("Categorical fixed-development checkpoints")
+        ax.grid(alpha=.2)
+        if ax.lines:
+            ax.legend(fontsize=8)
+    fig.suptitle("All development episodes retained. Different stopping times imply different observed request populations.")
+    finish(fig, run / "development_accounting.png")
+
+
 def distribution_plot(run, raw, colors):
     available = [(seed, color) for seed, color in colors.items() if any(k[0] == seed and k[1] == "train" for k in raw)]
     if not available:
@@ -363,10 +415,11 @@ def main():
     status_path = args.run / "status.json"
     status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
     experiment = status.get("experiment", args.run.parent.name)
-    coverage = experiment == "REBUILD157"
+    coverage = experiment in ("REBUILD157", "REBUILD158")
     train_rows = [row for identity, rows in raw.items() if identity[1] == "train" for row in rows]
     all_rows = [row for rows in raw.values() for row in rows]
     analysis = dict(experiment=experiment, interpretation=list(NOTES), seeds=seeds,
+                    analysis_script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                     sources=["metrics.jsonl", *sources], raw_records_missing_from_jsonl=missing,
                     run_state=status.get("state"), run_commit=status.get("commit"),
                     initial_fingerprints=status.get("initial"),
@@ -376,15 +429,16 @@ def main():
                     recorded_simulator_calls=status.get("calls"), engine_feedback_updates=status.get("engine_feedback_updates"),
                     stage_summaries=summarize(records, raw),
                     missing_raw_checkpoints=[list(key(r)) for r in records if r["kind"] in ("train", "dev", "test") and key(r) not in raw],
-                    figures=["training_trends.png", "development_trends.png", "constraint_trends.png"])
+                    figures=["training_trends.png", "development_trends.png", "development_accounting.png", "constraint_trends.png"])
     if status_path.exists():
         analysis["sources"].append("status.json")
         if status.get("state") == "completed" and analysis["all_saved_populations"]["simulator_calls"] != status.get("calls"):
             raise ValueError("saved raw simulator calls disagree with completed run status")
     if coverage:
-        analysis["interpretation"].append("REBUILD157 hard_copies logs count raw optional bits only and exclude the categorical base; actual proposal K is recomputed from proposal_packed. Frozen categorical/optional endpoints differ from stochastic training distributions.")
+        analysis["interpretation"].append(f"{experiment} hard_copies logs count raw optional bits only and exclude the categorical base; actual proposal K is recomputed from proposal_packed. Frozen categorical/optional endpoints differ from stochastic training distributions.")
     training_plot(args.run, records, raw, colors)
     development_plot(args.run, records, colors)
+    development_accounting_plot(args.run, records, raw, colors)
     constraint_plot(args.run, records, colors, coverage)
     distribution_plot(args.run, raw, colors)
     if any(identity[1] == "train" for identity in raw):

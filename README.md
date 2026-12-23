@@ -1,13 +1,19 @@
-# 边缘计算服务部署 · REBUILD155 独立审查
+# 边缘计算服务部署 · REBUILD158 从零实验
 
-研究目标仍未实现。本轮复核原始实验、当前仿真、动作合法性与奖励定义，补充包含失败及未完成请求的计量接口。没有交付新的训练成功模型，没有启动本轮训练或远端进程。
+研究目标仍未实现。REBUILD156、157已实际训练并否决；REBUILD158在原仿真中重新随机初始化，检验资源反馈控制变量和连续四周期训练。合法性证书、程序完成和奖励改善均不代表承载与时延验收通过。
 
-- [本轮单文件交接与证据边界](research/REBUILD155/AI_RESEARCH_REVIEW.md)
+- [本轮单文件交接与证据边界](research/REBUILD158/AI_RESEARCH_REVIEW.md)
+- [信用分配数学证明及适用条件](research/REBUILD158/CREDIT_PROOF.md)
+- [独立长轨迹及同状态抽样协议](research/REBUILD158/FINAL_EVALUATION_PROTOCOL.md)
+- [Windows 精确版本复现](research/REBUILD158/WINDOWS_RUN.md)
+- [REBUILD156 实际失败](research/REBUILD156/AI_RESEARCH_REVIEW.md)
+- [REBUILD157 实际失败](research/REBUILD157/RESULTS_ANALYSIS.md)
 - [数学模型和训练目标审查](research/REBUILD155/MODEL.md)
 - [动作分布与最终合法性证明要求](research/REBUILD155/ACTION_RESEARCH.md)
 - [历史结果独立复算](research/REBUILD155/HISTORY_AUDIT.md)
-- [Windows 复现命令](research/REBUILD155/PROTOCOL.md)
 
 主入口保持 `python -B -m training.deployment`。新增 `accounting --input <评价JSON>`，只读既有完整轨迹记录，重新核验终止状态与请求守恒，报告全体已观察请求的驻留量、完成时延和未完成数量；未全部自然结清时不报告总体完整端到端时延。
 
-当前 `train`、`predict`、`check` 仍对应未被接受的 REBUILD154 算法，不能将这些命令当成 REBUILD155 新算法启动或验收。历史源码与证据尚未归档删除。新方案必须满足本轮委托及后续关于最终模型绝不输出非法矩阵的证明条件，才可进入实施。
+本轮从零启动命令是 `python -B -m training.deployment train-block --config configs/deployment158.json`，无续训入口。查询用 `status-block --config configs/deployment158.json`；分析用 `python -B research/REBUILD156/analyze.py --run <运行目录>`。所有结果位于 `runs/results/REBUILD158/`。未经完整验收，本原型不推荐作为正式长训或实际部署方案。
+
+旧 `train`、`predict`、`check` 仍对应未被接受的REBUILD154实现，不能当成本轮算法。历史源码与原始证据保留，未在未经引用及恢复点核实前删除。项目未修改仿真物理过程，也没有干预远端进程。

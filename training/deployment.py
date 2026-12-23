@@ -463,16 +463,203 @@ def block_run(config_path, folder=None):
     return folder
 
 
+def block_evaluate(run, evaluation_config):
+    """Evaluate only fixed final REBUILD158 weights under the registered plan."""
+    from agents.deployment.actor import BlockAgentD
+    from agents.deployment.distribution import block_certificate
+    from training.deployment_feedback import population_accounting
+    from training.rollout import block_rollout
+
+    run, evaluation_config = Path(run), Path(evaluation_config)
+    training = json.loads((run/"status.json").read_bytes())
+    cfg = json.loads(evaluation_config.read_bytes())
+    training_commit = "190b2ac35cc98bbf42a181fb539ea10a7e15183a"
+    if (training["state"] != "completed" or training["experiment"] != "REBUILD158"
+            or training["commit"] != training_commit):
+        raise ValueError("acceptance requires completed REBUILD158 training at the registered commit")
+    if (cfg["experiment"] != "REBUILD158" or cfg["model_seeds"] != [158101, 158102]
+            or cfg["model_seeds"] != training["config"]["seeds"]
+            or cfg["scenario_seeds"] != list(range(158400001, 158400009))
+            or cfg["repeated_scenario"] != cfg["scenario_seeds"][0]
+            or cfg["draws"] != list(range(8)) or cfg["horizon"] != 168 or cfg["workers"] != 4
+            or cfg["max_calls"] != 5200 or cfg["max_seconds"] != 1200):
+        raise ValueError("evaluation differs from the registered REBUILD158 protocol")
+    train_cfg = training["config"]
+    known = set(train_cfg["development_seeds"]+train_cfg["test_seeds"])
+    train_scenes = range(train_cfg["train_start"], train_cfg["train_start"]+train_cfg["updates"]*train_cfg["lanes"])
+    if any(s in known or s in train_scenes for s in cfg["scenario_seeds"]):
+        raise ValueError("acceptance scenes overlap training or prior evaluation")
+    if training["engine"] != train_cfg["engine_sha256"]:
+        raise ValueError("training engine identity is inconsistent")
+
+    folder = run/"acceptance-new"
+    folder.mkdir(exist_ok=False)
+    start = time.monotonic()
+    plan = [dict(model_seed=seed, seed=scene, draw=draw, state="pending")
+            for seed in cfg["model_seeds"]
+            for scene, draw in ([(s, 0) for s in cfg["scenario_seeds"]]
+                                + [(cfg["repeated_scenario"], d) for d in cfg["draws"][1:]])]
+    rows = []
+    meta = dict(experiment="REBUILD158", state="running", research_goal="unmet_or_unverified",
+                pid=os.getpid(), started=time.time(), training_run=str(run.resolve()),
+                training_commit=training["commit"],
+                evaluation_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                training_status_sha256=sha(run/"status.json"), protocol_path=str(evaluation_config),
+                protocol_sha256=sha(evaluation_config), protocol=cfg, engine_sha256=training["engine"],
+                evaluation_source={str(p): sha(p) for p in
+                                   [*sorted(Path("training").glob("*.py")),
+                                    *sorted(Path("agents/deployment").glob("*.py"))]},
+                models={}, calls=0, planned_episodes=len(plan), observed_episodes=0, batches=[], plan=plan)
+    result = dict(training_commit=training["commit"], evaluation_commit=meta["evaluation_commit"],
+                  protocol_sha256=meta["protocol_sha256"], rows=rows, models={}, overall=None,
+                  interpretation="Draw 0 of the repeated scene belongs to both reported groups, but is executed once.")
+
+    def save():
+        meta["elapsed"] = time.monotonic()-start
+        meta["observed_episodes"] = len(rows)
+        write(folder/"results.json", result)
+        write(folder/"status.json", meta)
+
+    def population(group, expected):
+        complete = len(group) == expected
+        report = dict(planned_episodes=expected, observed_episodes=len(group),
+                      unobserved_episodes=expected-len(group), plan_fully_observed=complete,
+                      accounting=None)
+        if any(r["status"] == "illegal" for r in group):
+            report["accounting_error"] = "Certified policy produced an illegal proposal; all raw rows retained."
+        elif group:
+            report["accounting"] = population_accounting(group)
+            if not complete:
+                report["accounting"]["full_population_end_to_end_mean_s"] = None
+                report["accounting"]["interpretation"] += " Registered episodes remain unobserved."
+        report["all_planned_episodes_naturally_settled"] = bool(
+            complete and report["accounting"] and report["accounting"]["all_episodes_naturally_settled"])
+        return report
+
+    def summarize():
+        for seed in cfg["model_seeds"]:
+            own = [r for r in rows if r["model_seed"] == seed]
+            result["models"][str(seed)] = dict(
+                new_scenarios=population([r for r in own if r["draw"] == 0], 8),
+                repeated_initial_scene=population([r for r in own if r["seed"] == cfg["repeated_scenario"]], 8),
+                all_unique_episodes=population(own, 15))
+        result["overall"] = population(rows, 30)
+
+    def batch(model, model_seed, scenes, draw):
+        reserve = len(scenes)*(cfg["horizon"]+3)
+        if meta["calls"]+reserve > cfg["max_calls"] or time.monotonic()-start >= cfg["max_seconds"]:
+            meta.update(state="budget_exhausted", budget_next_reservation=reserve)
+            return False
+        entries = [p for p in plan if p["model_seed"] == model_seed and p["draw"] == draw and p["seed"] in scenes]
+        for p in entries:
+            p["state"] = "running"
+        record = dict(model_seed=model_seed, seeds=list(scenes), draw=draw, stream=15840000+draw,
+                      reserved_calls=reserve, calls_before=meta["calls"], state="running")
+        meta["batches"].append(record)
+        save()
+        with torch.no_grad():
+            _, sampled = block_rollout(dll, model, scenes, cfg["horizon"], record["stream"],
+                                       frozen=True, workers=cfg["workers"])
+        first = len(rows)
+        rows.extend(dict(r, model_seed=model_seed, draw=draw, stream=record["stream"]) for r in sampled)
+        calls = sum(r["calls"] for r in sampled)
+        meta["calls"] += calls
+        record.update(state="observed", calls=calls, result_indices=list(range(first, len(rows))))
+        # Persist raw results before any accounting assertion or certificate-bug stop.
+        save()
+        if fingerprint(model) != meta["models"][str(model_seed)]["fingerprint"]:
+            raise ArithmeticError("frozen inference parameters changed during acceptance")
+        if [r["seed"] for r in sampled] != scenes or calls > reserve:
+            raise ArithmeticError("acceptance rollout changed the registered population or call bound")
+        for p, row in zip(entries, sampled, strict=True):
+            p.update(state="observed", outcome=row["status"], result_index=first)
+            first += 1
+        summarize()
+        if any(r["status"] == "illegal" for r in sampled):
+            meta["state"] = "bugstop"
+            raise ArithmeticError("certified frozen policy emitted an illegal matrix; raw evidence saved")
+        save()
+        return True
+
+    save()
+    try:
+        dll, catalog, routes = setup(train_cfg)
+        with Environment(dll, cfg["scenario_seeds"][0], 168, occupancy=True) as env:
+            caps = env.resources()[32:96].reshape(2, 32).T.astype(int)
+        for seed in cfg["model_seeds"]:
+            final = training["final"][str(seed)]
+            weights = run/f"{seed}-final.pt"
+            audit = dict(state="verifying", weights_file=weights.name,
+                         weights_sha256_expected=final["weights_sha256"], weights_sha256=sha(weights),
+                         fingerprint_expected=final["fingerprint"], recorded_certificate=final["certificate"])
+            meta["models"][str(seed)] = audit
+            save()
+            if audit["weights_sha256"] != final["weights_sha256"]:
+                raise ValueError("final inference weight SHA does not match completed training")
+            model = BlockAgentD(catalog, routes, caps, seed, coverage=True)
+            expected_caps, expected_need = model.caps.clone(), model.need.clone()
+            model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
+            model.eval()
+            audit["fingerprint"] = fingerprint(model)
+            if (audit["fingerprint"] != final["fingerprint"] or sha(weights) != audit["weights_sha256"]
+                    or not torch.equal(model.caps, expected_caps) or not torch.equal(model.need, expected_need)):
+                raise ValueError("final inference parameters or physical resource buffers changed")
+            bits = ((model.endpoint_logits.detach() >= 0)
+                    | torch.nn.functional.one_hot(model.coverage_logits.detach().argmax(-1), 32).bool()[None])
+            cert = block_certificate(bits, model.need, model.caps)
+            audit.update(certificate=cert, certificate_matches=cert == final["certificate"])
+            if not cert["legal"] or not final["certificate"]["legal"] or not audit["certificate_matches"]:
+                audit["state"] = "not_certified"
+                for p in plan:
+                    if p["model_seed"] == seed:
+                        p["state"] = "not_certified"
+                summarize()
+                save()
+                continue
+            audit["state"] = "certified"
+            if not batch(model, seed, cfg["scenario_seeds"], 0):
+                audit["state"] = "not_evaluated_budget"
+                break
+            for draw in cfg["draws"][1:]:
+                if not batch(model, seed, [cfg["repeated_scenario"]], draw):
+                    break
+            if meta["state"] == "budget_exhausted":
+                audit["state"] = "partially_evaluated_budget"
+                break
+            audit["state"] = "evaluated"
+            save()
+        if meta["state"] == "running":
+            meta["state"] = "completed"
+        summarize()
+    except BaseException as exc:
+        if meta["state"] != "bugstop":
+            meta["state"] = "stopped"
+        meta["error"] = repr(exc)
+        for p in plan:
+            if p["state"] == "running":
+                p["state"] = "interrupted_without_result"
+        raise
+    finally:
+        save()
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
+    parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
     parser.add_argument("--seed", type=int)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == "evaluate-block":
+        if args.run is None or args.input or args.seed is not None or args.draw:
+            parser.error("evaluate-block requires --run and the complete registered evaluation population")
+        print(block_evaluate(args.run, args.evaluation_config))
+        return
     if args.command == "train-block":
         if args.input or args.seed is not None or args.draw:
             parser.error("block training always creates fresh models; no weights or resume arguments")

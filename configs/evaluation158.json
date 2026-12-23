@@ -1,0 +1,11 @@
+{
+  "experiment": "REBUILD158",
+  "model_seeds": [158101, 158102],
+  "scenario_seeds": [158400001, 158400002, 158400003, 158400004, 158400005, 158400006, 158400007, 158400008],
+  "repeated_scenario": 158400001,
+  "draws": [0, 1, 2, 3, 4, 5, 6, 7],
+  "horizon": 168,
+  "workers": 4,
+  "max_calls": 5200,
+  "max_seconds": 1200
+}

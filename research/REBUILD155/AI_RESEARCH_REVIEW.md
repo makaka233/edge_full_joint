@@ -2,7 +2,7 @@
 
 2026-12-24。**研究目标尚未实现；本轮不是训练成功交付。** 当前没有同时满足全部动作限制、最终逐次合法证明及真实部署性能要求的新策略。本轮完成可复核的源码/物理审查、原始历史结果复算、限定条件的数学证明、原始文献调研，以及包含失败和未完成请求的计量实现。未启动新训练、未加载历史权重、未推进仿真、未干预远端进程。
 
-分支：`rebuild/REBUILD155`。审查基线：`7a174f1fe90854884cd4c208d86256ce821dbc6c`。本轮实现提交与验证证据将在提交后登记于本文末节。采用原单一工作区、原主入口。既有未跟踪的 `deepseek_workspace/` 保留，没有重排或删除历史文件。
+分支：`rebuild/REBUILD155`。审查基线：`7a174f1fe90854884cd4c208d86256ce821dbc6c`。本轮代码与研究提交：`7fecfef0e92548773e15039b6be5d0c02928619c`，后续提交只登记交接版本。采用原单一工作区、原主入口。既有未跟踪的 `deepseek_workspace/` 保留，没有重排或删除历史文件。
 
 ## 1. 本轮遵循的目标与最新约束
 
@@ -83,4 +83,4 @@ J(\theta)=\frac{E_\theta[\sum_{q\in I}(f_q-a_q)]}{E[|I|]},\qquad
 
 ## 7. 版本和复现登记
 
-本轮代码/报告提交：待提交后登记。结果目录固定为`runs/results/REBUILD155/`；原始结果不随Git上传。复现入口、输入及打包方式见[PROTOCOL.md](PROTOCOL.md)。
+本轮代码/报告提交：[7fecfef0e92548773e15039b6be5d0c02928619c](https://github.com/makaka233/edge_full_joint/tree/7fecfef0e92548773e15039b6be5d0c02928619c)。历史复算和真实计量均在该提交重新执行，输出记录准确SHA。40项测试对应此提交内的同一源码；逐文件摘要及结果摘要另存[verification.json](../../runs/results/REBUILD155/verification.json)。结果目录固定为`runs/results/REBUILD155/`，原始结果不随Git上传。复现入口、输入及打包方式见[PROTOCOL.md](PROTOCOL.md)。

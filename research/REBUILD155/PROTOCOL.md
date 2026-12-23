@@ -2,7 +2,7 @@
 
 本轮是审查与计量实现，不是可启动的新部署训练算法。`train/check/predict`仍为REBUILD154；不要将它们用作155新算法命令。本轮没有触碰远端进程。以下只在服务器已有训练结束、且没有进程使用此工作区时同步；若仍运行旧训练，保留现状，暂不切换文件。
 
-源码提交将在本轮提交后填写。服务器路径保持`E:\HQS\edge_full_joint`，不复制第二套项目。Python环境本机核验为3.11.7、Torch2.11.0+cpu、NumPy2.4.6；版本升级不是本轮工作。
+已验证实现提交：`7fecfef0e92548773e15039b6be5d0c02928619c`。服务器路径保持`E:\HQS\edge_full_joint`，不复制第二套项目。Python环境本机核验为3.11.7、Torch2.11.0+cpu、NumPy2.4.6；版本升级不是本轮工作。
 
 ## 获取准确版本与测试
 
@@ -13,8 +13,7 @@ $tracked = git status --porcelain --untracked-files=no
 if ($LASTEXITCODE -ne 0 -or $tracked) { throw 'Preserve tracked changes before switching.' }
 git fetch origin refs/heads/rebuild/REBUILD155
 if ($LASTEXITCODE -ne 0) { throw 'Fetch failed.' }
-# 用交接报告登记的已验证实现提交替换 SOURCE_COMMIT。
-$source = 'SOURCE_COMMIT'
+$source = '7fecfef0e92548773e15039b6be5d0c02928619c'
 git cat-file -e "$source^{commit}"
 if ($LASTEXITCODE -ne 0) { throw 'Missing exact source commit.' }
 git switch --detach $source

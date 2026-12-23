@@ -1,6 +1,8 @@
 # REBUILD158 Windows 研究原型复现
 
-这是研究原型的复现步骤，不是已经推荐的正式长训练方案，也不是验收成功声明。当前配置训练与评价都只观察 **4 个两小时周期**；即使程序 `completed`、静态证书合法或奖励改善，也不能据此声称已通过两周 168 周期、自然结清、持续承载或高维关系学习验收。
+这是研究原型的复现步骤，不是已经推荐的正式长训练方案，也不是验收成功声明。训练配置中的训练、开发和末轮 test 都只观察 **4 个两小时周期**；另有独立 `evaluate-block` 尝试预注册的 168 周期任务。即使程序 `completed`、静态证书合法或奖励改善，也不能据此声称已通过两周运行、自然结清、持续承载或高维关系学习验收。
+
+实际本地结果现已完成：两个最后模型在 30 条独立验收执行中全部首周期保护停算，见 [RESULTS_ANALYSIS.md](RESULTS_ANALYSIS.md)。当前模型不应作为已成功的正式训练方案；以下命令用于复核研究原型和失败证据，不是追加长训练的推荐。
 
 服务器使用现有单一源码目录 `E:\HQS\edge_full_joint`。不要复制项目，不要恢复历史权重，不要接着中断任务继续训练，不要干预已经运行的远端训练。下面的同步步骤只适用于没有进程使用这一 checkout 的时候；发现已有进程时保留现状、等待其自然结束，不执行终止命令。
 
@@ -84,7 +86,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Engine load/catalog check failed.' }
 
 & $python158 -B -c "import unittest; suite=unittest.defaultTestLoader.discover('tests'); count=suite.countTestCases(); print('Discovered tests:',count); assert count==77" *> (Join-Path $checkDir158 'test-count.log')
 if ($LASTEXITCODE -ne 0) { throw 'Test inventory incomplete.' }
-& $python158 -B -m unittest discover -s tests -v *> (Join-Path $checkDir158 'tests.log')
+& $python158 -B -c "import unittest,sys; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(stream=sys.stdout,verbosity=2).run(suite); sys.exit(not result.wasSuccessful())" *> (Join-Path $checkDir158 'tests.log')
 $testExit158 = $LASTEXITCODE
 Get-Content -LiteralPath (Join-Path $checkDir158 'tests.log') -Tail 12
 if ($testExit158 -ne 0) { throw 'Tests failed; do not launch training.' }
@@ -93,7 +95,7 @@ if (-not (Select-String -LiteralPath (Join-Path $checkDir158 'tests.log') -Patte
 }
 ```
 
-该代码 SHA 本地完整测试为 77 项通过，覆盖原有 68 项基线及 158 新增的实际动作违反量、条件梯度、控制变量、跨周期非法样本保留等检查。服务器仍须独立执行并保存真实日志；测试通过只说明对应实现检查通过，不证明训练有效。不要使用主入口旧的 `check/train/audit` 命令冒充 158 检查，它们仍关联历史实验。
+该代码 SHA 本地完整测试为 77 项通过，覆盖原有 68 项基线及 158 新增的实际动作违反量、条件梯度、控制变量、跨周期非法样本保留等检查。服务器仍须独立执行并保存真实日志；测试通过只说明对应实现检查通过，不证明训练有效。测试运行器显式写 stdout，避免 PowerShell 5.1 在 `ErrorActionPreference=Stop` 下把 unittest 默认 stderr 的正常测试输出误判为 `NativeCommandError`；真实失败仍通过退出码停止。不要使用主入口旧的 `check/train/audit` 命令冒充 158 检查，它们仍关联历史实验。
 
 仅在确实需要新 Python 环境时使用以下安装步骤：`.venv` 是整个 checkout 共用的环境，不是每轮复制项目。执行前仍须确认没有既有进程使用 checkout；不覆盖已经存在的 `.venv`。
 
@@ -175,11 +177,35 @@ if (Test-Path -LiteralPath (Join-Path $run158 'metrics.jsonl')) {
 
 完成后读取状态及完整日志，再做分析。`state=completed` 表示预设程序流程完成，`research_goal` 不是成功验收标记；证书合法也只证明合法性。`stopped`、`error`、预算耗尽、未知成本、DLL 异常或非有限梯度均保留为失败证据，不重启同一目录，不删样本，不挑最好 checkpoint。
 
+**训练进程结束之后**才切换到评估/分析提交 `6c1df16f4825f0987df2139b7e31b5a40d801301`。该提交新增评估入口与分析口径，训练过程 `block_run` 未改；本次已完成训练的真实代码 SHA 仍为 `190b2ac35cc98bbf42a181fb539ea10a7e15183a`，不能回写成评估 SHA。评估版本本地完整 86 项测试通过，包含 9 项新增评估测试；服务器仍须核验。
+
 ```powershell
 $status158 = Get-Content -LiteralPath (Join-Path $run158 'status.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $status158 | Select-Object state,error,calls,policy_updates,engine_feedback_updates,elapsed,research_goal
 Select-String -LiteralPath $stderr158 -Pattern 'Traceback|Error|Exception|nonfinite|budget|unknown cost'
 if ($status158.state -eq 'running') { throw 'Wait for this process to finish; do not alter or stop existing training.' }
+$active158 = @(Get-CimInstance Win32_Process |
+    Where-Object { $_.Name -in @('python.exe','pythonw.exe') -and
+                   $_.CommandLine -match 'training\.deployment|edge_full_joint' })
+if ($active158.Count) { throw 'A research process still uses this checkout. Preserve it; do not switch.' }
+if (git status --porcelain=v1 --untracked-files=all) { throw 'Preserve user changes before switching.' }
+$evaluationSha158 = '6c1df16f4825f0987df2139b7e31b5a40d801301'
+git fetch origin refs/heads/rebuild/REBUILD158
+if ($LASTEXITCODE -ne 0) { throw 'Evaluation version fetch failed.' }
+git cat-file -e "$evaluationSha158^{commit}"
+if ($LASTEXITCODE -ne 0) { throw 'Exact evaluation commit missing.' }
+git merge-base --is-ancestor $evaluationSha158 FETCH_HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Evaluation SHA is not on the release branch.' }
+git switch --detach $evaluationSha158
+if ($LASTEXITCODE -ne 0) { throw 'Evaluation version switch failed; do not force.' }
+if ((git rev-parse HEAD).Trim() -ne $evaluationSha158) { throw 'Evaluation version mismatch.' }
+if ((Get-FileHash -LiteralPath 'tests\fixtures\edge\engine.dll' -Algorithm SHA256).Hash.ToLowerInvariant() -ne
+    'df31ab2ccf30741a4758a125cf51e96f34af745c1654aa848efd7647b154aa72') { throw 'Engine changed.' }
+$evaluationSha158 | Set-Content -LiteralPath (Join-Path $checkDir158 'evaluation-commit.txt') -Encoding ASCII
+& $python158 -B -c "import unittest; suite=unittest.defaultTestLoader.discover('tests'); count=suite.countTestCases(); print('Discovered tests:',count); assert count==86" *> (Join-Path $checkDir158 'evaluation-test-count.log')
+if ($LASTEXITCODE -ne 0) { throw 'Evaluation test inventory incomplete.' }
+& $python158 -B -c "import unittest,sys; suite=unittest.defaultTestLoader.discover('tests'); result=unittest.TextTestRunner(stream=sys.stdout,verbosity=2).run(suite); sys.exit(not result.wasSuccessful())" *> (Join-Path $checkDir158 'evaluation-tests.log')
+if ($LASTEXITCODE -ne 0) { throw 'Evaluation version tests failed.' }
 & $python158 -B research/REBUILD156/analyze.py --run $run158
 if ($LASTEXITCODE -ne 0) { throw 'Evidence analysis failed; preserve raw files.' }
 Get-Content -LiteralPath (Join-Path $run158 'analysis.json') -TotalCount 35
@@ -188,15 +214,61 @@ Get-ChildItem -LiteralPath $run158 -Filter '*.png' | Select-Object Name,Length
 
 分析脚本位于既有研究工具目录，读取本次目录，不继承旧模型；它生成原始 Reward、完整提案 K、非法与停算比例、固定开发驻留量趋势及最终权重静态分析。它包含非法/停算样本、不平滑、不选择最好部署。`observed_residence_per_arrival_s` 是停止时已经发生的驻留量/已到达请求数，包含未完成年龄，但不是所有请求自然结清后的真实 E2E。零到达保留 `null`。
 
-本配置最终 test 也只有 4 周期。当前未提供“已经通过 168 周期两周验收”的命令或证据。真正长期验收仍需要单独预注册完整 168 周期及自然结清流程、多个初始化与独立场景、全部失败统计、时延分布、同状态重复抽样可靠性，以及数量/位置/高维状态贡献的独立检验；不得把修改配置中的一个数字当作已经完成这些工作。
+本训练配置最终 test 也只有 4 周期。下一节是独立的 168 周期验收尝试；运行命令不能预先提供“已经通过”的结论。更大规模的可靠性、时延分布及数量/位置/高维状态贡献检验仍须分别给出证据，不能只修改时域数字便宣布完成。
 
-## 6. 打包完整证据，不删除原文件
+## 6. 尝试预注册的 168 周期验收
+
+使用 [FINAL_EVALUATION_PROTOCOL.md](FINAL_EVALUATION_PROTOCOL.md) 和 `configs/evaluation158.json`：两个固定最后模型各在 8 个未见场景上运行 draw0，另对第一个场景运行 draw1–7，连同已执行的 draw0 构成同一初始状态的 8 次抽样。每模型 15 条不重复轨迹，总计 30 条；不筛选动作、不挑 checkpoint、不反馈训练。每条最多 168 周期及 3 次保持最后矩阵的结清调用。5200 次调用和 1200 秒预算不会变成删积压或修改物理的理由；预算耗尽时未观察的轨迹仍是未观察，不能填成成功。
+
+只在训练 `completed`、两组最后权重可核验且当前为上节评估 SHA 时执行。入口还会核验固定训练提交、权重 SHA、参数指纹、物理资源及静态合法证书。证书失败的模型记录为无验收资格，不换成早期权重。
+
+```powershell
+$status158 = Get-Content -LiteralPath (Join-Path $run158 'status.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($status158.state -ne 'completed') { throw 'Training incomplete; retain failure evidence and do not evaluate replacement weights.' }
+if ((git rev-parse HEAD).Trim() -ne '6c1df16f4825f0987df2139b7e31b5a40d801301') { throw 'Wrong evaluation version.' }
+if (git status --porcelain=v1 --untracked-files=all) { throw 'Evaluation source is dirty.' }
+$acceptance158 = Join-Path $run158 'acceptance-new'
+if (Test-Path -LiteralPath $acceptance158) { throw 'Acceptance already exists. Inspect it; do not delete, overwrite, or retry.' }
+$acceptanceOut158 = Join-Path $run158 'acceptance.stdout.log'
+$acceptanceErr158 = Join-Path $run158 'acceptance.stderr.log'
+$acceptanceLaunch158 = Join-Path $run158 'acceptance.launch.json'
+$acceptanceWorker158 = Start-Process -FilePath $python158 -WorkingDirectory 'E:\HQS\edge_full_joint' -WindowStyle Hidden -PassThru `
+    -ArgumentList @('-B','-u','-m','training.deployment','evaluate-block','--run',$run158,'--evaluation-config','configs/evaluation158.json') `
+    -RedirectStandardOutput $acceptanceOut158 -RedirectStandardError $acceptanceErr158
+[ordered]@{ pid=$acceptanceWorker158.Id; launched=(Get-Date).ToString('o'); training_run=$run158;
+    evaluation_commit='6c1df16f4825f0987df2139b7e31b5a40d801301'; stdout=$acceptanceOut158; stderr=$acceptanceErr158 } |
+    ConvertTo-Json | Set-Content -LiteralPath $acceptanceLaunch158 -Encoding UTF8
+Get-Content -LiteralPath $acceptanceLaunch158
+```
+
+查询只读状态；不要再次调用入口来“查询”，因为它会拒绝已经存在的 `acceptance-new` 目录。
+
+```powershell
+Get-Content -LiteralPath $acceptanceErr158 -Tail 15
+if (Test-Path -LiteralPath (Join-Path $acceptance158 'status.json')) {
+    $acceptanceStatus158 = Get-Content -LiteralPath (Join-Path $acceptance158 'status.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $acceptanceStatus158 | Select-Object state,calls,planned_episodes,observed_episodes,elapsed,research_goal
+}
+if (Test-Path -LiteralPath (Join-Path $acceptance158 'results.json')) {
+    $acceptanceResults158 = Get-Content -LiteralPath (Join-Path $acceptance158 'results.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $acceptanceResults158.overall | ConvertTo-Json -Depth 8
+    $acceptanceResults158.models | ConvertTo-Json -Depth 8
+}
+```
+
+`acceptance-new/status.json` 的 `completed` 仍只表示预定流程完成。必须查看自然结清、保护停算、未完成请求和未观察条数；第一周期保护停算是“168 周期任务提前失败”，绝不是跑完两周。已完成请求均值、已发生驻留量/到达、未完成驻留量分别报告；未全部自然结清时总体 E2E 为 `null`，现有聚合 DLL 无法恢复请求级分位数，分位数保持 `null`。draw0 同时属于“新场景”和“重复初始状态”统计组，但只实际执行一次，不把两组人数再相加。
+
+## 7. 打包完整证据，不删除原文件
 
 只在本次进程结束之后归档。包中保留最后模型用于完整复核，不使用它继续训练；不要仅挑选成功文件。失败运行同样可以打包并明确标记失败。
 
 ```powershell
 $status158 = Get-Content -LiteralPath (Join-Path $run158 'status.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($status158.state -eq 'running') { throw 'Do not package an actively changing run.' }
+if (Test-Path -LiteralPath (Join-Path $run158 'acceptance-new\status.json')) {
+    $acceptanceStatus158 = Get-Content -LiteralPath (Join-Path $run158 'acceptance-new\status.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($acceptanceStatus158.state -eq 'running') { throw 'Acceptance is still running; wait without interference.' }
+}
 $round158 = Split-Path -Parent $run158
 $bundle158 = Join-Path $round158 ((Split-Path -Leaf $run158) + '-evidence.zip')
 if (Test-Path -LiteralPath $bundle158) { throw 'Archive already exists; preserve it.' }

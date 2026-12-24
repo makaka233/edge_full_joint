@@ -52,20 +52,20 @@ def check_input(pol,h,obs,n,b,prior,cat,periods):
         z[i,:,8:10] = [k/3,size/3]
         z[i,:,10:13] = np.log1p([b.frame[112+i],b.frame[134+i],downstream])/4
         z[i,:,13:15] = [ram/24,ssd/330]
-        z[i,:,18:25] = 0
+        z[i,:,20:27] = 0
         if n:
-            z[i,:,18] = b.values["bins"][0,:,int(service)]/900
-            z[i,:,19] = b.values["bins"][1:n,:,int(service)].sum(0)/(900*(n-1))
-            z[i,:,20] = 1
-            z[i,:,23] = b.values["installed"][i]
-            z[i,:,24] = 1
-        z[i,:,21] = np.log1p(b.values["live"][i])
-        z[i,:,22] = np.log1p(b.values["age"][i])
+            z[i,:,20] = b.values["bins"][0,:,int(service)]/900
+            z[i,:,21] = b.values["bins"][1:n,:,int(service)].sum(0)/(900*(n-1))
+            z[i,:,22] = 1
+            z[i,:,25] = b.values["installed"][i]
+            z[i,:,26] = 1
+        z[i,:,23] = np.log1p(b.values["live"][i])
+        z[i,:,24] = np.log1p(b.values["age"][i])
         z[i,:,30] = (b.frame[32:64]>=ram)&(b.frame[64:96]>=ssd)
     z[:,:,15:18] = b.frame[:96].reshape(3,32).T/[32,40,640]
-    z[:,:,25] = np.log1p(obs[6848:6880]+obs[6880:6912])
+    z[:,:,18] = np.log1p(obs[6848:6880]+obs[6880:6912])
     pressure = np.zeros(136) if n==0 else (b.values["shared"]-prior.values["shared"])/GS
-    z[:,:,26] = pressure[:32]
+    z[:,:,19] = pressure[:32]
     z[:,:,27:30] = [b.report.area/4436208000.,b.meta["high"]/3600,1-b.report.time/(GS*periods)]
     match(u,z,"network input channels",1e-10,1e-10)
     match(h.links.numpy(),np.column_stack((np.log1p(obs[6912:7016]),pressure[32:])),"links")
@@ -136,11 +136,13 @@ def run(case,seed,dll,control,lib,folder):
     from contextlib import ExitStack
     from training.live166 import check_frame, boundary_observation, state, targets, measured_loss
     from training.deployment_feedback import outcome
-    periods = 4 if case=="settlement" else 168
+    periods = 4 if case in ("settlement","fulltail") else 168
     # Explicit second physical workload, provided by the existing diagnostic
     # engine, for a short completed episode. The main Actor case is unthinned.
     arm = 2 if case=="settlement" else 0
     limit = 4
+    # Fixed resource coverage fixture: 16602 has simultaneous service
+    # changes on the second transition. No selection by outcomes.
     d = load_library(dll)
     cat,paths = read_catalog(d),read_routes(d)
     with ExitStack() as stack:
@@ -281,6 +283,8 @@ def run(case,seed,dll,control,lib,folder):
         if case=="settlement":
             require(result["status"]=="settled" and tail_calls>0,"missing natural settlement")
             require(b.meta["background"]>0 and b.meta["tail_checks"]>0,"no real tail background")
+        if case=="fulltail":
+            require(result["status"] in ("settled","risk"),"test horizon did not terminate")
             require(cpu_changes and work_changes and input_changes and b.meta["old_changed"],
                     "missing actual cross-frame variation")
         if b.stop:

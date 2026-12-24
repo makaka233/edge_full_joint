@@ -181,6 +181,15 @@ class Engine{
 public:
 #ifdef REBUILD166_AUDIT
  Ledger166 ledger166;
+#ifdef REBUILD168
+ uint64_t trace168=14695981039346656037ULL;
+ void observe_event168(const Event& e){
+   uint64_t time_bits; memcpy(&time_bits,&e.at,8);
+   for(uint64_t v:array<uint64_t,6>{time_bits,e.serial,uint64_t(e.type),
+                                   uint64_t(e.idx),uint64_t(e.gen),uint64_t(e.owner)})
+     trace168=(trace168^v)*1099511628211ULL;
+ }
+#endif
 #endif
 #ifdef REBUILD58
  RiskClock risk;
@@ -1701,6 +1710,9 @@ public:
      if(review_stop<=heap.top().at){now=review_stop;return;}
 #endif
     Event e=heap.top();heap.pop();now=e.at;stats.events++;
+#ifdef REBUILD168
+    observe_event168(e);
+#endif
     const auto before=stats.completed;
     if(e.type==0)resource_done(e.idx,e.gen);
     else if(e.type==2){

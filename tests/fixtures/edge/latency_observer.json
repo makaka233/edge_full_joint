@@ -1,0 +1,43 @@
+{
+  "role": "Evaluation-only passive latency histogram; not the training engine",
+  "git_sha": "547466e498b61e99a65f8f36bb60a158d2c65575",
+  "compiler_version": "0.13.0",
+  "compiler_sha256": "2e44af5bbf7a72ef8cbdae370284687c95d65a19affa469d2ad0364d905b8e84",
+  "flags": [
+    "-std=c++17",
+    "-O2",
+    "-DREBUILD25_ACCEPTANCE",
+    "-DREBUILD29_ACCEPTANCE",
+    "-DREBUILD30_ACCEPTANCE",
+    "-DREBUILD47_CAPACITY",
+    "-DREBUILD51_OPEN",
+    "-DREBUILD58",
+    "-DREBUILD60",
+    "-DREBUILD61",
+    "-DREBUILD110",
+    "-DREBUILD111",
+    "-DREBUILD120_EXCEPTION",
+    "-DREBUILD121_AUDIT",
+    "-DREBUILD121_EXACT",
+    "-DREBUILD129_LOAD",
+    "-DREBUILD130_TAIL",
+    "-DREBUILD95_AUDIT",
+    "-DREBUILD138_AUDIT",
+    "-DREBUILD160_LATENCY_AUDIT"
+  ],
+  "source": {
+    "demand.hpp": "7e13907832b337e9211078d471b9723d5237d8fcfcd6643eceda466661c51e1d",
+    "environment.hpp": "2cb5c22e0803c88046d5518e4c43f20d35caec189b37e79f17987d116f22d37d",
+    "native_api.cpp": "2a61689ad41a927e9fd494f10a5adccc458d59e7fd639908446840fb76af6406",
+    "native_exact.cpp": "ec717a65123f21d713d34660098a9c353ac243c5217384908cdedd904ceb52cb",
+    "resource_profile.hpp": "ec87e8fdcdc2193b06937b67b8e3257613c6565b2a3fd016a3b8941a67780ceb",
+    "risk.hpp": "2923712d8c5d8a6d43d74f8f761bbf4a391689d75a9c8e58de9b6418657c7ed1",
+    "scenario.hpp": "69e376c9047ebf1a1ce06b7ee06cce089a71a7cd07567d5ad6b49d40be4ff6c7",
+    "virtual_queue.hpp": "829b0774172fae687fa6c238c959f8ad596c2802f1c72e22088b7dc2c3e55ed7"
+  },
+  "official_engine_sha256": "df31ab2ccf30741a4758a125cf51e96f34af745c1654aa848efd7647b154aa72",
+  "previous_observer_sha256": "8c90ab2a5d4987d2a9210c7fc289df547caa4dc2f3d1f94d0403024ae45ee2dd",
+  "observer_sha256": "05a4031ba8aecad0c28b41364bd80abe60852d00ebe9c76f4955203fb107dc7b",
+  "simulation_step_calls": 0,
+  "snapshot_restores": 0
+}

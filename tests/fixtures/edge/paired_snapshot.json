@@ -1,0 +1,21 @@
+{
+  "purpose": "Native snapshot regression only. Never used by policy generation, training, or evaluation initialization.",
+  "engine_sha256": "df31ab2ccf30741a4758a125cf51e96f34af745c1654aa848efd7647b154aa72",
+  "source": "runs/results/REBUILD160/run-20261224-124820-eacc02/160101-train-0002.json",
+  "source_sha256": "2237943e6e17c0558e3752c3a981e3a931507a0997e35f4937642f4b3036f805",
+  "source_row": 0,
+  "source_period": 0,
+  "selection_reason": "First stored first-period live boundary with nonzero rolling risk memory; chosen to exercise queued work and risk spans, not deployment quality.",
+  "seed": 160100004,
+  "periods": 168,
+  "packed": "1000000212000200fa4a12a78210400000000080c028608500000c0040000080540a26020084380500002208402820960402000000080000002a028f00500030010001006068682120010000008400000800010000009040",
+  "expected_boundary": {
+    "seconds": 7200.0,
+    "arrivals": 879664,
+    "completed": 778692,
+    "pending": 100972,
+    "area": 344144579.8332221,
+    "risk_high_seconds": 1831.3446306212436,
+    "fingerprint": 8379417338702915828
+  }
+}

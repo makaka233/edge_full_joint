@@ -500,3 +500,53 @@ def actual_constraint_terms(optional, coverage_onehot, gates, need, caps):
     coverage_excess1 = ((coverage_used0+extra)/limit-1).clamp_min(0)
     coverage_delta = ((coverage_excess1-coverage_excess0).sum(-1)*active[:, :, None]).sum(1)
     return cost, optional_delta, coverage_delta, gate_delta
+
+
+def solver_update159(model, optimizer, transitions, cfg):
+    """Joint Gaussian PPO on detached raw scores; no solver differentiation."""
+    if not transitions:
+        raise ValueError('empty on-policy batch')
+    if any(t.get('return') is None or not math.isfinite(t['return']) or not -2 <= t['return'] <= 0
+           for t in transitions):
+        raise ValueError('training requires observed negative-cost returns in [-2,0]; no interruption targets')
+    states = [t['state'] for t in transitions]
+    raw = torch.stack([t['raw'] for t in transitions]).detach()
+    old_mean = torch.stack([t['old_mean'] for t in transitions]).detach()
+    old_logp = torch.tensor([t['old_logp'] for t in transitions], dtype=torch.float64)
+    old_value = torch.tensor([t['old_value'] for t in transitions])
+    target = torch.tensor([t['return'] for t in transitions])
+    episodes = len({t['episode'] for t in transitions})
+    advantage = (target-old_value).detach()
+    advantage = (advantage-advantage.mean())/advantage.std(unbiased=False).clamp_min(1e-6)
+    std = model.std.double()
+    replay = torch.distributions.Normal(old_mean.double(),std).log_prob(raw.double()).sum(-1)
+    torch.testing.assert_close(replay,old_logp,rtol=1e-9,atol=1e-7)
+    rows = []
+    for epoch in range(cfg['ppo_epochs']):
+        mean, value = model(states)
+        lp = torch.distributions.Normal(mean.double(),std).log_prob(raw.double()).sum(-1)
+        ratio = (lp-old_logp).exp()
+        kl = .5*((mean.double()-old_mean.double())/std).square().sum(-1).mean()
+        if epoch and float(kl.detach()) > cfg['target_kl']:
+            break
+        policy = -torch.minimum(ratio*advantage,ratio.clamp(1-cfg['clip'],1+cfg['clip'])*advantage).sum()/episodes
+        value_loss = .5*(value-target).square().mean()
+        loss = policy+cfg['value_weight']*value_loss
+        if not torch.isfinite(loss):
+            raise ArithmeticError('nonfinite joint PPO loss')
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        gradients = {}
+        for label, head in (('quantity',model.quantity159),('location',model.location159)):
+            gradients[label] = float(torch.sqrt(sum(p.grad.detach().square().sum() for p in head.parameters() if p.grad is not None)))
+        norm = torch.nn.utils.clip_grad_norm_(model.parameters(),cfg['max_grad_norm'],error_if_nonfinite=True)
+        optimizer.step()
+        rows.append(dict(epoch=epoch,policy=float(policy.detach()),value_loss=float(value_loss.detach()),
+                         joint_kl_before=float(kl.detach()),clip_fraction=float(((ratio-1).abs()>cfg['clip']).double().mean()),
+                         gradient_norm=float(norm),head_gradient_norm=gradients))
+    with torch.no_grad():
+        current,_ = model(states)
+        kl_after = .5*((current.double()-old_mean.double())/std).square().sum(-1)
+    return dict(samples=len(transitions),episodes=episodes,updates=rows,joint_kl_mean=float(kl_after.mean()),
+                joint_kl_max=float(kl_after.max()),return_mean=float(target.mean()),
+                return_std=float(target.std(unbiased=False)),advantage_std=float((target-old_value).std(unbiased=False)))

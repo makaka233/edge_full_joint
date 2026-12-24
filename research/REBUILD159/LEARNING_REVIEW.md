@@ -21,12 +21,12 @@ q_\theta(a\mid h)=\mathcal N(\mu_\theta(h),\Sigma),
 
 \[
 D(h,u,v)=\mathop{\arg\max}_{X\in\mathcal F(h)}
-\left\{\sum_i d_i(h)\operatorname{softplus}(u_i)\log K_i
+\left\{\sum_i d_i(h)\frac{\operatorname{softplus}(u_i)}{\log 2}\log K_i
 +\alpha\sum_{ij}v_{ij}x_{ij}\right\},
 \quad K_i=\sum_jx_{ij}.
 \]
 
-\(\mathcal F\) 只包含真实覆盖、RAM、SSD 和二元约束。\(d_i\) 若使用可见到达率乘当前计算工作，或者冷启动名义需求，必须标为物理先验；\(\log K_i\) 是有意加入的递减副本效用偏好，不是时延或稳定性的定理。\(\alpha\)、先验、整数化规则及求解预算在训练前固定并记录。一次调用仅求解这一个目标并提交其一个结果。求解器对内部搜索节点的探索不等于对多张矩阵进行真实仿真后择优。
+\(\mathcal F\) 只包含真实覆盖、RAM、SSD 和二元约束。\(d_i\) 若使用可见到达率乘当前计算工作，或者冷启动名义需求，必须标为物理先验；\(\log K_i\) 是有意加入的递减副本效用偏好，不是时延或稳定性的定理。固定除数 \(\log 2\) 令评分 \(u_i=0\) 对应物理基线的单位权重，是明确的目标尺度选择，不是学习结果。实际首版取 \(\alpha=1\)。\(\alpha\)、先验、整数化规则及求解预算在训练前固定并记录。一次调用仅求解这一个目标并提交其一个结果。求解器对内部搜索节点的探索不等于对多张矩阵进行真实仿真后择优。
 
 应先用原仿真检验该固定目标产生的部署是否拥有基本承载能力，再开始从零 PPO。纯线性目标 \(\max\sum v_{ij}x_{ij}\) 留作独立对照：它可能偏向便宜阶段的副本数量，合法性本身无法证明承载能力。不得为了制造学习曲线故意削弱一个已经实用的优化基线。
 
@@ -87,7 +87,7 @@ P_D(s'\mid s,a)=P(s'\mid s,D(h(s),a)).
 
 冻结旧策略收集一批完整短轨迹。保存每个动作的原始 \((u,v)\)、旧均值、标准差、联合旧密度、观测、实际矩阵、求解状态及终端结果。基线只看动作之前的允许信息；第一版可在独立 critic 分支上拟合成本，避免 critic 梯度压缩 actor 的梯度预算。
 
-以奖励 \(R=-C\) 和优势 \(\widehat A=-C-V_{old}(h)\) 为例：
+实际实现统一保存负奖励 `return=-cost`，critic 拟合该负回报；原始报告的 `cost` 仍为正数。拒绝未知、非有限或不在 \([-2,0]\) 中的回报，避免把尚未结清的未知尾部当作正常样本。以奖励 \(R=-C\) 和优势 \(\widehat A=-C-V_{old}(h)\) 为例：
 
 \[
 \rho_t(\theta)=\exp\bigl[\log q_\theta(a_t\mid h_t)-\log q_{old}(a_t\mid h_t)\bigr],
@@ -98,7 +98,7 @@ L^{clip}=\mathbb E[\min(\rho_t\widehat A_t,
 \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\widehat A_t)].
 \]
 
-这里必须对 **全部 726 维求和** 得到联合 `log_prob`。不能除以动作维数后仍称其为 importance ratio，也不能对数量、位置或每个元素分别 clipping 后声称仍然等于该联合 PPO 目标。按分组更新可以另定义一种近似算法，但第一版没有必要增加这个未经验证的改变。PPO 原论文支持 clipped surrogate、多轮小批更新的实现路径，不提供任意高维任务收敛或可靠部署保证。[Schulman 等，2017](https://arxiv.org/abs/1707.06347)
+这里必须对 **全部 726 维求和** 得到联合 `log_prob`。不能除以动作维数后仍称其为 importance ratio，也不能对数量、位置或每个元素分别 clipping 后声称仍然等于该联合 PPO 目标。实际短训练按 episode 对完整轨迹的决策项求和再平均，避免将短失败轨迹与完整轨迹混成随机的逐决策分母。实际 PPO 还使用有限批优势标准化、clipping 及多轮更新，因此是有偏 surrogate 更新；第 2 节的无偏恒等式只适用于未做这些近似的完整 score-function 估计，不能直接作为 PPO 无偏性的证明。PPO 原论文支持 clipped surrogate、多轮小批更新的实现路径，不提供任意高维任务收敛或可靠部署保证。[Schulman 等，2017](https://arxiv.org/abs/1707.06347)
 
 建议初始实现使用两轮更新、\(\epsilon=0.2\)，并监测**总 KL**；固定协方差时逐状态解析 KL 为
 

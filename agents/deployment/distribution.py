@@ -564,3 +564,59 @@ def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
                                 calls=1, hints=0, relative_gap_limit=0., absolute_gap_limit=0.))
     matrix.flags.writeable = False
     return matrix, metadata
+
+
+def solver_sample159(model, states, keys, time_limit=3.0, pool=None):
+    """Sample one 726-dimensional Gaussian path and solve once per state.
+
+    The first 22 raw coordinates define explicit demand-weighted log-count
+    utilities d*softplus(u)/log(2); the remaining 704 are linear pair scores.
+    The fixed division makes u=0 correspond to the registered unit baseline.
+    Both training and inference use this same stochastic path. All returned
+    tensors are detached; policy updates must reuse the original raw sample.
+    """
+    from concurrent.futures import wait
+
+    if not states or len(states) != len(keys):
+        raise ValueError("expected one random key per solver state")
+    with torch.no_grad():
+        means, value = model(states)
+        if (not isinstance(means, torch.Tensor) or not isinstance(value, torch.Tensor)
+                or means.shape != (len(states), 726) or value.shape != (len(states),)
+                or not means.is_floating_point() or not torch.isfinite(means).all()
+                or not torch.isfinite(value).all()):
+            raise ValueError("invalid solver policy outputs")
+        means, value = means.detach(), value.detach()
+        std = torch.as_tensor(model.std, device=means.device, dtype=means.dtype).detach()
+        demand = torch.as_tensor(model.demand(states), device=means.device, dtype=torch.float64).detach()
+        if std.shape != (726,) or not torch.isfinite(std).all() or (std <= 0).any():
+            raise ValueError("invalid solver Gaussian standard deviations")
+        if demand.shape != (len(states), 22) or not torch.isfinite(demand).all() or (demand < 0).any():
+            raise ValueError("invalid observed stage demand")
+        noise = np.stack([np.random.default_rng(np.random.SeedSequence(key)).normal(size=726) for key in keys])
+        raw = means.double()+std.double()*torch.as_tensor(noise, device=means.device)
+        utility = demand*F.softplus(raw[:, :22])/np.log(2.)
+        logp = torch.distributions.Normal(means.double(), std.double()).log_prob(raw).sum(-1)
+        if not all(torch.isfinite(t).all() for t in (raw, utility, logp)):
+            raise ArithmeticError("nonfinite solver latent path")
+    scores = raw[:, 22:].reshape(-1, 22, 32).cpu().numpy()
+    utilities = utility.cpu().numpy()
+    if pool is None:
+        solved = [solve_layout159(scores[i], model.need, state.caps,
+                                  stage_utility=utilities[i], time_limit=time_limit)
+                  for i, state in enumerate(states)]
+    else:
+        jobs = []
+        try:
+            for i, state in enumerate(states):
+                jobs.append(pool.submit(solve_layout159, scores[i], model.need, state.caps,
+                                        stage_utility=utilities[i], time_limit=time_limit))
+        finally:
+            if jobs:
+                wait(jobs)
+        solved = [job.result() for job in jobs]
+    actions = [Action(matrix, float(lp)) for (matrix, _), lp in zip(solved, logp.cpu().tolist(), strict=True)]
+    decision = dict(states=list(states), raw=raw.detach(), means=means, value=value,
+                    logp=logp.detach(), metadata=[meta for _, meta in solved],
+                    matrix=torch.from_numpy(np.stack([matrix for matrix, _ in solved])).to(means.device))
+    return actions, decision

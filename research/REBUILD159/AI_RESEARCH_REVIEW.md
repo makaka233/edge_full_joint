@@ -13,3 +13,17 @@ The four-period diagnostic preserves every pending request between calls and use
 ## Research boundary
 
 This phase must establish whether the action interface can produce usable deployments before committing to long training. A successful solver-only baseline would establish only the usefulness of the physical objective, not autonomous reinforcement learning. Any neural benefit must be measured against this baseline, with the same stochastic train/inference policy and independent unseen scenes. Final reliability, latency quantiles and two-week acceptance remain unproven.
+
+## Registered fresh training protocol
+
+`configs/deployment159.json` specifies two fresh neural seeds, 16 updates each, eight independent four-period episodes per update, four fixed development scenes at updates 0/4/8/16, and four separate final test scenes. Every episode starts empty; queues remain intact between its four external deployment calls. This is explicitly a short-window research objective, not an unbiased substitute for the original two-week task. The test set is not used for checkpoint selection. Final weights are the last update, not the best development result.
+
+The graph encoder outputs means for 22 quantity scores u and 704 location scores v. Fixed Gaussian standard deviations are 0.3 and 0.5. A raw sample defines the objective `sum_i d_i softplus(u_i)/log(2) log(K_i) + sum_ij v_ij X_ij`. Only this raw Gaussian density is scored, in float64. The fixed solver and positive utility transformation have no learned parameters. The optimizer enforces only original coverage/RAM/SSD; it supplies the matrix jointly. Neither training nor evaluation hardens the stochastic policy to its mean.
+
+The terminal reward is negative cost. For native risk failure, cost is `2-min(time/(7200H),1)`; for a complete observed window it is `log1p(A/N)/(1+log1p(A/N))`. Thus every failed trajectory costs at least 1, every ordinary window costs less than 1, and early failure cannot benefit by omitting later negative rewards. All prior decisions receive the full terminal return; no unfavorable sample or later-deployment gradient is discarded. Unfinished full two-week administrative interruptions have unknown targets and cannot train. Gamma is 1. This objective trades risk probability against window latency; it does not prove zero risk.
+
+PPO uses the entire 726-dimensional joint density ratio and analytic total KL, with two epochs maximum and a KL stopping threshold. The clipped/standardized surrogate is an engineering estimator, not the unbiased trajectory-gradient identity in LEARNING_REVIEW.md. The policy loss sums decisions and divides by episode count; it does not weight an early failure as a complete long successful trajectory. The critic fits the same negative return and has no gradient into the actor encoder. Both quantity and location gradients and actual matrix changes are logged; nonzero gradients alone do not demonstrate learned competence.
+
+## First physical probe result
+
+Run `runs/results/REBUILD159/probe-20261224-121841`, execution SHA `d33de1d1a258ab89ad0ed774800b42d7fcc118c2`: 32 engine calls, eight four-period windows, no repairs or solver retries. Demand-log policy observed residence per arrival is 0.275–0.318 seconds across four scenes (pooled 0.295358); random linear scores give 4.855–50.668 seconds (pooled 23.852727). These are untrained explicit-prior results and censored-window quantities, not proof of RL benefit or full two-week E2E latency.

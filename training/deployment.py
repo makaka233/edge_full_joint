@@ -702,9 +702,93 @@ def solver_probe(config_path, folder=None):
     return folder
 
 
+def solver_run159(config_path, folder=None):
+    """Fresh fixed-protocol solver-policy training, without resume or selection."""
+    from agents.deployment.actor import SolverAgentD
+    from training.rollout import solver_rollout159
+    from training.learning import solver_update159
+    from training.deployment_feedback import population_accounting
+    cfg = json.loads(config_path.read_bytes())
+    if cfg['experiment'] != 'REBUILD159' or cfg['checkpoints'][-1] != cfg['updates']:
+        raise ValueError('invalid REBUILD159 protocol')
+    held = cfg['development_seeds']+cfg['test_seeds']
+    train_end = cfg['train_start']+len(cfg['seeds'])*cfg['updates']*cfg['lanes']
+    if len(set(held)) != len(held) or any(cfg['train_start'] <= s < train_end for s in held):
+        raise ValueError('overlapping scene populations')
+    devices = setup(cfg)
+    folder = folder or Path('runs/results/REBUILD159')/('run-'+time.strftime('%Y%m%d-%H%M%S-')+secrets.token_hex(3))
+    folder.mkdir(parents=True, exist_ok=False)
+    started = time.monotonic()
+    meta = dict(experiment='REBUILD159',version=identity(),config=cfg,config_sha256=sha(config_path),
+                state='running',pid=os.getpid(),calls=0,initial={},final={})
+    def save():
+        meta['elapsed_seconds'] = time.monotonic()-started
+        write(folder/'status.json',meta)
+    def reserve(n):
+        if meta['calls']+n > cfg['max_calls'] or time.monotonic()-started > cfg['max_seconds']:
+            raise TimeoutError('registered local experiment budget exhausted')
+        meta['calls'] += n
+        save()
+    def record(tag, rows, extra=None):
+        accounting = population_accounting(rows)
+        steps = [s for r in rows for s in r['steps'] if 'copies' in s]
+        metrics = dict(tag=tag,**accounting,
+                       mean_copies=float(np.mean([sum(s['copies']) for s in steps])),
+                       mean_single_stages=float(np.mean([sum(k==1 for k in s['copies']) for s in steps])),
+                       severe_fraction=float(np.mean([r['severe'] for r in rows])),
+                       quality_fraction=float(np.mean([r['status'] in ('window','settled') and r['sum_s']<1 for r in rows])))
+        write(folder/(tag+'.json'),dict(rows=rows,metrics=metrics,learning=extra))
+        with (folder/'metrics.jsonl').open('a',encoding='utf8') as f:
+            f.write(json.dumps(metrics,allow_nan=False)+'\n')
+        meta['last'] = metrics
+        save()
+        print(json.dumps(dict(tag=tag,calls=meta['calls'],residence_s=accounting['observed_residence_per_arrival_s'],
+                              risk=accounting['protected_stop_fraction'],copies=metrics['mean_copies'])),flush=True)
+    save()
+    try:
+        with ThreadPoolExecutor(max_workers=cfg['workers']) as pool:
+            for index,seed in enumerate(cfg['seeds']):
+                model = SolverAgentD(devices[1],devices[2],seed,dim=cfg['dim'],
+                                     quantity_std=cfg['quantity_std'],location_std=cfg['location_std'])
+                initial = fingerprint(model)
+                meta['initial'][str(seed)] = dict(fingerprint=initial,source='fresh_random_initialization',loaded_weights=False)
+                optimizer = torch.optim.Adam(model.parameters(),lr=cfg['learning_rate'])
+                for update_id in range(cfg['updates']+1):
+                    meta['current'] = dict(seed=seed,update=update_id)
+                    save()
+                    if update_id in cfg['checkpoints']:
+                        model.eval()
+                        rows,_ = solver_rollout159(devices[0],pool,model,cfg['development_seeds'],
+                                                   cfg['evaluation_horizon'],15902,reserve,time_limit=cfg['solver_seconds'])
+                        record(f'{seed}-dev-{update_id:04d}',rows)
+                    if update_id == cfg['updates']:
+                        break
+                    first = cfg['train_start']+(index*cfg['updates']+update_id)*cfg['lanes']
+                    model.train()
+                    rows,transitions = solver_rollout159(devices[0],pool,model,list(range(first,first+cfg['lanes'])),
+                                                        cfg['horizon'],15901,reserve,time_limit=cfg['solver_seconds'])
+                    learning = solver_update159(model,optimizer,transitions,cfg)
+                    record(f'{seed}-train-{update_id+1:04d}',rows,learning)
+                checkpoint = folder/f'{seed}-final.pt'
+                torch.save(model.state_dict(),checkpoint)
+                meta['final'][str(seed)] = dict(fingerprint=fingerprint(model),weights_sha256=sha(checkpoint),
+                                               initial_fingerprint=initial,update=cfg['updates'])
+                model.eval()
+                rows,_ = solver_rollout159(devices[0],pool,model,cfg['test_seeds'],cfg['evaluation_horizon'],
+                                           15903,reserve,time_limit=cfg['solver_seconds'])
+                record(f'{seed}-test',rows)
+        meta['state'] = 'completed'
+    except BaseException as exc:
+        meta.update(state='stopped',error=repr(exc))
+        raise
+    finally:
+        save()
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "probe-solver"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "probe-solver", "train-solver"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -713,6 +797,11 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == 'train-solver':
+        if args.input or args.seed is not None or args.draw:
+            parser.error('solver training starts fresh; no weights or resume input')
+        print(solver_run159(args.config,args.run))
+        return
     if args.command == 'probe-solver':
         print(solver_probe(args.config,args.run))
         return

@@ -447,3 +447,148 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False, workers=1
             else:
                 row["cost"] = row["area"] / AREA_LIMIT
     return decisions, records
+
+
+def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_limit=3., draw=0):
+    """Execute one solver action per period with persistent native queues.
+
+    The engine always retains its 168-period arrival definition. Shorter runs
+    are observation windows. Every visited action receives the same negative
+    complete-episode cost as its reward (gamma=1); an unsettled suffix has return=None and
+    must not be supplied to an optimizer. No terminal sample is filtered out.
+    The caller owns pool; all submitted jobs finish before handles are closed.
+    """
+    from agents.deployment.distribution import solver_sample159
+
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or not 1 <= horizon <= PERIODS:
+        raise ValueError("solver horizon must be between 1 and 168")
+    if isinstance(draw, bool) or not isinstance(draw, (int, np.integer)) or draw < 0:
+        raise ValueError("draw must be a nonnegative integer")
+    if not callable(reserve) or not hasattr(pool, "submit"):
+        raise ValueError("solver rollout requires a worker pool and reserve callback")
+    seeds = list(seeds)
+    if not seeds:
+        raise ValueError("solver rollout requires at least one scenario")
+    rows = [dict(seed=int(seed), draw=int(draw), horizon=horizon, steps=[], proposal_packed=[], transition_indices=[],
+                 status="window" if horizon < PERIODS else "interrupted", terminal=False,
+                 area=0., delay=0., arrivals=0, completed=0, pending=0, seconds=0.,
+                 calls=0, solver_calls=0, history_decisions=0, reason=0, cost=None)
+            for seed in seeds]
+    transitions = []
+
+    with ExitStack() as stack:
+        envs = [stack.enter_context(Environment(dll, int(seed), PERIODS, occupancy=True)) for seed in seeds]
+        last_actions = [None]*len(seeds)
+
+        def advance_batch(prepared, engine_period):
+            reserve(len(prepared))
+            jobs = []
+            try:
+                for i, action, _ in prepared:
+                    jobs.append(pool.submit(advance, envs[i], action, engine_period,
+                                            (rows[i]["arrivals"], rows[i]["area"])))
+            finally:
+                if jobs:
+                    wait(jobs)
+            return [job.result() for job in jobs]
+
+        def record(i, action, original, step, recorded_period):
+            if action.action.tobytes() != original:
+                raise ArithmeticError("solver deployment changed during execution")
+            row = rows[i]
+            step["period"] = recorded_period
+            row["steps"].append(step)
+            row["calls"] += 1
+            report, risk = step["report"], step["risk"]
+            row.update(area=float(risk["area"]), delay=float(report["delay"]),
+                       arrivals=int(report["arrived"]), completed=int(report["completed"]),
+                       pending=int(report["pending"]), seconds=float(report["time"]),
+                       reason=int(risk["reason"]))
+            if risk["reason"]:
+                row.update(status="risk", terminal=True)
+            elif report["done"]:
+                row.update(status="settled", terminal=True)
+            return not row["terminal"]
+
+        active = list(range(len(seeds)))
+        for period in range(horizon):
+            if not active:
+                break
+            states = [observe(envs[i]) for i in active]
+            if any(state.valid != min(8*period, 24) for state in states):
+                raise ArithmeticError("solver rollout history length mismatch")
+            keys = [[stream, int(seeds[i]), period, int(draw)] for i in active]
+            actions, decision = solver_sample159(model, states, keys, time_limit=time_limit, pool=pool)
+            if len(actions) != len(active):
+                raise ArithmeticError("solver sampler returned the wrong number of actions")
+            prepared = []
+            for local, (i, action, state) in enumerate(zip(active, actions, states, strict=True)):
+                row, env = rows[i], envs[i]
+                matrix = action.action
+                if (matrix.shape != (22, 32) or matrix.dtype != np.uint8 or not matrix.flags.c_contiguous
+                        or matrix.flags.writeable or (matrix > 1).any()):
+                    raise ValueError("malformed solver deployment")
+                if not np.array_equal(matrix, decision["matrix"][local].detach().cpu().numpy()):
+                    raise ArithmeticError("solver action differs from saved decision")
+                raw_bytes, before = matrix.tobytes(), env.report()
+                env.validate_layout(matrix)
+                if matrix.tobytes() != raw_bytes or env.report() != before:
+                    raise ArithmeticError("solver legality audit changed action or physical state")
+                row["proposal_packed"].append(np.packbits(matrix).tobytes().hex())
+                row["solver_calls"] += 1
+                row["history_decisions"] += int(state.valid > 0)
+                row["transition_indices"].append(len(transitions))
+                transitions.append(dict(state=state, raw=decision["raw"][local].detach().clone(),
+                                        old_mean=decision["means"][local].detach().clone(),
+                                        old_logp=float(decision["logp"][local]),
+                                        old_value=float(decision["value"][local]),
+                                        seed=int(seeds[i]), episode=int(seeds[i]), period=period,
+                                        **{"return": None}))
+                prepared.append((i, action, raw_bytes))
+                last_actions[i] = action
+            steps = advance_batch(prepared, period)
+            following = []
+            for local, ((i, action, original), step) in enumerate(zip(prepared, steps, strict=True)):
+                step.update(solver=decision["metadata"][local],
+                            raw=decision["raw"][local].detach().cpu().tolist(),
+                            means=decision["means"][local].detach().cpu().tolist(),
+                            old_logp=float(decision["logp"][local]),
+                            old_value=float(decision["value"][local]),
+                            history_valid=int(states[local].valid),
+                            copies=action.action.sum(1).astype(int).tolist(),
+                            packed=rows[i]["proposal_packed"][-1], latent_decision=True)
+                if record(i, action, original, step, period):
+                    following.append(i)
+            active = following
+
+        if horizon == PERIODS:
+            for tail in range(3):
+                if not active:
+                    break
+                prepared = [(i, last_actions[i], last_actions[i].action.tobytes()) for i in active]
+                steps = advance_batch(prepared, PERIODS)
+                following = []
+                for (i, action, original), step in zip(prepared, steps, strict=True):
+                    step.update(latent_decision=False, held_from_period=PERIODS-1)
+                    if record(i, action, original, step, PERIODS+tail):
+                        following.append(i)
+                active = following
+
+        for row in rows:
+            if row["status"] == "risk":
+                row["cost"] = 2.-min(row["seconds"]/(7200*horizon), 1.)
+            elif row["status"] == "interrupted":
+                row["cost"] = None
+            else:
+                if row["area"] < 0 or (row["arrivals"] == 0 and row["area"] != 0):
+                    raise ArithmeticError("invalid solver rollout residence accounting")
+                log_residence = math.log1p(row["area"]/max(row["arrivals"], 1))
+                row["cost"] = log_residence/(1+log_residence)
+            row["trainable"] = row["cost"] is not None
+            row["return"] = None if row["cost"] is None else -row["cost"]
+            row["sum_s"] = row["area"]/row["arrivals"] if row["arrivals"] else None
+            row["severe"] = bool(row["status"] == "risk" or row["area"] >= 10*row["arrivals"])
+            row["peak_pending"] = max(step["report"]["pending"] for step in row["steps"])
+            for index in row["transition_indices"]:
+                transitions[index]["return"] = row["return"]
+    return rows, transitions

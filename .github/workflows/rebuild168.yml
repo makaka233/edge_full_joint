@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [actor]
+        case: [actor, formal, formal2, formal3, diagnostic]
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -41,6 +41,6 @@ jobs:
           name: windows-${{ matrix.case }}
           path: |
             runs/results/REBUILD168/**/identity.json
-            runs/results/REBUILD168/**/verification.log
+            runs/results/REBUILD168/**/*.log
             runs/results/REBUILD168/**/*.jsonl
           retention-days: 30

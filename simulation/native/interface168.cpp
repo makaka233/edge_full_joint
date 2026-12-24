@@ -132,7 +132,9 @@ extern "C" FAST_API int rebuild168_state(void* x,double* bins,uint64_t* audit){
         for(const auto& s:e.risk.spans){real(s.left);real(s.right);}
         real(e.risk.state.correction);audit[7]=h;
         audit[8]=env.counts129[0];audit[9]=env.hash129[env.arm129];
-        auto rng=env.load129.engine;audit[10]=rng();
+        ostringstream rng; rng<<env.load129.engine;
+        for(unsigned char v:rng.str())mix(v);
+        audit[10]=h;
         return 0;
     }catch(...){return -2;}
 }

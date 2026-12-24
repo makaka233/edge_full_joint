@@ -67,12 +67,15 @@ def audit(env):
     raw,bins = u(),np.empty(8)
     checked(env.dll.rebuild168_state(env.handle,bins.ctypes.data_as(DoublePtr),raw))
     match(bins.sum(),env.risk()["high"],"rolling age profile",0,1e-7)
-    keys = "cpu wire changed requests queues heap events spans raw arrivals load_next"
+    keys = "cpu wire changed requests queues heap events spans raw arrivals load_state"
     return bins,dict(zip(keys.split(),raw,strict=True))
 
 
 class Session:
     def __init__(self,dll,lib,config,shared=None):
+        if config["arm"]==0 and config["periods"]!=168:
+            raise ValueError("formal horizon must be 168 GS")
+        self.shared = shared is not None
         self.config = dict(config)
         self.env = Environment(dll,config["scene"],config["periods"],occupancy=True)
         self.clean = False
@@ -203,6 +206,10 @@ class Session:
         # Never write through a shared Parameter into another environment.
         if digest(payload["weights"])!=digest(self.policy.state_dict()):
             raise ValueError("frozen parameter mismatch")
+        if not self.shared:
+            # Rebind the complete frozen state in this fresh process only.
+            self.policy.load_state_dict(payload["weights"],strict=True,assign=True)
+            require(self.policy.fingerprint()==self.version,"checkpoint parameters")
         data = convert(payload["data"],False)
         self.env.restore(path/"engine")
         checked(self.env.dll.rebuild168_observer(self.env.handle,os.fsencode(path/"observer"),0))

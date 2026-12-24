@@ -16,10 +16,20 @@ class Ledger:
     pending: dict | None = None
     terminal: dict | None = None
     segment_start: int = 1
+    offset: int = 0
+
+    @classmethod
+    def fragment(cls,task,periods,first,area,arrived):
+        """Independent replay at a completed, nonterminal decision boundary."""
+        if not 1<=first<=periods or not 0<=area<=AREA_LIMIT or arrived<0 or (
+                first==1 and (area or arrived)):
+            raise ValueError("invalid boundary cursor")
+        return cls(task,periods,(first-1)*GS,area,arrived,
+                   segment_start=first,offset=first-1)
 
     def begin(self,gs,action):
         if (self.pending is not None or self.terminal is not None or
-                gs!=len(self.records)+1 or not 1<=gs<=self.periods or
+                gs!=self.offset+len(self.records)+1 or not 1<=gs<=self.periods or
                 self.time!=(gs-1)*GS or not action):
             raise ValueError("duplicate, nonadjacent or post-terminal action")
         self.pending = dict(task=self.task,gs=gs,action=action,start=self.time,
@@ -33,7 +43,7 @@ class Ledger:
                 arrived<self.arrived or not 0<=pending<=arrived):
             raise ValueError("inconsistent physical transition")
         T = self.periods*GS
-        if ((start>=T and arrived!=self.arrived) or
+        if ((start>=T and arrived!=self.arrived) or (done and area>AREA_LIMIT) or
                 (done and (reason or pending or end<T)) or
                 (not (done or reason) and (end!=start+GS or (end>=T and not pending)))):
             raise ValueError("partial advance, false terminal or scored background")
@@ -54,10 +64,10 @@ class Ledger:
         return row
 
     def cut(self):
-        if self.pending is not None or len(self.records)<self.segment_start:
+        if self.pending is not None or self.offset+len(self.records)<self.segment_start:
             raise ValueError("no complete segment")
-        rows = self.records[self.segment_start-1:]
-        self.segment_start = len(self.records)+1
+        rows = self.records[self.segment_start-1-self.offset:]
+        self.segment_start = self.offset+len(self.records)+1
         return dict(rows=rows,bootstrap=self.terminal is None,terminal=self.terminal)
 
     def returns(self,lam):

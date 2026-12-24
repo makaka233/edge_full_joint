@@ -68,7 +68,7 @@ def worker(case,folder,mode,start,limit):
         output = dict(**row,timing=s.timings[-1],rss=psutil.Process().memory_info().rss)
         with out.open("a",encoding="utf8") as f:
             print(json.dumps(output,allow_nan=False),file=f)
-        emit(mode,**{k:v for k,v in output.items() if k not in ("hashes","checks","input_hash")})
+        emit(mode,**{k:v for k,v in output.items() if k not in ("hashes","input_hash")})
     stop = s.b.stop
     if mode=="B" and not stop and limit<CASES[case][-1]+4:
         path = folder/f"check-{len(s.trace)}"
@@ -120,6 +120,12 @@ def verify(case,folder):
          coverage={k:max([r["physical"][k] for r in live]+[0]) for k in ("cpu","wire","changed")},
          high=max([r["high"] for r in live]+[0]),max_abs=0,max_rel=0,
          peak_rss=max(r["rss"] for r in a),result=last["costs"])
+    if case=="formal3":
+        require(any(r["high"]>0 and r["physical"]["cpu"] and r["physical"]["wire"] and
+                    r["pending"] and not r["reason"] for r in live),"rolling recovery")
+        require(last["reason"] and last["costs"]["sum_f"]==1,"protection coverage")
+    if case=="formal":
+        require(any(r["physical"]["changed"]>0 for r in live),"old frame recovery")
     if arm:
         require(len(a)>10 and a[7]["bootstrap"] and last["done"] and
                 last["tail"] and last["gs"]==10 and last["background"]>0,"diagnostic coverage")
@@ -140,7 +146,8 @@ def main(argv):
     torch.use_deterministic_algorithms(True)
     if args.worker:
         folder,mode,start,end = args.worker
-        worker(args.case,Path(folder),mode,int(start),int(end))
+        with (Path(folder)/"worker.log").open("a",encoding="utf8") as log,redirect_stdout(Tee(log)):
+            worker(args.case,Path(folder),mode,int(start),int(end))
         return
     folder = root/"runs/results/REBUILD168"/f"{args.case}-{time.time_ns()}"
     folder.mkdir(parents=True)

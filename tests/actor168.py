@@ -43,7 +43,8 @@ def gradient(p,other,h,x):
         torch.testing.assert_close(a,b,atol=2e-9,rtol=2e-9)
         rel = float((a-b).norm()/b.norm())
         require(rel<1e-8,"gradient norm")
-        print("GRAD",i,difference(a,b),rel,flush=True)
+        j = ((a-b).abs()/b.abs().clamp_min(1e-15)).argmax()
+        print("GRAD",i,difference(a,b),rel,"worst relative pair",a[j].item(),b[j].item(),flush=True)
     step = 1e-4
     gen = torch.Generator().manual_seed(168)
     for name in ("actor.time_map.weight","actor.physical168.weight","actor.predict.2.weight"):
@@ -154,4 +155,5 @@ def suite(dll,lib,cfg):
         gradient(p,other,h,x)
         probes(other,h,x)
         require(all(e.policy.fingerprint()==e.version for e in envs),"frozen fingerprint")
+        require(other.fingerprint()==p.fingerprint(),"temporary perturbation escaped")
         print("FROZEN updates=0",p.fingerprint(),flush=True)

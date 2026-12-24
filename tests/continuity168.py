@@ -92,11 +92,25 @@ def rebill(trace,book):
             block = rows[i:i+pattern[j%len(pattern)]]
             # Only the fragment and its true global start are available here.
             prior = block[0]["area0"]/N0
+            # Independently instantiate the ledger at each actual fragment boundary.
+            offset = block[0]["gs"]-1
+            before = boundaries[offset-1].report.arrived if offset else 0
+            replay = Ledger.fragment(book.task,book.periods,offset+1,block[0]["area0"],before)
             for row in block:
+                g = row["gs"]
+                replay.begin(g,row["action"])
+                end = len(trace) if g==book.periods else g
+                for k in range(g-1,end):
+                    b = boundaries[k]
+                    step = replay.post(g,row["action"],replay.time,replay.area,b.report.time,
+                                       b.risk["area"],b.report.arrived,b.report.pending,
+                                       b.risk["reason"],b.report.done)
+                require(step==dict(row,segment=offset+1),"fragment replay")
                 cur = row["area1"]/N0
                 extra = (30+60/(1+row["end"]/(book.periods*GS))-cur) if row["reason"] else 0.
                 values.append(cur-prior+extra)
                 prior = cur
+            require(replay.cut()["bootstrap"]==(not block[-1]["terminal"]),"cut semantics")
             i += len(block)
             j += 1
         if values:

@@ -17,7 +17,7 @@ def build(root, folder):
     from setuptools import Distribution, Extension
     from setuptools.command.build_ext import build_ext
     import pybind11
-    flags = ["/O2", "/std:c++17", "/bigobj", "/EHsc"] if os.name == "nt" else ["-O3","-std=c++17"]
+    flags = ["/O2", "/std:c++17", "/bigobj", "/EHsc"] if os.name == "nt" else ["-O3","-std=c++17","-fvisibility=hidden"]
     ext = Extension("_joint165", ["agents/deployment/bind165.cpp"],
                     include_dirs=[pybind11.get_include()], language="c++",
                     define_macros=[("NOMINMAX","1")], extra_compile_args=flags)

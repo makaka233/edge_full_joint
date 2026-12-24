@@ -1,5 +1,7 @@
 // First-order bridge. All combinatorics, normalizers, draws and scores
 // are provided by the unchanged REBUILD164 kernel.
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 #include "joint164.hpp"
 #define REBUILD25_ACCEPTANCE
 #define REBUILD29_ACCEPTANCE
@@ -14,8 +16,6 @@
 #include "../../simulation/native/resource_profile.hpp"
 
 
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
 
 namespace py=pybind11;
 using namespace joint164;

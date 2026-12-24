@@ -42,7 +42,7 @@ jobs:
         run: python -B -m training.deployment kernel164 --sanitize --seed 16402 --draws 128 --repeats 1
       - name: Preserve only logs and provenance
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kernel164-${{ runner.os }}-${{ github.run_attempt }}
           path: |

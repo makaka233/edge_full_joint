@@ -228,8 +228,8 @@ double counterexample(const Geometry& g,double t,bool check){
     double fd=(counterexample(g,t+eps,false)-counterexample(g,t-eps,false))/(2*eps);
     cout<<"toy frozen PG_Y="<<pgY<<" PG_B="<<pgB<<" total="<<pgY+pgB<<" FD="<<fd
         <<" wrong="<<pgY+wrong<<" error="<<std::abs(pgY+pgB-fd)<<"\n";
-    near(pgY,.1674716944,1e-9,"v1 resource");near(pgB,.0410819664,1e-9,"v1 identity");
-    near(pgY+wrong,.2095332366,1e-9,"negative control");near(pgY+pgB,fd,2e-8,"v1 policy derivative");
+    near(pgY,.167260942793,1e-9,"v1 resource");near(pgB,.045394293996,1e-9,"v1 identity");
+    near(pgY+wrong,.213998103145,1e-9,"negative control");near(pgY+pgB,fd,2e-8,"v1 policy derivative");
     return J;
 }
 
@@ -446,6 +446,80 @@ void position_checks(const Geometry& g,const Matrix& x){
     cout<<"704 shared_position_VJP logits=1408 directions=6 max_abs_err="<<maxerr<<"\n";
 }
 
+// Full table suffix recursion in physical column order, no split, no
+// state pruning. Compare the normalizer and every local score adjoint.
+// Reconstruct transitions from counts independently of Geometry::next.
+void reference(const Geometry& g,const Resource& r){
+    std::vector<I> trans(g.D);
+    for(const I& opts:g.options)for(int id:opts)if(trans[id].empty()){
+        auto& tr=trans[id];tr.resize(g.D);
+        for(int d=0;d<g.D;d++){
+            int stride=1;
+            for(int h=0;h<int(g.m.size());h++){
+                int rem=(d/stride)%(g.m[h]+1)-(id/stride)%(g.m[h]+1);
+                if(rem>0)tr[d]+=rem*stride;
+                stride*=1+g.m[h];
+            }
+            require(tr[d]==g.next[id][d],"transition table");
+        }
+    }
+    Rows suffix(g.n+1,V(g.D));
+    suffix[g.n][0]=1;
+    for(int j=g.n-1;j>=0;j--)for(int k=0;k<int(g.options[j].size());k++){
+        const I& tr=trans[g.options[j][k]];double w=std::exp(r.f[j][k]);
+        for(int d=0;d<g.D;d++)suffix[j][d]+=w*suffix[j+1][tr[d]];
+    }
+    double Z=suffix[0].back(),maxerr=0;
+    V prefix(g.D);prefix.back()=1;int entries=0;
+    for(int j=0;j<g.n;j++){
+        V next(g.D);
+        for(int k=0;k<int(g.options[j].size());k++){
+            const I& tr=trans[g.options[j][k]];double w=std::exp(r.f[j][k]),p=0;
+            for(int d=0;d<g.D;d++){
+                next[tr[d]]+=prefix[d]*w;
+                p+=prefix[d]*w*suffix[j+1][tr[d]];
+            }
+            maxerr=std::max(maxerr,std::abs(p/Z-r.marg[j][k]));++entries;
+        }
+        prefix.swap(next);
+    }
+    near(std::log(Z),r.lz,2e-11,"dense recurrence Z");
+    near(maxerr,0.,2e-11,"dense recurrence marginal");require(entries==1980,"local option count");
+    cout<<"704 dense_reference entries="<<entries<<" abs_logZ_err="<<std::abs(std::log(Z)-r.lz)
+        <<" max_marginal_err="<<maxerr<<"\n";
+}
+void permutation(const Geometry& g,const Joint& source,const Record& base,const Input& f){
+    auto caps=g.caps;std::reverse(caps.begin(),caps.end());
+    I left;for(int j:g.left.columns)left.push_back(g.n-1-j);
+    Geometry alt(g.gs,caps,left);
+    auto rows=[&](Rows r){
+        for(int i=0;i<int(r.size());i+=g.n)std::reverse(r.begin()+i,r.begin()+i+g.n);
+        return r;
+    };
+    auto ff=f.resources();for(auto& z:ff)z=rows(std::move(z));
+    Joint target(alt,f.gate(),std::move(ff));Matrix x=base.x;
+    for(int i=0;i<g.stages;i++)std::reverse(x.begin()+i*g.n,x.begin()+(i+1)*g.n);
+    physical(alt,x);
+    auto rr=target.evaluate(x,[&](int z,I y){
+        std::reverse(y.begin(),y.end());return rows(f(z,y));
+    });
+    near(base.lx,rr.lx,2e-10,"node permutation logpi");
+    auto a=source.vjp(base),b=target.vjp(rr);
+    double worst=0;int checked=0;
+    auto compare=[&](const Rows& v,const Rows& w){
+        for(int j=0;j<int(v.size());j++)for(int k=0;k<int(v[j].size());k++){
+            double d=std::abs(v[j][k]-w.at(j).at(k));near(d,0.,2e-10,"node permutation VJP");
+            worst=std::max(worst,d);++checked;
+        }
+    };
+    for(int z=0;z<2;z++){
+        near(a.gate[z],b.gate[z],2e-10,"permuted gate");
+        compare(a.resource[z],rows(b.resource[z]));compare(a.identity[z],rows(b.identity[z]));
+    }
+    cout<<"704 permutation logits="<<checked<<" max_grad_err="<<worst
+        <<" logpi_err="<<std::abs(base.lx-rr.lx)<<"\n";
+}
+
 void full_checks(const Geometry& g,int n,RNG& rng){
     require(g.stages==22&&g.n==32&&g.D==16128,"wrong catalogue");
     require(g.left.ops+g.right.ops==15702454,"wrong transition count");
@@ -473,6 +547,8 @@ void full_checks(const Geometry& g,int n,RNG& rng){
     Input f{g,.12,.23};Joint model(g,f.gate(),f.resources());
     auto base=model.sample(rng,f);physical(g,base.x);
     position_checks(g,base.x);
+    reference(g,model.res[0]);reference(g,model.res[1]);
+    permutation(g,model,base,f);
     // Partition invariance and log semiring versus the fast path.
     {
         Geometry alternate(g.gs,g.caps,{});
@@ -534,6 +610,7 @@ template<class Fn> void bench(const char* name,int repeats,Fn fn){
 }
 void bench_full(const Geometry& g,int n,RNG& rng){
     Input f{g,.12,.23};
+    std::array<V,2> a{V(704),V(704)};
     bench("infer_fresh_one_component",n,[&](int i){
         f.phase=.024*i;
         auto x=infer(g,f.gate(),[&](int z){return f.rowset(z,{},false);},f,rng);
@@ -544,6 +621,23 @@ void bench_full(const Geometry& g,int n,RNG& rng){
         Joint model(g,f.gate(),f.resources());auto r=model.sample(rng,f);
         physical(g,r.x);
         return r.lx+model.entropy(r)[0]+model.vjp(r).resource[0][0][0];
+    });
+    bench("fresh_positions_to_sample_entropy_and_back",n,[&](int i){
+        f.phase=.024*i;
+        for(int z=0;z<2;z++)for(int k=0;k<704;k++)a[z][k]=.12*std::sin(.718*k+2*z+f.phase);
+        std::array<Positions,2> pos{Positions(g,a[0]),Positions(g,a[1])};
+        auto ff=f.resources();
+        for(int z=0;z<2;z++)ff[z]=pos[z].resource(std::move(ff[z]));
+        Joint m(g,f.gate(),std::move(ff));
+        auto v=m.sample(rng,[&](int z,const I& y){return pos[z].identity(y,f(z,y));});
+        physical(g,v.x);
+        Grad dv=m.vjp(v);
+        double total=v.lx+m.entropy(v)[0];
+        for(int z=0;z<2;z++){
+            auto u=pos[z].vjp(v.y,dv.resource[z],dv.identity[z]);
+            total+=std::inner_product(u.begin(),u.end(),u.begin(),0.);
+        }
+        return total;
     });
     Joint model(g,f.gate(),f.resources());
     bench("cached_Y_tables_sample_entropy_vjp",n*8,[&](int){

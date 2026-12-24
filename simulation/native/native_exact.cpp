@@ -174,8 +174,14 @@ struct Stat {uint64_t events=0,stale=0,decisions=0,completed=0,timeouts=0;
 #ifdef REBUILD58
 #include "risk.hpp"
 #endif
+#ifdef REBUILD166_AUDIT
+#include "interface166.hpp"
+#endif
 class Engine{
 public:
+#ifdef REBUILD166_AUDIT
+ Ledger166 ledger166;
+#endif
 #ifdef REBUILD58
  RiskClock risk;
 #endif
@@ -282,6 +288,9 @@ public:
  array<double,136> overlap95{}, residence95{};
  array<double,22*32> dispatch95{};
  void change95(int idx,RequestId owner,int delta){
+#ifdef REBUILD166_AUDIT
+   ledger166.observe(now,R(owner),idx,delta,eligible,profile);
+#endif
    if(idx>=136 || watch95[0]<0)return;
    const Req& q=R(owner);
    int key=(START[q.service]+q.stage)*32+q.dest;
@@ -341,11 +350,17 @@ public:
  Flight121 flight121(const Req&q,int stage) const {
    auto expected=uint32_t(q.at/7200.);
 #ifdef REBUILD130_TAIL
-   // The 168-period study freezes the last frame for new background traffic.
-   if(expected>=168){
-     if(q.at<168*7200. || q.at>now || profile.frames.size()!=168)
+   // The formal horizon is 168. An isolated interface test may use a
+   // shorter scored window; the existing simulator freezes its last frame.
+#ifdef REBUILD166_AUDIT
+   const auto horizon=uint32_t(ledger166.horizon);
+#else
+   constexpr uint32_t horizon=168;
+#endif
+   if(expected>=horizon){
+     if(q.at<horizon*7200. || q.at>now || profile.frames.size()!=horizon)
        throw runtime_error("130 invalid settlement");
-     expected=167;
+     expected=horizon-1;
    }
 #endif
    if(q.state!=1 || q.dest<0 || q.dest>=32 || q.frame!=expected
@@ -360,7 +375,11 @@ public:
  void account121(const Req&q,int stage,bool dispatch){
    auto entry=flight121(q,stage);
 #ifdef REBUILD130_TAIL
+#ifdef REBUILD166_AUDIT
+   if(q.at>=ledger166.horizon*7200. && tail_checks130++==0)
+#else
    if(q.at>=168*7200. && tail_checks130++==0)
+#endif
      first_tail130={now,q.at,double(uint32_t(q.at/7200.)),double(q.frame),double(profile.frames.size())};
 #endif
    const int dst=entry.dst;

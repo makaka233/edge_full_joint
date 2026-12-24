@@ -77,3 +77,20 @@ extern "C" FAST_API int rebuild166_read(void* x,double* out,size_t length){
         put(meta);return 0;
     }catch(...){return -9;}
 }
+
+// Independent materialization of each queued job at the observation boundary.
+// No calls to settle(), no changes to service, dispatch or event ordering.
+extern "C" FAST_API int rebuild166_work(void* x,double* out,size_t n){
+    if(!x || !out || n!=168)return -1;
+    const auto& e=static_cast<simulation::Environment*>(x)->engine;
+    array<long double,168> w{};
+    for(int i=0;i<136;i++){
+        const auto& r=e.resources[i];
+        int p=i<32?i:i+32;
+        for(const auto& job:r.jobs)w[p]+=r.left(job,e.now-r.last);
+    }
+    for(const auto& q:e.ring_requests)if(q.state==1 && q.active_res>=32 && q.active_res<136)
+        w[32+q.dest]+=e.profile.frames.at(q.frame).work[STAGES[START[q.service]+q.stage]];
+    for(int i=0;i<168;i++)out[i]=double(w[i])/e.resources[i<32?i:i-32].cap;
+    return 0;
+}

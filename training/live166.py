@@ -30,7 +30,7 @@ def attach(env,arm=0):
     d = env.dll
     d.rebuild166_open.argtypes = [ct.c_void_p]
     d.rebuild129_select.argtypes = [ct.c_void_p,ct.c_int]
-    for fn in (d.rebuild166_read,d.rebuild30_audit):
+    for fn in (d.rebuild166_read,d.rebuild30_audit,d.rebuild166_work):
         fn.argtypes=[ct.c_void_p,DoublePtr,ct.c_size_t]
     checked(d.rebuild166_open(env.handle))
     checked(d.rebuild129_select(env.handle,arm))
@@ -144,3 +144,108 @@ def feedback(boundaries,periods):
                       "suffix return",1e-10,1e-10)
     return dict(status=status,cost=cost,failure=failure,increments=increments,
                 E2E_s=end.report.delay/end.report.arrived if status=="settled" and end.report.arrived else None)
+
+def check_frame(cat,frame):
+    require(frame.shape==(157,) and np.isfinite(frame).all() and (frame>0).all(),"resource dimensions")
+    sid = cat.stages[:,0].astype(int)
+    a,b = frame[96:104][sid],frame[104:112][sid]
+    work,inputs = cat.stages[:,3:5].T
+    header = np.where(cat.stages[:,1]+1==cat.stages[:,2],512.e-6,0.)
+    dynamic = np.where(cat.stages[:,1]==0,inputs,header+(inputs-header)*a)
+    match(frame[112:134],work*a*b,"current work",1e-14,1e-14)
+    match(frame[134:156],dynamic,"current input",1e-14,1e-14)
+    same(frame[156],frame[112:134].min(),"reference work")
+
+
+def boundary_observation(env,b,prior):
+    """Complete past bins and current queues only. Never invoked after stop."""
+    require(not b.stop and b.report.time%GS==0,"observation outside live boundary")
+    obs,n = env.observe()
+    k = int(b.report.time/GS)
+    require(n==min(24,8*k) and obs.shape==(13160,),"history extent")
+    rates = obs[:6144].reshape(24,32,8)
+    area = obs[7016:].reshape(24,32,8)
+    require(np.isnan(rates[n:]).all() and np.isnan(area[n:]).all(),"missing history semantics")
+    match(rates[:n]*900,b.values["bins"][:n],"per-access service counts",0,1e-9)
+    old = obs[6144:6848].reshape(CELL)
+    if k:
+        same(old,b.values["installed"],"observed prior deployment")
+        same(round(900*rates[:8].sum()),b.report.arrived-prior.report.arrived,"new arrivals")
+        match(900*area[:8].sum(),b.risk["area"]-prior.risk["area"],"cohort bin area",1e-7,.001)
+    else:
+        require(np.isnan(old).all() and not b.meta["ready"],"uninitialized deployment")
+    match(obs[6848:7016],buffer(env,env.dll.rebuild166_work,168),"per-resource residual seconds",1e-8,1e-6)
+    return obs,n
+
+
+def state(cat,obs,n,b,prior,periods,dtype):
+    """AP demand indexed by service. Pending work is indexed by current stage
+    and actual destination, or by access point until wireless completion.
+    """
+    import torch
+    from agents.deployment.network165 import History
+    require(not b.stop and b.report.time<periods*GS,"no action during settlement")
+    check_frame(cat,b.frame)
+    def tensor(v):
+        return torch.tensor(v,dtype=dtype)
+    sid = cat.stages[:,0].astype(int)
+    cells = np.zeros((22,32,7))
+    pressure = np.zeros(136)
+    if n:
+        rates = obs[:6144].reshape(24,32,8)[:n]
+        cells[:,:,0] = rates[0].T[sid]
+        cells[:,:,1] = rates[1:].mean(0).T[sid]
+        cells[:,:,2] = 1
+        cells[:,:,5] = obs[6144:6848].reshape(CELL)
+        cells[:,:,6] = 1
+        pressure = (b.values["shared"]-prior.values["shared"])/(b.report.time-prior.report.time)
+    cells[:,:,3] = np.log1p(b.values["live"])
+    cells[:,:,4] = np.log1p(b.values["age"])
+    cpu = np.column_stack((np.log1p(obs[6848:6880]+obs[6880:6912]),pressure[:32]))
+    links = np.column_stack((np.log1p(obs[6912:7016]),pressure[32:]))
+    clock = [b.risk["area"]/AREA_LIMIT,b.risk["high"]/3600,1-b.report.time/(periods*GS)]
+    output = cat.stages[:,5].copy()
+    ongoing = np.where(cat.stages[:,1]+1<cat.stages[:,2])[0]
+    output[ongoing] = b.frame[134+ongoing+1]
+    demand = np.column_stack((b.frame[112:134],b.frame[134:156],output))
+    return History(*(tensor(v) for v in (cells,cpu,links,clock,b.frame[:32],demand)))
+
+
+def targets(before,after,x):
+    """Event-specific labels. No future information is used to score x."""
+    elapsed = after.report.time-before.report.time
+    require(elapsed>0 and not before.stop,"invalid exposure")
+    same(after.values["installed"],x,"executed matrix differs")
+    delta = {k:after.values[k]-before.values[k] for k in
+             ("flow","finish","live","radio","entered","planned","suffix","wire","shared_wire","busy","shared")}
+    same(delta["flow"],delta["finish"]+delta["live"]-delta["radio"],"interval dispatch")
+    same(delta["entered"],delta["planned"]-delta["suffix"],"interval wire")
+    require((delta["flow"][x==0]==0).all(),"new dispatch to undeployed destination")
+    require((delta["shared"]>=-1e-9).all() and (delta["busy"]<=elapsed+1e-8).all()
+            and (delta["shared"]<=delta["busy"]+1e-8).all(),"shared duration bounds")
+    wire = delta["wire"]
+    require((wire>=-1e-7).all() and (delta["shared_wire"]<=wire+1e-7).all(),"wire duration bounds")
+    # A cell with no wired job exposure has no conditional path-pressure label.
+    use = wire>0
+    pressure = np.divide(delta["shared_wire"],wire,where=use,out=np.zeros(CELL))
+    require((pressure>=-1e-7).all() and (pressure<=1+1e-7).all(),"path pressure bounds")
+    y = np.stack((delta["flow"]/elapsed,np.broadcast_to(delta["shared"][:32]/elapsed,CELL),
+                  pressure,delta["live"]/elapsed),axis=-1)
+    observed = np.ones_like(y,dtype=bool)
+    observed[:,:,2] = use
+    mask = (x[:,:,None,None]==np.arange(2)[None,None,:,None]) & observed[:,:,None,:]
+    require(np.isfinite(y).all() and not mask.all(2).any(),"label alignment")
+    return y,mask,delta
+
+
+def measured_loss(prediction,y,mask):
+    """Diagnostic per-channel MSE. Never backfill counterfactuals or missing exposure."""
+    import torch
+    pred = prediction[...,:8].reshape(22,32,2,4)
+    actual = torch.as_tensor(y,dtype=pred.dtype).unsqueeze(2).expand_as(pred)
+    valid = torch.as_tensor(mask,dtype=torch.bool)
+    out = []
+    for k in range(4):
+        diff = (pred[...,k]-actual[...,k])[valid[...,k]]
+        out.append(diff.square().mean() if diff.numel() else None)
+    return out

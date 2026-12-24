@@ -8,7 +8,7 @@ on:
       - 'training/live166.py'
       - 'training/environment.py'
       - 'agents/deployment/joint164.hpp'
-      - 'tests/*166.py'
+      - 'tests/live166_check.py'
       - 'simulation/native/**'
       - 'training/verify166.py'
       - 'training/deployment.py'
@@ -32,7 +32,7 @@ jobs:
             agents/deployment
             simulation/native
             training
-            tests/*166.py
+            tests/live166_check.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:

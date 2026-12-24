@@ -52,6 +52,57 @@ class State:
                    links.astype(np.float32), work.astype(np.float32), caps.astype(int))
 
 
+class ResourceCounts(nn.Module):
+    """Predict multiplicities on anonymous budgets with no physical host labels."""
+    def __init__(self, catalog, dim):
+        super().__init__()
+        specs = catalog.stages
+        self.register_buffer("service", torch.tensor(specs[:, 0], dtype=torch.long))
+        self.register_buffer("spec", torch.tensor(specs[:, [1, 2, 6, 7]] /
+                             [2, 3, 24, 328], dtype=torch.float32))
+        self.stage = nn.Sequential(nn.Linear(10, dim), nn.SiLU(), nn.Linear(dim, dim), nn.SiLU())
+        self.cover = nn.Sequential(nn.Linear(dim+2, dim), nn.SiLU(), nn.Linear(dim, 1))
+        self.copy = nn.Sequential(nn.Linear(dim+7, dim), nn.SiLU(), nn.Linear(dim, 1))
+        self.end = nn.Sequential(nn.Linear(dim+2, dim), nn.SiLU(), nn.Linear(dim, 1))
+
+    def forward(self, states):
+        summaries = []
+        for s in states:
+            recent = s.history[max(0, s.valid-8):s.valid]
+            stats = np.log1p(np.expm1(recent).mean(0).sum(0)) if s.valid else np.zeros((8, 2))
+            summaries.append(stats)
+        w = torch.tensor(np.stack([s.work for s in states]))
+        h = torch.tensor(np.stack(summaries), dtype=w.dtype)[:, self.service]
+        valid = w.new_tensor([s.valid/24 for s in states])[:, None, None].expand(-1, 22, 1)
+        cpu = w.new_tensor([s.nodes[:, 0].mean() for s in states])[:, None, None].expand_as(valid)
+        return self.stage(torch.cat([self.spec.expand(len(states), -1, -1), w, h, valid, cpu], -1))
+
+    def allocate(self, features, remaining, counts):
+        quantity = torch.stack([counts.log1p(), counts.reciprocal(), counts.eq(1).float()], -1)
+        static = torch.cat((features, quantity), -1)[:, :, None].expand(-1, -1, 32, -1)
+        left = remaining[:, None].expand(-1, 22, -1, -1)
+        slack = left - self.spec[None, :, None, 2:]
+        add = self.copy(torch.cat([static, left, slack], -1)).squeeze(-1).transpose(1, 2)
+        end = self.end(torch.cat([features.mean(1)[:, None].expand(-1, 32, -1), remaining], -1))
+        return torch.cat([add, end], -1)
+
+
+class DirectAgentD(nn.Module):
+    """Disjoint networks. Only the second one sees physical identities."""
+    def __init__(self, catalog, routes, seed, dim=24):
+        super().__init__()
+        torch.manual_seed(seed)
+        self.register_buffer("need", torch.tensor(catalog.stages[:, 6:8], dtype=torch.long))
+        self.quantity = ResourceCounts(catalog, dim)
+        self.placement = PhysicalPlacement(catalog, routes, dim=dim)
+
+    @torch.no_grad()
+    def act(self, obs, valid, frame, key):
+        from .distribution import direct_sample
+        return direct_sample(self, [State.read(obs, valid, frame)], [key])[0][0]
+
+
+
 class Attention(nn.Module):
     """GATv2 with edge messages. Indices are (receiver, sender)."""
     def __init__(self, dim, edge):
@@ -259,3 +310,149 @@ class BlockAgentD(nn.Module):
         if not all(torch.isfinite(v).all() for v in finite):
             raise ArithmeticError("nonfinite block policy")
         return gates, rank, value
+
+
+class PhysicalPlacement(nn.Module):
+    """Graph scores for physical hosts conditional on a complete replica plan.
+
+    State encoding runs once per matrix. Each logits call reads the actual
+    partial matrix and scores all hosts; the caller owns feasibility/sampling.
+    CPU-proportional sharing is an approximate feature, not the native dispatch
+    rule. No fixed preference, optimizer, host selection or repair lives here.
+    """
+
+    def __init__(self, catalog, routes, dim=32):
+        super().__init__()
+        stages, paths = np.asarray(catalog.stages), np.asarray(routes)
+        band = np.asarray(catalog.links)[:, 2]
+        if stages.shape != (22, 8) or paths.shape != (32, 32, 104):
+            raise ValueError("expected the current deployment catalog")
+        if (not np.isfinite(paths).all() or (paths < 0).any()
+                or not np.isfinite(band).all() or (band <= 0).any()):
+            raise ValueError("invalid directed physical routes")
+        service = stages[:, 0].astype(int)
+        if not np.array_equal(service, stages[:, 0]) or ((service < 0) | (service > 7)).any():
+            raise ValueError("invalid service identifiers")
+        self.register_buffer("need", torch.tensor(stages[:, 6:8], dtype=torch.float32))
+        self.register_buffer("service", torch.tensor(service, dtype=torch.long))
+        self.register_buffer("spec", torch.tensor(stages[:, [1, 2, 6, 7]]/[2, 3, 24, 328], dtype=torch.float32))
+        self.register_buffer("service_code", F.one_hot(self.service, 8).float())
+        self.register_buffer("paths", torch.tensor(paths, dtype=torch.float32))
+        self.register_buffer("path_seconds", torch.tensor((paths/band).sum(-1), dtype=torch.float32))
+        same = service[:, None] == service[None, :]
+        offset = stages[None, :, 1]-stages[:, None, 1]
+        self.register_buffer("chain_edges", torch.tensor(np.stack((same, offset*same), -1), dtype=torch.float32))
+        self.register_buffer("predecessor", torch.arange(22).sub(1).clamp_min(0))
+        self.register_buffer("successor", torch.arange(22).add(1).clamp_max(21))
+        self.register_buffer("has_predecessor", torch.tensor(stages[:, 1] > 0))
+        self.register_buffer("has_successor", torch.tensor(stages[:, 1]+1 < stages[:, 2]))
+        self.node_input = nn.Sequential(nn.Linear(5+32+1, dim), nn.SiLU())
+        self.stage_input = nn.Sequential(nn.Linear(4+2+8+4+1+1, dim), nn.SiLU())
+        self.network = Attention(dim, 2)
+        self.chain = Attention(dim, 2)
+        self.pair = nn.Sequential(nn.Linear(2*dim+8, dim), nn.SiLU(), nn.LayerNorm(dim))
+        self.score = nn.Sequential(nn.Linear(2*dim+20, dim), nn.SiLU(), nn.Linear(dim, 1))
+        nn.init.normal_(self.score[-1].weight, std=.01)
+        nn.init.zeros_(self.score[-1].bias)
+
+    def forward(self, states, counts):
+        if not states:
+            raise ValueError("empty placement state batch")
+        device, dtype = self.need.device, self.need.dtype
+        batch = lambda name: torch.as_tensor(np.stack([getattr(s, name) for s in states]), device=device, dtype=dtype)
+        counts = torch.as_tensor(counts, device=device, dtype=dtype)
+        if (counts.shape != (len(states), 22) or not torch.isfinite(counts).all()
+                or (counts < 1).any() or (counts > 32).any() or not torch.equal(counts, counts.round())):
+            raise ValueError("expected complete integer replica counts in [1,32]")
+        features, spatial = [], []
+        for state in states:
+            if not 0 <= state.valid <= 24 or state.history.shape != (24, 32, 8, 2):
+                raise ValueError("invalid available demand history")
+            if state.valid:
+                recent = state.history[max(0, state.valid-8):state.valid]
+                if not np.isfinite(recent).all() or (recent < 0).any():
+                    raise ValueError("invalid observed history")
+                features.append(np.concatenate((recent[-1], recent.mean(0)), -1))
+                spatial.append(np.expm1(recent[..., 0]).mean(0))
+            else:
+                features.append(np.zeros((32, 8, 4), np.float32))
+                spatial.append(np.zeros((32, 8), np.float32))
+        hist = torch.as_tensor(np.stack(features), device=device, dtype=dtype)
+        rates = torch.as_tensor(np.stack(spatial), device=device, dtype=dtype)
+        nodes, work, links, previous, caps = (batch(name) for name in ("nodes", "work", "links", "previous", "caps"))
+        if (not all(torch.isfinite(v).all() for v in (nodes, work, links, previous, caps, rates))
+                or (nodes[:, :, 0] <= 0).any() or (caps <= 0).any() or (work < 0).any() or (links < 0).any()):
+            raise ValueError("invalid decision-time physical state")
+        valid = torch.tensor([s.valid/24 for s in states], device=device, dtype=dtype)
+        n = len(states)
+        path_load = torch.einsum("ijl,bl->bij", self.paths, links)
+        path = torch.stack((self.path_seconds.expand(n, -1, -1)*1000, path_load), -1)
+        hosts = self.node_input(torch.cat((nodes, hist.flatten(2), valid[:, None, None].expand(-1, 32, 1)), -1))
+        hosts = self.network(hosts, path.transpose(1, 2))
+        stages = self.stage_input(torch.cat((self.spec.expand(n, -1, -1), work,
+                                             self.service_code.expand(n, -1, -1), hist.mean(1)[:, self.service],
+                                             counts[..., None]/32, valid[:, None, None].expand(-1, 22, 1)), -1))
+        stages = self.chain(stages, self.chain_edges)
+        ingress = rates.transpose(1, 2)[:, self.service]
+        demand = ingress.sum(-1)*work[:, :, 0]
+        ingress = ingress/ingress.sum(-1, keepdim=True).clamp_min(1e-8)
+        access = torch.einsum("bsi,bijc->bsjc", ingress, path)
+        pair = self.pair(torch.cat((hosts[:, None].expand(-1, 22, -1, -1),
+                                    stages[:, :, None].expand(-1, -1, 32, -1),
+                                    hist.transpose(1, 2)[:, self.service], previous[..., None],
+                                    valid[:, None, None, None].expand(-1, 22, 32, 1), access), -1))
+        return dict(pair=pair, stages=stages, nodes=nodes, cpu=nodes[:, :, 0]*25,
+                    caps=caps, work=work, demand=demand, counts=counts, path_load=path_load)
+
+    def logits(self, context, stage, matrix):
+        """Finite raw scores for all hosts, including hosts masked by the caller."""
+        device, dtype = self.need.device, self.need.dtype
+        n = context["pair"].shape[0]
+        stage = torch.as_tensor(stage, device=device)
+        matrix = torch.as_tensor(matrix, device=device, dtype=dtype)
+        if stage.shape != (n,) or stage.dtype != torch.long or ((stage < 0) | (stage >= 22)).any():
+            raise ValueError("expected one integer stage index per state")
+        if matrix.shape != (n, 22, 32) or not ((matrix == 0) | (matrix == 1)).all():
+            raise ValueError("expected actual binary deployment prefixes")
+        batch = torch.arange(n, device=device)
+        rows = matrix[batch, stage]
+        cpu = context["cpu"]
+        row_count, node_count = matrix.sum(-1), matrix.sum(1)
+        planned = context["counts"][batch, stage, None]
+        remaining = context["caps"]-matrix.transpose(1, 2) @ self.need
+        available_cpu = (matrix*cpu[:, None]).sum(-1)
+        # Approximate proportional sharing, never a fixed action preference.
+        duty = torch.where(row_count > 0, context["demand"]/available_cpu.clamp_min(1e-8), 0.)
+        pressure = (matrix*duty[..., None]).sum(1)
+        own_capacity = available_cpu[batch, stage, None]
+        added_capacity = own_capacity+cpu*(1-rows)
+        added_duty = context["demand"][batch, stage, None]/added_capacity.clamp_min(1e-8)
+        other_pressure = (pressure-rows*duty[batch, stage, None]).clamp_min(0)
+        colocated = matrix.transpose(1, 2) @ context["stages"]
+        colocated = colocated/node_count.clamp_min(1)[..., None]
+
+        predecessor, successor = self.predecessor[stage], self.successor[stage]
+        prev = matrix[batch, predecessor]*self.has_predecessor[stage, None]
+        following = matrix[batch, successor]*self.has_successor[stage, None]
+        prev_n, next_n = prev.sum(-1, keepdim=True), following.sum(-1, keepdim=True)
+        prev, following = prev/prev_n.clamp_min(1), following/next_n.clamp_min(1)
+        prev_seconds = prev @ self.path_seconds
+        next_seconds = torch.einsum("ij,bj->bi", self.path_seconds, following)
+        prev_load = torch.einsum("bi,bij->bj", prev, context["path_load"])
+        next_load = torch.einsum("bij,bj->bi", context["path_load"], following)
+        work = context["work"][batch, stage]
+        next_payload = context["work"][batch, successor, 1, None]*100
+        expand = lambda value: value.expand(-1, 32)
+        scalar = torch.stack((rows,
+                              expand(row_count[batch, stage, None]/planned), expand(planned/32), node_count/22,
+                              remaining[..., 0]/32, remaining[..., 1]/400,
+                              expand(own_capacity/cpu.sum(-1, keepdim=True)), added_capacity/cpu.sum(-1, keepdim=True),
+                              pressure.log1p(), added_duty.log1p(),
+                              expand((prev_n > 0).to(dtype)), expand((next_n > 0).to(dtype)),
+                              prev_seconds*work[:, 1, None]*1000, next_seconds*next_payload*10,
+                              prev_load.log1p(), next_load.log1p(), context["nodes"][..., 3], context["nodes"][..., 4],
+                              other_pressure.log1p(), work[:, 0, None]/cpu*10), -1)
+        score = self.score(torch.cat((context["pair"][batch, stage], colocated, scalar), -1)).squeeze(-1)
+        if not torch.isfinite(score).all():
+            raise ArithmeticError("nonfinite physical placement scores")
+        return score

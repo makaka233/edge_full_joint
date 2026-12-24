@@ -437,3 +437,121 @@ def block_sample(model, states, keys, frozen=False):
         raw.flags.writeable = False
         actions.append(Action(raw, lp))
     return actions, decision
+
+
+
+def _direct_counts(model, states, seeds):
+    """Sample the resource plan without consulting the spatial graph."""
+    b = len(states)
+    ids = torch.arange(b)
+    needs = model.need
+    raw = torch.tensor(np.stack([s.caps for s in states]), dtype=torch.long)
+    if ((raw[:, None] >= needs[None, :, None]).all(-1).sum(-1) < len(needs)).any():
+        raise ValueError("coverage theorem does not apply to this catalog")
+    caps = raw.gather(1, (raw[..., 0]*10000+raw[..., 1]).argsort(1)[..., None].expand_as(raw))
+    norm = torch.tensor([24., 328.])
+    rng = [np.random.default_rng(key) for key in seeds]
+    order = torch.tensor(np.stack([r.permutation(22) for r in rng]))
+    hidden = model.quantity(states)
+    left = caps.clone()
+    bits = torch.zeros(b, 32, 22, dtype=torch.bool)
+    lp = []
+    def sample(logits, allowed):
+        scores = logits.double().masked_fill(~allowed, -torch.inf)
+        noise = torch.from_numpy(np.stack([r.gumbel(size=tuple(scores.shape[1:])) for r in rng]))
+        choice = (scores.detach()+noise).argmax(-1)
+        selected = scores.log_softmax(-1).gather(-1, choice[..., None]).squeeze(-1)
+        if not torch.isfinite(selected).all():
+            raise ArithmeticError("nonfinite quantity likelihood")
+        lp.append(selected.reshape(b, -1).sum(-1))
+        return choice
+
+    # One mandatory demand per stage. The ordering is independent of the policy.
+    for i in order.T:
+        face = hidden[ids, i][:, None].expand(-1, 32, -1)
+        logits = model.quantity.cover(torch.cat((face, left/norm), -1)).squeeze(-1)
+        slot = sample(logits, (left >= needs[i][:, None]).all(-1))
+        left[ids, slot] -= needs[i]
+        bits[ids, slot, i] = True
+    active = torch.ones(b, 32, dtype=torch.bool)
+    # Parallel continuation decisions per anonymous budget. No global K limit.
+    for _ in range(23):
+        can = (~bits) & (left[:, :, None] >= needs).all(-1) & active[..., None]
+        if not can.any():
+            break
+        logits = model.quantity.allocate(hidden, left/norm, bits.sum(1).float())
+        pick = sample(logits, torch.cat((can, torch.ones_like(active[..., None])), -1))
+        active = pick != 22
+        added = F.one_hot(pick, 23)[..., :22]
+        bits |= added.bool()
+        left -= added @ needs
+    if (left < 0).any() or (bits.sum(1) == 0).any():
+        raise ArithmeticError("invalid anonymous multiplicities")
+    return raw, caps, bits.transpose(1, 2).long(), torch.stack(lp, 1).sum(1)
+
+
+def direct_path(model, states, keys):
+    """One stochastic forward pass. Replaying fixed independent keys retains gradients."""
+    if not states or len(states) != len(keys):
+        raise ValueError("one key per state is required")
+    # Paired cold episodes share the quantity noise only. Both trajectories count.
+    qkeys = [[*k[:-1], k[-1]//2, 0] for k in keys]
+    loc = [np.random.default_rng([*k, 1]) for k in keys]
+    order = torch.tensor(np.stack([np.random.default_rng([*k, 2]).permutation(22) for k in qkeys]))
+    caps, anonymous, plan, qlp = _direct_counts(model, states, qkeys)
+    counts = plan.sum(2)
+    context = model.placement(states, counts)
+    b = len(states)
+    ids = torch.arange(b)
+    physical = caps.clone()
+    latent = anonymous.clone()
+    matrix = torch.zeros(b, 22, 32)
+    plp, freedom = [], []
+    for stage in order.T:
+        # Each resource class requests an *integer number*. No abstract column
+        # has a physical identity. Recompute classes after each assignment.
+        group = (physical[:, :, None] == physical[:, None]).all(-1)
+        equal = (physical[:, :, None] == latent[:, None]).all(-1)
+        row = plan[ids, stage]
+        k = (equal * row[:, None]).sum(2)
+        if not torch.equal(equal.sum(2), group.sum(2)):
+            raise ArithmeticError("resource histograms diverged")
+        logits = model.placement.logits(context, stage, matrix.clone()).double()
+        if not torch.isfinite(logits).all():
+            raise ArithmeticError("invalid physical logits")
+        noise = torch.from_numpy(np.stack([r.gumbel(size=32) for r in loc]))
+        rank = (logits.detach()+noise).argsort(1, descending=True).argsort(1)
+        earlier = rank[:, None, :] < rank[:, :, None]
+        selected = (earlier & group).sum(2) < k
+        # Use the ordered top-k likelihood within each class. Whole classes
+        # are deterministic and the unobserved ordering integrates to one.
+        eligible = group & ~earlier
+        denominator = torch.logsumexp(logits[:, None].masked_fill(~eligible, -torch.inf), 2)
+        choice = selected & (k < group.sum(2))
+        plp.append(((logits-denominator)*choice).sum(1))
+        freedom.append(choice.sum(1))
+        if not torch.equal(selected.sum(1), counts[ids, stage]):
+            raise ArithmeticError("physical choice changed multiplicity")
+        matrix[ids, stage] = selected.float()
+        need = model.need[stage][:, None]
+        physical -= selected[:, :, None]*need
+        latent -= row[..., None]*need
+    use = matrix.long().transpose(1, 2) @ model.need
+    if (use > caps).any() or not torch.equal(matrix.long().sum(2), counts):
+        raise ArithmeticError("direct decision failed final audit")
+    return (matrix.byte(), qlp, torch.stack(plp, 1).sum(1), torch.stack(freedom, 1).sum(1),
+            plan.byte())
+
+
+@torch.no_grad()
+def direct_sample(model, states, keys):
+    matrices, qlp, plp, freedom, plan = direct_path(model, states, keys)
+    actions, records = [], []
+    for i, matrix in enumerate(matrices.numpy()):
+        matrix.flags.writeable = False
+        actions.append(Action(matrix, float(qlp[i]+plp[i])))
+        records.append(dict(key=list(map(int, keys[i])), quantity_lp=float(qlp[i]),
+                            placement_lp=float(plp[i]), free_placements=int(freedom[i]),
+                            counts=matrix.sum(1).tolist(), plan=np.packbits(plan[i].numpy()).tobytes().hex(),
+                            emitted=np.packbits(matrix).tobytes().hex()))
+    return actions, dict(records=records)

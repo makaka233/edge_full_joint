@@ -644,9 +644,140 @@ def block_evaluate(run, evaluation_config):
     return folder
 
 
+def direct_model(devices, cfg, seed):
+    from agents.deployment.actor import DirectAgentD
+    return DirectAgentD(devices[1], devices[2], seed, dim=cfg["dim"])
+
+
+def direct_metrics(rows):
+    from training.deployment_feedback import population_accounting
+    from training.learning import direct_return
+    steps = [s for r in rows for s in r["steps"] if s["policy_called"]]
+    report = population_accounting(rows)
+    if any(s["packed"] != s["policy"]["emitted"] or s["copies"] != s["policy"]["counts"]
+           for s in steps):
+        raise ArithmeticError("policy and executed matrix differ")
+    return dict(**report, reward=(float(np.mean([direct_return(r, r["horizon"]) for r in rows]))
+                                  if not report["outcomes"]["interrupted"] else None),
+                decisions=len(steps), copies=float(np.mean([sum(s["copies"]) for s in steps])),
+                single=float(np.mean([s["copies"].count(1) for s in steps])),
+                per_stage=np.mean([s["copies"] for s in steps], 0).tolist(),
+                free_placements=float(np.mean([s["policy"]["free_placements"] for s in steps])),
+                severe=sum(r["severe"] for r in rows)/len(rows),
+                under_one=sum(r["status"] in ("window","settled") and r["sum_s"] < 1
+                              for r in rows)/len(rows))
+
+
+def direct_run(path, source=None):
+    from training.rollout import direct_rollout
+    from training.learning import direct_update
+    cfg = json.loads(path.read_bytes())
+    devices = setup(cfg)
+    root = Path("runs/results")/cfg["experiment"]
+    if cfg["experiment"] != "REBUILD160":
+        raise ValueError("wrong experiment")
+    held = cfg["development"] + cfg["test"] + cfg["acceptance"] + [cfg["repeat"]]
+    train = range(cfg["train_start"], cfg["train_start"] + cfg["updates"]*cfg["scenes"])
+    if (len(set(held)) != len(held) or any(s in train for s in held) or
+            cfg["draws"] < 4 or cfg["draws"]%2 or len(set(cfg["seeds"])) != len(cfg["seeds"])):
+        raise ValueError("invalid experimental split or draw groups")
+    if source:
+        original = json.loads((source/"status.json").read_bytes())
+        if original["state"] != "completed" or original["config"] != cfg:
+            raise ValueError("requires completed training under the same protocol")
+        folder = source/"acceptance"
+    else:
+        folder = root/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
+    folder.mkdir(parents=True, exist_ok=False)
+    print(folder, flush=True)
+    start = time.monotonic()
+    meta = dict(version=identity(), config=cfg, config_sha256=sha(path), pid=os.getpid(),
+                state="running", calls=0, initial={}, final={}, evaluation=bool(source))
+
+    def save():
+        meta["elapsed"] = time.monotonic()-start
+        write(folder/"status.json", meta)
+
+    def reserve(n):
+        meta["calls"] += n
+        save()
+
+    def run_batch(tag, scenes, draws, horizon, stream, opts=None):
+        meta["current"] = tag
+        save()
+        def progress(rows):
+            write(folder/"latest.json", dict(tag=tag, rows=rows))
+        rows, transitions = direct_rollout(devices[0], pool, model, scenes, horizon, stream,
+                                            reserve, draw=draws, progress=progress)
+        metrics = direct_metrics(rows)
+        if opts:
+            metrics.update(direct_update(model, opts, rows, transitions, horizon))
+        metrics["tag"] = tag
+        write(folder/(tag+".json"), dict(rows=rows, metrics=metrics))
+        with (folder/"metrics.jsonl").open("a", encoding="utf8") as f:
+            print(json.dumps(metrics, allow_nan=False), file=f)
+        meta.update(last=metrics, current=None)
+        save()
+        print(tag, "calls", meta["calls"], "weighted residence", metrics["observed_residence_per_arrival_s"],
+              "risk", metrics["protected_stop_fraction"], "copies", metrics["copies"], flush=True)
+
+    save()
+    try:
+        with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool:
+            for seed in cfg["seeds"]:
+                model = direct_model(devices, cfg, seed)
+                meta["initial"][str(seed)] = fingerprint(model)
+                if source:
+                    if fingerprint(model) != original["initial"][str(seed)]:
+                        raise ValueError("fresh model mismatch")
+                    model.eval()
+                    run_batch(f"{seed}-initial", cfg["acceptance"], 0, 168, 16005)
+                    direct_load(source, original, seed, model)
+                    run_batch(f"{seed}-final", cfg["acceptance"], 0, 168, 16005)
+                    run_batch(f"{seed}-repeat", [cfg["repeat"]]*8, list(range(0, 16, 2)), 4, 16006)
+                    continue
+                optimizers = (torch.optim.Adam(model.quantity.parameters(), lr=cfg["quantity_lr"]),
+                              torch.optim.Adam(model.placement.parameters(), lr=cfg["placement_lr"]))
+                for step in range(cfg["updates"]+1):
+                    if step in cfg["checkpoints"]:
+                        model.eval()
+                        run_batch(f"{seed}-dev-{step:04d}", cfg["development"], 0, cfg["dev_horizon"], 16002)
+                    if step == cfg["updates"]:
+                        break
+                    model.train()
+                    offset = cfg["train_start"]+step*cfg["scenes"]
+                    scenes = [offset+i for i in range(cfg["scenes"]) for _ in range(cfg["draws"])]
+                    draws = list(range(cfg["draws"]))*cfg["scenes"]
+                    run_batch(f"{seed}-train-{step+1:04d}", scenes, draws, cfg["horizon"], 16001+seed, optimizers)
+                final = folder/f"{seed}-final.pt"
+                torch.save(model.state_dict(), final)
+                meta["final"][str(seed)] = dict(parameter_hash=fingerprint(model), sha256=sha(final))
+                model.eval()
+                run_batch(f"{seed}-test", cfg["test"], 0, 4, 16003)
+        meta.update(state="completed")
+    except BaseException as exc:
+        meta.update(state="interrupted", error=repr(exc))
+        raise
+    finally:
+        save()
+    return folder
+
+
+def direct_load(folder, status, seed, model):
+    weights = folder/f"{seed}-final.pt"
+    final = status["final"][str(seed)]
+    if status["state"] != "completed" or sha(weights) != final["sha256"]:
+        raise ValueError("incomplete training or changed weights")
+    model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
+    if fingerprint(model) != final["parameter_hash"]:
+        raise ValueError("model parameters do not match recorded final update")
+    model.eval()
+
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "train-direct", "predict-direct", "evaluate-direct"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -655,6 +786,21 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command in ("train-direct", "evaluate-direct"):
+        if args.input or args.seed is not None or args.draw or bool(args.run) != (args.command == "evaluate-direct"):
+            parser.error("training is always fresh, evaluation requires --run")
+        print(direct_run(args.config, args.run))
+        return
+    if args.command == "predict-direct":
+        if args.run is None or args.input is None or args.seed is None:
+            parser.error("provide --run --input --seed")
+        status = json.loads((args.run/"status.json").read_bytes())
+        model = direct_model(setup(status["config"]), status["config"], args.seed)
+        direct_load(args.run, status, args.seed, model)
+        with np.load(args.input, allow_pickle=False) as data:
+            action = model.act(data["obs"], int(data["valid"]), data["frame"], [16004, args.seed, 0, 2*args.draw])
+        print(json.dumps(dict(matrix=action.action.tolist(), path_logp=action.logp)))
+        return
     if args.command == "evaluate-block":
         if args.run is None or args.input or args.seed is not None or args.draw:
             parser.error("evaluate-block requires --run and the complete registered evaluation population")

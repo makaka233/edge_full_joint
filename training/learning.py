@@ -500,3 +500,63 @@ def actual_constraint_terms(optional, coverage_onehot, gates, need, caps):
     coverage_excess1 = ((coverage_used0+extra)/limit-1).clamp_min(0)
     coverage_delta = ((coverage_excess1-coverage_excess0).sum(-1)*active[:, :, None]).sum(1)
     return cost, optional_delta, coverage_delta, gate_delta
+
+
+
+def direct_return(row, horizon):
+    """One bounded terminal reward, never a fabricated suffix after risk."""
+    if row["status"] == "risk":
+        return -1. + .5*min(row["seconds"]/(horizon*7200), 1.)
+    if row["status"] not in ("window", "settled") or row["arrivals"] <= 0:
+        raise ValueError("missing complete observation or no scored arrivals")
+    return 1./(1.+math.log1p(row["area"]/row["arrivals"]))
+
+
+def direct_credit(rows, horizon):
+    """Nested leave-one-out baselines. No ranking or selecting rollouts."""
+    outcomes = {(r["seed"], r["rep"]):direct_return(r, horizon) for r in rows}
+    if len(outcomes) != len(rows):
+        raise ValueError("duplicate episode key")
+    advantages = {}
+    for r in rows:
+        s, d = r["seed"], r["rep"]
+        different = [v for (scenario,draw),v in outcomes.items() if scenario == s and draw//2 != d//2]
+        if not different or (s,d^1) not in outcomes:
+            raise ValueError("training needs at least two paired quantity draws per scenario")
+        peer = next(x for x in rows if x["seed"] == s and x["rep"] == (d^1))
+        if r["steps"][0]["policy"]["plan"] != peer["steps"][0]["policy"]["plan"]:
+            raise ArithmeticError("cold matched quantity plans diverged")
+        reward = outcomes[s,d]
+        advantages[s,d] = (reward-float(np.mean(different)), reward-outcomes[s,d^1])
+        r["credit"] = dict(reward=reward, quantity=advantages[s,d][0], placement=advantages[s,d][1])
+    return advantages
+
+
+def direct_update(model, optimizers, rows, transitions, horizon):
+    """On-policy REINFORCE, with separate gradients and Adam states."""
+    from agents.deployment.distribution import direct_path
+    advantages = direct_credit(rows, horizon)
+    for opt in optimizers:
+        opt.zero_grad(set_to_none=True)
+    # Recreate the original batch shapes and keys exactly, before any update.
+    for period in sorted(set(t["period"] for t in transitions)):
+        batch = [t for t in transitions if t["period"] == period]
+        saved = [t["policy"] for t in batch]
+        matrix, qlp, plp, _, plan = direct_path(model, [t["state"] for t in batch],
+                                               [item["key"] for item in saved])
+        for i, item in enumerate(saved):
+            if (np.packbits(matrix[i].numpy()).tobytes().hex() != item["emitted"] or
+                    np.packbits(plan[i].numpy()).tobytes().hex() != item["plan"]):
+                raise ArithmeticError("policy replay differs from executed action")
+        for label, lp in (("quantity_lp", qlp), ("placement_lp", plp)):
+            torch.testing.assert_close(lp.detach(), lp.new_tensor([r[label] for r in saved]),
+                                       atol=1e-6, rtol=1e-7)
+        aq, ap = qlp.new_tensor([advantages[t["seed"], t["draw"]] for t in batch]).T
+        (-(qlp*aq+plp*ap).sum()/len(rows)).backward()
+    metrics = {}
+    for name, net, opt in zip(("quantity", "placement"), (model.quantity, model.placement),
+                              optimizers, strict=True):
+        norm = torch.nn.utils.clip_grad_norm_(net.parameters(), 10., error_if_nonfinite=True)
+        metrics[name+"_gradient"] = float(norm)
+        opt.step()
+    return metrics

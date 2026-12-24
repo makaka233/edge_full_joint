@@ -1,0 +1,9 @@
+{
+  "experiment": "REBUILD159",
+  "engine_sha256": "df31ab2ccf30741a4758a125cf51e96f34af745c1654aa848efd7647b154aa72",
+  "modes": ["random_linear", "demand_log"],
+  "scenario_seeds": [159400001, 159400002, 159400003, 159400004],
+  "horizon": 4,
+  "score_std": 0.5,
+  "solver_seconds": 3.0
+}

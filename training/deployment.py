@@ -644,9 +644,67 @@ def block_evaluate(run, evaluation_config):
     return folder
 
 
+def solver_probe(config_path, folder=None):
+    """Pre-registered, one-solve-per-decision physical baseline diagnostic."""
+    from agents.deployment.actor import State
+    from agents.deployment.distribution import Action, solve_layout159
+    from training.rollout import advance, summarize
+    from training.deployment_feedback import population_accounting
+    cfg = json.loads(config_path.read_bytes())
+    dll, cat, routes = setup(cfg)
+    folder = folder or Path('runs/results/REBUILD159')/('probe-'+time.strftime('%Y%m%d-%H%M%S'))
+    folder.mkdir(parents=True, exist_ok=False)
+    meta = dict(version=identity(), config=cfg, state='running', calls=0, pid=os.getpid())
+    write(folder/'status.json', meta)
+    nominal = np.array([15.792857142857143,15.128571428571428,14.7,13.885714285714286,
+                        15.492857142857144,17.,16.,14.25])
+    rows = []
+    try:
+        for mode in cfg['modes']:
+            for seed in cfg['scenario_seeds']:
+                steps = []
+                with Environment(dll, seed, 168, occupancy=True) as env:
+                    previous = (0, 0.)
+                    for period in range(cfg['horizon']):
+                        state = observe(env)
+                        demand = nominal.copy()
+                        if state.valid:
+                            demand = np.expm1(state.history[max(0,state.valid-8):state.valid,:,:,0]).mean(0).sum(0)
+                        d = demand[cat.stages[:,0].astype(int)]*state.work[:,0]
+                        rng = np.random.default_rng(np.random.SeedSequence([159,seed,period]))
+                        score = rng.normal(0, cfg['score_std'], (22,32))
+                        utility = d if mode == 'demand_log' else None
+                        matrix, info = solve_layout159(score, cat.stages[:,6:8], state.caps,
+                                                       stage_utility=utility, time_limit=cfg['solver_seconds'])
+                        rec = advance(env, Action(matrix,0.), period, previous)
+                        meta['calls'] += 1
+                        rec.update(solver=info, demand_work=d.tolist(), copies=matrix.sum(1).tolist())
+                        steps.append(rec)
+                        previous = (rec['report']['arrived'],rec['risk']['area'])
+                        write(folder/f'{mode}-{seed}-progress.json', dict(steps=steps))
+                        write(folder/'status.json', meta)
+                        if rec['risk']['reason'] or rec['report']['done']:
+                            break
+                    row = summarize(seed,0,steps,cfg['horizon'])
+                    row['mode'] = mode
+                    rows.append(row)
+                    write(folder/f'{mode}-{seed}.json',row)
+                    print(json.dumps(dict(mode=mode,seed=seed,status=row['status'], residence_s=row['sum_s'],
+                                          pending=row['pending'],copies=steps[-1]['copies'])),flush=True)
+        meta['summary'] = {m: population_accounting([r for r in rows if r['mode']==m]) for m in cfg['modes']}
+        meta['state'] = 'completed'
+    except BaseException as exc:
+        meta.update(state='stopped',error=repr(exc))
+        raise
+    finally:
+        write(folder/'results.json',dict(rows=rows))
+        write(folder/'status.json',meta)
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "probe-solver"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -655,6 +713,9 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == 'probe-solver':
+        print(solver_probe(args.config,args.run))
+        return
     if args.command == "evaluate-block":
         if args.run is None or args.input or args.seed is not None or args.draw:
             parser.error("evaluate-block requires --run and the complete registered evaluation population")

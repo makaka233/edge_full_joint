@@ -437,3 +437,130 @@ def block_sample(model, states, keys, frozen=False):
         raw.flags.writeable = False
         actions.append(Action(raw, lp))
     return actions, decision
+
+
+def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
+    """One CP-SAT deployment decision, followed by an exact read-only audit.
+
+    Maximize sum(scores*X) + sum(stage_utility[i]*log(K_i)), subject only to
+    binary X, stage coverage, RAM and SSD. The optional log-count term is an
+    explicit additional objective, not a learned policy or a hidden constraint.
+    All objective terms share one positive scale before integer quantization.
+    No hint, cached layout, repair, retry, or simulator call is used.
+
+    Single-worker fixed-seed search is used; a wall-clock cutoff can still make
+    runs differ across machines. FEASIBLE incumbents are returned with their
+    gap. Other statuses raise without manufacturing a replacement deployment.
+    """
+    import math
+    import time
+
+    import ortools
+    from ortools.sat.python import cp_model
+
+    def floating(value, shape, name):
+        if isinstance(value, torch.Tensor):
+            value = value.detach().cpu().numpy()
+        try:
+            result = np.asarray(value, dtype=np.float64)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"invalid {name}") from exc
+        if result.shape != shape or not np.isfinite(result).all():
+            raise ValueError(f"invalid {name}")
+        return result
+
+    score = floating(scores, (22, 32), "scores")
+    resources = _block_integers(need, (22, 2), "stage requirements")
+    quotas = _block_integers(caps, (32, 2), "node quotas", positive=True)
+    if isinstance(time_limit, (bool, np.bool_)):
+        raise ValueError("time_limit must be positive and finite")
+    try:
+        seconds = float(time_limit)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("time_limit must be positive and finite") from exc
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("time_limit must be positive and finite")
+    utility = None if stage_utility is None else floating(stage_utility, (22,), "stage utility")
+    if utility is not None and (utility < 0).any():
+        raise ValueError("stage utility must be nonnegative")
+    with np.errstate(over="ignore", invalid="ignore"):
+        table = np.zeros((22, 32)) if utility is None else utility[:, None]*np.log(np.arange(1, 33))
+    if not np.isfinite(table).all():
+        raise ValueError("stage utility log-count values exceed finite float64 range")
+
+    divisor = max(1., float(np.abs(score).max()), float(np.abs(table).max()))
+    multiplier = 100_000./divisor
+    integer_score = np.rint(score*multiplier).astype(np.int64)
+    integer_table = np.rint(table*multiplier).astype(np.int64)
+    absolute_bound = int(np.abs(integer_score).sum())+int(np.abs(integer_table).max(1).sum())
+    if absolute_bound > 726*100_000 or absolute_bound >= np.iinfo(np.int64).max:
+        raise ArithmeticError("integer objective exceeds its registered bound")
+
+    model = cp_model.CpModel()
+    variables = [[model.new_bool_var(f"x_{i}_{j}") for j in range(32)] for i in range(22)]
+    for row in variables:
+        model.add(sum(row) >= 1)
+    for j in range(32):
+        for q in range(2):
+            model.add(sum(int(resources[i, q])*variables[i][j] for i in range(22)) <= int(quotas[j, q]))
+    objective = [int(integer_score[i, j])*variables[i][j] for i in range(22) for j in range(32)]
+    if utility is not None:
+        for i in range(22):
+            if not integer_table[i].any():
+                continue
+            index = model.new_int_var(0, 31, f"count_minus_one_{i}")
+            model.add(index+1 == sum(variables[i]))
+            benefit = model.new_int_var(0, int(integer_table[i, -1]), f"log_count_utility_{i}")
+            model.add_element(index, integer_table[i].tolist(), benefit)
+            objective.append(benefit)
+    model.maximize(sum(objective))
+    validation = model.validate()
+    if validation:
+        raise ValueError(f"invalid CP-SAT deployment model: {validation}")
+    solver = cp_model.CpSolver()
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 0
+    solver.parameters.randomize_search = False
+    solver.parameters.max_time_in_seconds = seconds
+    solver.parameters.relative_gap_limit = 0.
+    solver.parameters.absolute_gap_limit = 0.
+    started = time.perf_counter()
+    status = solver.solve(model)
+    elapsed = time.perf_counter()-started
+    name = solver.status_name(status)
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        raise RuntimeError(f"CP-SAT deployment returned {name}; no matrix emitted (elapsed={elapsed:.6f}s)")
+
+    # Read the one returned Boolean solution directly. Audit never changes it.
+    matrix = np.array([[solver.value(v) for v in row] for row in variables], dtype=np.uint8)
+    copies = matrix.sum(1, dtype=np.int64)
+    used = matrix.astype(np.int64).T @ resources
+    if (matrix.shape != (22, 32) or (matrix > 1).any() or (copies < 1).any()
+            or (used > quotas).any()):
+        raise ArithmeticError("CP-SAT returned a deployment that failed the exact integer audit")
+    objective_value = float(solver.objective_value)
+    best_bound = float(solver.best_objective_bound)
+    gap = max(0., best_bound-objective_value)
+    scaled_linear = float(((score/divisor)*matrix).sum())
+    scaled_utility = 0. if utility is None else float(((utility/divisor)*np.log(copies)).sum())
+    metadata = dict(status=name, status_code=int(status), optimal=status == cp_model.OPTIMAL,
+                    objective=objective_value, best_bound=best_bound, gap=gap,
+                    relative_gap=gap/max(1., abs(objective_value)), objective_units="quantized_integer",
+                    normalized_unquantized_objective=scaled_linear+scaled_utility,
+                    normalized_linear_objective=scaled_linear, normalized_log_count_objective=scaled_utility,
+                    elapsed_seconds=elapsed, solver_wall_seconds=float(solver.wall_time),
+                    copies=int(copies.sum()), per_stage=copies.tolist(),
+                    branches=int(solver.num_branches), conflicts=int(solver.num_conflicts),
+                    scaling=dict(base=100_000, divisor=divisor, multiplier=multiplier,
+                                 integer_absolute_objective_bound=absolute_bound,
+                                 integer_coefficient_abs_max=int(np.abs(integer_score).max()),
+                                 integer_utility_abs_max=int(np.abs(integer_table).max()),
+                                 worst_case_integer_rounding_error=.5*(704+(22 if utility is not None else 0))),
+                    stage_utility=None if utility is None else utility.tolist(),
+                    audit=dict(legal=True, covered_stages=int((copies >= 1).sum()),
+                               ram_used=used[:, 0].tolist(), ssd_used=used[:, 1].tolist()),
+                    solver=dict(name="CP-SAT", version=ortools.__version__, workers=1, seed=0,
+                                randomize_search=False, time_limit_seconds=seconds,
+                                calls=1, hints=0, relative_gap_limit=0., absolute_gap_limit=0.))
+    matrix.flags.writeable = False
+    return matrix, metadata

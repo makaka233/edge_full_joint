@@ -116,6 +116,25 @@ struct Kernel {
         d["stages"]=stages;d["nodes"]=nodes;d["routes"]=path;d["bandwidth"]=bw;
         return d;
     }
+    // Read-only sufficients in exactly the same centered gauge as the DP.
+    py::tuple statistics(const I& y,const V& a,const V& psi,const V& phi) const {
+        require(int(y.size())==g.n,"Y length");
+        for(int j=0;j<g.n;j++)
+            require(y[j]>=0 && size_t(y[j])<g.options[j].size(),"Y option");
+        Positions pos(g,a);
+        Resource p(g,pos.resource(unpack(psi,g.shape())));
+        Identity q(g,y,pos.identity(y,unpack(phi,identity_shape(g,y))));
+        return py::make_tuple(p.logp(y),
+            py::make_tuple(p.lz,pack(p.f),pack(p.marg)),
+            py::make_tuple(q.lz,pack(q.f),pack(q.marg)));
+    }
+    py::tuple support(const I& y,bool include_resource) const {
+        require(int(y.size())==g.n,"Y length");
+        for(int j=0;j<g.n;j++)
+            require(y[j]>=0 && size_t(y[j])<g.options[j].size(),"Y option");
+        return py::make_tuple(include_resource ? Resource(g,g.shape()).lz : 0.,
+                              Identity(g,y,identity_shape(g,y)).lz);
+    }
     py::dict call(Pair gate,const Two& a,const Two& psi,py::function identity,
                   py::object action,uint64_t draw_seed,bool inference) const {
         std::array<Positions,2> pos{Positions(g,a[0]),Positions(g,a[1])};
@@ -156,5 +175,6 @@ struct Kernel {
 
 PYBIND11_MODULE(_joint165,m){
     py::class_<Kernel>(m,"Kernel")
-        .def(py::init<const V&>()).def(py::init<unsigned,bool>()).def("catalog",&Kernel::catalog).def("call",&Kernel::call);
+        .def(py::init<const V&>()).def(py::init<unsigned,bool>()).def("catalog",&Kernel::catalog).def("call",&Kernel::call)
+        .def("statistics",&Kernel::statistics).def("support",&Kernel::support);
 }

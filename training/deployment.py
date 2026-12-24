@@ -11,6 +11,11 @@ import subprocess
 import sys
 import time
 
+if __name__ == "__main__" and len(sys.argv)>1 and sys.argv[1].endswith("170"):
+    from training.command170 import main
+    raise SystemExit(main(sys.argv[1:]))
+
+
 if __name__ == "__main__" and sys.argv[1:2] == ["verify169"]:
     from training.verify169 import main as verify169
     raise SystemExit(verify169(sys.argv[2:]))

@@ -172,6 +172,17 @@ class Session:
         self.clean = True
         return item
 
+    def publish(self,old,master):
+        """Coordinator only, after a complete batch and before the next Window."""
+        if (not self.clean or self.b.stop or self.book.pending or self.version!=old
+                or self.book.time!=self.b.report.time or not self.book.records
+                or self.book.records[-1]["gs"]%8 or not all(
+                    p is q for p,q in zip(self.policy.parameters(),master.parameters(),strict=True))):
+            raise ValueError("unsafe version transition")
+        version = master.fingerprint()
+        require(version==self.policy.fingerprint(),"mismatched policy publication")
+        self.version = version
+
     def identity(self):
         return dict(schema=16801,config=self.config,version=self.version,catalog=self.policy.catalog_id,
                     initial=digest(self.initial),torch=str(torch.__version__),numpy=str(np.__version__),

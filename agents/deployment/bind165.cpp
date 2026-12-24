@@ -49,10 +49,25 @@ V pack(const Rows& rows){
     V a;for(const auto& row:rows)a.insert(a.end(),row.begin(),row.end());return a;
 }
 
+// A seed is not a portable specification of a shuffled resource frame.
+Geometry from_frame(const V& frame){
+    require(frame.size()==157,"live resource frame length");
+    resource30::Profile prof;
+    for(int j=0;j<32;j++){
+        double r=frame[32+j],s=frame[64+j];
+        require(r>0 && s>0 && r<=10000 && s<=10000 &&
+                r==std::floor(r) && s==std::floor(s),"invalid capacity");
+        prof.ram[j]=r;prof.ssd[j]=s;
+    }
+    return full(prof);
+}
+
 struct Kernel {
     unsigned seed;
     bool toy;
     Geometry g;
+    V initial;
+    explicit Kernel(const V& frame):seed(0),toy(false),g(from_frame(frame)),initial(frame){}
     Kernel(unsigned s,bool tiny):seed(s),toy(tiny),g(setup(s,tiny)){}
     py::dict catalog() const {
         py::dict d;
@@ -78,7 +93,14 @@ struct Kernel {
             path.assign(3,Rows(3,V(6)));int e=0;
             for(int i=0;i<3;i++)for(int j=0;j<3;j++)if(i!=j)path[i][j][e++]=1;
         }else{
-            resource30::Profile p;p.reset(seed);const auto& a=p.frames.back();
+            resource30::Profile p;
+            if(initial.empty())p.reset(seed);
+            auto& a=p.frames.back();
+            if(!initial.empty()){
+                std::copy_n(initial.begin(),32,a.cpu.begin());
+                std::copy_n(initial.begin()+112,22,a.work.begin());
+                std::copy_n(initial.begin()+134,22,a.input.begin());
+            }
             for(int s=0;s<model::SERVICE_COUNT;s++)for(int k=0;k<model::LEN[s];k++){
                 int i=model::STAGES[model::START[s]+k];
                 stages[i]={double(s),double(k),double(model::LEN[s]),a.work[i],a.input[i],model::OUTPUT[i]};
@@ -134,5 +156,5 @@ struct Kernel {
 
 PYBIND11_MODULE(_joint165,m){
     py::class_<Kernel>(m,"Kernel")
-        .def(py::init<unsigned,bool>()).def("catalog",&Kernel::catalog).def("call",&Kernel::call);
+        .def(py::init<const V&>()).def(py::init<unsigned,bool>()).def("catalog",&Kernel::catalog).def("call",&Kernel::call);
 }

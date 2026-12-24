@@ -1,5 +1,6 @@
 """Conditional joint deployment Actor. No optimizer, rollout or lookahead."""
 from dataclasses import dataclass
+from typing import Optional
 
 import torch
 from torch import nn
@@ -13,6 +14,10 @@ class History:
     nodes: torch.Tensor  # [N,2] remaining CPU work and recent pressure
     links: torch.Tensor  # [E,2] remaining link work and recent pressure
     clock: torch.Tensor  # [3] cumulative residence, rolling backlog duration, time left
+    # Optional only for the frozen REBUILD165 fixtures. The online adapter
+    # passes fresh values on every decision; existing records stay immutable.
+    cpu: Optional[torch.Tensor] = None          # [N] current physical capacity
+    demand: Optional[torch.Tensor] = None       # [S,3] work, input, downstream transfer
 
 
 @dataclass(frozen=True)
@@ -148,8 +153,16 @@ class Actor(nn.Module):
         cells = h.cells
         cells = torch.cat((cells[...,:2]*cells[...,2:3],cells[...,2:5],
                            cells[...,5:6]*cells[...,6:7],cells[...,6:7]),dim=-1)
-        node = torch.cat((self.host,h.nodes),dim=1)
-        x = self.encode(torch.cat((self.stage[:,None,:].expand(-1,n,-1),
+        host,stage = self.host,self.stage
+        if h.cpu is not None or h.demand is not None:
+            for arr,shape in ((h.cpu,(n,)),(h.demand,(s,3))):
+                if (arr is None or arr.shape!=shape or arr.dtype!=stage.dtype or
+                        not torch.isfinite(arr).all() or not (arr>0).all()):
+                    raise ValueError("invalid dynamic resource inputs")
+            host = torch.cat((h.cpu[:,None]/32,host[:,1:]),dim=1)
+            stage = torch.cat((stage[:,:10],torch.log1p(h.demand)/4,stage[:,13:]),dim=1)
+        node = torch.cat((host,h.nodes),dim=1)
+        x = self.encode(torch.cat((stage[:,None,:].expand(-1,n,-1),
                           node[None,:,:].expand(s,-1,-1),cells,h.clock.expand(s,n,-1),
                           self.feasible[...,None].to(cells)),dim=-1))
         links = torch.cat((self.bandwidth[:,None],h.links),dim=1)

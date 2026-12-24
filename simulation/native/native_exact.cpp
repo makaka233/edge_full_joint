@@ -799,6 +799,14 @@ public:
  }
 #endif
  void add(int idx,double work,RequestId owner,int hop){
+#ifdef REBUILD166_AUDIT
+   // Verify actual enqueued work, including old requests after catalog changes.
+   const auto& q166=R(owner);
+   const auto& frame166=profile.frames.at(q166.frame);
+   const int st166=STAGES[START[q166.service]+q166.stage];
+   const double expected166=idx<32 ? frame166.work.at(st166) : frame166.input.at(st166);
+   if(work!=expected166)throw logic_error("wrong arrival-frame work at queue entry");
+#endif
   if(!(work>0))throw runtime_error("nonpositive resource work");
   Resource&r=resources[idx];int64_t jid=++job_ctr;
   Job incoming{owner,jid,hop,work,0.};

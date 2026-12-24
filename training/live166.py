@@ -112,6 +112,11 @@ def feedback(boundaries,periods):
     prior = 0.
     for i,b in enumerate(boundaries):
         require(i==0 or not boundaries[i-1].stop,"step after terminal")
+        require(not (b.report.done and b.risk["reason"]),"ambiguous terminal")
+        require(b.report.time>0 and (i==0 or b.report.time>boundaries[i-1].report.time),
+                "invalid clock")
+        if i>=periods:
+            require(b.report.arrived==boundaries[periods-1].report.arrived,"background scored")
         require(b.risk["area"]>=prior,"nonmonotonic area")
         value = (b.risk["area"]-prior)/N0
         if i<periods:

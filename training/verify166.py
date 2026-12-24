@@ -1,5 +1,6 @@
 """Build the live simulator from the project sources. Run offline acceptance only."""
 import argparse
+import numpy as np
 from contextlib import redirect_stdout
 import hashlib
 import json
@@ -31,10 +32,10 @@ def compile_engine(folder, observer):
 def main(argv):
     p = argparse.ArgumentParser(prog="python -B -m training.deployment live166")
     p.add_argument("--seed",type=int,default=None)
-    p.add_argument("--case",choices=["actor","settlement","fulltail","stress"],default="actor")
+    p.add_argument("--case",choices=["actor","settlement","fulltail","stress","transition"],default="actor")
     args = p.parse_args(argv)
     if args.seed is None:
-        args.seed = 16602 if args.case=="fulltail" else 16601
+        args.seed = {"fulltail":16602,"transition":16620}.get(args.case,16601)
     root = Path(__file__).resolve().parents[1]
     if not 0<=args.seed<2**32 or Path.cwd().resolve()!=root or not __debug__:
         p.error("run at repository root, assertions enabled, uint32 seed")
@@ -67,7 +68,21 @@ def main(argv):
                 torch.manual_seed(args.seed)
                 lib = build(root,folder)
                 print("TORCH",torch.__version__,flush=True)
-            live166_check.run(args.case,args.seed,dll,control,lib,folder)
+            if args.case=="transition":
+                # Two prespecified exogenous coverage fixtures. Keep both runs,
+                # even when the native risk clock prevents a later boundary.
+                totals = np.zeros(4)
+                for k,name in enumerate(("early_full","early_light")):
+                    rs = (args.seed+24*k)%2**32
+                    torch.manual_seed(rs)
+                    sub = folder/name
+                    sub.mkdir()
+                    totals += live166_check.run(name,rs,dll,control,lib,sub)
+                print("COVERAGE",totals.tolist(),flush=True)
+                if not (totals>0).all():
+                    raise AssertionError("unobserved CPU, work, input or changed in-flight demand")
+            else:
+                live166_check.run(args.case,args.seed,dll,control,lib,folder)
             print("PASS REBUILD166",args.case,"no training",flush=True)
         except Exception:
             traceback.print_exc(file=log)

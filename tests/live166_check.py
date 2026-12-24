@@ -136,10 +136,10 @@ def run(case,seed,dll,control,lib,folder):
     from contextlib import ExitStack
     from training.live166 import check_frame, boundary_observation, state, targets, measured_loss
     from training.deployment_feedback import outcome
-    periods = 4 if case in ("settlement","fulltail") else 168
+    periods = 4 if case in ("settlement","fulltail","early_light") else 168
     # Explicit second physical workload, provided by the existing diagnostic
     # engine, for a short completed episode. The main Actor case is unthinned.
-    arm = 2 if case=="settlement" else 0
+    arm = 2 if case in ("settlement","early_light") else 0
     limit = 4
     # Fixed resource coverage fixture: 16602 has simultaneous service
     # changes on the second transition. No selection by outcomes.
@@ -222,6 +222,8 @@ def run(case,seed,dll,control,lib,folder):
                 record["control_equal"] = True
             dt = end.report.time-b.report.time
             same(end.frame[32:96],initial[32:96],"capacity permutation changed")
+            if end.risk["reason"] and dt<GS:
+                match(dt,end.risk["time"]-b.report.time,"cutoff exposure",0,0)
             check_frame(cat,end.frame)
             switch = not tail and not end.risk["reason"] and end.report.time<GS*periods
             same(end.meta["frames"],b.meta["frames"]+int(switch),"frame index")
@@ -285,8 +287,8 @@ def run(case,seed,dll,control,lib,folder):
             require(b.meta["background"]>0 and b.meta["tail_checks"]>0,"no real tail background")
         if case=="fulltail":
             require(result["status"] in ("settled","risk"),"test horizon did not terminate")
-            require(cpu_changes and work_changes and input_changes and b.meta["old_changed"],
-                    "missing actual cross-frame variation")
+            # Early protection is a real terminal event. Coverage is checked
+            # separately across both prespecified transition fixtures.
         if b.stop:
             try:
                 env.step(x)
@@ -297,3 +299,10 @@ def run(case,seed,dll,control,lib,folder):
             require(env.report()==b.report,"attempt changed terminal state")
         save(folder,dict(**result,policy_calls=calls,tail_calls=tail_calls,changes=[cpu_changes,work_changes,input_changes],
                          action_periods=len(steps)-tail_calls))
+        # Count only changes seen at subsequent decisions, not a final frame
+        # that has been exposed but has not yet been used by the Actor.
+        applied = [t.frame for t in steps[:max(0,calls-1)]]
+        series = np.stack([initial,*applied])
+        changed = np.count_nonzero(np.diff(series,axis=0),axis=0)
+        return np.array([changed[:32].sum(),changed[112:134].sum(),
+                         changed[134:156].sum(),b.meta["old_changed"]])

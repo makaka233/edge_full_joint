@@ -2,16 +2,12 @@ name: REBUILD167 ordered information and joint policy
 on:
   push:
     branches: ['rebuild/REBUILD167']
-    paths-ignore: ['research/**', 'tests/relations167.py', '.github/workflows/pairs167.yml']
+    paths-ignore: ['research/**']
 permissions:
   contents: read
 jobs:
   snapshot:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
@@ -45,4 +41,56 @@ jobs:
             runs/results/REBUILD167/**/identity.json
             runs/results/REBUILD167/**/verification.log
             runs/results/REBUILD165/**/verification.log
+          retention-days: 30
+  paired:
+    needs: snapshot
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [16701, 16702, 16703, 16704, 16705]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            agents/deployment
+            simulation/native
+            training
+            tests/live166_check.py
+            tests/*165.py
+            tests/relations167.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: CPU dependencies
+        run: |
+          python -m pip install numpy==2.1.3 pybind11==2.13.6 setuptools==75.8.0
+      - name: Frozen Actor dependencies
+        run: python -m pip install torch==2.6.0+cpu --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install psutil==6.1.1
+      - uses: actions/download-artifact@v6
+        with:
+          name: boundary-Windows
+          path: evidence
+      - name: Paired costs and fixed-action diagnostics
+        shell: pwsh
+        run: |
+          $live = @(Get-ChildItem -Path evidence -Recurse -Filter step-003.npz)
+          if ($live.Count -ne 1) { throw "expected one physical source" }
+          $tasks = if (${{ matrix.seed }} % 2) { "old","new","audit" } else { "new","old","audit" }
+          foreach ($task in $tasks) {
+            python -B -u -m training.deployment relations167 $task --seed ${{ matrix.seed }} --snapshot ($live[0].DirectoryName)
+            if ($LASTEXITCODE -ne 0) { throw "check failed" }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: paired-${{ matrix.seed }}
+          path: |
+            runs/results/REBUILD167/**/*.json
+            runs/results/REBUILD167/**/*.log
+            runs/results/REBUILD167/**/*.npz
           retention-days: 30

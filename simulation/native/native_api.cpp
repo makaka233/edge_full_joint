@@ -279,6 +279,30 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef REBUILD160_LATENCY_AUDIT
+FAST_API int rebuild160_latency_schema(int64_t* out,size_t n){
+ if(!out || n!=7)return -1;
+ using H=simulation::LatencyHistogram160;
+ const int64_t values[]={160,1,SERVICE_COUNT,H::bins,H::min_exponent,H::max_exponent,H::mantissa_bits};
+ std::copy_n(values,7,out);
+ return 0;
+}
+// Pure classifier for auditing bin boundaries without advancing any engine.
+FAST_API int rebuild160_latency_bucket(double seconds){
+ return simulation::LatencyHistogram160::bucket(seconds);
+}
+FAST_API int rebuild160_latency_read(void* x,uint64_t* counts,size_t n,uint64_t* meta,size_t m){
+ using H=simulation::LatencyHistogram160;
+ if(!x || !counts || n!=SERVICE_COUNT*H::bins || !meta || m!=SERVICE_COUNT+2)return -1;
+ const auto& env=*static_cast<const simulation::Environment*>(x);
+ const auto& histogram=env.latency160;
+ std::copy(histogram.counts.begin(),histogram.counts.end(),counts);
+ for(int s=0;s<SERVICE_COUNT;++s)meta[s]=uint64_t(env.metrics().completions[s]);
+ meta[SERVICE_COUNT]=histogram.updates;
+ meta[SERVICE_COUNT+1]=histogram.invalid;
+ return 0;
+}
+#endif
 #ifdef REBUILD129_LOAD
 FAST_API int rebuild129_select(void* x,int arm){
  if(!x || arm<0 || arm>2)return -1;

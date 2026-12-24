@@ -99,6 +99,36 @@ struct Cohort {
     array<double,SERVICE_COUNT> delays{}, longest{};
 };
 
+#ifdef REBUILD160_LATENCY_AUDIT
+// Evaluation-only storage, deliberately outside the serialized Cohort/Engine.
+// Classify the already-completed latency by IEEE-754 bits, without logarithms,
+// allocation, RNG calls or any write to a physical/scheduling state variable.
+struct LatencyHistogram160 {
+    static_assert(sizeof(double)==8 && numeric_limits<double>::is_iec559,
+                  "latency audit requires IEEE-754 binary64");
+    static constexpr int mantissa_bits=10, min_exponent=-20, max_exponent=24;
+    static constexpr int bins=(max_exponent-min_exponent+1)*(1<<mantissa_bits)+2;
+    array<uint64_t,SERVICE_COUNT*bins> counts{};
+    uint64_t updates=0,invalid=0;
+    static int bucket(double seconds) noexcept {
+        uint64_t bits=0;
+        memcpy(&bits,&seconds,sizeof(bits));
+        const int exponent=int((bits>>52)&0x7ff);
+        if((bits>>63) || exponent==0x7ff)return -1;
+        if(exponent<1023+min_exponent)return 0;
+        if(exponent>1023+max_exponent)return bins-1;
+        return 1+(exponent-1023-min_exponent)*(1<<mantissa_bits)
+                 +int((bits>>(52-mantissa_bits))&((1<<mantissa_bits)-1));
+    }
+    void record(int service,double seconds) noexcept {
+        ++updates;
+        const int b=bucket(seconds);
+        if(service<0 || service>=SERVICE_COUNT || b<0){++invalid;return;}
+        ++counts[service*bins+b];
+    }
+};
+#endif
+
 class Environment {
     uint64_t seed;
     demand::Generator generator;
@@ -176,6 +206,9 @@ class Environment {
 #endif
         cohort.delays[r.service]+=r.finish-r.at;
         cohort.longest[r.service]=max(cohort.longest[r.service],r.finish-r.at);
+#ifdef REBUILD160_LATENCY_AUDIT
+        latency160.record(r.service,r.finish-r.at);
+#endif
     }
 
     // Time buckets only bound the input buffer. Arrival and completion times
@@ -232,6 +265,9 @@ public:
     vector<array<double,4>> samples93;
 #endif
     Engine engine;
+#ifdef REBUILD160_LATENCY_AUDIT
+    LatencyHistogram160 latency160;
+#endif
 #ifdef REBUILD138_AUDIT
     explicit Environment(uint64_t seed_,int periods):Environment(seed_,periods,seed_) {}
     Environment(uint64_t seed_,int periods,uint64_t demand_seed)

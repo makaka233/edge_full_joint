@@ -777,7 +777,7 @@ def direct_load(folder, status, seed, model):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "train-direct", "predict-direct", "evaluate-direct"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "train-direct", "predict-direct", "evaluate-direct", "compare-direct", "latency-direct"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -786,6 +786,18 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == "compare-direct":
+        if args.run is None:
+            parser.error("compare-direct requires a completed --run")
+        from research.REBUILD160.factorial import run
+        print(run(args.run, (setup, direct_model, direct_load, fingerprint, identity, direct_metrics, write)))
+        return
+    if args.command == "latency-direct":
+        if args.input is None:
+            parser.error("latency-direct requires --input with frozen rollout rows")
+        from research.REBUILD160.latency_observer import replay
+        print(replay(args.input))
+        return
     if args.command in ("train-direct", "evaluate-direct"):
         if args.input or args.seed is not None or args.draw or bool(args.run) != (args.command == "evaluate-direct"):
             parser.error("training is always fresh, evaluation requires --run")

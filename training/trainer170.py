@@ -167,7 +167,7 @@ class Trainer:
         stream = c["streams"][kind][j]+4*k
         arm,periods = 0,168
         if c["profile"]=="diagnostic":
-            arm,periods = 2,([2,9,17,18][j] if kind=="online" else 1)
+            arm,periods = 2,([2 if k==0 else 10,9,17,18][j] if kind=="online" else 1)
         return dict(arm=arm,periods=periods,scene=scene,stream=stream,model=c["seed"],
                     source=self.source,task=f"{kind}-{j}-{k}-{scene}")
 

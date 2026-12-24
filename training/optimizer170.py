@@ -185,7 +185,13 @@ def gradients(windows,critic,enabled,active):
     dc = g["critic_descent_gradient"]
     norms = lambda vectors:[float(x.norm()) for x in vectors]
     adv = torch.tensor([d["adv"] for d in details])
-    summary = dict(budget=budget,loss=g["loss"],physical=g["stats"],counts=g["counts"],
+    offset = 0
+    predict = []
+    for name,p in policy.named_parameters():
+        if name.startswith("actor.predict."):
+            predict.append(g["auxiliary_ascent"][offset:offset+p.numel()])
+        offset += p.numel()
+    summary = dict(physical_predict=float(torch.cat(predict).norm()),budget=budget,loss=g["loss"],physical=g["stats"],counts=g["counts"],
                    mse=[float(x) if n else None for x,n in zip(channel,g["counts"])],
                    layer=norms(layer),entropy_raw=norms(entropy),entropy_used=norms(limited),
                    normalized=[sum(x)/len(x) if x else None for x in ratios],

@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [smoke]
+        case: [math, smoke, continuity, tail]
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -38,5 +38,5 @@ jobs:
         run: python -B -u -m training.deployment prepare170
       - name: Self test
         run: python -B -u -m training.deployment check170
-      - run: python -B -u -m training.deployment train170 --profile smoke --run formal-smoke --pause-after 2
-      - run: python -B -u -m training.deployment resume170 --run formal-smoke
+      - name: Actual acceptance
+        run: python -B -u -m training.deployment verify170 --case ${{ matrix.case }} --run trial

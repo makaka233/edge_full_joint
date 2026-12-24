@@ -18,7 +18,6 @@ from training.environment import load_library
 from training.live168 import digest
 from training.storage170 import (LOGS,commit,encode,hashed,lines,locate,lock,read,resume_journal,write)
 from training.trainer170 import Trainer,phase,episode
-from training.verify165 import build
 from training.verify166 import FLAGS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,7 +97,7 @@ def message(run,label,row):
 
 
 def report(run,u,acts,episodes):
-    keep = "kind actor_before actor_after critic_before critic_after critic_move pred_move actor_adam critic_adam proposal progress pure lengths starts bootstrap lam_old physical layer mse critic_parts actor_norm critic_norm reconstruction normalized budget entropy_used reward fixed collect_s gradient_s actor_s critic_s save_s wall_s rss peak snapshot_mib throughput signature".split()
+    keep = "kind actor_before actor_after critic_before critic_after critic_move pred_move actor_adam critic_adam proposal progress pure lengths starts bootstrap lam_old physical physical_predict layer mse critic_parts actor_norm critic_norm reconstruction normalized budget entropy_used reward fixed collect_s gradient_s actor_s critic_s save_s wall_s rss peak snapshot_mib throughput signature".split()
     message(run,"UPDATE",{k:u[k] for k in keep})
     message(run,"SAMPLE",dict(**u["details"][0],record=acts[0]))
     message(run,"OUTCOMES",[dict(task=e["task"],gs=e["gs"],cost=e["cost"],f=e["f"],
@@ -191,7 +190,7 @@ def main(argv):
         q = sub.add_parser(key+"170")
         if key not in ("prepare","check"):
             q.add_argument("--run",required=key not in ("train","verify"))
-        if key in ("train","verify"):
+        if key=="train":
             q.add_argument("--profile",choices=PROFILES,default="smoke")
         if key=="verify":
             q.add_argument("--case",choices=["math","smoke","continuity","tail"],default="smoke")
@@ -252,7 +251,7 @@ def main(argv):
                 s.env.validate_layout(d.x.numpy())
             print("CHECK",profile,c["online"],s.version,s.policy.catalog_id,d.logs.tolist())
             s.close()
-        print("READY",psutil.cpu_count(),psutil.virtual_memory().available,psutil.disk_usage(ROOT).free)
+        print("READY",psutil.cpu_count(),psutil.virtual_memory().available,psutil.disk_usage(str(ROOT)).free)
     elif cmd=="verify170":
         sys.path.insert(0,str(ROOT/"tests"))
         from integration170 import verify

@@ -16,6 +16,10 @@ if __name__ == "__main__" and sys.argv[1:2] == ["kernel164"]:
     from training.kernel164 import main as kernel_main
     raise SystemExit(kernel_main(sys.argv[2:]))
 
+if __name__ == "__main__" and sys.argv[1:2] == ["network165"]:
+    from training.verify165 import main as verify_main
+    raise SystemExit(verify_main(sys.argv[2:]))
+
 import numpy as np
 import torch
 

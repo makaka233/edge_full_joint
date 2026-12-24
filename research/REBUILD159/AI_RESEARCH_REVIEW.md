@@ -1,6 +1,8 @@
 # REBUILD159: state-dependent neural scores with an explicit constrained optimizer
 
-Status: design and implementation, no efficacy conclusion. This version uses the user's revised authorization to reconsider previously prohibited methods. The optimizer makes real deployment decisions; it is not described as neutral decoding or learned legality. Neural models, when trained, start with fresh random parameters. No historical weights or expert deployment datasets are used.
+**已终止，用户明确拒绝此路线。** 求解器和人工目标承担了部署决策，无法把基线收益归于 Agent-D 自主学习。下文保留当时的设计和预注册方案，停止执行。本分支仅作归档。
+
+首次启动见下方失败记录。第二次启动使用提交 `eebc7d4926ceb493b1e01de530ae6cbb69d3d258`，目录 [run-20261224-123332-57944a](../../runs/results/REBUILD159/run-20261224-123332-57944a)。用户否决时已中断初始开发评估，最后状态记录预留 8 次调用，0 次更新，无最终模型。退出前的 status.json 残留 running，已核实 PID 265552 退出。两次均未产生训练结果或验收结论。后续实验不得使用这些输出或目标决定部署。
 
 ## Physical diagnostic protocol, registered before stepping the simulator
 

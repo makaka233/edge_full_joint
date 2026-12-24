@@ -646,6 +646,8 @@ def block_evaluate(run, evaluation_config):
 
 def direct_model(devices, cfg, seed):
     from agents.deployment.actor import DirectAgentD, RoundAgentD
+    if cfg["experiment"] == "REBUILD162":
+        return RoundAgentD(devices[1], devices[2], seed, dim=cfg["dim"], joint=True)
     policy = {"REBUILD160": DirectAgentD, "REBUILD161": RoundAgentD}[cfg["experiment"]]
     return policy(devices[1], devices[2], seed, dim=cfg["dim"])
 
@@ -675,9 +677,9 @@ def direct_run(path, source=None, evaluation_seed=None):
     cfg = json.loads(path.read_bytes())
     devices = setup(cfg)
     root = Path("runs/results")/cfg["experiment"]
-    if cfg["experiment"] not in ("REBUILD160", "REBUILD161"):
+    if cfg["experiment"] not in ("REBUILD160", "REBUILD161", "REBUILD162"):
         raise ValueError("wrong experiment")
-    rounds = cfg["experiment"] == "REBUILD161"
+    rounds = cfg["experiment"] in ("REBUILD161", "REBUILD162")
     learn = round_update if rounds else direct_update
     stride = 4 if rounds else 2
     if rounds and cfg["draws"] % 4:
@@ -755,7 +757,7 @@ def direct_run(path, source=None, evaluation_seed=None):
                     continue
                 optimizers = (torch.optim.Adam(model.quantity.parameters(), lr=cfg["quantity_lr"]),
                               torch.optim.Adam(model.placement.parameters(), lr=cfg["placement_lr"]))
-                if rounds:
+                if rounds and model.baseline is not None:
                     optimizers += (torch.optim.Adam(model.baseline.parameters(), lr=cfg["baseline_lr"]),)
                 for step in range(cfg["updates"]+1):
                     if step in cfg["checkpoints"]:
@@ -810,7 +812,7 @@ def main():
     if args.command == "compare-direct":
         if args.run is None:
             parser.error("compare-direct requires a completed --run")
-        if json.loads((args.run/"status.json").read_bytes())["config"]["experiment"] == "REBUILD161":
+        if json.loads((args.run/"status.json").read_bytes())["config"]["experiment"] in ("REBUILD161", "REBUILD162"):
             from research.REBUILD161.warm import run
         else:
             from research.REBUILD160.factorial import run
@@ -834,7 +836,7 @@ def main():
         model = direct_model(setup(status["config"]), status["config"], args.seed)
         direct_load(args.run, status, args.seed, model)
         with np.load(args.input, allow_pickle=False) as data:
-            stride = 4 if status["config"]["experiment"] == "REBUILD161" else 2
+            stride = 4 if status["config"]["experiment"] in ("REBUILD161", "REBUILD162") else 2
             action = model.act(data["obs"], int(data["valid"]), data["frame"], [16004, args.seed, 0, stride*args.draw])
         print(json.dumps(dict(matrix=action.action.tolist(), path_logp=action.logp)))
         return

@@ -505,6 +505,12 @@ def actual_constraint_terms(optional, coverage_onehot, gates, need, caps):
 
 def direct_return(row, horizon):
     """One bounded terminal reward, never a fabricated suffix after risk."""
+    if row.get("objective") == "absorbing_area":
+        if row["status"] == "risk":
+            return -2.+min(row["seconds"]/(horizon*7200), 1.)
+        if row["status"] not in ("window", "settled") or not 0 <= row["area"] < 4436208000.:
+            raise ValueError("invalid exposure for linear objective")
+        return -row["area"]/4436208000.
     if row["status"] == "risk":
         return -1. + .5*min(row["seconds"]/(horizon*7200), 1.)
     if row["status"] not in ("window", "settled") or row["arrivals"] <= 0:
@@ -580,8 +586,10 @@ def round_update(model, optimizers, rows, transitions, horizon):
     for period in sorted(set(t["period"] for t in transitions)):
         batch = [t for t in transitions if t["period"] == period]
         saved = [t["policy"] for t in batch]
-        matrix, lp, baseline, mask, *_ = round_path(model, [t["state"] for t in batch],
+        matrix, lp, baseline, mask, *extra = round_path(model, [t["state"] for t in batch],
                                                     [item["key"] for item in saved])
+        if model.joint and extra[-1].tolist() != [item["shared_intercept"] for item in saved]:
+            raise ArithmeticError("sampled shared factor changed upon replay")
         if any(np.packbits(m.numpy()).tobytes().hex() != item["emitted"]
                for m, item in zip(matrix, saved, strict=True)):
             raise ArithmeticError("round policy rescore differs from action")
@@ -595,8 +603,10 @@ def round_update(model, optimizers, rows, transitions, horizon):
         stats += torch.stack((mask.sum((0, 1)), (mask*target.square()).sum((0, 1)),
                               err.detach().square().sum((0, 1))), 1)
     metrics = {}
-    for j, (name, net, opt) in enumerate(zip(("quantity", "placement", "baseline"),
-            (model.quantity, model.placement, model.baseline), optimizers, strict=True)):
+    modules = [("quantity", model.quantity), ("placement", model.placement)]
+    if model.baseline is not None:
+        modules.append(("baseline", model.baseline))
+    for j, ((name, net), opt) in enumerate(zip(modules, optimizers, strict=True)):
         norm = torch.nn.utils.clip_grad_norm_(net.parameters(), 10., error_if_nonfinite=True)
         metrics[name+"_gradient"] = float(norm)
         if j < 2:

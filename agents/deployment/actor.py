@@ -481,6 +481,40 @@ class Continuation(nn.Module):
         return self.stage(torch.cat([static, work, usage], -1))
 
 
+class JointContinuation(Continuation):
+    """A shared sampled intercept plus a stage-specific conditional residual."""
+    def __init__(self, catalog, dim):
+        super().__init__(catalog, dim)
+        self.attend = nn.MultiheadAttention(dim, 4, batch_first=True)
+        self.norm = nn.LayerNorm(dim)
+        self.population = nn.Sequential(nn.Linear(dim+3, dim), nn.SiLU(), nn.Linear(dim, 2))
+        self.hazard = nn.Sequential(nn.Linear(dim+7+22+5, dim), nn.SiLU(), nn.Linear(dim, 1))
+
+    def forward(self, states):
+        x = super().forward(states)
+        return self.norm(x+self.attend(x, x, x, need_weights=False)[0])
+
+    def sample_intercept(self, features, caps, cpu, noise):
+        summary = torch.cat((features.mean(1), caps.float().mean(1)/features.new_tensor([32., 400.]),
+                             cpu.mean(1, keepdim=True)/25), -1)
+        mu, scale = self.population(summary).double().unbind(-1)
+        std = F.softplus(scale)+1e-6
+        z = (mu+std*noise).detach()
+        density = torch.distributions.Normal(mu, std).log_prob(z)
+        if not torch.isfinite(density).all():
+            raise ArithmeticError("invalid shared continuation density")
+        return z, density
+
+    def conditional(self, z, counts, remaining, need, alive):
+        ratio = remaining.float()/z.new_tensor([32., 400.])
+        # Cross-stage pressure is represented by the entire count vector plus
+        # the mean feasible-host fraction over rows that are still active.
+        fit = (remaining[:, None] >= need[None, :, None]).all(-1).float().mean(2)
+        opportunity = (fit*alive).sum(1, keepdim=True)/alive.sum(1, keepdim=True).clamp_min(1)
+        all_rows = torch.cat((counts.log1p(), ratio.mean(1), ratio.amax(1), opportunity), -1)
+        return self.hazard(torch.cat((z, all_rows), -1)).squeeze(-1).double()
+
+
 class SpatialContrast(PhysicalPlacement):
     """Learn host contrasts with no hardwired sign, routing or score preference."""
     def __init__(self, catalog, routes, dim):
@@ -516,13 +550,14 @@ class SpatialContrast(PhysicalPlacement):
 
 class RoundAgentD(nn.Module):
     """Decisions on physical hosts without anonymous packing."""
-    def __init__(self, catalog, routes, seed, dim=24):
+    def __init__(self, catalog, routes, seed, dim=24, *, joint=False):
         super().__init__()
         torch.manual_seed(seed)
         self.register_buffer("need", torch.tensor(catalog.stages[:, 6:8], dtype=torch.long))
-        self.quantity = Continuation(catalog, dim)
+        self.joint = joint
+        self.quantity = (JointContinuation if joint else Continuation)(catalog, dim)
         self.placement = SpatialContrast(catalog, routes, dim)
-        self.baseline = nn.Sequential(nn.Linear(dim+7+22+2, 48), nn.SiLU(), nn.Linear(48, 2))
+        self.baseline = None if joint else nn.Sequential(nn.Linear(dim+7+22+2, 48), nn.SiLU(), nn.Linear(48, 2))
 
     @torch.no_grad()
     def act(self, obs, valid, frame, key):

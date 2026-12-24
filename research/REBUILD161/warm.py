@@ -37,9 +37,10 @@ def run(folder, tools):
     setup, make, restore, fingerprint, identity, metrics, write = tools
     original = json.loads((folder/"status.json").read_bytes())
     cfg = original["config"]
-    if original["state"] != "completed" or cfg["experiment"] != "REBUILD161":
-        raise ValueError("requires completed REBUILD161")
-    scenes = list(range(161710001, 161710009))
+    if original["state"] != "completed" or cfg["experiment"] not in ("REBUILD161", "REBUILD162"):
+        raise ValueError("requires completed round-policy training")
+    first = 161710001 if cfg["experiment"] == "REBUILD161" else 162710001
+    scenes = list(range(first, first+8))
     held = cfg["development"]+cfg["test"]+cfg["acceptance"]+[cfg["repeat"]]
     train = range(cfg["train_start"], cfg["train_start"]+cfg["scenes"]*cfg["updates"])
     if any(s in train or s in held for s in scenes):

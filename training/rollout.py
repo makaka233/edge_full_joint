@@ -156,6 +156,9 @@ def direct_rollout(dll, pool, model, seeds, horizon, stream, reserve, draw=0, pr
                  proposal_packed=[], transition_indices=[])
             for seed, d in zip(seeds, draws, strict=True)]
     transitions = []
+    if getattr(model, "joint", False) is True:
+        for row in rows:
+            row["objective"] = "absorbing_area"
     with ExitStack() as stack:
         envs = [stack.enter_context(Environment(dll, int(s), PERIODS, occupancy=True)) for s in seeds]
         audits = [env.audit() for env in envs]

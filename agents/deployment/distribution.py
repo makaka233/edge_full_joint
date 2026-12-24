@@ -569,7 +569,7 @@ def round_path(model, states, keys):
     # Substreams indexed by (round, stage), independent of previous stopping.
     def generator(k, channel):
         draw = k[-1]
-        sub = [0, (draw//2)%2, draw%2][channel]
+        sub = [0, (draw//2)%2, draw%2, (draw//2)%2][channel]
         return np.random.default_rng([*k[:-1], draw//4, 161, channel, sub])
     order = torch.tensor(np.stack([generator(k, 0).random((32, 22)).argsort(-1) for k in keys]))
     flip = torch.tensor(np.stack([generator(k, 1).logistic(size=(32, 22)) for k in keys]))
@@ -585,6 +585,12 @@ def round_path(model, states, keys):
     likelihoods, inputs, masks = [], [], []
     cpu = context["cpu"]
     previous = torch.tensor([[s.valid/24, s.nodes[:, 3:].mean()] for s in states], dtype=torch.float32)
+    intercept = None
+    if model.joint:
+        normal = torch.tensor([generator(k, 3).normal() for k in keys], dtype=torch.double)
+        intercept, density = model.quantity.sample_intercept(features, caps, cpu, normal)
+        likelihoods.append(torch.stack((density, torch.zeros_like(density)), 1))
+        masks.append(torch.stack((torch.ones_like(density), torch.zeros_like(density)), 1).bool())
     for turn in range(32):
         if not alive.any():
             break
@@ -608,7 +614,10 @@ def round_path(model, states, keys):
                                  demand.log1p(), cpu.mean(1)/25), -1)
             z = torch.cat([features[idx, stage], stats], -1)
             if turn:
-                q = model.quantity.hazard(z).squeeze(-1).double()
+                if model.joint:
+                    q = intercept+model.quantity.conditional(z, counts, remaining, model.need, alive)
+                else:
+                    q = model.quantity.hazard(z).squeeze(-1).double()
                 if not torch.isfinite(q).all():
                     raise ArithmeticError("invalid continuation scores")
                 add = feasible & (q.detach()+flip[idx, turn, stage] > 0)
@@ -635,7 +644,8 @@ def round_path(model, states, keys):
             else:
                 plp = torch.zeros_like(qlp)
             likelihoods.append(torch.stack((qlp, plp), 1))
-            inputs.append(torch.cat((z.detach(), counts.log1p(), previous), -1))
+            if model.baseline is not None:
+                inputs.append(torch.cat((z.detach(), counts.log1p(), previous), -1))
             masks.append(torch.stack((feasible & bool(turn), movable), 1))
             if add.any():
                 i, j, n = idx[add], stage[add], slot[add]
@@ -647,13 +657,13 @@ def round_path(model, states, keys):
     if (remaining < 0).any() or not torch.equal(matrix.sum(2), counts) or (counts < 1).any():
         raise ArithmeticError("illegal round action")
     lp = torch.stack(likelihoods, 1)
-    values = model.baseline(torch.stack(inputs, 1))
-    return matrix.byte(), lp, values, torch.stack(masks, 1), free, forced, terminated, alternatives
+    values = model.baseline(torch.stack(inputs, 1)) if model.baseline is not None else torch.zeros_like(lp)
+    return matrix.byte(), lp, values, torch.stack(masks, 1), free, forced, terminated, alternatives, intercept
 
 
 @torch.no_grad()
 def round_sample(model, states, keys):
-    matrices, lp, _, _, free, forced, stops, sizes = round_path(model, states, keys)
+    matrices, lp, _, _, free, forced, stops, sizes, intercept = round_path(model, states, keys)
     actions, records = [], []
     for i, matrix in enumerate(matrices.numpy()):
         matrix.flags.writeable = False
@@ -664,4 +674,6 @@ def round_sample(model, states, keys):
                             resource_exhausted=forced[i].tolist(), voluntary_stop=stops[i].tolist(),
                             total_host_options=sizes[i].tolist(), counts=matrix.sum(1).tolist(),
                             emitted=np.packbits(matrix).tobytes().hex()))
+        if intercept is not None:
+            records[-1].update(shared_intercept=float(intercept[i]), intercept_log_density=float(lp[i, 0, 0]))
     return actions, dict(records=records)

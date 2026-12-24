@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [formal, formal2, formal3, diagnostic]
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -24,8 +28,19 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Compile observer before integration
+
+      - name: CPU dependencies
         run: |
-          New-Item -ItemType Directory -Force runs/results/REBUILD168/build
-          python -m pip install numpy==2.1.3
-          python -B -c "from pathlib import Path; from training.verify166 import FLAGS; import subprocess; subprocess.run(['g++','-std=c++17','-O2','-shared','-DNDEBUG','-static','-static-libgcc','-static-libstdc++',*['-DREBUILD'+k for k in FLAGS.split()],'simulation/native/interface168.cpp','-o','runs/results/REBUILD168/build/audit.dll'],check=True)"
+          python -m pip install numpy==2.1.3 pybind11==2.13.6 setuptools==75.8.0 psutil==6.1.1
+      - name: Frozen Actor dependencies
+        run: python -m pip install torch==2.6.0+cpu --index-url https://download.pytorch.org/whl/cpu
+      - run: python -B -u -m training.deployment verify168 ${{ matrix.case }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-${{ matrix.case }}
+          path: |
+            runs/results/REBUILD168/**/identity.json
+            runs/results/REBUILD168/**/verification.log
+            runs/results/REBUILD168/**/*.jsonl
+          retention-days: 30

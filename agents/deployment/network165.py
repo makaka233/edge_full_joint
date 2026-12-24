@@ -134,6 +134,7 @@ class Actor(nn.Module):
             nn.init.normal_(mod.weight,std=.015)
 
         # Construct last so paired initializations share every legacy parameter.
+        self.physical168 = None  # enabled only by the formal ordered policy
         self.time_map = None
         if ordered:
             self.time_map = nn.Linear(48,128,bias=False)
@@ -178,6 +179,13 @@ class Actor(nn.Module):
         if self.time_map is not None:
             # Project once per AP and service, then gather by stage.
             x = x + self.time_map(sequence).transpose(0,1)[self.service_id]
+        if self.physical168 is not None:
+            if self.time_map is None or h.split.shape!=(32,2) or h.risk_bins.shape!=(8,):
+                raise ValueError("incomplete REBUILD168 history")
+            extra = torch.cat((h.split,h.risk_bins.expand(n,-1)),dim=-1)
+            if not torch.isfinite(extra).all() or (extra<0).any() or (h.risk_bins>1).any():
+                raise ValueError("invalid pressure history")
+            x = x + self.physical168(extra).unsqueeze(0)
         links = torch.cat((self.bandwidth[:,None],h.links),dim=1)
         for layer in self.layers:
             x = layer(x,links,self.routes,self.prev,self.mask)

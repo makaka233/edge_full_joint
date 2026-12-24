@@ -78,6 +78,10 @@ def check_input(pol,h,obs,n,b,prior,cat,periods):
         match(900*h.rates.numpy(),b.values["bins"],"ordered real arrivals",0,1e-9)
         raw = np.concatenate((b.values["bins"]/900,h.valid.numpy()/np.sqrt(24.)),0).transpose(2,1,0)
         expected = net.encode(torch.tensor(z)) + torch.tensor(raw[cat.stages[:,0].astype(int)]) @ net.time_map.weight.T
+        if getattr(net,"physical168",None) is not None:
+            extra = np.column_stack((np.log1p(obs[6848:6912].reshape(2,32).T),
+                                     np.broadcast_to(h.risk_bins.numpy(),(32,8))))
+            expected = expected + torch.tensor(extra) @ net.physical168.weight.T
         match(entered[0].numpy(),expected.numpy(),"ordered stage/AP mapping",1e-10,1e-10)
     return sc,float(np.max(np.abs(u-z)))
 

@@ -11,6 +11,11 @@ import subprocess
 import sys
 import time
 
+# Frozen joint policy only. Do not enter a legacy training path.
+if __name__ == "__main__" and sys.argv[1:2] == ["verify168"]:
+    from training.verify168 import main as verify168
+    raise SystemExit(verify168(sys.argv[2:]))
+
 # Native kernel diagnostics have no neural or simulator dependencies.
 if __name__ == "__main__" and sys.argv[1:2] == ["kernel164"]:
     from training.kernel164 import main as kernel_main

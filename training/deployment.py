@@ -810,7 +810,10 @@ def main():
     if args.command == "compare-direct":
         if args.run is None:
             parser.error("compare-direct requires a completed --run")
-        from research.REBUILD160.factorial import run
+        if json.loads((args.run/"status.json").read_bytes())["config"]["experiment"] == "REBUILD161":
+            from research.REBUILD161.warm import run
+        else:
+            from research.REBUILD160.factorial import run
         print(run(args.run, (setup, direct_model, direct_load, fingerprint, identity, direct_metrics, write)))
         return
     if args.command == "latency-direct":

@@ -44,10 +44,10 @@ class Record:
 
 
 class Policy(torch.nn.Module):
-    def __init__(self,kernel):
+    def __init__(self,kernel,*,ordered=False):
         super().__init__()
         self.kernel = kernel
-        self.actor = Actor(kernel.catalog())
+        self.actor = Actor(kernel.catalog(),ordered=ordered)
 
     def forward(self,history,*,action=None,seed=None):
         return self.score(self.actor(history),action=action,seed=seed)

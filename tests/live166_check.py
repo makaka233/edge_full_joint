@@ -38,10 +38,13 @@ def check_input(pol,h,obs,n,b,prior,cat,periods):
     net = pol.actor
     actual = []
     hook = net.encode.register_forward_pre_hook(lambda _,args:actual.append(args[0].detach().numpy().copy()))
+    entered = []
+    first = net.layers[0].register_forward_pre_hook(lambda _,args:entered.append(args[0].detach()))
     try:
         sc = net(h)
     finally:
         hook.remove()
+        first.remove()
     u, = actual
     require(u.shape==(22,32,31),"encoder dimensions")
     # Reconstruct every channel from independent public counters and catalog.
@@ -69,6 +72,13 @@ def check_input(pol,h,obs,n,b,prior,cat,periods):
     z[:,:,27:30] = [b.report.area/4436208000.,b.meta["high"]/3600,1-b.report.time/(GS*periods)]
     match(u,z,"network input channels",1e-10,1e-10)
     match(h.links.numpy(),np.column_stack((np.log1p(obs[6912:7016]),pressure[32:])),"links")
+    if net.time_map is not None:
+        # Independent physical oracle using the queue ledger, not the network's input helper.
+        same(h.valid.numpy(),np.broadcast_to(np.arange(24)[:,None,None]<n,(24,32,8)),"valid")
+        match(900*h.rates.numpy(),b.values["bins"],"ordered real arrivals",0,1e-9)
+        raw = np.concatenate((b.values["bins"]/900,h.valid.numpy()),0).transpose(2,1,0)
+        expected = net.encode(torch.tensor(z)) + torch.tensor(raw[cat.stages[:,0].astype(int)]) @ net.time_map.weight.T
+        match(entered[0].numpy(),expected.numpy(),"ordered stage/AP mapping",1e-10,1e-10)
     return sc,float(np.max(np.abs(u-z)))
 
 
@@ -89,10 +99,10 @@ def controls_equal(a,b):
         require(na==nb,"control history length")
 
 
-def actor_setup(lib,env,cat,first,paths):
+def actor_setup(lib,env,cat,first,paths,ordered=False):
     import torch
     from agents.deployment.policy165 import Policy
-    policy = Policy(lib.Kernel(first.frame.tolist())).eval()
+    policy = Policy(lib.Kernel(first.frame.tolist()),ordered=ordered).eval()
     spec = policy.kernel.catalog()
     same(np.array(spec["caps"]),first.frame[32:96].reshape(2,32).T,"exact capacity binding")
     same(np.array(spec["nodes"]).ravel(),first.frame[:32],"initial CPU")
@@ -132,9 +142,11 @@ def tag(policy):
     return h.hexdigest()
 
 
-def run(case,seed,dll,control,lib,folder):
+def run(case,seed,dll,control,lib,folder,*,ordered=False):
     from contextlib import ExitStack
     from training.live166 import check_frame, boundary_observation, state, targets, measured_loss
+    if ordered:
+        from agents.deployment.temporal167 import state
     from training.deployment_feedback import outcome
     periods = 4 if case in ("settlement","fulltail","early_light") else 168
     # Explicit second physical workload, provided by the existing diagnostic
@@ -167,7 +179,7 @@ def run(case,seed,dll,control,lib,folder):
             x = hotspot(env,cat)
         else:
             import torch
-            policy = actor_setup(lib,env,cat,b,paths)
+            policy = actor_setup(lib,env,cat,b,paths,ordered)
             stack.enter_context(torch.no_grad())
             initial_hash = tag(policy)
         before = None

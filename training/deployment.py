@@ -20,6 +20,10 @@ if __name__ == "__main__" and sys.argv[1:2] == ["network165"]:
     from training.verify165 import main as verify_main
     raise SystemExit(verify_main(sys.argv[2:]))
 
+if __name__ == "__main__" and sys.argv[1:2] == ["relations167"]:
+    from training.verify167 import main as verify_main
+    raise SystemExit(verify_main(sys.argv[2:]))
+
 if __name__ == "__main__" and sys.argv[1:2] == ["live166"]:
     from training.verify166 import main as verify_main
     raise SystemExit(verify_main(sys.argv[2:]))

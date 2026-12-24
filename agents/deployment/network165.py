@@ -65,7 +65,7 @@ class Relation(nn.Module):
 
 class Actor(nn.Module):
     """All scorer inputs are observable before X. Only phi additionally reads Y."""
-    def __init__(self,catalog):
+    def __init__(self,catalog,*,ordered=False):
         super().__init__()
         groups = catalog["groups"]
         self._owner = object()
@@ -133,6 +133,13 @@ class Actor(nn.Module):
         for mod in (self.gate,self.position,self.resource[-1],self.identity[-1]):
             nn.init.normal_(mod.weight,std=.015)
 
+        # Construct last so paired initializations share every legacy parameter.
+        self.time_map = None
+        if ordered:
+            self.time_map = nn.Linear(48,128,bias=False)
+            nn.init.xavier_uniform_(self.time_map.weight)
+            buf("service_id",sid)
+
     def version(self):
         # Catch cross-policy/cross-catalog use, state reloads and ordinary
         # in-place parameter updates between the two conditional heads.
@@ -150,6 +157,9 @@ class Actor(nn.Module):
             if arr.shape!=shape or arr.dtype!=self.stage.dtype or not torch.isfinite(arr).all():
                 raise ValueError("history shape, precision or finiteness")
         # Invalid histories and absent previous layouts cannot leak values.
+        if self.time_map is not None:
+            from .temporal167 import inputs
+            h,sequence = inputs(h,self.service_id)
         cells = h.cells
         cells = torch.cat((cells[...,:2]*cells[...,2:3],cells[...,2:5],
                            cells[...,5:6]*cells[...,6:7],cells[...,6:7]),dim=-1)
@@ -165,6 +175,9 @@ class Actor(nn.Module):
         x = self.encode(torch.cat((stage[:,None,:].expand(-1,n,-1),
                           node[None,:,:].expand(s,-1,-1),cells,h.clock.expand(s,n,-1),
                           self.feasible[...,None].to(cells)),dim=-1))
+        if self.time_map is not None:
+            # Project once per AP and service, then gather by stage.
+            x = x + self.time_map(sequence).transpose(0,1)[self.service_id]
         links = torch.cat((self.bandwidth[:,None],h.links),dim=1)
         for layer in self.layers:
             x = layer(x,links,self.routes,self.prev,self.mask)

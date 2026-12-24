@@ -668,7 +668,7 @@ def direct_metrics(rows):
                               for r in rows)/len(rows))
 
 
-def direct_run(path, source=None):
+def direct_run(path, source=None, evaluation_seed=None):
     from training.rollout import direct_rollout
     from training.learning import direct_update
     cfg = json.loads(path.read_bytes())
@@ -683,9 +683,17 @@ def direct_run(path, source=None):
         raise ValueError("invalid experimental split or draw groups")
     if source:
         original = json.loads((source/"status.json").read_bytes())
-        if original["state"] != "completed" or original["config"] != cfg:
+        if original["config"] != cfg or (evaluation_seed is None and original["state"] != "completed"):
             raise ValueError("requires completed training under the same protocol")
         folder = source/"acceptance"
+        if evaluation_seed is not None:
+            if (evaluation_seed not in cfg["seeds"] or str(evaluation_seed) not in original["final"]
+                    or not (source/f"{evaluation_seed}-test.json").is_file()
+                    or original["state"] not in ("completed", "running")):
+                raise ValueError("a frozen seed requires its final checkpoint and completed independent short test")
+            if (folder/"status.json").exists():
+                raise FileExistsError("full population evaluation already created")
+            folder = folder/str(evaluation_seed)
     else:
         folder = root/(time.strftime("run-%Y%m%d-%H%M%S-")+secrets.token_hex(3))
     folder.mkdir(parents=True, exist_ok=False)
@@ -693,6 +701,8 @@ def direct_run(path, source=None):
     start = time.monotonic()
     meta = dict(version=identity(), config=cfg, config_sha256=sha(path), pid=os.getpid(),
                 state="running", calls=0, initial={}, final={}, evaluation=bool(source))
+    if source:
+        meta.update(training_version=original["version"], evaluation_seed=evaluation_seed)
 
     def save():
         meta["elapsed"] = time.monotonic()-start
@@ -724,7 +734,7 @@ def direct_run(path, source=None):
     save()
     try:
         with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool:
-            for seed in cfg["seeds"]:
+            for seed in ([evaluation_seed] if evaluation_seed is not None else cfg["seeds"]):
                 model = direct_model(devices, cfg, seed)
                 meta["initial"][str(seed)] = fingerprint(model)
                 if source:
@@ -732,7 +742,8 @@ def direct_run(path, source=None):
                         raise ValueError("fresh model mismatch")
                     model.eval()
                     run_batch(f"{seed}-initial", cfg["acceptance"], 0, 168, 16005)
-                    direct_load(source, original, seed, model)
+                    direct_load(source, original, seed, model, frozen_seed=evaluation_seed)
+                    meta["final"][str(seed)] = original["final"][str(seed)]
                     run_batch(f"{seed}-final", cfg["acceptance"], 0, 168, 16005)
                     run_batch(f"{seed}-repeat", [cfg["repeat"]]*8, list(range(0, 16, 2)), 4, 16006)
                     continue
@@ -763,10 +774,12 @@ def direct_run(path, source=None):
     return folder
 
 
-def direct_load(folder, status, seed, model):
+def direct_load(folder, status, seed, model, *, frozen_seed=None):
     weights = folder/f"{seed}-final.pt"
     final = status["final"][str(seed)]
-    if status["state"] != "completed" or sha(weights) != final["sha256"]:
+    ready = status["state"] == "completed" or (
+        frozen_seed == seed and status["state"] == "running" and (folder/f"{seed}-test.json").is_file())
+    if not ready or sha(weights) != final["sha256"]:
         raise ValueError("incomplete training or changed weights")
     model.load_state_dict(torch.load(weights, weights_only=True, map_location="cpu"))
     if fingerprint(model) != final["parameter_hash"]:
@@ -799,9 +812,9 @@ def main():
         print(replay(args.input))
         return
     if args.command in ("train-direct", "evaluate-direct"):
-        if args.input or args.seed is not None or args.draw or bool(args.run) != (args.command == "evaluate-direct"):
+        if args.input or (args.seed is not None and args.command == "train-direct") or args.draw or bool(args.run) != (args.command == "evaluate-direct"):
             parser.error("training is always fresh, evaluation requires --run")
-        print(direct_run(args.config, args.run))
+        print(direct_run(args.config, args.run, args.seed))
         return
     if args.command == "predict-direct":
         if args.run is None or args.input is None or args.seed is None:

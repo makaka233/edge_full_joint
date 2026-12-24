@@ -11,6 +11,11 @@ import subprocess
 import sys
 import time
 
+# Native kernel diagnostics have no neural or simulator dependencies.
+if __name__ == "__main__" and sys.argv[1:2] == ["kernel164"]:
+    from training.kernel164 import main as kernel_main
+    raise SystemExit(kernel_main(sys.argv[2:]))
+
 import numpy as np
 import torch
 

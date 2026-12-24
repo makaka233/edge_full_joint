@@ -141,8 +141,8 @@ def run(case,seed,dll,control,lib,folder):
     # engine, for a short completed episode. The main Actor case is unthinned.
     arm = 2 if case in ("settlement","early_light") else 0
     limit = 4
-    # Fixed resource coverage fixture: 16602 has simultaneous service
-    # changes on the second transition. No selection by outcomes.
+    # Control replays the same matrix under the original 168-period build.
+    require(bool(control)==(case in ("actor","early_full")),"missing control replay")
     d = load_library(dll)
     cat,paths = read_catalog(d),read_routes(d)
     with ExitStack() as stack:
@@ -174,7 +174,8 @@ def run(case,seed,dll,control,lib,folder):
         steps = []
         calls = tail_calls = cpu_changes = work_changes = input_changes = 0
         save(folder,dict(test=case,seed=seed,arm=arm,horizon=periods,limit=limit,
-             actor=None if policy is None else initial_hash,reference=bool(ref)))
+             actor=None if policy is None else initial_hash,reference=bool(ref),
+             route_sha256=hashlib.sha256(np.asarray(paths,dtype=np.uint8).tobytes()).hexdigest()))
         while not b.stop:
             tail = b.report.time>=periods*GS
             if not tail and len(steps)>=limit:
@@ -261,6 +262,10 @@ def run(case,seed,dll,control,lib,folder):
                 bundle.update(target=y,observed=mask)
             else:
                 record.update(supervised=0)
+            # Keep fingerprints of exogenous inputs separate from the chosen action.
+            origin = env.audit()
+            record.update(frame_sha256=hashlib.sha256(b.frame.tobytes()).hexdigest(),
+                          arrival_fingerprint=origin["fingerprint"],service_counts=origin["counts"])
             record.update(duration=dt,action_sha256=hashlib.sha256(raw).hexdigest(),K=int(x.sum()),
                           report=asdict(end.report),risk=end.risk,meta=end.meta,labels=label_info,
                           changes=[c,w,i],area_error=abs(end.report.area-end.risk["area"]),

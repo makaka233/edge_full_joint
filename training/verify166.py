@@ -57,7 +57,7 @@ def main(argv):
             sys.path.insert(0,str(root/"tests"))
             import live166_check
             dll = compile_engine(folder,True)
-            control = compile_engine(folder,False) if args.case=="actor" else None
+            control = compile_engine(folder,False) if args.case in ("actor","transition") else None
             lib = None
             if args.case!="stress":
                 import torch
@@ -77,7 +77,7 @@ def main(argv):
                     torch.manual_seed(rs)
                     sub = folder/name
                     sub.mkdir()
-                    totals += live166_check.run(name,rs,dll,control,lib,sub)
+                    totals += live166_check.run(name,rs,dll,control if name=="early_full" else None,lib,sub)
                 print("COVERAGE",totals.tolist(),flush=True)
                 if not (totals>0).all():
                     raise AssertionError("unobserved CPU, work, input or changed in-flight demand")

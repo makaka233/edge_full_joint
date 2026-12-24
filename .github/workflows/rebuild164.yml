@@ -1,0 +1,37 @@
+name: REBUILD164 joint probability kernel
+on:
+  push:
+    branches: ['rebuild/REBUILD164']
+    paths:
+      - 'agents/deployment/joint164.hpp'
+      - 'tests/joint164.cpp'
+      - 'training/kernel164.py'
+      - 'training/deployment.py'
+      - '.github/workflows/rebuild164.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            agents/deployment
+            simulation/native
+            training
+            tests/joint164.cpp
+          sparse-checkout-cone-mode: false
+      - name: Toolchain
+        run: |
+          python --version
+          g++ --version
+      - name: Native verification and benchmark (no training)
+        if: hashFiles('tests/joint164.cpp') != ''
+        run: python -B -m training.deployment kernel164

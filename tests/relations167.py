@@ -312,7 +312,20 @@ def inspect(p,h,states,xs,new,cases):
          zero_prediction=(base.logs-blocked.logs).tolist(),via_prediction=(act.logs-frozen.logs).tolist(),
          total=response.tolist(),identity_log_odds=odds,real=real)
     if new:
-        m=torch.cat((n.encode.weight,n.time_map.weight),dim=1)
+        # Isolate the common mask scale on precisely this state and these weights.
+        def binary(module,args):
+            a,=args
+            return (torch.cat((a[...,:24],a[...,24:]*(24**.5)),-1),)
+        hook=n.time_map.register_forward_pre_hook(binary)
+        try:
+            unscaled,raw=trace(p,h)
+            ref=logs(p,unscaled,xs[0])
+        finally:
+            hook.remove()
+        alt_rep=[geometry(raw["H"+str(i)]) for i in range(4)]
+        emit("scale",unscaled=alt_rep,normalized=rep,delta=(base.logs-ref.logs).tolist())
+        # Singular values in ORIGINAL mask units, before scaling.
+        m=torch.cat((n.encode.weight,n.time_map.weight[:,:24],n.time_map.weight[:,24:]/(24**.5)),dim=1)
         sv=torch.linalg.svdvals(m)
         assert int(torch.linalg.matrix_rank(m))==79
         emit("rank",minimum=float(sv[-1]),maximum=float(sv[0]))
@@ -326,6 +339,9 @@ def inspect(p,h,states,xs,new,cases):
         # Restore the exact raw history and replay using the same snapshot, never its successors.
         from agents.deployment.temporal167 import from_observation
         from agents.deployment.network165 import History
+        single=replace(h,valid=h.valid&(torch.arange(24)[:,None,None]==0))
+        one=inputs(single,n.service_id)[0]
+        assert one.cells[:,:,1].count_nonzero()==0 and torch.isfinite(n(single).a).all()
         for i,(z,x) in enumerate(states):
             raw=z.rates.masked_fill(~z.valid,torch.nan).numpy().reshape(-1)
             plain=History(**{k:getattr(z,k) for k in History.__dataclass_fields__})

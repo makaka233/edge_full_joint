@@ -76,7 +76,7 @@ def check_input(pol,h,obs,n,b,prior,cat,periods):
         # Independent physical oracle using the queue ledger, not the network's input helper.
         same(h.valid.numpy(),np.broadcast_to(np.arange(24)[:,None,None]<n,(24,32,8)),"valid")
         match(900*h.rates.numpy(),b.values["bins"],"ordered real arrivals",0,1e-9)
-        raw = np.concatenate((b.values["bins"]/900,h.valid.numpy()),0).transpose(2,1,0)
+        raw = np.concatenate((b.values["bins"]/900,h.valid.numpy()/np.sqrt(24.)),0).transpose(2,1,0)
         expected = net.encode(torch.tensor(z)) + torch.tensor(raw[cat.stages[:,0].astype(int)]) @ net.time_map.weight.T
         match(entered[0].numpy(),expected.numpy(),"ordered stage/AP mapping",1e-10,1e-10)
     return sc,float(np.max(np.abs(u-z)))

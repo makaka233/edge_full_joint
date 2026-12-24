@@ -37,7 +37,9 @@ def inputs(h, sid):
     mean = r[1:].sum(0)/m[1:].sum(0).clamp_min(1)
     summary = torch.stack((r[0],mean,m.any(0).to(r)),dim=-1)
     cells = torch.cat((summary.permute(1,0,2)[sid],h.cells[...,3:]),dim=-1)
-    time = torch.cat((r,m.to(r)),dim=0).permute(1,2,0)
+    # 24 common valid bits previously added energy proportional to history length.
+    # This fixed invertible change of units bounds their joint L2 norm by one.
+    time = torch.cat((r,m.to(r)/(24**.5)),dim=0).permute(1,2,0)
     return replace(h,cells=cells),time
 
 

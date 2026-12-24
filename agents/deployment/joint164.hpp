@@ -202,7 +202,13 @@ struct Resource {
     double lz=0,H=0;
     bool logarithmic;
     Resource(const Geometry& geo,Rows logits,bool force_log=false)
-         :g(geo),f(std::move(logits)),marg(g.shape()) {
+        :Resource(geo,std::move(logits),force_log,false){}
+    static I draw_only(const Geometry& g,Rows table,std::mt19937_64& rng){
+        return Resource(g,std::move(table),false,true).sample(rng);
+    }
+private:
+    Resource(const Geometry& geo,Rows logits,bool force_log,bool sample_only)
+         :g(geo),f(std::move(logits)) {
         require(int(f.size())==g.n,"resource row count");
         double span=0;
         for(int j=0;j<g.n;j++){
@@ -210,7 +216,17 @@ struct Resource {
             span+=center(f[j]);
         }
         logarithmic=force_log||span>500;
-        if(logarithmic)build<true>();else build<false>();
+        if(sample_only && !logarithmic){
+            // For inference the left prefix and right backward messages suffice.
+            // No right forward table or marginal pass is needed.
+            V terminal=forward<false>(g.left,prefixL);
+            lz=backward<false,false>(g.right,prefixR,std::move(terminal),&tailR);
+            require(std::isfinite(lz),"empty coverage or invalid normalizer");
+            for(auto& v:prefixL)v=cumulative<false>(std::move(v));
+        }else{
+            marg=g.shape();
+            if(logarithmic)build<true>();else build<false>();
+        }
     }
     template<bool L> V cumulative(V x) const {
         using S=Ring<L>;
@@ -240,11 +256,11 @@ struct Resource {
         }
         return cumulative<L>(hist.back());
     }
-    template<bool L> double backward(const Plan& p,const Rows& hist,V terminal,Rows* keep) {
+    template<bool L,bool Marg=true> double backward(const Plan& p,const Rows& hist,V terminal,Rows* keep) {
         using S=Ring<L>;
         if(keep)keep->resize(p.columns.size()+1);
         for(int k=int(p.columns.size())-1;k>=0;k--){
-            int j=p.columns[k];const V& a=hist[k];
+            int j=p.columns[k];
             V b(g.D,S::zero);
             for(int h=0;h<int(f[j].size());h++) {
                 auto& tr=g.next[g.options[j][h]];
@@ -252,9 +268,9 @@ struct Resource {
                 for(auto i:p.active[k]) {
                     double v=S::prod(w,terminal[tr[i]]);
                     b[i]=S::plus(b[i],v);
-                    mass=S::plus(mass,S::prod(a[i],v));
+                    if constexpr(Marg)mass=S::plus(mass,S::prod(hist[k][i],v));
                 }
-                marg[j][h]=positive_exp(S::value(mass)-lz);
+                if constexpr(Marg)marg[j][h]=positive_exp(S::value(mass)-lz);
             }
             if(keep)(*keep)[k+1]=std::move(terminal);
             terminal=std::move(b);
@@ -282,6 +298,7 @@ struct Resource {
         prefixR.clear();
         for(auto& v:prefixL)v=cumulative<L>(std::move(v));
     }
+public:
     double logp(const I& y) const {
         double lp=-lz;
         if(!g.legal(y))return neg;
@@ -460,7 +477,7 @@ struct Positions {
                     double logsum=means[t][k]+std::log(double(opts.size()));
                     for(int l=0;l<int(opts.size());l++){
                         int mask=opts[l];
-                        double w=dl[k]*positive_exp(subsets[t][mask]-logsum);
+                        double w=dl[k]==0 ? 0. : dl[k]*positive_exp(subsets[t][mask]-logsum);
                         if(k==chosen)w+=du[t][l];
                         for(int i=0;i<g.m[h];i++)if(mask&(1<<i))
                             da[g.gs[h].stages[i]*g.n+j]+=w;
@@ -496,8 +513,14 @@ struct Record {
 inline void fill_score(Rows& score,const Rows& marg,const I& indices,double scale) {
     require(indices.size()==marg.size(),"score shape");
     score=marg;
-    for(int j=0;j<int(score.size());j++)for(int k=0;k<int(score[j].size());k++)
-        score[j][k]=scale*((k==indices[j]?1.:0.)-score[j][k]);
+    for(int j=0;j<int(score.size());j++){
+        // Recover 1-p_selected from the other cells when p_selected rounds to 1.
+        double rest=0;
+        for(int k=0;k<int(score[j].size());k++)if(k!=indices[j]){
+            rest+=score[j][k];score[j][k]*=-scale;
+        }
+        score[j].at(indices[j])=scale*rest;
+    }
 }
 struct Joint {
     const Geometry& g;
@@ -551,9 +574,20 @@ struct Joint {
     Grad vjp(const Record& r,double wy=1,double wb=1) const {
         require(r.version==version&&r.valid()&&std::isfinite(wy)&&std::isfinite(wb),"invalid VJP");
         Grad out;
+        // Use the smaller probabilities to evaluate each binary difference.
+        auto delta=[](Pair a,Pair b){
+            return a[0]+b[0]<=a[1]+b[1] ? a[0]-b[0] : b[1]-a[1];
+        };
+        double post=delta(r.gamma,r.xi);
+        double d=wy==wb ? wb*delta(r.gamma,r.alpha)
+                        : wy*delta(r.xi,r.alpha)+wb*post;
+        out.gate={d,-d};
         for(int z=0;z<2;z++){
-            double v=wy*r.xi[z]+wb*(r.gamma[z]-r.xi[z]);
-            out.gate[z]=v-wy*r.alpha[z];
+            // Do not form xi+(gamma-xi) when gamma is many orders smaller.
+            double v=wy==wb ? wb*r.gamma[z] :
+                     std::abs(wy-wb)<std::abs(wy)
+                      ? (wy-wb)*r.xi[z]+wb*r.gamma[z]
+                      : wy*r.xi[z]+wb*(z==0?post:-post);
             fill_score(out.resource[z],res[z].marg,r.y,v);
             fill_score(out.identity[z],r.identity_marg[z],r.b,wb*r.gamma[z]);
         }
@@ -581,8 +615,7 @@ inline Matrix infer(const Geometry& g,Pair gate,const FF& resource,const FB& ide
                     std::mt19937_64& rng){
     auto a=logs(gate);double lp=0;
     int z=draw({a[0],a[1]},rng,lp);
-    Resource model(g,resource(z));
-    I y=model.sample(rng);
+    I y=Resource::draw_only(g,resource(z),rng);
     Matrix x=Identity(g,y,identity(z,y)).sample(rng);
     I test;std::vector<I> masks;
     require(g.decode(x,test,masks)&&test==y,"inference audit");return x;

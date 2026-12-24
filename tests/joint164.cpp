@@ -1,6 +1,9 @@
 // Native independent oracle + first-order checks. No Actor, DDS or simulator calls.
 #include "../agents/deployment/joint164.hpp"
 #include <chrono>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #include <iostream>
 #include <iomanip>
 #include <map>
@@ -256,6 +259,19 @@ void toy(RNG& rng){
     near(extreme.evaluate(rec.x,zero).lx,rec.lx,1e-10,"extreme replay");
     near(zero.dot(extreme.vjp(rec),rec.y),zero.dot(extreme.vjp(rec),rec.y),0,"extreme VJP");
     Joint other(g,zero.gate(),zero.resources());
+    // Same resource law. Only the first component assigns tiny probability
+    // to the observed identity. Its resource score must survive cancellation.
+    Matrix rare={1,0,0,0,1,0,0,0,1};
+    auto odds=[&](int z,const I& y){
+        auto u=identity_shape(g,y);u[0][0]=z==0?-100.:100.;return u;
+    };
+    auto tiny=other.evaluate(rare,odds);
+    require(tiny.gamma[0]>0 && tiny.gamma[0]<1e-40,"rare posterior");
+    auto dv=other.vjp(tiny);
+    double scaled=dv.resource[0][0][tiny.y[0]]/tiny.gamma[0];
+    near(scaled,1.-other.res[0].marg[0][tiny.y[0]],2e-13,"tiny posterior adjoint");
+    near(dv.identity[1][0][0]/tiny.gamma[0],1.,2e-13,"near-certain selected score");
+    cout<<"toy rare_posterior="<<tiny.gamma[0]<<" scaled_resource_score="<<scaled<<"\n";
     rejects([&]{other.vjp(rec);});rejects([&]{other.entropy(rec);});
     require(other.res[0].logp({0,0,0})==neg && other.res[0].logp({0,-1,0})==neg,"Y rejection");
     Identity cond(g,rec.y,zero(0,rec.y));
@@ -429,6 +445,31 @@ void position_checks(const Geometry& g,const Matrix& x){
                         near(da[z][i],0.,0.,"gradient on impossible bit");
                 }
             }
+            // Check each shared position coordinate at the exact incoming
+            // adjoints. This tests the local pullback separately from the DP.
+            auto contract=[](const Rows& v,const Rows& w){
+                double total=0;
+                for(int i=0;i<int(v.size());i++)
+                    total+=std::inner_product(v[i].begin(),v[i].end(),w[i].begin(),0.);
+                return total;
+            };
+            double worst=0;
+            for(int z=0;z<2;z++){
+                V v=a[z];
+                auto objective=[&](){
+                    Positions p(g,v);
+                    return contract(p.resource(g.shape()),score.resource[z])
+                          +contract(p.identity(r.y,identity_shape(g,r.y)),score.identity[z]);
+                };
+                for(int i=0;i<704;i++){
+                    v[i]=a[z][i]+1.e-5;double hi=objective();
+                    v[i]=a[z][i]-1.e-5;double lo=objective();
+                    v[i]=a[z][i];
+                    double e=std::abs(da[z][i]-(hi-lo)/2.e-5);
+                    near(e,0.,1.e-8,"position coordinate");worst=std::max(worst,e);
+                }
+            }
+            cout<<"704 local_position_coordinates=1408 max_abs_err="<<worst<<"\n";
         }
         return r.lx;
     };
@@ -546,6 +587,18 @@ void full_checks(const Geometry& g,int n,RNG& rng){
     }
     Input f{g,.12,.23};Joint model(g,f.gate(),f.resources());
     auto base=model.sample(rng,f);physical(g,base.x);
+    RNG audit_rng(89241);
+    double replay_error=0;
+    for(int i=0;i<12;i++){
+        auto twin=audit_rng;
+        Matrix x=infer(g,f.gate(),[&](int z){return f.rowset(z,{},false);},f,audit_rng);
+        physical(g,x);
+        auto a=model.sample(twin,f);
+        require(x==a.x && twin==audit_rng,"inference and joint RNG mismatch");
+        replay_error=std::max(replay_error,std::abs(a.lx-model.evaluate(x,f).lx));
+    }
+    near(replay_error,0.,1e-11,"fast replay");
+    cout<<"704 inference_joint_identical=12 max_logpi_err="<<replay_error<<"\n";
     position_checks(g,base.x);
     reference(g,model.res[0]);reference(g,model.res[1]);
     permutation(g,model,base,f);
@@ -583,12 +636,13 @@ void full_checks(const Geometry& g,int n,RNG& rng){
         hx.add(a[0]);hy.add(a[1]);hb.add(a[2]);ex.add(b[0]);ey.add(b[1]);eb.add(b[2]);
         diff.add(a[0]-b[0]);kcount.add(std::accumulate(r.x.begin(),r.x.end(),0));
         grad.add(f.dot(model.vjp(r),r.y));
-        if(i<64){
+        {
             auto replay=model.evaluate(r.x,f);
+            replay_error=std::max(replay_error,std::abs(r.lx-replay.lx));
             near(r.lx,replay.lx,1e-10,"replayed logpi");near(r.ly,replay.ly,1e-10,"replayed logY");
         }
     }
-    cout<<"704 draws="<<n<<" legal="<<n<<" mean_K="<<kcount.mean()
+    cout<<"704 draws="<<n<<" legal="<<n<<" replay_max_err="<<replay_error<<" mean_K="<<kcount.mean()
         <<" direct H="<<hx.mean()<<" SE="<<hx.se()<<" HY="<<hy.mean()<<" HB="<<hb.mean()
         <<" decomposed H="<<ex.mean()<<" SE="<<ex.se()<<" HY="<<ey.mean()<<" HB="<<eb.mean()
         <<" paired_diff="<<diff.mean()<<" paired_SE="<<diff.se()
@@ -603,6 +657,9 @@ template<class Fn> void bench(const char* name,int repeats,Fn fn){
         auto t=Clock::now();double a=fn(i);double ms=elapsed(t);
         sink164+=a;if(i>=0){times.push_back(ms);all+=ms;}
     }
+    cout<<"raw_ms "<<name;
+    for(double v:times)cout<<" "<<v;
+    cout<<"\n";
     std::sort(times.begin(),times.end());
     auto q=[&](double p){return times[size_t(std::ceil(p*repeats))-1];};
     cout<<"bench "<<name<<" n="<<repeats<<" p50_ms="<<q(.5)<<" p95_ms="<<q(.95)
@@ -656,6 +713,10 @@ int main(int argc,char** argv){
         cout<<"geometry_ms="<<elapsed(t)<<" D="<<g.D<<" forward_edges="<<g.left.ops+g.right.ops<<"\n";
         full_checks(g,n,rng);
         bench_full(g,r,rng);
+#if defined(__linux__)
+        struct rusage ru{};
+        if(getrusage(RUSAGE_SELF,&ru)==0)cout<<"whole_test_peak_RSS_KiB="<<ru.ru_maxrss<<"\n";
+#endif
         cout<<"PASS REBUILD164 kernel only, no training. checksum="<<sink164<<"\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}

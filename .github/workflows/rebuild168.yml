@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: [formal, formal2, formal3, diagnostic]
+        case: [actor]
     runs-on: windows-latest
     timeout-minutes: 35
     steps:

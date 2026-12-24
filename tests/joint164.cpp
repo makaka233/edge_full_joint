@@ -175,6 +175,64 @@ Totals exhaustive(const Input& in,bool diag,RNG& rng){
     }
     return out;
 }
+// Frozen v1.0 counterexample. The incorrect score intentionally drops
+// the resource posterior term from d log q(B|Y).
+double counterexample(const Geometry& g,double t,bool check){
+    auto side=[&](int z){
+        double sign=2*z-1;
+        V a(9);
+        for(int j=0;j<3;j++){
+            a[j]=t*(j==0)+.12*j+.42*sign*(j-1);a[3+j]=-.2+.25*sign*j;
+        }
+        return Positions(g,a);
+    };
+    std::array<Positions,2> pos{side(0),side(1)};
+    Heads f{g.shape(),g.shape()};
+    for(int z=0;z<2;z++){
+        for(int j=0;j<3;j++)for(int k=0;k<int(f[z][j].size());k++){
+            auto& d=g.digits[g.options[j][k]];
+            f[z][j][k]=.16*(j+1)*d[0]*d[1]-.25*d[0]+.39*(2*z-1)*d[1];
+        }
+        f[z]=pos[z].resource(std::move(f[z]));
+    }
+    auto id=[&](int z,const I& y){
+        Rows phi=identity_shape(g,y);
+        for(int j=0;j<3;j++)for(int k=0;k<int(phi[j].size());k++)
+            phi[j][k]=.37*(g.subsets[0][g.counts(y,j)[0]][k]&1)*g.counts(y,(j+1)%3)[1];
+        return pos[z].identity(y,std::move(phi));
+    };
+    Joint joint(g,{std::log(.57),std::log(.43)},std::move(f));
+    struct Item {Record r;double G;};
+    std::vector<Item> items;std::map<I,double> base;
+    double J=0,pgY=0,pgB=0,wrong=0;
+    for(int w=0;w<512;w++){
+        Matrix x(9);for(int i=0;i<9;i++)x[i]=(w>>i)&1;
+        auto r=joint.evaluate(x,id);if(!r.valid())continue;
+        double G=std::accumulate(x.begin(),x.end(),0)+.9*x[0]*x[7]-.85*x[4]*x[8]+.4*(x[0]!=x[4]);
+        J+=std::exp(r.lx)*G;
+        if(check){base[r.y]+=std::exp(r.lb)*G;items.push_back({std::move(r),G});}
+    }
+    if(!check)return J;
+    for(auto& a:items){
+        auto& r=a.r;
+        Grad dy=joint.vjp(r,1,0),db=joint.vjp(r,0,1);
+        double p=std::exp(r.lx);
+        for(int z=0;z<2;z++){
+            auto dt=[&](const Grad& v){return pos[z].vjp(r.y,v.resource[z],v.identity[z])[0];};
+            pgY+=p*(a.G-J)*dt(dy);pgB+=p*(a.G-base.at(r.y))*dt(db);
+            db.resource[z]=g.shape();
+            wrong+=p*(a.G-base.at(r.y))*dt(db);
+        }
+    }
+    double eps=1e-5;
+    double fd=(counterexample(g,t+eps,false)-counterexample(g,t-eps,false))/(2*eps);
+    cout<<"toy frozen PG_Y="<<pgY<<" PG_B="<<pgB<<" total="<<pgY+pgB<<" FD="<<fd
+        <<" wrong="<<pgY+wrong<<" error="<<std::abs(pgY+pgB-fd)<<"\n";
+    near(pgY,.1674716944,1e-9,"v1 resource");near(pgB,.0410819664,1e-9,"v1 identity");
+    near(pgY+wrong,.2095332366,1e-9,"negative control");near(pgY+pgB,fd,2e-8,"v1 policy derivative");
+    return J;
+}
+
 void toy(RNG& rng){
     Geometry g({{{1,2},{0,1}},{{2,1},{2}}},{{3,4},{3,4},{4,4}},{1});
     auto flat=exhaustive({g},false,rng);near(flat.H,5.021797343737833,1e-11,"uniform H");
@@ -188,9 +246,28 @@ void toy(RNG& rng){
     double pg=diff(b.J,c.J,a.pg),dh=diff(b.H,c.H,a.dH),dy=diff(b.HY,c.HY,a.dY),db=diff(b.HB,c.HB,a.dB);
     cout<<"toy uniform_H="<<flat.H<<" grad_errors J="<<pg<<" H="<<dh<<" HY="<<dy<<" HB="<<db<<"\n";
     // Extreme finite scores and impossible coverage.
-    Input far{g,0,900};Joint extreme(g,far.gate(),far.resources());
-    require(extreme.res[0].logarithmic && extreme.sample(rng,far).valid(),"extreme regime");
+    counterexample(g,.27,true);
+    Input zero{g};
+    Heads large=zero.resources();
+    for(auto& comp:large)for(auto& row:comp)row.back()=-180.;
+    Joint extreme(g,{-480,0},large);
+    auto rec=extreme.sample(rng,zero);
+    require(extreme.res[0].logarithmic&&rec.gamma[0]>0&&rec.gamma[0]<1e-200,"extreme regime");
+    near(extreme.evaluate(rec.x,zero).lx,rec.lx,1e-10,"extreme replay");
+    near(zero.dot(extreme.vjp(rec),rec.y),zero.dot(extreme.vjp(rec),rec.y),0,"extreme VJP");
+    Joint other(g,zero.gate(),zero.resources());
+    rejects([&]{other.vjp(rec);});rejects([&]{other.entropy(rec);});
+    require(other.res[0].logp({0,0,0})==neg && other.res[0].logp({0,-1,0})==neg,"Y rejection");
+    Identity cond(g,rec.y,zero(0,rec.y));
+    auto badB=rec.b;badB[0]=99;require(cond.logp(badB)==neg,"B rejection");
     auto bad=g.shape();bad[0][0]=neg;rejects([&]{Resource fail(g,bad);});
+    bad[0][0]=std::numeric_limits<double>::quiet_NaN();rejects([&]{Resource fail(g,bad);});
+    bad[0][0]=-1200;rejects([&]{Resource fail(g,bad);});
+    Geometry singleton({{{1,1},{0}}},{{1,1},{0,0}},{0});
+    Input single{singleton};Joint only(singleton,single.gate(),single.resources());
+    auto one=only.sample(rng,single);
+    near(one.lx,0,1e-14,"singleton");near(only.entropy(one)[0],0,1e-14,"singleton H");
+    require(one.x==Matrix({1,0}),"unique assignment");
     Geometry impossible({{{2,2},{0,1}}},{{2,2}},{});rejects([&]{Resource fail(impossible,impossible.shape());});
 }
 
@@ -217,12 +294,165 @@ double count_B(const Geometry& g,const I& y){
     }
     return log_count;
 }
+void witnesses(const Geometry& g,const Joint& flat,const Input& zero){
+    I hosts, blocked(704), hits(704);
+    for(int j=0;j<32;j++)if(g.caps[j].disk>=328)hosts.push_back(j);
+    require(hosts.size()==23,"universal hosts");
+    int checked=0,forbidden=0;
+    auto audit=[&](const Matrix& x,int K){
+        physical(g,x);
+        require(std::accumulate(x.begin(),x.end(),0)==K && flat.evaluate(x,zero).valid(),"support witness");
+        ++checked;
+        for(int p=0;p<704;p++)hits[p]+=x[p];
+    };
+    Matrix x(704);
+    for(int t=0;t<23;t++){
+        x.assign(704,0);
+        for(int i=0;i<22;i++)x[32*i+hosts[(i+t)%23]]=1;
+        audit(x,22);
+    }
+    for(int j=0;j<32;j++)if(g.caps[j].disk<328)for(int i=0;i<22;i++){
+        int p=32*i+j;x[p]=1;
+        if(model::STAGE_RAM[i]<=g.caps[j].ram && model::STAGE_SSD[i]<=g.caps[j].disk)audit(x,23);
+        else {require(!flat.evaluate(x,zero).valid(),"forced zero accepted");blocked[p]=1;++forbidden;}
+        x[p]=0;
+    }
+    require(forbidden==45,"forced-zero count");
+    for(int p=0;p<704;p++)require(hits[p]<checked && (hits[p]>0)==(!blocked[p]),"bit support");
+    int upper=0;
+    for(const auto& opts:g.options){
+        int best=0;
+        for(int id:opts){
+            const I& c=g.digits[id];
+            best=std::max(best,std::accumulate(c.begin(),c.end(),0)+c[1]+c[2]+2*c[3]);
+        }
+        upper+=best;
+    }
+    require(upper==235 && upper-g.m[1]-g.m[2]-2*g.m[3]==225,"K upper bound");
+    x.assign(704,0);I cursor(7);int r26=0,r40=0,large=0;
+    for(int j=0;j<32;j++){
+        auto put=[&](int h){int i=g.gs[h].stages[cursor[h]++%g.m[h]];x[32*i+j]=1;};
+        int r=g.caps[j].ram;bool special=r==26 && r26++==0;
+        for(int a=0;a<(special?5:6);a++)put(0);
+        if(special)put(1);
+        else if(r==32)put(2);
+        else if(r==36 || (r==40 && r40++==0)){put(1);put(4);}
+        else if(r==40)put(3);
+        else if(g.caps[j].disk==256)put(4);
+        else put(large++<8?5:6);
+    }
+    require(cursor==I({191,3,3,2,10,8,8}),"maximum layout");
+    int K=225;audit(x,K);
+    for(int i=0;i<22;i++){
+        bool keep=false;
+        for(int j=0;j<32;j++)if(x[32*i+j]){
+            if(!keep){keep=true;continue;}
+            x[32*i+j]=0;audit(x,--K);
+        }
+    }
+    require(K==22,"K range");
+    cout<<"704 support mutable="<<704-forbidden<<" forced_zero="<<forbidden<<" K=22..225 legal_witnesses="<<checked<<"\n";
+}
+
+// Analytic *conditional* mixture oracle at full size. The production law
+// still has its full support. The event E = {Y0,Y1} is only for this test.
+void orbit(const Geometry& g,const Joint& flat){
+    I hosts;
+    for(int j=0;j<32;j++)if(g.caps[j].disk>=328)hosts.push_back(j);
+    int j=hosts.at(17),row=3*32+hosts.at(6);
+    auto make=[&](int a,int b){
+        Matrix x(704);int off=0;
+        for(int h=1;h<7;h++)for(int i=0;i<g.m[h];i++){
+            int s=g.gs[h].stages[h==3?(i^b):i];
+            x[32*s+hosts[off++]]=1;
+        }
+        for(int s:g.gs[0].stages){
+            x[32*s+hosts[16]]=1;x[32*s+j]=a;
+        }
+        physical(g,x);return x;
+    };
+    auto logit=[](double p){return std::log(p/(1-p));};
+    Pair alpha{.35,.65},pa{.2,.8},gate{};
+    double pb[2][2]={{.1,.7},{.6,.3}};
+    Heads f{g.shape(),g.shape()};
+    require(g.options[j][6]==6,"six lights index");
+    for(int z=0;z<2;z++){
+        f[z][j][6]=logit(pa[z]);
+        // Single tilted column: Z_z/Z_uniform = 1 + marginal*(odds-1).
+        double ratio=1+flat.res[0].marg[j][6]*std::expm1(f[z][j][6]);
+        gate[z]=std::log(alpha[z]*ratio*(1-pa[z]));
+    }
+    auto id=[&](int z,const I& y){
+        auto u=identity_shape(g,y);int a=g.counts(y,j)[0]==6;
+        u[row][1]=logit(pb[z][a]);return u;
+    };
+    Joint model(g,gate,f);
+    double le=addlog(model.evaluate(make(0,0),id).ly,model.evaluate(make(1,0),id).ly);
+    const double ref[2][2]={{.304,.106},{.385,.205}};
+    double mass=0,H=0,HY=0,dH=0,deriv=0,err=0,alt=0;
+    auto h=[](double p){return -p*std::log(p);};
+    for(int z=0;z<2;z++)alt+=h(alpha[z])+alpha[z]*(h(pa[z])+h(1-pa[z]));
+    for(int a=0;a<2;a++)for(int b=0;b<2;b++){
+        auto r=model.evaluate(make(a,b),id);
+        double p=2592*std::exp(r.lx-le),s=model.vjp(r).gate[1]-(alpha[1]-r.alpha[1]);
+        err=std::max(err,std::abs(p-ref[a][b]));
+        mass+=p;deriv+=p*s;H-=p*(r.lx-le);HY-=p*(r.ly-le);dH-=p*s*(1+r.lx-le);
+        for(int z=0;z<2;z++)alt+=p*(r.xi[z]*r.conditional_H[z]-h(r.gamma[z]));
+    }
+    near(err,0,2e-12,"orbit cell");near(mass,1,2e-12,"orbit mass");
+    near(H,9.152423641826761,1e-11,"orbit H");near(alt,H,1e-11,"orbit decomposition");
+    near(HY,.6768585467349507,1e-11,"orbit HY");near(deriv,0,1e-11,"orbit score");
+    near(dH,-.008317968732308445,1e-11,"orbit entropy gradient");
+    cout<<"704 conditional_oracle size=10368 max_cell_err="<<err<<" H="<<H<<" HY="<<HY
+        <<" HB="<<H-HY<<" dH_gate1="<<dH<<" abs_err_H="<<std::abs(H-9.152423641826761)<<"\n";
+}
+
+// Propagate through the shared position logits (704 entries per component).
+// All test residuals are held fixed. No network optimization is performed.
+void position_checks(const Geometry& g,const Matrix& x){
+    Input f{g,.12,.23};
+    std::array<V,2> a{V(704),V(704)},da{};
+    for(int z=0;z<2;z++)for(int i=0;i<704;i++)a[z][i]=.12*std::sin(.718*i+2*z);
+    auto run=[&](const std::array<V,2>& in,bool grad){
+        std::array<Positions,2> pos{Positions(g,in[0]),Positions(g,in[1])};
+        auto ff=f.resources();
+        for(int z=0;z<2;z++)ff[z]=pos[z].resource(std::move(ff[z]));
+        Joint m(g,f.gate(),std::move(ff));
+        auto r=m.evaluate(x,[&](int z,const I& y){return pos[z].identity(y,f(z,y));});
+        if(grad){
+            Grad score=m.vjp(r);
+            for(int z=0;z<2;z++){
+                da[z]=pos[z].vjp(r.y,score.resource[z],score.identity[z]);
+                for(int i=0;i<704;i++){
+                    require(std::isfinite(da[z][i]),"position score finite");
+                    if(model::STAGE_SSD[i/32]>g.caps[i%32].disk)
+                        near(da[z][i],0.,0.,"gradient on impossible bit");
+                }
+            }
+        }
+        return r.lx;
+    };
+    run(a,true);
+    double maxerr=0,eps=1e-5;RNG rng(7182);
+    for(int d=0;d<6;d++){
+        auto plus=a,minus=a;double v=0;
+        for(int z=0;z<2;z++)for(int i=0;i<704;i++){
+            double delta=(rng()&1)?1.:-1.;
+            plus[z][i]+=eps*delta;minus[z][i]-=eps*delta;v+=da[z][i]*delta;
+        }
+        double diff=std::abs(v-(run(plus,false)-run(minus,false))/(2*eps));
+        near(diff,0.,3e-7,"position chain rule");maxerr=std::max(maxerr,diff);
+    }
+    cout<<"704 shared_position_VJP logits=1408 directions=6 max_abs_err="<<maxerr<<"\n";
+}
+
 void full_checks(const Geometry& g,int n,RNG& rng){
     require(g.stages==22&&g.n==32&&g.D==16128,"wrong catalogue");
     require(g.left.ops+g.right.ops==15702454,"wrong transition count");
     Input zero{g};
     {
         Joint flat(g,zero.gate(),zero.resources());
+        witnesses(g,flat,zero);orbit(g,flat);
         double mean=0;
         for(int j=0;j<g.n;j++)for(int k=0;k<int(g.options[j].size());k++){
             auto& d=g.digits[g.options[j][k]];
@@ -242,6 +472,7 @@ void full_checks(const Geometry& g,int n,RNG& rng){
     }
     Input f{g,.12,.23};Joint model(g,f.gate(),f.resources());
     auto base=model.sample(rng,f);physical(g,base.x);
+    position_checks(g,base.x);
     // Partition invariance and log semiring versus the fast path.
     {
         Geometry alternate(g.gs,g.caps,{});

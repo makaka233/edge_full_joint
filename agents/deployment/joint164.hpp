@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <random>
 #include <stdexcept>
@@ -27,6 +28,12 @@ inline constexpr double neg = -std::numeric_limits<double>::infinity();
 inline double addlog(double a, double b) {
     if (a < b) std::swap(a,b);
     return b==neg ? a : a+std::log1p(std::exp(b-a));
+}
+inline double positive_exp(double x) {
+    if(x==neg)return 0.; // structural zero
+    double v=std::exp(x);
+    require(std::isfinite(v)&&v>0.,"positive probability outside FP64 range");
+    return v;
 }
 inline double center(V& v) {
     require(!v.empty(),"empty logits");
@@ -51,8 +58,15 @@ inline int draw(const V& logw, std::mt19937_64& rng, double& logp) {
         if(logw[i]==neg) continue;
         require(std::isfinite(logw[i]),"bad transition mass");
         z=addlog(z,logw[i]);
-        double u=(double(rng()>>12)+0.5)*0x1p-52;
-        double v=logw[i]-std::log(-std::log(u));
+        // Refill the upper tail to avoid capping the Gumbel at ~37.
+        // Each leading all-ones block scales 1-U by 2^-52.
+        uint64_t block=rng()>>12;
+        int filled=0;
+        while(block==((uint64_t(1)<<52)-1)){++filled;block=rng()>>12;}
+        double u=(double(block)+0.5)*0x1p-52;
+        double noise=filled ? filled*(52.*std::log(2.))-std::log1p(-u)
+                            : -std::log(-std::log(u));
+        double v=logw[i]+noise;
         if (v>best) {best=v;k=i;}
     }
     require(k>=0,"dead end");
@@ -123,7 +137,7 @@ struct Geometry {
         Plan p; p.columns=cols;
         std::vector<Index> active{Index(D-1)};
         for(int j:cols) {
-            require(!options[j].empty(),"negative capacity");
+            require(j>=0 && j<n && !options[j].empty(),"negative capacity");
             p.active.push_back(active);
             p.ops+=active.size()*options[j].size();
             if(int(active.size())==D)continue;
@@ -139,7 +153,16 @@ struct Geometry {
         return v;
     }
     // Y is the vector of column-local option indices, in physical node order.
-    const I& counts(const I& y,int j) const {return digits[options[j][y[j]]];}
+    const I& counts(const I& y,int j) const {return digits.at(options.at(j).at(y.at(j)));}
+    bool legal(const I& y) const {
+        if(int(y.size())!=n)return false;
+        int d=D-1;
+        for(int j=0;j<n;j++){
+            if(y[j]<0||y[j]>=int(options[j].size()))return false;
+            d=next[options[j][y[j]]][d];
+        }
+        return d==0;
+    }
     bool decode(const Matrix& x,I& y,std::vector<I>& masks) const {
         if(int(x.size())!=n*stages)return false;
         for(int i=0;i<stages;i++) {
@@ -231,7 +254,7 @@ struct Resource {
                     b[i]=S::plus(b[i],v);
                     mass=S::plus(mass,S::prod(a[i],v));
                 }
-                marg[j][h]=std::exp(S::value(mass)-lz);
+                marg[j][h]=positive_exp(S::value(mass)-lz);
             }
             if(keep)(*keep)[k+1]=std::move(terminal);
             terminal=std::move(b);
@@ -261,9 +284,9 @@ struct Resource {
     }
     double logp(const I& y) const {
         double lp=-lz;
-        require(int(y.size())==g.n,"wrong Y");
+        if(!g.legal(y))return neg;
         for(int j=0;j<g.n;j++)lp+=f[j].at(y[j]);
-        return lp; // for known legal y only, validated in Joint::evaluate
+        return lp;
     }
     I sample(std::mt19937_64& rng) const {
         int d=g.D-1;I y(g.n);double path=0;
@@ -285,6 +308,7 @@ struct Resource {
 // Identity row h*n+j uses masks of size Y_hj, increasing bitmask order.
 // The row scores can depend on the entire Y but not other sampled masks.
 inline Rows identity_shape(const Geometry& g,const I& y){
+    require(g.legal(y),"infeasible resource counts");
     Rows out;
     for(int h=0;h<int(g.m.size());h++)for(int j=0;j<g.n;j++)
         out.emplace_back(g.subsets[h][g.counts(y,j)[h]].size(),0.);
@@ -325,7 +349,7 @@ struct Identity {
                         int l=i&~masks[k]; double v=pref[i]+f[t][k];
                         a[l]=addlog(a[l],v);q=addlog(q,v+b[j+1][l]);
                     }
-                    marg[t][k]=std::exp(q-z);
+                    marg[t][k]=positive_exp(q-z);
                     total+=marg[t][k];H-=marg[t][k]*f[t][k];
                 }
                 require(std::abs(total-1)<1e-6,"bad identity marginal");
@@ -338,7 +362,7 @@ struct Identity {
         I out;
         for(int h=0;h<int(g.m.size());h++)for(int j=0;j<g.n;j++){
             auto& o=opts(h,j);
-            auto it=std::find(o.begin(),o.end(),masks[h][j]);
+            auto it=std::find(o.begin(),o.end(),masks.at(h).at(j));
             require(it!=o.end(),"mask mismatched to Y");
             out.push_back(int(it-o.begin()));
         }
@@ -346,7 +370,17 @@ struct Identity {
     }
     double logp(const I& b) const {
         double lp=-lz;
-        for(int t=0;t<int(f.size());t++)lp+=f[t][b.at(t)];
+        if(b.size()!=f.size())return neg;
+        for(int h=0;h<int(g.m.size());h++){
+            int missing=(1<<g.m[h])-1;
+            for(int j=0;j<g.n;j++){
+                int t=h*g.n+j;
+                if(b[t]<0||b[t]>=int(f[t].size()))return neg;
+                missing&=~opts(h,j)[b[t]];
+                lp+=f[t][b[t]];
+            }
+            if(missing)return neg;
+        }
         return lp;
     }
     Matrix sample(std::mt19937_64& rng) const {
@@ -366,6 +400,77 @@ struct Identity {
         require(std::abs(path-logp(b))<1e-6,"bad identity path");return x;
     }
 };
+// Shared position scores a feed both levels. Residual scores Psi/phi arrive
+// in the same ragged layout consumed by Resource and Identity. The two
+// returning adjoints of those residuals are already stored in Grad.
+struct Positions {
+    const Geometry& g;
+    Rows subsets,means; // row = group*n+j, subset indexed by the raw mask
+    Positions(const Geometry& geo,const V& a):g(geo){
+        require(int(a.size())==g.n*g.stages,"position dimensions");
+        for(double x:a)require(std::isfinite(x)&&std::abs(x)<=1e7,"invalid position score");
+        for(int h=0;h<int(g.m.size());h++)for(int j=0;j<g.n;j++){
+            V scores(1<<g.m[h]),avg(g.m[h]+1);
+            for(int k=0;k<=g.m[h];k++){
+                double z=neg;
+                for(int mask:g.subsets[h][k]){
+                    for(int i=0;i<g.m[h];i++)if(mask&(1<<i))
+                        scores[mask]+=a[g.gs[h].stages[i]*g.n+j];
+                    z=addlog(z,scores[mask]);
+                }
+                avg[k]=z-std::log(double(g.subsets[h][k].size()));
+            }
+            subsets.push_back(std::move(scores));means.push_back(std::move(avg));
+        }
+    }
+    Rows resource(Rows psi) const {
+        require(int(psi.size())==g.n,"psi rows");
+        for(int j=0;j<g.n;j++){
+            require(psi[j].size()==g.options[j].size(),"psi columns");
+            for(int k=0;k<int(psi[j].size());k++){
+                const I& a=g.digits[g.options[j][k]];
+                for(int h=0;h<int(g.m.size());h++)psi[j][k]+=means[h*g.n+j][a[h]];
+            }
+        }
+        return psi;
+    }
+    Rows identity(const I& y,Rows phi) const {
+        require(phi.size()==means.size()&&g.legal(y),"phi rows or Y");
+        for(int t=0;t<int(phi.size());t++){
+            int h=t/g.n;
+            const I& opts=g.subsets[h][g.counts(y,t%g.n)[h]];
+            require(phi[t].size()==opts.size(),"phi masks");
+            for(int k=0;k<int(opts.size());k++)phi[t][k]+=subsets[t][opts[k]];
+        }
+        return phi;
+    }
+    V vjp(const I& y,const Rows& df,const Rows& du) const {
+        require(int(df.size())==g.n&&du.size()==means.size()&&g.legal(y),"position adjoints");
+        V da(g.n*g.stages);
+        for(int j=0;j<g.n;j++){
+            require(df[j].size()==g.options[j].size(),"df columns");
+            for(int h=0;h<int(g.m.size());h++){
+                int t=h*g.n+j,chosen=g.counts(y,j)[h];
+                V dl(g.m[h]+1);
+                for(int k=0;k<int(df[j].size());k++)
+                    dl[g.digits[g.options[j][k]][h]]+=df[j][k];
+                require(du[t].size()==g.subsets[h][chosen].size(),"du masks");
+                for(int k=1;k<=g.m[h];k++){
+                    const I& opts=g.subsets[h][k];
+                    double logsum=means[t][k]+std::log(double(opts.size()));
+                    for(int l=0;l<int(opts.size());l++){
+                        int mask=opts[l];
+                        double w=dl[k]*positive_exp(subsets[t][mask]-logsum);
+                        if(k==chosen)w+=du[t][l];
+                        for(int i=0;i<g.m[h];i++)if(mask&(1<<i))
+                            da[g.gs[h].stages[i]*g.n+j]+=w;
+                    }
+                }
+            }
+        }
+        return da;
+    }
+};
 using Pair=std::array<double,2>;
 using Heads=std::array<Rows,2>;
 inline Pair logs(Pair a){
@@ -373,11 +478,12 @@ inline Pair logs(Pair a){
     double z=addlog(v[0],v[1]);return {v[0]-z,v[1]-z};
 }
 inline Pair probabilities(Pair a){
-    auto l=logs(a);return {std::exp(l[0]),std::exp(l[1])};
+    auto l=logs(a);return {positive_exp(l[0]),positive_exp(l[1])};
 }
 // Each evaluation owns its sufficient statistics, not a graph of DP states.
 struct Grad { Pair gate{}; Heads resource,identity; };
 struct Record {
+    std::shared_ptr<const int> version;
     Matrix x;
     I y,b;
     double ly=neg,lx=neg,lb=neg;
@@ -388,20 +494,22 @@ struct Record {
     std::array<double,3> surprise() const {return {-lx,-ly,-lb};}
 };
 inline void fill_score(Rows& score,const Rows& marg,const I& indices,double scale) {
+    require(indices.size()==marg.size(),"score shape");
     score=marg;
     for(int j=0;j<int(score.size());j++)for(int k=0;k<int(score[j].size());k++)
         score[j][k]=scale*((k==indices[j]?1.:0.)-score[j][k]);
 }
 struct Joint {
     const Geometry& g;
-    Pair la;
-    std::array<Resource,2> res;
+    const std::shared_ptr<const int> version=std::make_shared<const int>(0);
+    const Pair la;
+    const std::array<Resource,2> res;
     Joint(const Geometry& geo, Pair gate, Heads f, bool force_log=false)
         :g(geo),la(logs(gate)),res{{Resource(g,std::move(f[0]),force_log),
                                     Resource(g,std::move(f[1]),force_log)}}{}
     // callback(z, y) supplies the conditional identity logits for this invocation.
     template<class Fn> Record evaluate(const Matrix& x, const Fn& scores) const {
-        Record r;r.x=x;std::vector<I> masks;
+        Record r;r.version=version;r.x=x;std::vector<I> masks;
         if(!g.decode(x,r.y,masks))return r;
         Pair a{},c{};
         for(int z=0;z<2;z++){
@@ -418,7 +526,7 @@ struct Joint {
     }
     // Draw once. The selected identity table is built once and reused.
     template<class Fn> Record sample(std::mt19937_64& rng,const Fn& scores) const {
-        Record r;double gate_path=0;
+        Record r;r.version=version;double gate_path=0;
         int chosen=draw({la[0],la[1]},rng,gate_path);
         r.y=res[chosen].sample(rng);
         Pair a{},c{};
@@ -441,7 +549,7 @@ struct Joint {
     // VJP for wy*log p(Y) + wb*log q(B|Y). With (1,1) this is d log pi.
     // Use the same immutable Joint instance that created this record.
     Grad vjp(const Record& r,double wy=1,double wb=1) const {
-        require(r.valid()&&std::isfinite(wy)&&std::isfinite(wb),"invalid VJP");
+        require(r.version==version&&r.valid()&&std::isfinite(wy)&&std::isfinite(wb),"invalid VJP");
         Grad out;
         for(int z=0;z<2;z++){
             double v=wy*r.xi[z]+wb*(r.gamma[z]-r.xi[z]);
@@ -456,7 +564,7 @@ struct Joint {
     // H(X)=H(Z)+E_z H(Y|z)+E_Y sum xi H(B|Y,z)-E_X H(Z|X).
     // The companion estimator for H(Y) uses xi instead of gamma.
     std::array<double,3> entropy(const Record& r) const {
-        require(r.valid(),"invalid entropy record");
+        require(r.version==version&&r.valid(),"invalid entropy record");
         auto h=[](double p){return p==0?0.:-p*std::log(p);};
         double x=0,y=0;
         for(int z=0;z<2;z++){

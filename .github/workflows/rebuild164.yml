@@ -19,7 +19,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -33,5 +33,20 @@ jobs:
           python --version
           g++ --version
       - name: Native verification and benchmark (no training)
-        if: hashFiles('tests/joint164.cpp') != ''
         run: python -B -m training.deployment kernel164
+      - name: Memory and undefined behavior checks (no timing claims)
+        if: runner.os == 'Linux'
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+          ASAN_OPTIONS: halt_on_error=1
+        run: python -B -m training.deployment kernel164 --sanitize --seed 16402 --draws 128 --repeats 1
+      - name: Preserve only logs and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel164-${{ runner.os }}-${{ github.run_attempt }}
+          path: |
+            runs/results/REBUILD164/**/verification.log
+            runs/results/REBUILD164/**/identity.json
+          if-no-files-found: error
+          retention-days: 30

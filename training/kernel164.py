@@ -36,7 +36,11 @@ def main(argv):
     flags = ["-std=c++17","-Wall","-Wextra","-pedantic"]
     flags += (["-O1","-fsanitize=address,undefined","-fno-omit-frame-pointer"]
               if args.sanitize else ["-O3","-DNDEBUG"])
-    info = dict(commit=commit,host=platform.platform(),cpu=platform.processor(),
+    cpu = platform.processor()
+    if platform.system()=="Linux" and Path("/proc/cpuinfo").exists():
+        cpu = next((line.partition(":")[2].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                    if line.startswith("model name")),cpu)
+    info = dict(commit=commit,host=platform.platform(),cpu=cpu,
                 compiler=subprocess.check_output([cc,"--version"],text=True).splitlines()[0],
                 flags=flags,args=vars(args),
                 sha256={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in files})

@@ -1,0 +1,12 @@
+{
+  "experiment": "REBUILD159",
+  "output": "acceptance",
+  "scenario_seeds": [159500001, 159500002],
+  "repeat_scene": 159500003,
+  "horizon": 168,
+  "repeat_horizon": 4,
+  "modes": ["initial", "final"],
+  "draws": [0, 1, 2, 3, 4, 5, 6, 7],
+  "max_calls": 1500,
+  "max_seconds": 7200
+}

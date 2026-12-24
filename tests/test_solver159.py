@@ -71,6 +71,35 @@ class TestSolver159(TestCase):
         self.assertIn("gap", meta)
         self.assertIn("best_bound", meta)
 
+    def test_quantized_concave_lines_are_exact_at_every_integer_count(self):
+        # Exhaust all counts and several scales, including quantization near
+        # zero. A concavity claim about the unrounded log is insufficient.
+        encountered_nonconcave = False
+        for amplitude in (0., .1, 1., 10., 100., 100000.):
+            table = np.rint(amplitude*np.log(np.arange(1, 33))).astype(np.int64)
+            concave = bool((np.diff(table, n=2) <= 0).all())
+            encountered_nonconcave |= not concave
+            if not concave:
+                continue
+            for count in range(1, 33):
+                lines = [int(table[k])+int(table[k+1]-table[k])*(count-k-1) for k in range(31)]
+                self.assertEqual(min(lines), int(table[count-1]))
+        self.assertTrue(encountered_nonconcave)
+
+    def test_nonconcave_quantized_row_uses_exact_element_fallback(self):
+        score = np.zeros((22, 32))
+        need, caps = np.ones((22, 2), dtype=np.int64), np.full((32, 2), 100, dtype=np.int64)
+        utility = np.zeros(22)
+        utility[0], utility[1] = 1., 1e-5
+        matrix, meta = solve_layout159(score, need, caps, stage_utility=utility)
+        self.assertEqual(meta["utility_encoding"]["supporting_line_minimum"], 1)
+        self.assertEqual(meta["utility_encoding"]["element"], 1)
+        self.assertEqual(meta["utility_encoding"]["zero"], 20)
+        table = np.rint(utility[:, None]*np.log(np.arange(1, 33))*meta['scaling']['multiplier'])
+        actual = int(table[np.arange(22), matrix.sum(1).astype(int)-1].sum())
+        self.assertEqual(meta["objective"], actual)
+        self.assertEqual(meta["actual_matrix_objective"], actual)
+
     def test_unknown_infeasible_and_bad_solution_are_not_repaired(self):
         score, need, caps = self.unique_problem()
         with patch.object(cp_model.CpSolver, "solve", return_value=cp_model.UNKNOWN) as solve:

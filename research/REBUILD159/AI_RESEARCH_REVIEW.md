@@ -27,3 +27,15 @@ PPO uses the entire 726-dimensional joint density ratio and analytic total KL, w
 ## First physical probe result
 
 Run `runs/results/REBUILD159/probe-20261224-121841`, execution SHA `d33de1d1a258ab89ad0ed774800b42d7fcc118c2`: 32 engine calls, eight four-period windows, no repairs or solver retries. Demand-log policy observed residence per arrival is 0.275–0.318 seconds across four scenes (pooled 0.295358); random linear scores give 4.855–50.668 seconds (pooled 23.852727). These are untrained explicit-prior results and censored-window quantities, not proof of RL benefit or full two-week E2E latency.
+
+## Aborted startup and exact solver reformulation
+
+The first neural run `run-20261224-122557-cdc12d`, code `58a7edc0e88f62600996638972e142ea09826f5a`, stopped at development update zero when CP-SAT returned UNKNOWN within three seconds. No policy update occurred and no replacement matrix was executed. The status counted 12 earlier engine calls, but their detailed rows were not persisted before the exception. This evidence gap is explicitly retained; no request/latency/risk statistics are reconstructed for that run, and it is not resumed.
+
+The replacement startup uses fresh seeds 159111/159112 and a new run directory. It records each completed period, proposals before execution, full solver failure inputs and mixed-batch execution errors. Partial windows remain `interrupted`, never successful windows. Every training update's weights are saved for auditing; only the final update is accepted for deployment and test, without checkpoint selection.
+
+The count objective itself is unchanged. For each quantized utility table T(1..32) whose adjacent increments are nonincreasing, the supporting lines L_k(K)=T(k)+(T(k+1)-T(k))(K-k), k=1..31, satisfy T(K)=min_k L_k(K) at integer K. The new exact constraint uses AddMinEquality rather than a 32-entry AddElement table. Every integer matrix retains exactly its former utility, and the original deployment feasible set is unchanged. Nonconcave tables keep the exact AddElement representation; their utility is never repaired. The returned integer objective is independently recomputed from the emitted matrix. Static comparisons and first-incumbent timings are preserved in `encoding_*.jsonl`; finite benchmarks do not prove a universal three-second response bound.
+
+## Registered independent acceptance
+
+`configs/evaluation159.json` compares each final model against its own reconstructed random initialization on two new 168-period scenes with up to three unchanged-layout natural settlement calls. Eight additional independent draws from a third identical initial state use four-period windows. All calls use a single random score and single solver result; no matrix is selected based on simulation. These scenes are distinct from probe, training, development and short final-test scenes. The initial/final comparison is pre-registered before obtaining trained results. Full E2E is only reported if every scored request has naturally settled. Completed-request quantiles are unavailable from the current aggregate API and must not be invented.

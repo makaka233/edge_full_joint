@@ -449,7 +449,7 @@ def block_rollout(dll, model, seeds, horizon, stream, *, frozen=False, workers=1
     return decisions, records
 
 
-def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_limit=3., draw=0):
+def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_limit=3., draw=0, progress=None):
     """Execute one solver action per period with persistent native queues.
 
     The engine always retains its 168-period arrival definition. Shorter runs
@@ -470,7 +470,7 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
     if not seeds:
         raise ValueError("solver rollout requires at least one scenario")
     rows = [dict(seed=int(seed), draw=int(draw), horizon=horizon, steps=[], proposal_packed=[], transition_indices=[],
-                 status="window" if horizon < PERIODS else "interrupted", terminal=False,
+                 status="interrupted", terminal=False,
                  area=0., delay=0., arrivals=0, completed=0, pending=0, seconds=0.,
                  calls=0, solver_calls=0, history_decisions=0, reason=0, cost=None)
             for seed in seeds]
@@ -479,6 +479,7 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
     with ExitStack() as stack:
         envs = [stack.enter_context(Environment(dll, int(seed), PERIODS, occupancy=True)) for seed in seeds]
         last_actions = [None]*len(seeds)
+        selected_proposals = []
 
         def advance_batch(prepared, engine_period):
             reserve(len(prepared))
@@ -490,6 +491,17 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
             finally:
                 if jobs:
                     wait(jobs)
+            errors = [job.exception() for job in jobs if job.exception() is not None]
+            if errors:
+                for (i,action,original),job in zip(prepared,jobs,strict=True):
+                    if job.exception() is None:
+                        record(i,action,original,job.result(),engine_period)
+                    else:
+                        rows[i]['execution_error'] = repr(job.exception())
+                if progress:
+                    progress(dict(phase='engine_failure',rows=rows,error=repr(errors[0]),
+                                  proposals=selected_proposals,complete=False))
+                raise errors[0]
             return [job.result() for job in jobs]
 
         def record(i, action, original, step, recorded_period):
@@ -518,7 +530,15 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
             if any(state.valid != min(8*period, 24) for state in states):
                 raise ArithmeticError("solver rollout history length mismatch")
             keys = [[stream, int(seeds[i]), period, int(draw)] for i in active]
-            actions, decision = solver_sample159(model, states, keys, time_limit=time_limit, pool=pool)
+            try:
+                actions, decision = solver_sample159(model, states, keys, time_limit=time_limit, pool=pool)
+            except BaseException as exc:
+                for i in active:
+                    rows[i]['termination_reason'] = 'solver_failure_no_action'
+                if progress:
+                    progress(dict(phase='solver_failure',rows=rows,error=repr(exc),
+                                  evidence=getattr(exc,'solver_evidence',None),complete=False))
+                raise
             if len(actions) != len(active):
                 raise ArithmeticError("solver sampler returned the wrong number of actions")
             prepared = []
@@ -546,6 +566,12 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
                                         **{"return": None}))
                 prepared.append((i, action, raw_bytes))
                 last_actions[i] = action
+            selected_proposals = [dict(seed=seeds[i],raw=decision['raw'][j].cpu().tolist(),
+                                              means=decision['means'][j].cpu().tolist(),solver=decision['metadata'][j],
+                                              packed=rows[i]['proposal_packed'][-1])
+                                         for j,i in enumerate(active)]
+            if progress:
+                progress(dict(phase='selected_before_execution',rows=rows,complete=False,proposals=selected_proposals))
             steps = advance_batch(prepared, period)
             following = []
             for local, ((i, action, original), step) in enumerate(zip(prepared, steps, strict=True)):
@@ -558,8 +584,13 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
                             copies=action.action.sum(1).astype(int).tolist(),
                             packed=rows[i]["proposal_packed"][-1], latent_decision=True)
                 if record(i, action, original, step, period):
+                    if period == horizon-1 and horizon < PERIODS:
+                        rows[i]['status'] = 'window'
                     following.append(i)
             active = following
+
+            if progress:
+                progress(dict(phase='period_completed',rows=rows,complete=False))
 
         if horizon == PERIODS:
             for tail in range(3):
@@ -573,6 +604,9 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
                     if record(i, action, original, step, PERIODS+tail):
                         following.append(i)
                 active = following
+
+                if progress:
+                    progress(dict(phase='tail_completed',rows=rows,complete=False))
 
         for row in rows:
             if row["status"] == "risk":
@@ -591,4 +625,6 @@ def solver_rollout159(dll, pool, model, seeds, horizon, stream, reserve, time_li
             row["peak_pending"] = max(step["report"]["pending"] for step in row["steps"])
             for index in row["transition_indices"]:
                 transitions[index]["return"] = row["return"]
+        if progress:
+            progress(dict(phase='rollout_completed',rows=rows,complete=True))
     return rows, transitions

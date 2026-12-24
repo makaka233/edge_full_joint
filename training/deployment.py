@@ -744,6 +744,15 @@ def solver_run159(config_path, folder=None):
         save()
         print(json.dumps(dict(tag=tag,calls=meta['calls'],residence_s=accounting['observed_residence_per_arrival_s'],
                               risk=accounting['protected_stop_fraction'],copies=metrics['mean_copies'])),flush=True)
+    def collect(pool,model,scenes,horizon,stream,tag):
+        def snapshot(data):
+            data.update(version=meta['version'],model_fingerprint=fingerprint(model))
+            write(folder/(tag+'-partial.json'),data)
+            if data['phase'] in ('solver_failure','engine_failure'):
+                write(folder/(tag+'-failure.json'),data)
+        return solver_rollout159(devices[0],pool,model,scenes,horizon,stream,reserve,
+                                 time_limit=cfg['solver_seconds'],
+                                 progress=snapshot)
     save()
     try:
         with ThreadPoolExecutor(max_workers=cfg['workers']) as pool:
@@ -754,19 +763,22 @@ def solver_run159(config_path, folder=None):
                 meta['initial'][str(seed)] = dict(fingerprint=initial,source='fresh_random_initialization',loaded_weights=False)
                 optimizer = torch.optim.Adam(model.parameters(),lr=cfg['learning_rate'])
                 for update_id in range(cfg['updates']+1):
+                    frozen = folder/f'{seed}-update-{update_id:04d}.pt'
+                    torch.save(model.state_dict(),frozen)
                     meta['current'] = dict(seed=seed,update=update_id)
+                    meta.setdefault('checkpoints',{})[frozen.name] = sha(frozen)
                     save()
                     if update_id in cfg['checkpoints']:
                         model.eval()
-                        rows,_ = solver_rollout159(devices[0],pool,model,cfg['development_seeds'],
-                                                   cfg['evaluation_horizon'],15902,reserve,time_limit=cfg['solver_seconds'])
+                        rows,_ = collect(pool,model,cfg['development_seeds'],cfg['evaluation_horizon'],
+                                         15902,f'{seed}-dev-{update_id:04d}')
                         record(f'{seed}-dev-{update_id:04d}',rows)
                     if update_id == cfg['updates']:
                         break
                     first = cfg['train_start']+(index*cfg['updates']+update_id)*cfg['lanes']
                     model.train()
-                    rows,transitions = solver_rollout159(devices[0],pool,model,list(range(first,first+cfg['lanes'])),
-                                                        cfg['horizon'],15901,reserve,time_limit=cfg['solver_seconds'])
+                    rows,transitions = collect(pool,model,list(range(first,first+cfg['lanes'])),cfg['horizon'],
+                                               15901,f'{seed}-train-{update_id+1:04d}')
                     learning = solver_update159(model,optimizer,transitions,cfg)
                     record(f'{seed}-train-{update_id+1:04d}',rows,learning)
                 checkpoint = folder/f'{seed}-final.pt'
@@ -774,8 +786,7 @@ def solver_run159(config_path, folder=None):
                 meta['final'][str(seed)] = dict(fingerprint=fingerprint(model),weights_sha256=sha(checkpoint),
                                                initial_fingerprint=initial,update=cfg['updates'])
                 model.eval()
-                rows,_ = solver_rollout159(devices[0],pool,model,cfg['test_seeds'],cfg['evaluation_horizon'],
-                                           15903,reserve,time_limit=cfg['solver_seconds'])
+                rows,_ = collect(pool,model,cfg['test_seeds'],cfg['evaluation_horizon'],15903,f'{seed}-test')
                 record(f'{seed}-test',rows)
         meta['state'] = 'completed'
     except BaseException as exc:
@@ -786,9 +797,97 @@ def solver_run159(config_path, folder=None):
     return folder
 
 
+def solver_evaluate159(folder, config_path):
+    """Frozen final and fresh-initial comparisons; no candidate selection."""
+    from agents.deployment.actor import SolverAgentD
+    from training.rollout import solver_rollout159
+    from training.deployment_feedback import population_accounting
+    cfg = json.loads(config_path.read_bytes())
+    status = json.loads((folder/'status.json').read_bytes())
+    c = status['config']
+    if status['state'] != 'completed':
+        raise ValueError('evaluation requires a completed fresh training run')
+    held = cfg['scenario_seeds']+[cfg['repeat_scene']]
+    training = range(c['train_start'],c['train_start']+len(c['seeds'])*c['updates']*c['lanes'])
+    if (len(set(held)) != len(held) or any(s in training or s in c['development_seeds']+c['test_seeds'] for s in held)
+            or cfg['horizon'] != 168 or set(cfg['modes']) != {'initial','final'}):
+        raise ValueError('invalid independent acceptance population')
+    devices = setup(c)
+    out = folder/cfg['output']
+    out.mkdir(exist_ok=False)
+    meta = dict(state='running',version=identity(),training_version=status['version'],config=cfg,
+                config_sha256=sha(config_path),calls=0,pid=os.getpid(),completed=[])
+    started = time.monotonic()
+    def save():
+        meta['elapsed_seconds'] = time.monotonic()-started
+        write(out/'status.json',meta)
+    def reserve(n):
+        if meta['calls']+n > cfg['max_calls'] or time.monotonic()-started > cfg['max_seconds']:
+            raise TimeoutError('acceptance budget exhausted; incomplete episodes remain unknown')
+        meta['calls'] += n
+        save()
+    try:
+        with ThreadPoolExecutor(max_workers=c['workers']) as pool:
+            for seed in c['seeds']:
+                for mode in cfg['modes']:
+                    model = SolverAgentD(devices[1],devices[2],seed,dim=c['dim'],
+                                         quantity_std=c['quantity_std'],location_std=c['location_std']).eval()
+                    if mode == 'final':
+                        weights = folder/f'{seed}-final.pt'
+                        if sha(weights) != status['final'][str(seed)]['weights_sha256']:
+                            raise ValueError('final weights changed')
+                        model.load_state_dict(torch.load(weights,weights_only=True,map_location='cpu'))
+                    elif fingerprint(model) != status['initial'][str(seed)]['fingerprint']:
+                        raise ValueError('initial model reconstruction mismatch')
+                    plans = [('long',cfg['scenario_seeds'],168,0)]
+                    if mode == 'final':
+                        plans += [(f'repeat-{draw}',[cfg['repeat_scene']],cfg['repeat_horizon'],draw) for draw in cfg['draws']]
+                    for label,scenes,horizon,draw in plans:
+                        tag = f'{seed}-{mode}-{label}'
+                        meta['current'] = tag
+                        save()
+                        def snapshot(data):
+                            write(out/(tag+'-partial.json'),data)
+                            if data['phase'] in ('solver_failure','engine_failure'):
+                                write(out/(tag+'-failure.json'),data)
+                        rows,_ = solver_rollout159(devices[0],pool,model,scenes,horizon,15905,reserve,
+                                                   time_limit=c['solver_seconds'],draw=draw,progress=snapshot)
+                        result = population_accounting(rows)
+                        write(out/(tag+'.json'),dict(rows=rows,metrics=result,model_seed=seed,mode=mode))
+                        meta['completed'].append(dict(tag=tag,metrics=result))
+                        save()
+                        print(json.dumps(dict(tag=tag,calls=meta['calls'],metrics=result)),flush=True)
+        meta['state'] = 'completed'
+    except BaseException as exc:
+        meta.update(state='stopped',error=repr(exc))
+        raise
+    finally:
+        save()
+    return out
+
+
+def solver_predict159(folder, seed, input_path, draw):
+    from agents.deployment.actor import SolverAgentD, State
+    from agents.deployment.distribution import solver_sample159
+    status = json.loads((folder/'status.json').read_bytes())
+    cfg = status['config']
+    weights = folder/f'{seed}-final.pt'
+    if (status['state'] != 'completed' or str(seed) not in status['final']
+            or sha(weights) != status['final'][str(seed)]['weights_sha256']):
+        raise ValueError('model incomplete or weights changed')
+    _,cat,routes = setup(cfg)
+    model = SolverAgentD(cat,routes,seed,dim=cfg['dim'],quantity_std=cfg['quantity_std'],location_std=cfg['location_std'])
+    model.load_state_dict(torch.load(weights,weights_only=True,map_location='cpu'))
+    model.eval()
+    with np.load(input_path,allow_pickle=False) as saved:
+        state = State.read(saved['obs'],int(saved['valid']),saved['frame'])
+    actions,decision = solver_sample159(model,[state],[[15906,seed,draw]],time_limit=cfg['solver_seconds'])
+    return dict(matrix=actions[0].action.tolist(),raw_score_log_density=actions[0].logp,solver=decision['metadata'][0])
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "probe-solver", "train-solver"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "probe-solver", "train-solver", "evaluate-solver", "predict-solver"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -797,6 +896,16 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command == 'evaluate-solver':
+        if args.run is None:
+            parser.error('evaluate-solver requires --run --evaluation-config')
+        print(solver_evaluate159(args.run,args.evaluation_config))
+        return
+    if args.command == 'predict-solver':
+        if args.run is None or args.seed is None or args.input is None:
+            parser.error('predict-solver requires --run --seed --input')
+        print(json.dumps(solver_predict159(args.run,args.seed,args.input,args.draw)))
+        return
     if args.command == 'train-solver':
         if args.input or args.seed is not None or args.draw:
             parser.error('solver training starts fresh; no weights or resume input')

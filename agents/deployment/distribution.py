@@ -446,6 +446,9 @@ def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
     binary X, stage coverage, RAM and SSD. The optional log-count term is an
     explicit additional objective, not a learned policy or a hidden constraint.
     All objective terms share one positive scale before integer quantization.
+    A discretely concave integer count table is encoded exactly as the minimum
+    of its supporting lines. Quantization can break concavity; those rows keep
+    the exact Element encoding. Both encode the same table for every matrix.
     No hint, cached layout, repair, retry, or simulator call is used.
 
     Single-worker fixed-seed search is used; a wall-clock cutoff can still make
@@ -504,14 +507,29 @@ def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
         for q in range(2):
             model.add(sum(int(resources[i, q])*variables[i][j] for i in range(22)) <= int(quotas[j, q]))
     objective = [int(integer_score[i, j])*variables[i][j] for i in range(22) for j in range(32)]
+    utility_encodings = dict(supporting_line_minimum=0, element=0, zero=0)
     if utility is not None:
         for i in range(22):
             if not integer_table[i].any():
+                utility_encodings["zero"] += 1
                 continue
-            index = model.new_int_var(0, 31, f"count_minus_one_{i}")
-            model.add(index+1 == sum(variables[i]))
             benefit = model.new_int_var(0, int(integer_table[i, -1]), f"log_count_utility_{i}")
-            model.add_element(index, integer_table[i].tolist(), benefit)
+            count = sum(variables[i])
+            if (np.diff(integer_table[i], n=2) <= 0).all():
+                # For a concave sequence t, each adjacent secant extends above
+                # every integer point. At K an adjacent line equals t[K-1].
+                # Min equality (not only upper bounds) fixes the benefit even
+                # for a nonoptimal FEASIBLE incumbent.
+                lines = [int(integer_table[i, k])
+                         + int(integer_table[i, k+1]-integer_table[i, k])*(count-(k+1))
+                         for k in range(31)]
+                model.add_min_equality(benefit, lines)
+                utility_encodings["supporting_line_minimum"] += 1
+            else:
+                index = model.new_int_var(0, 31, f"count_minus_one_{i}")
+                model.add(index+1 == count)
+                model.add_element(index, integer_table[i].tolist(), benefit)
+                utility_encodings["element"] += 1
             objective.append(benefit)
     model.maximize(sum(objective))
     validation = model.validate()
@@ -539,6 +557,10 @@ def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
             or (used > quotas).any()):
         raise ArithmeticError("CP-SAT returned a deployment that failed the exact integer audit")
     objective_value = float(solver.objective_value)
+    actual_objective = int((integer_score*matrix).sum()
+                           + integer_table[np.arange(22), copies-1].sum())
+    if abs(actual_objective-objective_value) > 1e-6:
+        raise ArithmeticError("CP-SAT utility encoding disagrees with exact matrix objective")
     best_bound = float(solver.best_objective_bound)
     gap = max(0., best_bound-objective_value)
     scaled_linear = float(((score/divisor)*matrix).sum())
@@ -556,6 +578,8 @@ def solve_layout159(scores, need, caps, *, stage_utility=None, time_limit=3.0):
                                  integer_coefficient_abs_max=int(np.abs(integer_score).max()),
                                  integer_utility_abs_max=int(np.abs(integer_table).max()),
                                  worst_case_integer_rounding_error=.5*(704+(22 if utility is not None else 0))),
+                    utility_encoding=utility_encodings,
+                    actual_matrix_objective=actual_objective,
                     stage_utility=None if utility is None else utility.tolist(),
                     audit=dict(legal=True, covered_stages=int((copies >= 1).sum()),
                                ram_used=used[:, 0].tolist(), ssd_used=used[:, 1].tolist()),
@@ -614,7 +638,19 @@ def solver_sample159(model, states, keys, time_limit=3.0, pool=None):
         finally:
             if jobs:
                 wait(jobs)
-        solved = [job.result() for job in jobs]
+        try:
+            solved = [job.result() for job in jobs]
+        except BaseException as exc:
+            exc.solver_evidence = dict(
+                keys=[list(key) for key in keys], raw=raw.cpu().tolist(), means=means.cpu().tolist(),
+                std=std.cpu().tolist(), logp=logp.cpu().tolist(), value=value.cpu().tolist(),
+                demand=demand.cpu().tolist(), utility=utilities.tolist(), scores=scores.tolist(),
+                need=torch.as_tensor(model.need).cpu().tolist(), caps=[state.caps.tolist() for state in states],
+                states=[{name:(getattr(state,name).tolist() if isinstance(getattr(state,name),np.ndarray)
+                               else getattr(state,name)) for name in state.__dataclass_fields__} for state in states],
+                outcomes=[dict(error=repr(job.exception())) if job.exception() is not None else
+                          dict(state='solved_not_executed',matrix=job.result()[0].tolist(),metadata=job.result()[1]) for job in jobs])
+            raise
     actions = [Action(matrix, float(lp)) for (matrix, _), lp in zip(solved, logp.cpu().tolist(), strict=True)]
     decision = dict(states=list(states), raw=raw.detach(), means=means, value=value,
                     logp=logp.detach(), metadata=[meta for _, meta in solved],

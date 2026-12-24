@@ -456,3 +456,75 @@ class PhysicalPlacement(nn.Module):
         if not torch.isfinite(score).all():
             raise ArithmeticError("nonfinite physical placement scores")
         return score
+
+
+class Continuation(nn.Module):
+    """Each stage learns its own conditional stopping distribution."""
+    def __init__(self, catalog, dim):
+        super().__init__()
+        stages = catalog.stages
+        self.register_buffer("service", torch.tensor(stages[:, 0], dtype=torch.long))
+        self.register_buffer("spec", torch.tensor(stages[:, [1, 2, 6, 7]] /
+                             [2, 3, 24, 328], dtype=torch.float32))
+        self.stage = nn.Sequential(nn.Linear(16, dim), nn.SiLU(), nn.Linear(dim, dim), nn.SiLU())
+        self.hazard = nn.Sequential(nn.Linear(dim+7, dim), nn.SiLU(), nn.Linear(dim, 1))
+
+    def forward(self, states):
+        recent = []
+        for s in states:
+            bins = s.history[max(0, s.valid-8):s.valid]
+            recent.append(np.log1p(np.expm1(bins).mean(0).sum(0)) if s.valid else np.zeros((8, 2)))
+        work = torch.tensor(np.stack([s.work for s in states]))
+        usage = torch.tensor(np.stack(recent), dtype=work.dtype)[:, self.service]
+        service = F.one_hot(self.service, 8).float()
+        static = torch.cat((service, self.spec), -1).expand(len(states), -1, -1)
+        return self.stage(torch.cat([static, work, usage], -1))
+
+
+class SpatialContrast(PhysicalPlacement):
+    """Learn host contrasts with no hardwired sign, routing or score preference."""
+    def __init__(self, catalog, routes, dim):
+        super().__init__(catalog, routes, dim)
+        self.register_buffer("band", torch.tensor(catalog.links[:, 2], dtype=torch.float32))
+        self.score_difference = nn.Sequential(nn.Linear(dim+9, dim), nn.SiLU(), nn.Linear(dim, 1))
+
+    def logits(self, context, stage, matrix):
+        raw = super().logits(context, stage, matrix)
+        ids = torch.arange(len(stage))
+        cpu, work = context["cpu"], context["work"]
+        # Uniform fractions describe the current partial layout only. Use unit
+        # service exposure at cold start, then measured ingress rates.
+        shares = matrix/matrix.sum(2, keepdim=True).clamp_min(1)
+        rate = context["demand"]/work[..., 0].clamp_min(1e-6)
+        rate = torch.where(rate.sum(1, keepdim=True) > 0, rate, torch.ones_like(rate))
+        process = ((rate*work[..., 0])[:, :, None]*shares).sum(1)/cpu
+        starts = shares[:, self.predecessor]*self.has_predecessor[None, :, None]
+        traffic = starts.transpose(1, 2) @ ((100*work[..., 1]*rate)[:, :, None]*shares)
+        load = (traffic.flatten(1) @ self.paths.flatten(0, 1))/self.band
+        pressure = (load @ self.paths.flatten(0, 1).T).view(-1, 32, 32)
+        prior = starts[ids, stage]
+        after = shares[ids, self.successor[stage]]*self.has_successor[stage, None]
+        incoming = (prior[:, :, None]*pressure).sum(1)
+        outgoing = (after[:, None, :]*pressure).sum(2)
+        scalar = torch.stack((cpu, process, prior, after, prior @ self.path_seconds,
+                              after @ self.path_seconds.T, incoming, outgoing, raw), -1)
+        features = torch.cat((context["pair"][ids, stage], scalar), -1)
+        centered = features-features.mean(1, keepdim=True)
+        difference = centered/torch.sqrt(centered.square().mean(1, keepdim=True)+1e-6)
+        return raw+self.score_difference(difference).squeeze(-1)
+
+
+class RoundAgentD(nn.Module):
+    """Decisions on physical hosts without anonymous packing."""
+    def __init__(self, catalog, routes, seed, dim=24):
+        super().__init__()
+        torch.manual_seed(seed)
+        self.register_buffer("need", torch.tensor(catalog.stages[:, 6:8], dtype=torch.long))
+        self.quantity = Continuation(catalog, dim)
+        self.placement = SpatialContrast(catalog, routes, dim)
+        self.baseline = nn.Sequential(nn.Linear(dim+7+22+2, 48), nn.SiLU(), nn.Linear(48, 2))
+
+    @torch.no_grad()
+    def act(self, obs, valid, frame, key):
+        from .distribution import round_sample
+        return round_sample(self, [State.read(obs, valid, frame)], [key])[0][0]

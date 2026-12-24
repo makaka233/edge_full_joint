@@ -645,8 +645,9 @@ def block_evaluate(run, evaluation_config):
 
 
 def direct_model(devices, cfg, seed):
-    from agents.deployment.actor import DirectAgentD
-    return DirectAgentD(devices[1], devices[2], seed, dim=cfg["dim"])
+    from agents.deployment.actor import DirectAgentD, RoundAgentD
+    policy = {"REBUILD160": DirectAgentD, "REBUILD161": RoundAgentD}[cfg["experiment"]]
+    return policy(devices[1], devices[2], seed, dim=cfg["dim"])
 
 
 def direct_metrics(rows):
@@ -670,12 +671,17 @@ def direct_metrics(rows):
 
 def direct_run(path, source=None, evaluation_seed=None):
     from training.rollout import direct_rollout
-    from training.learning import direct_update
+    from training.learning import direct_update, round_update
     cfg = json.loads(path.read_bytes())
     devices = setup(cfg)
     root = Path("runs/results")/cfg["experiment"]
-    if cfg["experiment"] != "REBUILD160":
+    if cfg["experiment"] not in ("REBUILD160", "REBUILD161"):
         raise ValueError("wrong experiment")
+    rounds = cfg["experiment"] == "REBUILD161"
+    learn = round_update if rounds else direct_update
+    stride = 4 if rounds else 2
+    if rounds and cfg["draws"] % 4:
+        raise ValueError("rounds require crossed groups of four")
     held = cfg["development"] + cfg["test"] + cfg["acceptance"] + [cfg["repeat"]]
     train = range(cfg["train_start"], cfg["train_start"] + cfg["updates"]*cfg["scenes"])
     if (len(set(held)) != len(held) or any(s in train for s in held) or
@@ -721,7 +727,7 @@ def direct_run(path, source=None, evaluation_seed=None):
                                             reserve, draw=draws, progress=progress)
         metrics = direct_metrics(rows)
         if opts:
-            metrics.update(direct_update(model, opts, rows, transitions, horizon))
+            metrics.update(learn(model, opts, rows, transitions, horizon))
         metrics["tag"] = tag
         write(folder/(tag+".json"), dict(rows=rows, metrics=metrics))
         with (folder/"metrics.jsonl").open("a", encoding="utf8") as f:
@@ -745,10 +751,12 @@ def direct_run(path, source=None, evaluation_seed=None):
                     direct_load(source, original, seed, model, frozen_seed=evaluation_seed)
                     meta["final"][str(seed)] = original["final"][str(seed)]
                     run_batch(f"{seed}-final", cfg["acceptance"], 0, 168, 16005)
-                    run_batch(f"{seed}-repeat", [cfg["repeat"]]*8, list(range(0, 16, 2)), 4, 16006)
+                    run_batch(f"{seed}-repeat", [cfg["repeat"]]*8, [i*stride for i in range(8)], 4, 16006)
                     continue
                 optimizers = (torch.optim.Adam(model.quantity.parameters(), lr=cfg["quantity_lr"]),
                               torch.optim.Adam(model.placement.parameters(), lr=cfg["placement_lr"]))
+                if rounds:
+                    optimizers += (torch.optim.Adam(model.baseline.parameters(), lr=cfg["baseline_lr"]),)
                 for step in range(cfg["updates"]+1):
                     if step in cfg["checkpoints"]:
                         model.eval()
@@ -823,7 +831,8 @@ def main():
         model = direct_model(setup(status["config"]), status["config"], args.seed)
         direct_load(args.run, status, args.seed, model)
         with np.load(args.input, allow_pickle=False) as data:
-            action = model.act(data["obs"], int(data["valid"]), data["frame"], [16004, args.seed, 0, 2*args.draw])
+            stride = 4 if status["config"]["experiment"] == "REBUILD161" else 2
+            action = model.act(data["obs"], int(data["valid"]), data["frame"], [16004, args.seed, 0, stride*args.draw])
         print(json.dumps(dict(matrix=action.action.tolist(), path_logp=action.logp)))
         return
     if args.command == "evaluate-block":

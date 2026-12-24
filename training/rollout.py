@@ -146,7 +146,9 @@ def direct_rollout(dll, pool, model, seeds, horizon, stream, reserve, draw=0, pr
     if len(draws) != len(seeds) or any(isinstance(d, (bool, np.bool_))
             or not isinstance(d, (int, np.integer)) or d < 0 for d in draws):
         raise ValueError("draw must be a nonnegative integer or one per scenario")
-    from agents.deployment.distribution import direct_sample
+    from agents.deployment.actor import RoundAgentD
+    from agents.deployment.distribution import direct_sample, round_sample
+    emit = round_sample if isinstance(model, RoundAgentD) else direct_sample
 
     rows = [dict(seed=int(seed), rep=int(d), draw=int(d), horizon=horizon, steps=[], calls=0,
                  status="interrupted", terminal=False, arrivals=0, completed=0, pending=0,
@@ -257,7 +259,7 @@ def direct_rollout(dll, pool, model, seeds, horizon, stream, reserve, draw=0, pr
             input_stamps = [stamp(*envs[i].observe(), envs[i].resources()) for i in active]
             keys = [[int(stream), int(seeds[i]), period, int(draws[i])] for i in active]
             with torch.no_grad():
-                actions, trace = direct_sample(model, states, keys)
+                actions, trace = emit(model, states, keys)
             records = trace.get("records") if isinstance(trace, dict) else None
             if (len(actions) != len(active) or not isinstance(records, list)
                     or len(records) != len(active) or any(not isinstance(r, dict) for r in records)):

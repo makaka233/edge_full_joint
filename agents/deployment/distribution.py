@@ -555,3 +555,113 @@ def direct_sample(model, states, keys):
                             counts=matrix.sum(1).tolist(), plan=np.packbits(plan[i].numpy()).tobytes().hex(),
                             emitted=np.packbits(matrix).tobytes().hex()))
     return actions, dict(records=records)
+
+
+def round_path(model, states, keys):
+    """Crossed random streams. Every active choice sees the current physical prefix."""
+    b = len(states)
+    if not b or len(keys) != b:
+        raise ValueError("one state per key required")
+    idx = torch.arange(b)
+    caps = torch.tensor(np.stack([s.caps for s in states]), dtype=torch.long)
+    if ((caps[:, None] >= model.need[None, :, None]).all(-1).sum(-1) < 22).any():
+        raise ValueError("insufficient distinct empty hosts for unconditional coverage")
+    # Substreams indexed by (round, stage), independent of previous stopping.
+    def generator(k, channel):
+        draw = k[-1]
+        sub = [0, (draw//2)%2, draw%2][channel]
+        return np.random.default_rng([*k[:-1], draw//4, 161, channel, sub])
+    order = torch.tensor(np.stack([generator(k, 0).random((32, 22)).argsort(-1) for k in keys]))
+    flip = torch.tensor(np.stack([generator(k, 1).logistic(size=(32, 22)) for k in keys]))
+    noise = torch.tensor(np.stack([generator(k, 2).gumbel(size=(32, 22, 32)) for k in keys]))
+    features = model.quantity(states)
+    context = model.placement(states, torch.ones(b, 22))
+    matrix = torch.zeros(b, 22, 32)
+    alive = torch.ones(b, 22, dtype=torch.bool)
+    remaining = caps.clone()
+    counts = torch.zeros(b, 22)
+    free, forced, terminated = [torch.zeros(b, 22, dtype=torch.long) for _ in range(3)]
+    alternatives = torch.zeros_like(free)
+    likelihoods, inputs, masks = [], [], []
+    cpu = context["cpu"]
+    previous = torch.tensor([[s.valid/24, s.nodes[:, 3:].mean()] for s in states], dtype=torch.float32)
+    for turn in range(32):
+        if not alive.any():
+            break
+        for stage in order[:, turn].T:
+            active = alive[idx, stage]
+            if not active.any():
+                continue
+            row = matrix[idx, stage]
+            allowed = (row == 0) & (remaining >= model.need[stage, None]).all(-1)
+            size = allowed.sum(1)
+            feasible = active & size.gt(0)
+            if turn == 0 and not feasible.all():
+                raise ArithmeticError("coverage theorem failed")
+            forced[idx, stage] += (active & ~feasible).long()
+            alive[idx, stage] = feasible
+            if not feasible.any():
+                continue
+            demand = context["demand"][idx, stage]
+            stats = torch.stack((counts[idx, stage].log1p(), size/32, counts.mean(1)/32,
+                                 (row*cpu).sum(1)/cpu.sum(1), (allowed*cpu).sum(1)/cpu.sum(1),
+                                 demand.log1p(), cpu.mean(1)/25), -1)
+            z = torch.cat([features[idx, stage], stats], -1)
+            if turn:
+                q = model.quantity.hazard(z).squeeze(-1).double()
+                if not torch.isfinite(q).all():
+                    raise ArithmeticError("invalid continuation scores")
+                add = feasible & (q.detach()+flip[idx, turn, stage] > 0)
+                qlp = F.logsigmoid(torch.where(add, q, -q))*feasible
+                terminated[idx, stage] += (feasible & ~add).long()
+                alive[idx, stage] = add
+            else:
+                add = feasible
+                qlp = torch.zeros(b, dtype=torch.double)
+            movable = add & size.gt(1)
+            if add.any():
+                context["counts"] = counts+1
+                scores = model.placement.logits(context, stage, matrix.clone()).double()
+                if not torch.isfinite(scores).all():
+                    raise ArithmeticError("nonfinite spatial contrast")
+                # Inactive lanes contribute no action, score, or debit.
+                logits = scores.masked_fill(~allowed & add[:, None], -torch.inf)
+                slot = (logits.detach()+noise[idx, turn, stage]).argmax(1)
+                plp = logits.log_softmax(1)[idx, slot]*add
+                if not torch.isfinite(plp).all():
+                    raise ArithmeticError("nonfinite placement likelihood")
+                free[idx, stage] += movable.long()
+                alternatives[idx, stage] += size*add
+            else:
+                plp = torch.zeros_like(qlp)
+            likelihoods.append(torch.stack((qlp, plp), 1))
+            inputs.append(torch.cat((z.detach(), counts.log1p(), previous), -1))
+            masks.append(torch.stack((feasible & bool(turn), movable), 1))
+            if add.any():
+                i, j, n = idx[add], stage[add], slot[add]
+                if not allowed[i, n].all():
+                    raise ArithmeticError("ineligible position selected")
+                matrix[i, j, n] = 1.
+                remaining[i, n] -= model.need[j]
+                counts[i, j] += 1
+    if (remaining < 0).any() or not torch.equal(matrix.sum(2), counts) or (counts < 1).any():
+        raise ArithmeticError("illegal round action")
+    lp = torch.stack(likelihoods, 1)
+    values = model.baseline(torch.stack(inputs, 1))
+    return matrix.byte(), lp, values, torch.stack(masks, 1), free, forced, terminated, alternatives
+
+
+@torch.no_grad()
+def round_sample(model, states, keys):
+    matrices, lp, _, _, free, forced, stops, sizes = round_path(model, states, keys)
+    actions, records = [], []
+    for i, matrix in enumerate(matrices.numpy()):
+        matrix.flags.writeable = False
+        q, p = lp[i].sum(0).tolist()
+        actions.append(Action(matrix, q+p))
+        records.append(dict(key=list(map(int, keys[i])), quantity_lp=q, placement_lp=p,
+                            free_placements=int(free[i].sum()), free_by_stage=free[i].tolist(),
+                            resource_exhausted=forced[i].tolist(), voluntary_stop=stops[i].tolist(),
+                            total_host_options=sizes[i].tolist(), counts=matrix.sum(1).tolist(),
+                            emitted=np.packbits(matrix).tobytes().hex()))
+    return actions, dict(records=records)

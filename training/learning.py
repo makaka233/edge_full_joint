@@ -560,3 +560,47 @@ def direct_update(model, optimizers, rows, transitions, horizon):
         metrics[name+"_gradient"] = float(norm)
         opt.step()
     return metrics
+
+
+def round_update(model, optimizers, rows, transitions, horizon):
+    """Condition on the other random stream, then subtract a prefix-only baseline."""
+    from agents.deployment.distribution import round_path
+    outcomes = {(r["seed"], r["rep"]): direct_return(r, horizon) for r in rows}
+    if len(outcomes) != len(rows):
+        raise ValueError("duplicate trajectory")
+    delta = {}
+    for r in rows:
+        s, d = r["seed"], r["rep"]
+        y = outcomes[s, d]
+        delta[s, d] = y-outcomes[s, d^2], y-outcomes[s, d^1]
+        r["credit"] = dict(reward=y, quantity=delta[s, d][0], placement=delta[s, d][1])
+    for opt in optimizers:
+        opt.zero_grad(set_to_none=True)
+    stats = torch.zeros(2, 3, dtype=torch.double)
+    for period in sorted(set(t["period"] for t in transitions)):
+        batch = [t for t in transitions if t["period"] == period]
+        saved = [t["policy"] for t in batch]
+        matrix, lp, baseline, mask, *_ = round_path(model, [t["state"] for t in batch],
+                                                    [item["key"] for item in saved])
+        if any(np.packbits(m.numpy()).tobytes().hex() != item["emitted"]
+               for m, item in zip(matrix, saved, strict=True)):
+            raise ArithmeticError("round policy rescore differs from action")
+        torch.testing.assert_close(lp.detach().sum(1), lp.new_tensor(
+            [[s["quantity_lp"], s["placement_lp"]] for s in saved]), atol=1e-6, rtol=1e-7)
+        target = lp.new_tensor([delta[t["seed"], t["draw"]] for t in batch])[:, None]
+        err = (target-baseline)*mask
+        actor_loss = -(lp*err.detach()).sum()/len(rows)
+        value_loss = err.square().sum()/mask.sum().clamp_min(1)
+        (actor_loss+value_loss).backward()
+        stats += torch.stack((mask.sum((0, 1)), (mask*target.square()).sum((0, 1)),
+                              err.detach().square().sum((0, 1))), 1)
+    metrics = {}
+    for j, (name, net, opt) in enumerate(zip(("quantity", "placement", "baseline"),
+            (model.quantity, model.placement, model.baseline), optimizers, strict=True)):
+        norm = torch.nn.utils.clip_grad_norm_(net.parameters(), 10., error_if_nonfinite=True)
+        metrics[name+"_gradient"] = float(norm)
+        if j < 2:
+            metrics[name+"_credit"] = dict(zip(("choices", "raw_squared", "adjusted_squared"),
+                                               stats[j].tolist()))
+        opt.step()
+    return metrics

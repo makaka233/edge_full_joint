@@ -2,13 +2,13 @@
 
 这是从零短训协议，不是已通过可靠性验收的正式方案。不要中断服务器现有训练。本轮没有自动操作远端进程。每次实验使用同一源码目录和一个全新结果目录，禁止续训。
 
-先在没有正在使用该源码目录的任务时同步。准确提交 SHA 在本轮交接文件的实际结果部分记录；将下面的 `REPLACE_WITH_RECORDED_SHA` 替换为它。
+先在没有正在使用该源码目录的任务时同步。下面固定为本轮实际训练提交；后续审计代码的同步命令在结果审查部分单列。
 
 ```powershell
 Set-Location 'E:\HQS\edge_full_joint'
 git status --short
 git fetch origin rebuild/REBUILD163
-$taskCommit = 'REPLACE_WITH_RECORDED_SHA'
+$taskCommit = 'ec6ee01159b9055802a16ceb90fc5d0ed2f4e1ef'
 git switch rebuild/REBUILD163
 git checkout $taskCommit
 if ((git rev-parse HEAD).Trim() -ne $taskCommit) { throw 'Version mismatch' }

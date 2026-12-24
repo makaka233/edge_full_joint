@@ -800,7 +800,7 @@ def direct_load(folder, status, seed, model, *, frozen_seed=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "train-direct", "predict-direct", "evaluate-direct", "compare-direct", "latency-direct", "train-paired", "status-paired", "predict-paired"])
+    parser.add_argument("command", choices=["check", "train", "status", "predict", "audit", "accounting", "train-block", "status-block", "predict-block", "evaluate-block", "train-direct", "predict-direct", "evaluate-direct", "compare-direct", "latency-direct", "train-paired", "status-paired", "predict-paired", "audit-paired", "latency-paired"])
     parser.add_argument("--config", type=Path, default=Path("configs/deployment156.json"))
     parser.add_argument("--run", type=Path)
     parser.add_argument("--evaluation-config", type=Path, default=Path("configs/evaluation158.json"))
@@ -809,6 +809,18 @@ def main():
     parser.add_argument("--draw", type=int, default=0)
     parser.add_argument("--flow", action="store_true", help="compatibility flag, flow is always enabled")
     args = parser.parse_args()
+    if args.command in ("audit-paired", "latency-paired"):
+        if args.run is None:
+            parser.error("paired audits require a completed --run")
+        if args.command == "audit-paired":
+            from training.paired_position_audit import audit
+            print(audit(args.run))
+        else:
+            if args.input is None:
+                parser.error("latency-paired requires --input with the registered passive observer DLL")
+            from training.paired_latency import audit
+            print(audit(args.run,args.input))
+        return
     if args.command == "train-paired":
         if args.input or args.seed is not None or args.draw:
             parser.error("paired training is fresh; input weights and resume are unsupported")

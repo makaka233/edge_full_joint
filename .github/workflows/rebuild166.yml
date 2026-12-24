@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        case: [stress]
+        case: [actor, settlement, stress]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6

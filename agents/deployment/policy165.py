@@ -58,6 +58,7 @@ class Policy(torch.nn.Module):
 
     def score(self,sc,*,action=None,seed=None,fast=False):
         """Pass exactly one of a fresh draw seed or a fixed matrix for replay."""
+        self.actor.require_current(sc)
         if (action is None)==(seed is None) or (fast and action is not None):
             raise ValueError("supply a draw seed or a fixed matrix")
         if sc.a.device.type!="cpu" or sc.a.dtype not in (torch.float32,torch.float64):

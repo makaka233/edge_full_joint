@@ -22,6 +22,7 @@ class Scores:
     psi: torch.Tensor
     hidden: torch.Tensor
     forecast: torch.Tensor
+    version: tuple
 
 
 class Relation(nn.Module):
@@ -62,6 +63,7 @@ class Actor(nn.Module):
     def __init__(self,catalog):
         super().__init__()
         groups = catalog["groups"]
+        self._owner = object()
         self.groups = groups
         self.subsets = catalog["subsets"]
         self.s = s = len(catalog["need"])
@@ -126,7 +128,18 @@ class Actor(nn.Module):
         for mod in (self.gate,self.position,self.resource[-1],self.identity[-1]):
             nn.init.normal_(mod.weight,std=.015)
 
+    def version(self):
+        # Catch cross-policy/cross-catalog use, state reloads and ordinary
+        # in-place parameter updates between the two conditional heads.
+        return self._owner,self.stage.dtype,self.stage.device,tuple(
+            (id(p),p._version) for p in self.parameters())
+
+    def require_current(self,sc):
+        if sc.version!=self.version():
+            raise ValueError("stale scores or different Actor")
+
     def forward(self,h):
+        version = self.version()
         s,n = self.s,self.n
         for arr,shape in ((h.cells,(s,n,7)),(h.nodes,(n,2)),(h.links,(self.e,2)),(h.clock,(3,))):
             if arr.shape!=shape or arr.dtype!=self.stage.dtype or not torch.isfinite(arr).all():
@@ -154,10 +167,11 @@ class Actor(nn.Module):
         a = self.position(z).squeeze(-1)
         options = (self.counts/self.sizes).unsqueeze(0).expand(2,-1,-1)
         psi = self.resource(torch.cat((z.mean(1)[:,self.col,:],options),dim=-1)).squeeze(-1)
-        return Scores(gate,a,psi,z,aux)
+        return Scores(gate,a,psi,z,aux,version)
 
     def phi(self,sc,y):
         # y is a vector of column-local option ids. No identity has been drawn.
+        self.require_current(sc)
         if len(y)!=self.n or any(v<0 or v>=w for v,w in zip(y,self.widths)):
             raise ValueError("invalid resources")
         selected = self.counts[self.start+torch.as_tensor(y,device=self.start.device)]

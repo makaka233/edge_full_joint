@@ -240,7 +240,119 @@ def finite_differences(pol,h,x):
     print("full FD groups=%d max_abs=%.5g" % (len(blocks),worst),flush=True)
 
 
+def fingerprints(pol,seed):
+    from hashlib import sha256
+    import json
+    cat = pol.kernel.catalog()
+
+    def digest(d):
+        return sha256(json.dumps(d,separators=(",",":")).encode()).hexdigest()[:16]
+
+    print("full profile seed",seed,"caps",digest(cat["caps"]),"first_frame",
+          digest([cat["nodes"],cat["stages"]]),"routes",digest(cat["routes"]),
+          "parameters",sha256(flatten(tuple(pol.parameters())).detach().numpy().tobytes()).hexdigest()[:16],
+          flush=True)
+
+
+def version_guard(lib,seed):
+    # Small disposable networks only. No optimizer, data collection or update.
+    a = Policy(lib.Kernel(seed,True))
+    b = Policy(lib.Kernel(seed,True))
+    sc = a.actor(observation(a.actor,seed+1))
+    with torch.no_grad():
+        p = next(a.parameters())
+        p.copy_(p)  # same value, new tensor version
+    for instance in (a,b):
+        try:
+            instance.score(sc,seed=seed)
+        except ValueError as exc:
+            check("stale scores" in str(exc),"unexpected stale score error")
+        else:
+            raise AssertionError("version mismatch accepted")
+    print("full version_guard cross_actor=blocked changed_version=blocked",flush=True)
+
+
+def mixed_precision(lib,seed):
+    # Independent initialization, node permutation and observable history.
+    torch.manual_seed(seed)
+    pol = Policy(lib.Kernel(seed,False)).float()
+    initial = flatten(tuple(pol.parameters())).detach().clone()
+    net = pol.actor
+    h0 = observation(net,seed+1)
+    h = History(*(t.float() for t in (h0.cells,h0.nodes,h0.links,h0.clock)))
+    x = pol.infer(h,seed+2)
+    h.cells[...,5] = x
+    h.cells[...,6] = 1
+    sc = net(h)
+    r = pol.score(sc,seed=seed+3)
+    physical(pol.kernel.catalog(),r.x)
+    check(torch.equal(r.x,pol.infer(h,seed+3)),"mixed sample")
+    close(r.logs,pol(h,action=r.x).logs)
+    # The same FP32 head outputs promoted to FP64 in both probability paths.
+    promoted = replace(sc,a=sc.a.double(),psi=sc.psi.double(),gate=sc.gate.double())
+    oracle,_,_ = Reference(pol.kernel.catalog()).dense(promoted,r.x,r.y,r.phi.double())
+    err = close(oracle,r.logs,2e-10,0.)
+    v = r.logs.new_tensor([0.,.37,-1.13])
+    params = tuple(net.parameters())
+    grad = derivative(r.logs@v,params)
+    target = derivative(oracle@v,params)
+    ge = close(grad,target,1e-5,1e-5)
+    rel = ((grad-target).norm()/target.norm()).item()
+    check(rel<2.e-6,"mixed precision relative gradient")
+    check(torch.equal(initial,flatten(params)),"mixed precision network changed")
+    print("full FP32_network_FP64_kernel seed=%d log_err=%.5g parameter_abs=%.5g relative_L2=%.5g" %
+          (seed,err,ge,rel),flush=True)
+
+
+def batch_check(pol,h,x,seed):
+    # No retained native model. Distinct calls share only neural parameters.
+    params = tuple(pol.parameters())
+    weights = torch.tensor([[.3,-.8],[-.2,.4],[.9,.6],[-.7,-.5]])
+    states = []
+    for i in range(4):
+        state = observation(pol.actor,seed+30+i)
+        state.cells[...,5] = x
+        state.cells[...,6] = 1
+        states.append(state)
+    records = [pol(state,seed=seed+40+i) for i,state in enumerate(states)]
+    for r in records:
+        physical(pol.kernel.catalog(),r.x)
+    avg = sum(r.logs[1:]@w for r,w in zip(records,weights))/len(states)
+    together = derivative(avg,params,retain=False)
+    separate = torch.zeros_like(together)
+    for obs,r,w in zip(states,records,weights):
+        fixed = pol(obs,action=r.x)
+        close(r.logs,fixed.logs)
+        separate += derivative(fixed.logs[1:]@w,params,retain=False)/len(states)
+    err = close(together,separate,1.e-10,1.e-9)
+    print("full shared_network histories=4 batch_vs_replay_grad=%.5g" % err,flush=True)
+
+
+def timings(pol,h,seed):
+    # Short, single-process measurements. No reference DP, update or simulation.
+    from statistics import median
+    params = tuple(pol.parameters())
+    for mode in ("inference","sample_and_grad"):
+        values = []
+        for k in range(9):
+            start = time.perf_counter()
+            if mode=="inference":
+                x = pol.infer(h,seed+80+k)
+            else:
+                r = pol(h,seed=seed+80+k)
+                torch.autograd.grad(.37*r.logs[1]-1.13*r.logs[2],params)
+                x = r.x
+            elapsed = (time.perf_counter()-start)*1000
+            physical(pol.kernel.catalog(),x)
+            if k>=2:
+                values.append(elapsed)
+        print("full timing",mode,"n=7 median_ms=%.4f" % median(values),
+              "raw_ms",*[round(v,4) for v in values],flush=True)
+
+
 def run(lib,seed):
+    if not __debug__:
+        raise RuntimeError("verification requires assertions enabled")
     smoke(lib,seed)
     for toy in [True,False]:
         torch.manual_seed(seed)
@@ -251,7 +363,12 @@ def run(lib,seed):
         if toy:
             exhaustive_check(pol,h)
         else:
+            fingerprints(pol,seed)
             compare_full(pol,h,x)
             finite_differences(pol,h,x)
+            batch_check(pol,h,x,seed)
+            timings(pol,h,seed)
         check(torch.equal(param0,flatten(tuple(pol.parameters()))),"network changed during verification")
         check(all(p.grad is None for p in pol.parameters()),"persistent parameter grads")
+    version_guard(lib,seed)
+    mixed_precision(lib,(seed+1)%2**32)

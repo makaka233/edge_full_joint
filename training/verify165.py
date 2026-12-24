@@ -66,9 +66,7 @@ def main(argv):
     files = ["training/deployment.py","training/verify165.py","agents/deployment/joint164.hpp",
              "simulation/native/scenario.hpp","simulation/native/resource_profile.hpp",
              "simulation/native/demand.hpp","agents/deployment/bind165.cpp","tests/network165.py"]
-    files += [str(x.relative_to(root).as_posix()) for x in sorted((root/"agents/deployment").glob("*165.py"))]
-    if (root/"tests/reference165.py").exists():
-        files.append("tests/reference165.py")
+    files += ["tests/reference165.py","agents/deployment/network165.py","agents/deployment/policy165.py"]
     sha = os.getenv("GITHUB_SHA") or subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
     info = dict(commit=sha,seed=a.seed,python=sys.version,torch=torch.__version__,
                 pybind11=pybind11.__version__,host=platform.platform(),

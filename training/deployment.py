@@ -11,6 +11,10 @@ import subprocess
 import sys
 import time
 
+if __name__ == "__main__" and sys.argv[1:2] == ["verify169"]:
+    from training.verify169 import main as verify169
+    raise SystemExit(verify169(sys.argv[2:]))
+
 # Frozen joint policy only. Do not enter a legacy training path.
 if __name__ == "__main__" and sys.argv[1:2] == ["verify168"]:
     from training.verify168 import main as verify168

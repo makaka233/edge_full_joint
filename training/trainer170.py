@@ -10,7 +10,7 @@ import numpy as np
 import psutil
 import torch
 from agents.deployment.decision168 import Decision
-from agents.deployment.value169 import Critic
+from agents.deployment.value169 import Critic, CalibratedCritic
 from training.credit169 import check, Window
 from training.live168 import Session, digest, convert
 from training.physical169 import Scale
@@ -121,9 +121,10 @@ class Trainer:
             self.initial = data["initial"].numpy()
             self.actor = Decision(lib,self.initial,c["seed"])
             self.actor.load_state_dict(data["actor"])
-        self.critic = Critic()
+        self.corrected=c.get("arm171","corrected")=="corrected"
+        self.critic = CalibratedCritic() if self.corrected else Critic()
         opts = dict(betas=tuple(c["betas"]),eps=c["eps"],weight_decay=0.,foreach=False)
-        self.a = torch.optim.Adam(self.actor.parameters(),lr=c["actor_lr"],**opts)
+        self.a = torch.optim.Adam(self.actor.parameters(),lr=c["actor_lr"],**dict(opts,betas=(c.get("actor_beta1",c["betas"][0]),c["betas"][1])))
         self.v = torch.optim.Adam(self.critic.parameters(),lr=c["critic_lr"],**opts)
         if path is not None:
             self.critic.load_state_dict(data["critic"])
@@ -220,7 +221,7 @@ class Trainer:
         check(self.actor.fingerprint()==old and cv==digest(self.critic.state_dict()),"collection mutation")
         if full:
             check(retained==[state_of(s) for s in self.slots],"online slot advanced")
-        direction,dc,summary,rows = gradients(windows,self.critic,not pure,active)
+        direction,dc,summary,rows,layers = gradients(windows,self.critic,not pure,active,return_layers=True)
         actions,settlements,episodes,raw = [],[],[],[]
         for j,(s,w) in enumerate(zip(envs,windows)):
             for i,t in enumerate(w.samples):
@@ -235,7 +236,8 @@ class Trainer:
         t = clock()
         result = None
         if kind!="initial":
-            result = proposal(self.actor,self.a,direction,lambda:empirical(rows),c["kl"])
+            result = proposal(self.actor,self.a,direction,lambda:empirical(rows),c["kl"],
+                              layers=layers,protect=self.corrected)
             m["attempts"] += 1
             m["halves"] += result["halves"]
             if result["accepted"]:
@@ -250,6 +252,8 @@ class Trainer:
         t = clock()
         v0 = flat(self.critic)
         step(self.critic,self.v,dc)
+        if kind=="initial" and self.corrected:
+            self.critic.calibrate(episodes)
         movement = float((flat(self.critic)-v0).norm())
         check(math.isfinite(movement),"nonfinite Critic")
         critic_s = clock()-t

@@ -3,6 +3,10 @@
 // sample, schedule, allocate work or write the engine's counters.
 struct Ledger166 {
     int horizon=168;
+    // A secondary audit only. No participation in scheduling or engine time.
+    double probe_start=0;
+    array<int,136> probe_xor{};
+    array<long double,704> probe_solo{},probe_all{};
     struct Timer {
         int active=0;
         double last=0,shared=0,busy=0;
@@ -43,7 +47,15 @@ struct Ledger166 {
         const bool scored=q.at<double(horizon)*7200.;
         if(q.frame!=min(uint32_t(q.at/7200.),uint32_t(horizon-1)) ||
            q.frame>=profile.frames.size() || q.state!=1)throw logic_error("arrival frame");
-        auto& c=timers[r];c.change(t,delta);
+        auto& c=timers[r];
+        if(r>=32 && r<136){
+            // Exactly one active job => XOR of all cell ids gives its cell.
+            if(c.active==1)probe_solo.at(probe_xor[r])+=
+                static_cast<long double>(t)-max(probe_start,c.last);
+            probe_xor[r]^=s;
+            if(delta<0)probe_all[s]+=static_cast<long double>(t)-max(probe_start,wires.at(q.id).start);
+        }
+        c.change(t,delta);
         if(r>=136){
             if(delta>0){
                 ++radio_in[s];

@@ -12,14 +12,15 @@ template<class Stream> void observer168(Env& env, Stream& f) {
     };
     auto& e=env.engine;
     auto& a=e.ledger166;
-    uint64_t version=1680001;
+    uint64_t version=1710001;
     int horizon=env.periods(),arm=env.arm129;
     double t=e.now;
     io(version);io(horizon);io(arm);io(t);
-    if(version!=1680001 || horizon!=env.periods() || arm!=env.arm129 ||
+    if(version!=1710001 || horizon!=env.periods() || arm!=env.arm129 ||
        t!=e.now || env.stopped() || fmod(t,7200.)!=0 || a.horizon!=horizon)
         throw runtime_error("observer compatibility");
     io(a.timers);io(a.dispatched);io(a.finished);io(a.radio_in);io(a.radio_out);
+    io(a.probe_start);io(a.probe_xor);io(a.probe_solo);io(a.probe_all);
     io(a.wire_time);io(a.wire_shared);io(a.joined);io(a.planned);
     io(a.arrival_bins);io(a.tags);io(a.arrivals);io(a.completed);io(a.pending);
     io(a.background);io(a.old);io(a.old_changed);io(a.last);io(a.high_since);
@@ -137,4 +138,34 @@ extern "C" FAST_API int rebuild168_state(void* x,double* bins,uint64_t* audit){
         audit[10]=h;
         return 0;
     }catch(...){return -2;}
+}
+
+// Called exactly once after each physical step. No changes to original counters.
+extern "C" FAST_API int rebuild171_interval(void* x,double* out,size_t length){
+    if(!x || length!=1408)return -1;
+    try{
+        auto& e=static_cast<simulation::Environment*>(x)->engine;
+        auto& a=e.ledger166;
+        const long double t=e.now;
+        if(t<=a.probe_start)return -2;
+        vector<RequestId> ids;
+        ids.reserve(a.wires.size());
+        for(const auto& kv:a.wires)ids.push_back(kv.first);
+        sort(ids.begin(),ids.end());
+        for(auto id:ids){
+            const auto& h=a.wires.at(id);
+            a.probe_all.at(h.cell)+=t-max(a.probe_start,h.start);
+        }
+        for(int r=32;r<136;r++){
+            auto& c=a.timers[r];
+            if(c.active==1)a.probe_solo.at(a.probe_xor[r])+=t-max(a.probe_start,c.last);
+        }
+        for(int i=0;i<704;i++){
+            out[i]=double(a.probe_all[i]);
+            out[i+704]=double(a.probe_all[i]-a.probe_solo[i]);
+        }
+        a.probe_start=e.now;
+        a.probe_all.fill(0);a.probe_solo.fill(0);
+        return 0;
+    }catch(...){return -3;}
 }

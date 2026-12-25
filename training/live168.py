@@ -151,7 +151,10 @@ class Session:
         self.env.step(x)
         t["physics"] = perf_counter()-start
         end = snapshot(self.env)
-        y,m,d = targets(b,end,x)
+        fn=self.env.dll.rebuild171_interval
+        fn.argtypes=[ct.c_void_p,DoublePtr,ct.c_size_t]
+        interval=buffer(self.env,fn,1408).reshape(2,22,32)
+        y,m,d = targets(b,end,x,interval=interval)
         p = end.report
         start = perf_counter()
         row = self.book.post(gs,key,b.report.time,b.risk["area"],p.time,end.risk["area"],
@@ -184,7 +187,7 @@ class Session:
         self.version = version
 
     def identity(self):
-        return dict(schema=16801,config=self.config,version=self.version,catalog=self.policy.catalog_id,
+        return dict(schema=17101,config=self.config,version=self.version,catalog=self.policy.catalog_id,
                     initial=digest(self.initial),torch=str(torch.__version__),numpy=str(np.__version__),
                     python=sys.version,threads=torch.get_num_threads(),learning=None)
 

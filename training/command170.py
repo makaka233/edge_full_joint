@@ -31,6 +31,11 @@ def shell(*cmd):
 
 def config(profile,seed=None,online=None):
     c = read(Path(f"configs/deployment170_{profile}.json"))
+    arm=os.environ.get("AGENTD171_ARM","corrected")
+    check(arm in ("control","corrected"),"unknown 171 arm")
+    c["arm171"]=arm
+    if arm=="corrected":
+        c["actor_beta1"]=0.
     if seed is not None:
         c["seed"] = seed
     if online is not None:
@@ -62,7 +67,7 @@ def prepare():
         check(deps[package]==v,package+" expected "+v)
     code = {f.as_posix():hashed(f) for d in ["training","simulation/native","agents/deployment","configs"]
             for f in Path(d).rglob("*") if f.suffix in (".cpp",".h",".hpp",".py",".json",".txt")}
-    identity = dict(schema=17001,sha=shell("git","rev-parse","HEAD"),sources=code,flags=FLAGS,
+    identity = dict(schema=17101,sha=shell("git","rev-parse","HEAD"),sources=code,flags=FLAGS,
                     python=sys.version,dependencies=deps,compiler=shell("g++","--version").splitlines()[0],
                     cpu=platform.processor(),host=platform.platform())
     cache = BASE/"native"/digest(identity)[:16]

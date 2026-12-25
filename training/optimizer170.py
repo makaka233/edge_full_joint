@@ -62,7 +62,7 @@ def empirical(rows):
 
 
 @torch.no_grad()
-def proposal(model,opt,ascent,evaluate,limit):
+def proposal(model,opt,ascent,evaluate,limit,*,layers=None,protect=False):
     before = deepcopy(model.state_dict())
     prior = deepcopy(opt.state_dict())
     initial = flat(model)
@@ -86,6 +86,14 @@ def proposal(model,opt,ascent,evaluate,limit):
                     end = at+p.numel()
                     p.copy_((initial[at:end]+delta[at:end]/2**i).view_as(p))
                     at = end
+            if layers is not None:
+                actual=flat(model)-initial
+                slopes=[float(g@actual) for g in layers]
+                log["slopes"]=slopes
+                log["alignment"]=sum(slopes)/max(1.e-30,float(actual.norm()*sum(layers).norm()))
+                if protect and not sum(slopes)>0:
+                    log["reason"]="nonpositive main slope"
+                    return log
             t = clock()
             try:
                 parts = evaluate()
@@ -132,7 +140,7 @@ def limit_entropy(main,v,enabled):
     return v*min(1.,.05*float(main.norm())/n) if enabled and n else torch.zeros_like(v)
 
 
-def gradients(windows,critic,enabled,active):
+def gradients(windows,critic,enabled,active,*,return_layers=False):
     policy = windows[0].policy
     pars = tuple(policy.parameters())
     budget = 4 if windows[0].full else 32
@@ -201,4 +209,5 @@ def gradients(windows,critic,enabled,active):
                    critic_norm=float(dc.norm()),gradient_hash=digest([main,layer,entropy,
                         g["auxiliary_ascent"],direction,dc]),reconstruction=[diff,rel],
                    details=details,gradient_s=clock()-t)
-    return direction,dc,summary,rows
+    result=direction,dc,summary,rows
+    return (*result,layer) if return_layers else result

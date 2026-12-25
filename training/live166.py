@@ -216,7 +216,7 @@ def state(cat,obs,n,b,prior,periods,dtype):
     return History(*(tensor(v) for v in (cells,cpu,links,clock,b.frame[:32],demand)))
 
 
-def targets(before,after,x):
+def targets(before,after,x,*,interval=None):
     """Event-specific labels. No future information is used to score x."""
     elapsed = after.report.time-before.report.time
     require(elapsed>0 and not before.stop,"invalid exposure")
@@ -228,6 +228,11 @@ def targets(before,after,x):
     require((delta["flow"][x==0]==0).all(),"new dispatch to undeployed destination")
     require((delta["shared"]>=-1e-9).all() and (delta["busy"]<=elapsed+1e-8).all()
             and (delta["shared"]<=delta["busy"]+1e-8).all(),"shared duration bounds")
+    if interval is not None:
+        for key,part in zip(("wire","shared_wire"),interval,strict=True):
+            require(part.shape==CELL and np.isfinite(part).all(),"interval observer")
+            match(before.values[key]+part,after.values[key],"cumulative "+key)
+            delta[key]=part
     wire = delta["wire"]
     require((wire>=-1e-7).all() and (delta["shared_wire"]<=wire+1e-7).all(),"wire duration bounds")
     # A cell with no wired job exposure has no conditional path-pressure label.

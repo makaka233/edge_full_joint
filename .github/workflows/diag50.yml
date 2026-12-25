@@ -31,11 +31,14 @@ jobs:
 
       - name: CPU dependencies
         run: python -m pip install -r configs/requirements170.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Add independent shadow timing to disposable checkout
+        run: python -B tests/interval_diag50.py
       - name: Prepare
         run: python -B -u -m training.deployment prepare170
       - name: Train 50 online with scheduled calibrations
         run: python -B -u -c "import runpy; runpy.run_path('tests/collect_diag50.py')"
       - name: Frozen matched probes
+        if: always()
         run: python -B -u -c "import runpy; runpy.run_path('tests/audit_diag50.py')['physical']()"
       - name: Retrospective credit
         if: always()

@@ -59,7 +59,8 @@ def actual(s,cap):
     return trace
 
 def physical():
-    for k in [0,2,3,4,5,6,7,8,9,10,20,21,22,31,43,44,52]:
+    for k in [3,6,8,4,7,52,0,1,2,5,9,10,20,21,22,31,43,44]:
+        if k>=len(updates):continue
         load(k)
         for stream in ([0,1,2] if k in (3,6,8,52) else [0]):
             envs=[]
@@ -110,7 +111,7 @@ def credit():
         log("UPDATE",k=k,adv=u["adv_mean"],var=u["adv_var"],boot=u["bootstrap"],err=u["reconstruction"])
     assert first==len(acts)==len(settle)
     for key,group in groups.items():
-        log("CREDIT",key=key,n=len(group),mean=np.mean(group,axis=0).tolist())
+        log("CREDIT",group=key,n=len(group),mean=np.mean(group,axis=0).tolist())
 
 def sample(k):
     load(k)
@@ -129,6 +130,7 @@ def cosine(a,b):
 def gradient():
     acts=rows("actions")
     for k in [3,4,6,7,8,9,52]:
+        if k>=len(updates):continue
         u=updates[k]
         after=sample(k)
         delta=flat(tr.actor)

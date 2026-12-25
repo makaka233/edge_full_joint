@@ -8,6 +8,7 @@ local = out/"trend-local-only"
 local.mkdir()
 cmd = [sys.executable,"-B","-u","-m","training.deployment","train170",
        "--profile","short","--seed","16601","--online","50","--run","diag50"]
+# Retry under unchanged physics, label sanity verified with interval observer.
 print("COMMAND",cmd,flush=True)
 with (local/"stdout.log").open("w",encoding="utf8") as stdout:
     child = subprocess.Popen(cmd,stdout=stdout)

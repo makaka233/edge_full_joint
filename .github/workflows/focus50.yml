@@ -1,0 +1,37 @@
+name: Agent-D REBUILD170 formal single-seed path localization
+on:
+  push:
+    branches: ['experiment/AGENTD170-DIAG50']
+    paths: ['tests/focus_diag50.py']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            agents/deployment
+            simulation/native
+            training
+            tests/live166_check.py
+            tests/*165.py
+            tests/*168.py
+            tests/*169.py
+            tests/*170.py
+            tests/*diag50.py
+            configs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: CPU dependencies
+        run: python -m pip install -r configs/requirements170.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Prepare
+        run: python -B -u -m training.deployment prepare170
+      - name: Recorded deployments and count-preserving physical controls
+        run: python -B -u -c "import runpy; runpy.run_path('tests/focus_diag50.py')"

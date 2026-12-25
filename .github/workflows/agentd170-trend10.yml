@@ -1,0 +1,164 @@
+name: Agent-D REBUILD170 formal single-seed 10-batch trend
+on:
+  push:
+    branches: ['experiment/AGENTD170-TREND10']
+    paths-ignore: ['research/**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            agents/deployment
+            simulation/native
+            training
+            tests/live166_check.py
+            tests/*165.py
+            tests/*168.py
+            tests/*169.py
+            tests/*170.py
+            configs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: CPU dependencies
+        run: python -m pip install -r configs/requirements170.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Prepare
+        run: python -B -u -m training.deployment prepare170
+      - name: Ten online batches without changing training or simulator code
+        run: |
+          @'
+          import hashlib, json, subprocess, sys, time, shutil
+          from pathlib import Path
+          
+          # Observe immutable, fully renamed batch directories only. The CLI is unmodified.
+          out = Path("runs/results/REBUILD170")
+          run = out/"trend10"
+          local = out/"trend-local-only"
+          local.mkdir()
+          cmd = [sys.executable,"-B","-u","-m","training.deployment","train170",
+                 "--profile","short","--seed","16601","--online","10","--run","trend10"]
+          print("COMMAND",cmd,flush=True)
+          with (local/"stdout.log").open("w",encoding="utf8") as stdout:
+              child = subprocess.Popen(cmd,stdout=stdout)
+              prior_end = {}
+              n = 1
+              while n<=11:
+                  point = run/"checkpoints"/f"batch-{n:06d}"
+                  if point.is_dir():
+                      d = json.loads((point/"commit.json").read_text())
+                      dst = local/f"frozen{n-1}.pt"
+                      shutil.copyfile(point/"learning.pt",dst)
+                      assert hashlib.sha256(dst.read_bytes()).hexdigest()==d["files"]["learning.pt"]
+                      chunk = run/"records"/point.name
+                      def rows(k):
+                          return [json.loads(x) for x in (chunk/(k+".jsonl")).read_text().splitlines()]
+                      u, = rows("updates")
+                      a = rows("actions")
+                      e = rows("episodes")
+                      assert u["progress"]["online"]==n-1 and len(a)==sum(u["lengths"])
+                      assert abs(u["reward"]-sum(r["reward"] for r in a)/u["budget"])<1e-10
+                      assert abs(u["fixed"]+sum(r["cost"] for r in a)/u["budget"])<1e-10
+                      delta = []
+                      for j in range(4):
+                          slot = [r for r in a if r["slot"]==j]
+                          first,last = slot[0],slot[-1]
+                          pre = 0.
+                          count = 0
+                          if first["gs"]>1:
+                              prior = dict(prior_end[first["task"]])
+                              pre,count = prior["delay"],prior["completed"]
+                          prior_end[first["task"]] = last["report"]
+                          delta.append([last["report"]["delay"]-pre,last["report"]["completed"]-count])
+                      p = u["proposal"]
+                      de = sum(x[0] for x in delta)
+                      co = sum(x[1] for x in delta)
+                      z = dict(n=n-1,kind=u["kind"],actor=u["actor_after"],before=u["actor_before"],
+                               critic=u["critic_after"],lam=u["lam_old"],budget=u["budget"],lengths=u["lengths"],
+                               starts=u["starts"],steps=len(a),reward=u["reward"],fixed=u["fixed"],
+                               areaCost=sum(x["physical"] for x in a),extra=sum(x["extra"] for x in a),
+                               f=sum(x["failure"] for x in a),e2e=[x["e2e"] for x in e if not x["f"]],
+                               term=[[r["scene"],r["gs"],r["time"],r["f"],r["reason"],r["cost"]] for r in e],
+                               pending=[x["pending"] if x else None for x in u["slots"]],
+                               completed=co,delay=de,mean=de/co if co else None,
+                               replicas=sum(x["replicas"] for x in a)/len(a),pure=u["pure"],
+                               entropy=u["normalized"],entropy_on=u["progress"]["entropy"]["active"],
+                               move=p["move"] if p else 0.,accept=p["accepted"] if p else None,
+                               kl=[q["kl"] for q in p["trials"]] if p else [],
+                               critic_move=u["critic_move"],g=u["physical"]["main"],grad=u["critic_norm"],
+                               seconds=u["wall_s"],peak=u["peak"])
+                      print("BATCH",json.dumps(z,separators=(",",":"),allow_nan=False),flush=True)
+                      n += 1
+                  elif child.poll() is not None and not point.is_dir():
+                      break
+                  else:
+                      time.sleep(1)
+              code = child.wait()
+          if code or n!=12:
+              print((local/"stdout.log").read_text(encoding="utf8")[-2200:])
+              raise RuntimeError((code,n))
+          status = json.loads((run/"status.json").read_text())
+          assert status["state"]=="complete"
+          print("TRAINED",json.dumps(status["progress"]),flush=True)
+          '@ | python -B -u -
+      - name: Matched held-out demand and deployment random streams
+        run: |
+          @'
+          from concurrent.futures import ThreadPoolExecutor
+          import json, torch
+          from training.command170 import BASE, prepare, config
+          from training.trainer170 import Trainer
+          from training.storage170 import read
+          from training.live168 import digest
+          
+          torch.set_default_dtype(torch.float64)
+          torch.set_num_threads(1)
+          torch.set_num_interop_threads(1)
+          torch.use_deterministic_algorithms(True)
+          dll,lib,identity = prepare()
+          run = BASE/"trend10"
+          c = config("short",16601,10)
+          assert c==read(run/"config.json") and identity==read(run/"identity.json")
+          tr = Trainer(dll,lib,c,identity)
+          snap = [json.loads(x)["actor_after"] for x in (run/"updates.jsonl").read_text().splitlines()]
+          assert tr.actor.fingerprint()==snap[0]
+          def test(s):
+              result = []
+              while not s.b.stop and len(result)<cap:
+                  item = s.step()
+                  r = s.b.report
+                  d = item["decision"]
+                  assert r.arrived==r.completed+r.pending
+                  result.append([r.time,r.arrived,r.completed,r.pending,r.delay,r.age,
+                                 s.b.risk["area"],s.b.risk["reason"],int(d["x"].sum()),
+                                 str(d["draw"]),str(item["physical"]["arrivals"])])
+              return result
+          
+          for k in range(11):
+              state = torch.load(BASE/"trend-local-only"/f"frozen{k}.pt",map_location="cpu",weights_only=True)
+              assert state["m"]["online"]==k and state["config"]==c
+              tr.actor.load_state_dict(state["actor"],strict=True)
+              assert tr.actor.fingerprint()==snap[k]
+              cap = 8 if k in (0,5,10) else 1
+              envs = [tr.fresh("evaluation",i) for i in range(4)]
+              try:
+                  assert all(s.config["arm"]==0 and s.env.periods==168 and s.version==snap[k] for s in envs)
+                  with ThreadPoolExecutor(4) as pool:
+                      results = list(pool.map(test,envs))
+                  assert tr.actor.fingerprint()==snap[k]
+                  for s,trace in zip(envs,results):
+                      print("PAIR",json.dumps(dict(k=k,scene=s.config["scene"],rows=trace,
+                            terminal=s.book.terminal),separators=(",",":"),allow_nan=False),flush=True)
+              finally:
+                  for s in envs:
+                      s.close()
+          tr.close()
+          print("PASS TREND10")
+          '@ | python -B -u -

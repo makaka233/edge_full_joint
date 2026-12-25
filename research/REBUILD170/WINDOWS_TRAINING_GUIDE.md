@@ -1,6 +1,6 @@
 # Agent-D REBUILD170 · Windows 服务器操作手册
 
-仅在 Windows x64、同一仓库根目录运行。下面用 Windows PowerShell，逐块执行，上一块出错先停止。测试提交为 5d2ced13aa466dac9453fe6581ade433234d2d91。交付提交可由最后一个仅文档提交定位，完整 SHA 见对话。建议训练直接锁定受测提交。训练期间不改工作树、环境、构建目录或处理器配置。
+仅在 Windows x64、同一仓库根目录运行。下面用 Windows PowerShell，逐块执行，上一块出错先停止。测试提交为 5d2ced13aa466dac9453fe6581ade433234d2d91。首次交付为 0ff9817377529d9bf067da408070ab969b8f74fc。后续手册勘误不改变受测提交。建议训练直接锁定受测提交。训练期间不改工作树、环境、构建目录或处理器配置。
 
 ## 1　保护旧项目与锁定源码
 
@@ -8,44 +8,40 @@
 Set-Location E:\HQS\edge_full_joint
 $ErrorActionPreference = 'Stop'
 function Confirm-ExitCode { if ($LASTEXITCODE -ne 0) { throw "程序退出码 $LASTEXITCODE" } }
-git status --short --branch
-git remote -v
-git branch --show-current
-git rev-parse HEAD
-Confirm-ExitCode
-$remote = git remote get-url origin
-Confirm-ExitCode
-if ($remote -notmatch '^(https://github\.com/|git@github\.com:)makaka233/edge_full_joint(\.git)?/?$') { throw 'origin 不匹配，先核实仓库' }
-$dirty = git status --porcelain --untracked-files=normal
-Confirm-ExitCode
-if ($dirty) { throw '请先将现有改动独立提交到自己的研究分支，或另行安全保存后继续' }
-$branch = 'rebuild/REBUILD170'
-$tested = '5d2ced13aa466dac9453fe6581ade433234d2d91'
-git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
-Confirm-ExitCode
-git show-ref --verify --quiet "refs/heads/$branch"
-if ($LASTEXITCODE -eq 0) {
-    git switch $branch
-} else {
-    git switch -c $branch --track "origin/$branch"
+& {
+    git status --short --branch
+    Confirm-ExitCode
+    git remote -v
+    git reflog -5 --date=local
+    $remote = git remote get-url origin
+    Confirm-ExitCode
+    if ($remote -notmatch '^(https://github\.com/|git@github\.com:)makaka233/edge_full_joint(\.git)?/?$') { throw 'origin 不匹配，先核实仓库' }
+    $dirty = git status --porcelain --untracked-files=normal
+    Confirm-ExitCode
+    if ($dirty) { throw '请先独立保存现有改动或检查合并状态' }
+    $tested = '5d2ced13aa466dac9453fe6581ade433234d2d91'
+    $tracking = 'refs/remotes/origin/rebuild/REBUILD170'
+    git fetch origin 'refs/heads/rebuild/REBUILD170:refs/remotes/origin/rebuild/REBUILD170'
+    Confirm-ExitCode
+    $delivery = git rev-parse --verify $tracking
+    Confirm-ExitCode
+    git merge-base --is-ancestor $tested $delivery
+    Confirm-ExitCode
+    git diff --name-status $tested $delivery
+    Confirm-ExitCode
+    git diff --exit-code $tested $delivery -- . ':(exclude)research/REBUILD170/**'
+    Confirm-ExitCode
+    git switch --detach $tested
+    Confirm-ExitCode
+    $actual = git rev-parse HEAD
+    Confirm-ExitCode
+    if ($actual -ne $tested) { throw '受测提交未锁定' }
+    git status --short --branch
+    Write-Host "受测版本已锁定 $actual"
 }
-Confirm-ExitCode
-git pull --ff-only origin $branch
-Confirm-ExitCode
-$delivery = git rev-parse HEAD
-if ($delivery -ne (git rev-parse "origin/$branch")) { throw '本地分支另有提交，请保留并检查差异' }
-git merge-base --is-ancestor $tested $delivery
-Confirm-ExitCode
-git diff --name-status $tested $delivery
-git diff --exit-code $tested $delivery -- . ':(exclude)research/REBUILD170/**'
-Confirm-ExitCode
-git switch --detach $tested
-Confirm-ExitCode
-if ((git rev-parse HEAD) -ne $tested) { throw '受测提交未锁定' }
-git status --short --branch
 ```
 
-已有旧仓库直接在原目录执行。若本地同名分支已分叉，停止合并，保留该分支，核实远端包含受测提交后可以直接执行上述分离 HEAD 步骤。若 origin 不匹配，先联系仓库维护者核实，或在确认当前仓库确属本项目后另加具名远端并将上述 origin 一并替换。不要覆盖旧研究结果。分离 HEAD 后可通过 git show "$($delivery):research/REBUILD170/WINDOWS_TRAINING_GUIDE.md" 查阅本手册。不要在带有未审查源码改动的目录开展正式实验。
+请整块执行。固定 refspec 使用单引号，避免 PowerShell 将冒号解析为变量作用域。已有或没有同名本地分支均可直接锁定受测提交，不需要在原分支运行 git pull。若曾在切换失败后运行过 git pull，先用 git status 和 git reflog -5 检查是否进入合并或移动了原分支，必要时先保留现场。分离 HEAD 不会撤销此前的合并或快进。若 origin 不匹配，先核实仓库来源。切换后可用 git show origin/rebuild/REBUILD170:research/REBUILD170/WINDOWS_TRAINING_GUIDE.md 查看本手册。
 
 ## 2　检查工具链、机器和运行时
 

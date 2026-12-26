@@ -1,6 +1,10 @@
 # REBUILD173 · 全连接条件部署策略与真实任务训练
 
-**当前状态为已暂停。** 两个完整任务及两次更新结束。查看[最终运行与暂停记录](#暂停记录与两任务复核)，不启动后续训练。
+**已按用户授权恢复，目标为累计20个完整任务。** 查看[恢复与追加训练](#恢复与追加训练)。文中初始运行和暂停记录保留为历史证据。
+
+## 恢复与追加训练
+
+2026-12-26 13:42:04 UTC 从第2个完整任务的原始快照恢复，命令和分界点分析计划见[协议](PROTOCOL.md)。主入口及恢复代码版本 [2784def092a90a7b270252f568a91285e43ce221](https://github.com/makaka233/edge_full_joint/commit/2784def092a90a7b270252f568a91285e43ce221)，新增加载、核验与续写，训练算法、仿真引擎、采样与优化设置不变。[离线验证](../../runs/results/REBUILD173/train_fresh01_seed17301/verified002.json)使用独立模型从任务1重算任务2的168张动作、全部条件logit和一次真实更新，与原始记录和四份状态逐项一致。原始[暂停快照](../../runs/results/REBUILD173/train_fresh01_seed17301/pause_task002/task002.pt)的SHA-256与[续训元数据](../../runs/results/REBUILD173/train_fresh01_seed17301/resume_after002.json)所记的 parent_sha256 一致。第三任务种子17303，物理种子3609702508。第一、二任务版本及记录见下文。只读暂停脚本要求原始两任务事件流，续训后应使用分界点分析脚本。
 
 2026-12-26，在项目主入口实际构建并启动第一版 Agent-D。训练执行提交为 [9e70770f75f3e8e1177765d7b59f9521ecb456e7](https://github.com/makaka233/edge_full_joint/commit/9e70770f75f3e8e1177765d7b59f9521ecb456e7)，分支 `rebuild/REBUILD173`。后续交接和只读复核脚本不改变本次正在运行的训练代码。日志及清单见[执行日志](../AGENTD_EXECUTION_LOG.md)与[未完成工作](../AGENTD_BACKLOG.md)。
 

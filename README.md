@@ -2,7 +2,7 @@
 
 研究问题是部署智能体能否从真实仿真交互中，自主学会各服务阶段的副本数量与位置，并在未见场景下持续承载请求、降低端到端时延和积压。
 
-**REBUILD173 已核验任务边界恢复，首版继续训练至累计20个完整任务。** 查看[交接](research/REBUILD173/AI_RESEARCH_REVIEW.md#恢复与追加训练)与[执行协议](research/REBUILD173/PROTOCOL.md)。
+**REBUILD173 首版已完成20个真实任务并停止。** 查看[第20次更新与完整结果](research/REBUILD173/AI_RESEARCH_REVIEW.md#第20次更新)与[执行协议](research/REBUILD173/PROTOCOL.md)。尚未证明稳定承载或高阶协同收益。
 
 ## 接续研究
 

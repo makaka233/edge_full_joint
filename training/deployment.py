@@ -1,4 +1,4 @@
-"""Project entry point for offline request accounting. No policy is installed."""
+"""Project entry point for Agent-D training and offline request accounting."""
 import argparse
 import hashlib
 import json
@@ -11,15 +11,26 @@ from training.deployment_feedback import population_accounting
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -B -m training.deployment",
-        description="Audit recorded physical outcomes. Agent-D training and inference are unavailable.",
+        description="Agent-D deployment training and physical accounting.",
     )
     commands = parser.add_subparsers(dest="command")
     audit = commands.add_parser("accounting", help="check request conservation in a recorded JSON file")
     audit.add_argument("--input", type=Path, required=True)
+    for name, label in (("train", "fresh 168-period training"),
+                        ("check", "isolated two-period mechanism test")):
+        sub = commands.add_parser(name, help=label)
+        sub.add_argument("--run", required=True, help="unique ID within REBUILD173")
+        sub.add_argument("--threads", type=int, default=4)
+        if name == "train":
+            sub.add_argument("--seed", type=int, default=17301)
+            sub.add_argument("--tasks", type=int, default=2)
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return
+    if args.command in ("train", "check"):
+        from training.agentd import run_training
+        return run_training(args)
     raw = args.input.read_bytes()
     result = population_accounting(json.loads(raw)["rows"])
     revision = subprocess.check_output(

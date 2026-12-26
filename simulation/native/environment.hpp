@@ -138,6 +138,10 @@ class Environment {
     unordered_set<int64_t> busy;
 #endif
     Cohort cohort;
+#ifdef AGENTD173
+    array<double,136> busy_start173{};
+    bool feedback_ready173=false;
+#endif
 
     bool generate(Input& x) {
 #ifdef REBUILD129_LOAD
@@ -277,6 +281,9 @@ public:
         : seed(seed_),generator(seed),window(periods) {
 #endif
         if(window<=0)throw invalid_argument("expected a positive number of periods");
+#ifdef AGENTD173
+        engine.scored_periods=window;
+#endif
         engine.use_compact_requests();
 #ifdef REBUILD30_ACCEPTANCE
         engine.initialize_resources(seed);
@@ -310,6 +317,12 @@ public:
             throw logic_error("settlement requires the final layout");
 #endif
         engine.set_layout(matrix);
+#ifdef AGENTD173
+        feedback_ready173=false;
+        engine.dispatch173.fill(0.);
+        engine.link_mbit173.fill(0.);
+        for(int i=0;i<136;++i)busy_start173[i]=engine.busy173(i);
+#endif
         const int64_t start=int64_t(engine.now);
         const bool tail=start>=int64_t(window)*period;
         for(int64_t t=start;t<start+period;++t){
@@ -324,7 +337,30 @@ public:
         // scored frame, while unscored background traffic continues as usual.
         if(engine.now<double(window)*period)engine.change_resources();
 #endif
+#ifdef AGENTD173
+        feedback_ready173=true;
+#endif
     }
+
+    void write_remaining(double* out) const {
+        for(int v=0;v<32;++v)*out++=remaining(engine.resources[v],engine.now)/engine.resources[v].cap;
+        for(int v=0;v<32;++v)*out++=max(0.,engine.inflight_cpu_work[v])/engine.resources[v].cap;
+        for(int e=0;e<104;++e)*out++=remaining(engine.resources[32+e],engine.now)/BANDWIDTH[e];
+    }
+
+#ifdef AGENTD173
+    // Read after a successful step, before the next step. Reads are idempotent.
+    int feedback173(double* out,size_t length) const {
+        constexpr size_t width=STAGE_COUNT*(32+104)+136+168;
+        static_assert(width==3296);
+        if(!out || length!=width || !feedback_ready173)return -1;
+        out=copy(engine.dispatch173.begin(),engine.dispatch173.end(),out);
+        out=copy(engine.link_mbit173.begin(),engine.link_mbit173.end(),out);
+        for(int i=0;i<136;++i)*out++=engine.busy173(i)-busy_start173[i];
+        write_remaining(out);
+        return 0;
+    }
+#endif
 
     // Most recent bins first, then previous layout, CPU, in-flight CPU, links.
     // NaN means absent history/old matrix, never a valid demand measurement.
@@ -336,9 +372,7 @@ public:
         out+=demand_size;
         for(const auto& row:engine.eligible)
             for(auto bit:row)*out++=engine.layout_ready?double(bit):numeric_limits<double>::quiet_NaN();
-        for(int v=0;v<32;++v)*out++=remaining(engine.resources[v],engine.now)/engine.resources[v].cap;
-        for(int v=0;v<32;++v)*out++=max(0.,engine.inflight_cpu_work[v])/engine.resources[v].cap;
-        for(int e=0;e<104;++e)*out++=remaining(engine.resources[32+e],engine.now)/BANDWIDTH[e];
+        write_remaining(out);
         return int(min<int64_t>(bins,history_bins));
     }
 

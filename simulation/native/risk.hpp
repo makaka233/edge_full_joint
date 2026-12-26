@@ -30,6 +30,16 @@ struct RiskClock {
     bool before(double end){
         auto& s=state;
         if(end==s.time)return false;
+#ifdef AGENTD173
+        // Integrate the outstanding scored requests under the physical clock.
+        // Neither backlog nor elapsed time ends an Agent-D trajectory.
+        if(end<s.time || s.pending<0)throw std::logic_error("invalid observation clock");
+        double add=s.pending*(end-s.time)-s.correction, total=s.area+add;
+        s.correction=(total-s.area)-add;
+        s.area=total;
+        s.time=end;
+        return false;
+#else
         if(s.reason)return true;
         if(end<s.time || s.pending<0)throw std::logic_error("invalid risk clock");
         double t=end;
@@ -64,5 +74,6 @@ struct RiskClock {
         if(spans.empty())s.high=0;
         s.time=t;
         return t<end;
+#endif
     }
 };

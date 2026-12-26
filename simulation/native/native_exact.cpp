@@ -271,6 +271,19 @@ public:
  function<void(const Req&)> on_completion;
  uint64_t max_ring_slots=0;
  array<Resource,168> resources;
+#ifdef AGENTD173
+#if !defined(REBUILD111) || !defined(REBUILD121_EXACT) || defined(REBUILD129_LOAD)
+#error "AGENTD173 requires the full open demand, dynamic quota and exact in-flight profiles"
+#endif
+ // Passive, period-local diagnostics. Never sampled by the scheduler.
+ int scored_periods=0;
+ array<double,STAGE_COUNT*32> dispatch173{};
+ array<double,STAGE_COUNT*104> link_mbit173{};
+ double busy173(int i) const {
+   const auto& r=resources[i];
+   return r.busy_seconds+(r.jobs.empty()?0.:now-r.last);
+ }
+#endif
 #ifdef REBUILD138_AUDIT
  array<double,22*104> entered138{};
  double radio138=0.;
@@ -340,7 +353,14 @@ public:
  }
  Flight121 flight121(const Req&q,int stage) const {
    auto expected=uint32_t(q.at/7200.);
-#ifdef REBUILD130_TAIL
+#ifdef AGENTD173
+   // The settlement traffic uses the last scored frame, even in short tests.
+   if(scored_periods>0 && expected>=uint32_t(scored_periods)){
+     if(q.at>now || profile.frames.size()!=size_t(scored_periods))
+       throw runtime_error("invalid settlement frame");
+     expected=uint32_t(scored_periods-1);
+   }
+#elif defined(REBUILD130_TAIL)
    // The 168-period study freezes the last frame for new background traffic.
    if(expected>=168){
      if(q.at<168*7200. || q.at>now || profile.frames.size()!=168)
@@ -1216,6 +1236,9 @@ public:
   int stage=STAGES[START[r.service]+r.stage];
   const auto start=profiling?Timer::now():Timer::time_point{};
   r.dest=pick(rid,stage);
+#ifdef AGENTD173
+  dispatch173[stage*32+r.dest]+=1.;
+#endif
 #ifdef REBUILD95_AUDIT
   dispatch95[stage*32+r.dest]+=1.;
 #endif
@@ -1269,6 +1292,10 @@ public:
 #ifdef REBUILD138_AUDIT
     entered138[stage*104+ROUTE[src][dst][hop]]+=1.;
 #endif
+#ifdef AGENTD173
+    // Actual hop entries (including carry-in stages), not planned routes.
+    link_mbit173[stage*104+ROUTE[src][dst][hop]]+=input_for(r,stage);
+#endif
     add(32+ROUTE[src][dst][hop],input_for(r,stage),rid,hop);
   }
  }
@@ -1314,7 +1341,11 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
+#ifdef AGENTD173
+ static constexpr char snapshot_tag[16]="AGENTD173";
+#else
  static constexpr char snapshot_tag[16]="R121EXACT";
+#endif
 #elif defined(REBUILD111) && defined(REBUILD60_REFERENCE)
  static constexpr char snapshot_tag[16]="REBUILD111REF";
 #elif defined(REBUILD111)

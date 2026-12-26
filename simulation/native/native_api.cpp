@@ -363,6 +363,13 @@ FAST_API int rebuild03_observe(void* x,double* out,size_t length){
  try{return static_cast<simulation::Environment*>(x)->observe(out,length);}
  catch(...){return -1;}
 }
+#ifdef AGENTD173
+FAST_API int agentd173_feedback(void* x,double* out,size_t length){
+ if(!x)return -1;
+ try{return static_cast<const simulation::Environment*>(x)->feedback173(out,length);}
+ catch(...){return -1;}
+}
+#endif
 FAST_API int rebuild10_observe(void* x,double* out,size_t length){
  if(!x)return -1;
  try{return static_cast<simulation::Environment*>(x)->observe_extended(out,length);}

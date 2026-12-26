@@ -1,4 +1,4 @@
-"""REBUILD173 fresh training, with files isolated by run and seed."""
+"""REBUILD173 fresh training or continuation at a settled task boundary."""
 from dataclasses import asdict
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -30,7 +30,8 @@ def revision():
 def fingerprint():
     paths = sorted([*ROOT.glob("agents/deployment/*.py"), *ROOT.glob("simulation/native/*.*pp"),
                     ROOT / "simulation/agentd_env.py", ROOT / "training/deployment.py",
-                    ROOT / "training/agentd.py", ROOT / "training/environment.py"])
+                    ROOT / "training/agentd.py", ROOT / "training/agentd_resume.py",
+                    ROOT / "training/environment.py"])
     return {p.relative_to(ROOT).as_posix(): sha256(p.read_bytes()).hexdigest() for p in paths}
 
 
@@ -121,13 +122,22 @@ def run_training(args):
     if seed < 0 or tasks < 1 or args.threads < 1:
         raise ValueError("invalid run settings")
     run = RESULTS / f"{args.command}_{args.run}_seed{seed}"
-    run.mkdir(parents=True, exist_ok=False)
+    after = getattr(args, "resume_after", None)
+    verify = getattr(args, "verify_only", False)
+    if after is None:
+        if verify:
+            raise ValueError("--verify-only requires --resume-after")
+        run.mkdir(parents=True, exist_ok=False)
+    elif not run.is_dir():
+        raise ValueError("training run missing")
     log = run / "events.jsonl"
     started = time.perf_counter()
+    offset = 0.
+    writing = after is None
 
     def report(event, **fields):
         record = dict(event=event, utc=datetime.now(timezone.utc).isoformat(),
-                      elapsed_s=round(time.perf_counter()-started, 3), **fields)
+                      elapsed_s=round(offset+time.perf_counter()-started, 3), **fields)
         line = json.dumps(record, ensure_ascii=False, allow_nan=False,
                           default=lambda v: v.item(), separators=(",", ":"))
         with log.open("a", encoding="utf-8") as stream:
@@ -146,12 +156,26 @@ def run_training(args):
                     initialization="random", pid=os.getpid(), threads=args.threads,
                     torch=torch.__version__, numpy=np.__version__,
                     parameters=sum(p.numel() for p in model.parameters()))
-        report("initializing", **{k: v for k, v in meta.items() if k != "sources"})
+        if after is None:
+            report("initializing", **{k: v for k, v in meta.items() if k != "sources"})
         dll = build_engine(RESULTS)
         meta.update(dll=Path(dll).name, dll_sha256=sha256(Path(dll).read_bytes()).hexdigest())
-        (run / "manifest.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-        save(run / "init.pt", dict(meta=meta, task=0, **learner.state()))
-        for task in range(1, tasks+1):
+        if after is None:
+            (run / "manifest.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+            save(run / "init.pt", dict(meta=meta, task=0, **learner.state()))
+        else:
+            from training.agentd_resume import resume, verify_replay
+            events = resume(run, after, learner, meta)
+            if verify:
+                result = verify_replay(run, after, learner, meta, events)
+                print(json.dumps(result), flush=True)
+                return result
+            offset = events[-1]["elapsed_s"]
+            with (run / f"resume_after{after:03d}.json").open("x", encoding="utf-8") as f:
+                json.dump(meta, f, indent=2)
+            writing = True
+            report("resumed", **{k: v for k, v in meta.items() if k != "sources"})
+        for task in range((after or 0)+1, tasks+1):
             rows, rng = rollout(model, dll, seed+task-1, periods, run, task, report)
             report("update_start", task=task)
             accepted = learner.update(rows, rng, report)
@@ -160,5 +184,6 @@ def run_training(args):
             del rows
         report("finished", tasks=tasks, mode=args.command)
     except BaseException as exc:
-        report("aborted", error=repr(exc))
+        if writing:
+            report("aborted", error=repr(exc))
         raise

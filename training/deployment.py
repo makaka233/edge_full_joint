@@ -24,6 +24,10 @@ def main(argv=None):
         if name == "train":
             sub.add_argument("--seed", type=int, default=17301)
             sub.add_argument("--tasks", type=int, default=2)
+            sub.add_argument("--resume-after", type=int, metavar="N",
+                             help="restore settled task N of this run, --tasks is cumulative")
+            sub.add_argument("--verify-only", action="store_true",
+                             help="reproduce the last saved update offline, without training")
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()

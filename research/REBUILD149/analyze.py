@@ -1,6 +1,5 @@
 """Read completed REBUILD149 observations without loading a simulator or policy."""
 import csv
-from hashlib import sha256
 from decimal import Decimal, localcontext
 from itertools import combinations, permutations
 import json
@@ -230,7 +229,8 @@ def main():
     assert len(meta["plan"]) == len({r["seed"] for r in meta["plan"]})
     assert status["completed"] == status["reserved"] == 6*len(meta["plan"])
     assert meta["pairs"] == [list(p) for p in EDGES]
-    assert meta["version"]["audit"] == sha256((Path(__file__).parent/"pairs.py").read_bytes()).hexdigest()
+    # SHA-256 of the retired pairs.py at d431fe78, indexed in runs/archive/PATH_INDEX.csv.
+    assert meta["version"]["audit"] == "b45a55f85ea981325af7e1effcc5b73b9728c8b420aae5fe44c359e4af15b477"
     cases, raw = [], []
     for c in meta["plan"]:
         o = observations(c)

@@ -1,8 +1,7 @@
-"""Agent-D feedback with separate failure, window and settled outcomes."""
+"""Offline request accounting for stored simulation reports."""
 from dataclasses import dataclass
 from math import fsum, isclose, isfinite
 
-NOMINAL = 880_200
 PERIODS = 168
 
 

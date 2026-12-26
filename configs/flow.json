@@ -1,9 +1,0 @@
-{
-  "flow": true,
-  "traffic_rate": 0.004,
-  "control_rate": 0.002,
-  "probe_seeds": [154300001, 154300002, 154300003, 154300004, 154300005, 154300006, 154300007, 154300008],
-  "observer_sha256": "8c90ab2a5d4987d2a9210c7fc289df547caa4dc2f3d1f94d0403024ae45ee2dd",
-  "max_calls": 22800,
-  "max_seconds": 18000
-}

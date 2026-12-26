@@ -5,3 +5,37 @@
 首个训练种子17301，每个版本采集1个完整独立任务。首个运行预算2个完整任务，验证真实反馈和第二次收集。候选步只使用当版数据，平均每矩阵KL预算0.003、最大自由位logit变化0.1、最多3次回退检查。校正初始关闭。真实任务与机制检查分别保存。异常停止保留轨迹和已观察的成本，不以虚构终值补齐。训练、机制检查和将来的独立评估分别用独立随机流，机制检查用17391，留出场景另用以27301起始的种子。不得根据留出结果调整本次训练。
 
 完整研究的比较项为移除前缀交互、身份差异读出、高维物理决策通路及直接标量条件差。使用相同交互预算、固定调度和配对场景。报告请求加权时延、长尾、在途和积压、数量及同数量下位置、同资源下身份、联合交互、跨周期和未见场景收益。独立任务为统计单位。单次启动和梯度非零不足以验收。后续多种子比较需另定预算。
+
+## 复现
+
+执行代码版本 `9e70770f75f3e8e1177765d7b59f9521ecb456e7`。工作路径为现有项目根目录。本轮在 Windows 上使用 CPU 版 torch 2.11.0、NumPy 2.4.6 和 Zig 0.14.1。若已配置可用的 C++17 编译器，可跳过工具链安装。默认本地工具链隔离于本轮结果目录。
+
+```powershell
+python -B -m pip install --target runs/results/REBUILD173/toolchain --no-deps --no-compile --only-binary=:all: ziglang==0.14.1
+$env:AGENTD173_NATIVE_TESTS='1'
+python -B -m unittest discover -s tests -p 'test*.py' -v
+python -B -m training.deployment check --run independent01 --threads 4
+python -B -m training.deployment train --run repeat01 --seed 17301 --tasks 2 --threads 4
+```
+
+原生专项检查可在同一目录使用下列命令。旧保护时钟的回归仅为物理测试。
+
+```powershell
+$out='runs/results/REBUILD173'
+$env:ZIG_GLOBAL_CACHE_DIR=(Resolve-Path "$out/zig-cache").Path
+$env:ZIG_LOCAL_CACHE_DIR=(Resolve-Path "$out/zig-local").Path
+& "$out/toolchain/ziglang/zig.exe" c++ -std=c++17 -O2 tests/rebuild173_feedback.cpp -o "$out/native-feedback-smoke.exe"
+& "$out/native-feedback-smoke.exe"
+```
+
+首轮正式运行 ID 是 `fresh01`。同一 ID、模式和种子的目录已存在时程序拒绝覆盖。原始文件在本机 `runs/results/REBUILD173/train_fresh01_seed17301/`。后续复查可在含 `audit.py` 的交接提交上执行以下命令。只读取运行目录，不向训练过程写回。
+
+```powershell
+python -B -m research.REBUILD173.audit runs/results/REBUILD173/train_fresh01_seed17301 --task 1 --count 32
+```
+
+每个任务的环境、动作、物理监督抽样从独立派生流获得。任务种子为17301、17302，环境种子记录在 `task_start`。训练分母固定为1e8以统一梯度尺度，评价用实际总完成时延除以实际计分到达量，跨任务须汇总分子、分母。选择0或1的概率与执行顺序一并记录。只有自由位有得分梯度，按固定的168×704缩放总和。价值网络独立拟合剩余成本和条件差，不能替代尾账。每次反向传播抽取最多32个自由位置并乘以自由位数与抽样数之比，保留全部前序物理影响的梯度。后缀校正系数只允许从独立数据校准，本轮为0。
+
+### 校准记录
+
+首个两周期机制检查中初始步过大，三个候选均被拒绝。保持 KL 和 logit 限制不变，RMSprop 学习率改为2e-6，物理 Adam 改为1e-5，Critic Adam 为1e-3。尝试步长为1、1/2、1/4，第三次只尝试Actor，不改变物理网络。全部候选拒绝则还原Actor、物理网络及其优化器，独立Critic保留更新。每个结清任务最多接受一次策略更新。在开始正式采样之前固定上述设置。

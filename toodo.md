@@ -1,5 +1,7 @@
 # 边缘服务部署与调度 · 仿真设计定稿与研究记录
 
+> 此页保留历史轮次的原始记录。下文的“当前”及未勾选项目仅适用于当时的研究。独立研究请从[未完成工作清单](research/AGENTD_BACKLOG.md)和[执行日志](research/AGENTD_EXECUTION_LOG.md)开始。
+
 ## 当前研究路线 · Agent-D 部署设计
 
 ### REBUILD78 · 有限步数下的部署构建、纠错与学习

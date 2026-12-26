@@ -1,19 +1,17 @@
-# 边缘计算服务部署 · REBUILD158 从零实验
+# 协同边缘计算网络 · Agent-D 独立研究
 
-研究目标仍未实现。REBUILD156、157、158均已完成两组独立随机初始化实验并被否决。REBUILD158实际训练调用1536次，末轮策略仍恒22副本；独立30条168周期任务尝试全部第一周期保护停算。合法性证书、程序完成和奖励改善均未转化为可靠承载。本仓库当前没有可交付的成功Agent-D。
+研究问题是部署智能体能否从真实仿真交互中，自主学会各服务阶段的副本数量与位置，并在未见场景下持续承载请求、降低端到端时延和积压。
 
-- [本轮单文件交接与证据边界](research/REBUILD158/AI_RESEARCH_REVIEW.md)
-- [信用分配数学证明及适用条件](research/REBUILD158/CREDIT_PROOF.md)
-- [独立长轨迹及同状态抽样协议](research/REBUILD158/FINAL_EVALUATION_PROTOCOL.md)
-- [Windows 精确版本复现](research/REBUILD158/WINDOWS_RUN.md)
-- [REBUILD156 实际失败](research/REBUILD156/AI_RESEARCH_REVIEW.md)
-- [REBUILD157 实际失败](research/REBUILD157/RESULTS_ANALYSIS.md)
-- [数学模型和训练目标审查](research/REBUILD155/MODEL.md)
-- [动作分布与最终合法性证明要求](research/REBUILD155/ACTION_RESEARCH.md)
-- [历史结果独立复算](research/REBUILD155/HISTORY_AUDIT.md)
+**当前处于需求讨论阶段。** 旧 Agent-D 已清理，新策略尚未设计。本分支没有可执行的模型训练或推理命令。
 
-主入口保持 `python -B -m training.deployment`。新增 `accounting --input <评价JSON>`，只读既有完整轨迹记录，重新核验终止状态与请求守恒，报告全体已观察请求的驻留量、完成时延和未完成数量；未全部自然结清时不报告总体完整端到端时延。
+## 接续研究
 
-本轮从零启动命令是 `python -B -m training.deployment train-block --config configs/deployment158.json`，无续训入口。查询用 `status-block --config configs/deployment158.json`；分析用 `python -B research/REBUILD156/analyze.py --run <运行目录>`。所有结果位于 `runs/results/REBUILD158/`。未经完整验收，本原型不推荐作为正式长训或实际部署方案。
+1. [未完成工作清单](research/AGENTD_BACKLOG.md)列出当前问题、下一步、依赖和完成判据。
+2. [执行日志](research/AGENTD_EXECUTION_LOG.md)记录方向变化、执行事实和证据边界。
+3. [REBUILD172 单文件交接](research/REBUILD172/AI_RESEARCH_REVIEW.md)说明研究要求、代码清理和回归检查结果。
 
-旧 `train`、`predict`、`check` 仍对应未被接受的REBUILD154实现，不能当成本轮算法。历史源码与原始证据保留，未在未经引用及恢复点核实前删除。项目未修改仿真物理过程，也没有干预远端进程。
+## 仍可使用的功能
+
+从项目根目录运行 `python -B -m training.deployment --help`。用 `python -B -m training.deployment accounting --input <记录.json>` 对带有 `rows` 的仿真记录核验请求守恒和终止状态。未全部自然结清时，完整总体端到端时延留空。
+
+物理仿真源码在 `simulation/native/`，Python 接口在 `training/environment.py`。回归输入在 `tests/fixtures/`，仅供物理检查。历史文档中的命令对应各自的 Git 版本。[归档索引](runs/archive/PATH_INDEX.csv)记录了清理前的路径和版本。

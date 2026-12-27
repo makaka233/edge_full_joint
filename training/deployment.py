@@ -8,6 +8,12 @@ import subprocess
 
 
 def main(argv=None):
+    import sys
+    entry = sys.argv[1:] if argv is None else argv
+    # Keep the new deployment study independent of the retired training stacks.
+    if entry and entry[0] in ("joint177", "verify177", "evaluate177"):
+        from training.joint177 import main as launch177
+        return launch177(entry)
     parser = argparse.ArgumentParser(
         prog="python -B -m training.deployment",
         description="Agent-D deployment training and physical accounting.",

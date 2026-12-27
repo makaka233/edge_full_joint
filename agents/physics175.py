@@ -93,11 +93,12 @@ def _chain(ready, prob, carried, completion):
             incoming = ready
         else:
             prev = [i-1 for i in ids]
-            incoming = (carried[:, prev] + dest[:, idx]) * completion[:, prev]
+            # Only services 1..6 have a third stage.
+            active = dest if level == 1 else dest[:, 1:7]
+            incoming = (carried[:, prev] + active) * completion[:, prev]
         sources[:, ids] = incoming
         if level < 2:
             dest = (incoming[..., None] * prob[:, ids]).sum(-2)
-            idx = slice(None) if level == 0 else slice(1, 7)
     od = prob * sources[..., None]
     assigned = od.sum(-2)
     return od, assigned, (assigned + carried) * completion
@@ -124,7 +125,9 @@ class Physical(nn.Module):
         self.edge = nn.Linear(32, 8)
         self.site = nn.Linear(32, 8)
         self.site_mix = _net(32, 32, 16)
-        self.choice = nn.Linear(16, 3)
+        self.seen = nn.Linear(16, 2)
+        self.arrival = nn.Linear(4, 16)
+        self.choice = nn.Linear(16, 1)
         self.switch = _net(32, 16, 1)
 
     def _boundary(self, o, x, st):
@@ -166,13 +169,15 @@ class Physical(nn.Module):
         radio = (ready * st[:, START, 4, None] / 300.).sum(1)
         return ready, base, radio
 
-    def _resources(self, base, carry, planned, counts, direct, strength):
+    def _resources(self, base, carry, counts, first, strength, prior):
         """One resource response. Pending and ready work stay distinct."""
         # Only flights may still be missing at the end. A same-host dispatch
         # goes straight to CPU. The service masses are in exclusive seconds.
         start_n, start_w, route_n, route_w = carry.unbind(-1)
-        flight = route_w + (planned - direct).clamp_min(0)
-        flight_n = route_n + (counts - direct / strength).clamp_min(0)
+        planned = counts * strength
+        direct = first * strength
+        flight = route_w + (counts - first).clamp_min(0) * strength
+        flight_n = route_n + (counts - first).clamp_min(0)
         have = start_w + direct + flight
         available_n = start_n + counts + route_n
         def broad(q):
@@ -181,7 +186,7 @@ class Physical(nn.Module):
         excess = (total - T).clamp_min(0)
         dynamic = torch.stack([
             _log(have), _log(planned), _log(counts), _log(available_n),
-            _log(flight), _log(flight_n), _log(start_w), _log(start_n),
+            _log(flight), _log(prior), _log(start_w), _log(start_n),
             broad(_log(total)), broad(_log(excess)), broad(_log(start_w.sum(1, True))),
             broad(_log(available_n.sum(1, True))), broad(_log(flight.sum(1, True))),
             have / total.clamp_min(1.e-4), _log(strength * 100), _log(direct)], -1)
@@ -195,13 +200,17 @@ class Physical(nn.Module):
         alpha = F.softmax(affinity, -1)
         msg = (alpha @ v).transpose(1, 2)
         raw = self.response(torch.cat((z, msg), -1))
-        admission = torch.sigmoid(5. + raw[..., 0])
+        # Prior = upstream excess work, in periods per routed job. A positive
+        # learned correction also allows waiting under transient contention.
+        # Tiny baseline left fractions scale as time per visit / period.
+        odds_late = prior * torch.exp(2. * torch.tanh(raw[..., 0]))
+        admission = 1. / (1. + odds_late + torch.exp(raw[..., 0].clamp(-16, 16)) / T)
         enter = direct + flight * admission
         mass = start_w + enter
         entering_n = counts + route_n - flight_n * (1. - admission)
         new_n = start_n + entering_n.clamp_min(0)
         # Parameterization bounds both per-stage service and total busy time.
-        served = mass * torch.sigmoid(7. + raw[..., 1])
+        served = mass / (1. + (strength / T) * torch.exp(raw[..., 1].clamp(-16, 16)))
         denom = (served.sum(1, True) / T).clamp_min(1.)
         served = served / denom
         busy = served.sum(1)
@@ -216,12 +225,12 @@ class Physical(nn.Module):
         # scale in request-seconds, even at a heavily backlogged boundary.
         pressure = ((mass.sum(1, True) / T)
                     + .5 * (start_n + new_n * (1. - finished)).sum(1, True))
-        overlap = served * pressure * torch.exp(5. * torch.tanh(raw[..., 3]))
+        overlap = served * pressure * torch.exp(3. * torch.tanh(raw[..., 3]))
         dwell = served + overlap
         bins = (dwell.unsqueeze(-1) * raw[..., 4:].softmax(-1)).sum(1).transpose(1, 2)
         return dict(z=z, msg=msg, completion=finish_fraction[:, :, :N], alpha=alpha,
                     service=served, overlap=overlap, dwell=dwell, busy=busy, bins=bins,
-                    pending=leftover.sum(1), mbit=enter[:, :, N:] / strength[:, :, N:],
+                    pending=leftover.sum(1), wire_seconds=enter[:, :, N:],
                     travel=(flight * (1. - admission))[:, :, :N].sum(1))
 
     def _choices(self, routes, state, x, ref, gap, tx, job, index):
@@ -253,10 +262,22 @@ class Physical(nn.Module):
         features = torch.cat((all_site[ib,i,j,None].expand(-1,N,-1), bsite[ib,i],
                               active_path-bpath, h), -1)
         mixed = self.site_mix(features)
-        # Center the switch decision on all alternatives together.
+        # Sampled P3 observations train candidate-specific queue and hop
+        # features. Feed these directly into both switch and alternative scores.
         ids = ib*S + i
         def pool(v):
-            return v.new_zeros((b*S,N,16)).index_add_(0, ids, v).view(b,S,N,16)
+            return v.new_zeros((b*S,N,v.shape[-1])).index_add_(0, ids, v).view(b,S,N,-1)
+        queue = .5 * actual.sum(1)[ib,j,None] * job[ib,i,j,None] * 50.
+        prior = torch.stack((_log(queue).expand_as(n), _log(n)), -1)
+        seen = F.softplus(self.seen(mixed) + prior - 1.)
+        # P3 uses queued seconds + .06 * transit seconds * active route count.
+        # Exponentiating expected log1p gives a proxy. The switch probability
+        # remains learned from actual choices, including queue fluctuations.
+        queue, path = seen.clamp_max(18.).expm1().unbind(-1)
+        penalty = _log(queue + .06 * tx[ib,i,:,j] * 50. * path)
+        win = pool((penalty * ref[ib,i,:,j])[..., None])[ib,i,:,0]
+        mixed = mixed + self.arrival(torch.cat((seen,penalty[...,None],
+                                                (penalty-win)[...,None]),-1))
         pooled = pool(mixed) / x.sum(-1,keepdim=True)[...,None]
         primary = pool(mixed * ref[ib,i,:,j,None])
         switch_logit = self.switch(torch.cat((primary, pooled), -1)).squeeze(-1)
@@ -268,8 +289,7 @@ class Physical(nn.Module):
         has_alt = alt.any(-1)
         rho = switch_logit.sigmoid() * has_alt
         probs = ref * (1-rho[...,None]) + alt_scores.exp() * rho[...,None]
-        seen = F.softplus(score[...,1:])
-        return dict(probs=probs, switch_logit=switch_logit, alt_scores=alt_scores,
+        return dict(probs=probs, switch_logit=switch_logit, multi=has_alt, alt_scores=alt_scores,
                     seen=seen, eligible=index)
 
     def forward(self, o, x):
@@ -279,6 +299,11 @@ class Physical(nn.Module):
         cap = o['nodes'][...,0].clamp_min(1.e-6)
         bw = o['links'][...,2].clamp_min(1.e-6)
         routes = o['routes'].float()
+        src = o['links'][...,0].long()
+        # A delivery to the source CPU or the first hop enters immediately.
+        is_first = src[:, :, None] == torch.arange(N, device=x.device)
+        paths = routes.reshape(b, E, N, N)
+        first_hops = (paths * is_first[...,None]).flatten(2)
         carry = o['carry'].float()
         ready, base, radio = self._boundary(o, x, st)
         tx, job, ref, gap = _nominal(st, cap, routes, bw, x)
@@ -294,21 +319,32 @@ class Physical(nn.Module):
             od, assigned, completed = _chain(ready, prob, carried, completion)
             hops = _route(od,routes)
             count = torch.cat((assigned, hops), -1)
-            planned = strength * count
-            direct = F.pad(od.diagonal(dim1=2,dim2=3) * job, (0,E))
-            state = self._resources(base, carry, planned, count, direct, strength)
+            first = torch.cat((od.diagonal(dim1=2,dim2=3), _route(od,first_hops)), -1)
+            # Shared-link overload on routes to the destination CPU, and to
+            # each hop's origin. This static feature gives the network a
+            # scale for admission delays. The route to an intermediate node
+            # is a proxy when there are multiple equal-length paths.
+            planned = count * strength + carry[...,1] + carry[...,3]
+            excess = (planned[:,:,N:].sum(1, True) / T - 1.).relu()
+            delay = (excess @ routes).view(b,N,N)
+            upstream = delay.transpose(1,2).gather(1,src[...,None].expand(-1,-1,N))
+            lag_cpu = (od * delay[:,None]).sum(-2)
+            lag_wire = _route(od, (paths * upstream[...,None]).flatten(2))
+            lag = torch.cat((lag_cpu,lag_wire),-1)
+            prior = lag / (count - first + carry[...,2]).clamp_min(1.e-5)
+            state = self._resources(base, carry, count, first, strength, prior)
             if it == self.rounds:
                 break
             iterates.append(assigned.detach())
             choice = self._choices(routes, state, x, ref, gap, tx, job, index)
             prob = choice['probs']
             completion = state['completion']
-        mbit = state['mbit'] * st[:,:,4,None]
+        mbit = state['wire_seconds'] * bw[:,None]
         pending = state['pending']
         y = torch.cat((assigned.flatten(1), mbit.flatten(1), state['busy'],
                        pending[:,:N], state['travel'], pending[:,N:],
                        _blocks(state['dwell']), radio), 1)
-        return dict(y=y, od=od, completed_stage=completed, ref=ref, iters=iterates,
+        return dict(y=y, od=od, completed_stage=completed, ref=ref, iters=iterates, mbit=mbit,
                     **state, **choice)
 
 def _relative(pred, actual, scale):
@@ -316,7 +352,9 @@ def _relative(pred, actual, scale):
 
 
 def _signed_error(delta, divisor):
-    return (delta / divisor).square().mean()
+    # Quadratic near a good fit. A growing queue must not cause a single
+    # catastrophic sibling to set the entire gradient scale of a replay batch.
+    return F.smooth_l1_loss(delta / divisor, torch.zeros_like(delta))
 
 
 def physical_loss(out, targets, pairs=()):
@@ -334,7 +372,7 @@ def physical_loss(out, targets, pairs=()):
     terms = {}
     if 'switch_logit' in out:
         # For all-singleton rows the masked softmax has no alternatives.
-        multi = out['probs'].gt(0).sum(-1) > 1
+        multi = out['multi']
         switched = od * (1-ref)
         change = switched.sum(-1)
         l = out['switch_logit']

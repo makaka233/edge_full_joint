@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import subprocess
 
-from training.deployment_feedback import population_accounting
 
 
 def main(argv=None):
@@ -14,6 +13,8 @@ def main(argv=None):
         description="Agent-D deployment training and physical accounting.",
     )
     commands = parser.add_subparsers(dest="command")
+    from training.joint174 import add_commands
+    add_commands(commands)
     audit = commands.add_parser("accounting", help="check request conservation in a recorded JSON file")
     audit.add_argument("--input", type=Path, required=True)
     for name, label in (("train", "fresh 168-period training"),
@@ -32,9 +33,13 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return
+    if args.command in ("joint174", "evaluate174", "verify174"):
+        from training.joint174 import run
+        return run(args)
     if args.command in ("train", "check"):
         from training.agentd import run_training
         return run_training(args)
+    from training.deployment_feedback import population_accounting
     raw = args.input.read_bytes()
     result = population_accounting(json.loads(raw)["rows"])
     revision = subprocess.check_output(

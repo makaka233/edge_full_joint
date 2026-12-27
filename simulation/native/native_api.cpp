@@ -279,6 +279,34 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef AGENTD174
+FAST_API void* agentd174_fork(void* src){
+ if(!src)return nullptr;
+ try{
+   auto& env=*static_cast<simulation::Environment*>(src);
+   auto child=std::make_unique<simulation::Environment>(env);
+   env.share_inputs174(*child);
+   return child.release();
+ }
+ catch(...){return nullptr;}
+}
+FAST_API int agentd174_dwell(const void* src,double* out,size_t n){
+ if(!src || !out || n!=3024)return -1;
+ const auto& dwell=static_cast<const simulation::Environment*>(src)->engine.dwell174;
+ static_assert(std::tuple_size<decltype(Engine::dwell174)>::value==3024);
+ std::copy(dwell.begin(),dwell.end(),out);
+ return 0;
+}
+FAST_API int agentd174_fingerprint(void* src,uint64_t* out,size_t n){
+ if(!src || !out || n!=4)return -1;
+ const auto& env=*static_cast<const simulation::Environment*>(src);
+ out[0]=env.metrics().fingerprint;
+ out[1]=env.engine.stats.events;
+ out[2]=env.engine.stats.decisions;
+ out[3]=env.engine.stats.completed;
+ return 0;
+}
+#endif
 #ifdef REBUILD160_LATENCY_AUDIT
 FAST_API int rebuild160_latency_schema(int64_t* out,size_t n){
  if(!out || n!=7)return -1;

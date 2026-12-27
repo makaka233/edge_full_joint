@@ -46,8 +46,40 @@ public:
 
 // Arrival stream and mutable predictions are separate. At most one scheduled
 // completion per resource. A replaced prediction still receives a new serial.
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+// The open source emits nondecreasing timestamps, so consuming arrivals in
+// insertion order is equivalent to heap order (including ties by serial).
+// Retain exact heap fallback for API clients injecting out-of-order data.
+class ArrivalCursor174 {
+    vector<Event> rows;
+    size_t head=0;
+    priority_queue<Event,vector<Event>,Later> unsorted;
+public:
+    size_t size() const {return rows.size()-head+unsorted.size();}
+    bool empty() const {return !size();}
+    const Event& top() const {return rows.empty()?unsorted.top():rows[head];}
+    void push(const Event& e) {
+        if(!unsorted.empty())unsorted.push(e);
+        else if(rows.empty() || !Later{}(rows.back(),e))rows.push_back(e);
+        else {
+            for(size_t i=head;i<rows.size();i++)unsorted.push(rows[i]);
+            rows.clear();head=0;
+            unsorted.push(e);
+        }
+    }
+    void pop() {
+        if(rows.empty())unsorted.pop();
+        else if(++head==rows.size()){rows.clear();head=0;}
+    }
+};
+#endif
+
 class Calendar {
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+    ArrivalCursor174 arrivals;
+#else
     priority_queue<Event,vector<Event>,Later> arrivals;
+#endif
     array<Event,168> prediction{};
     Index active;
     bool earlier(size_t i,size_t j) const { return Later{}(prediction[j],prediction[i]); }

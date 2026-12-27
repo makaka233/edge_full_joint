@@ -189,7 +189,17 @@ public:
    return chrono::duration_cast<chrono::nanoseconds>(Timer::now()-start).count();
  }
  // Diagnostic-only ordered event output; disabled in all formal training runs.
+#ifdef AGENTD174
+ // A physical fork copies value-owned state only. Never share a trace file.
+ struct ForkTrace : ofstream {
+   ForkTrace()=default;
+   ForkTrace(const ForkTrace& src) : ofstream() {
+     if(src.is_open())throw logic_error("cannot fork an active trace");
+   }
+ } trace_fd;
+#else
  ofstream trace_fd;
+#endif
  uint64_t trace_rows=0,trace_limit=0;
  void enable_trace(const string&path,const string&manifest_path,uint64_t limit){
    ifstream in(manifest_path);if(!in)throw runtime_error("P9 manifest not readable");
@@ -279,6 +289,24 @@ public:
  int scored_periods=0;
  array<double,STAGE_COUNT*32> dispatch173{};
  array<double,STAGE_COUNT*104> link_mbit173{};
+#ifdef AGENTD174
+ array<vector<int>,STAGE_COUNT> deployed174;
+ vector<Job> due174;
+ array<double,STAGE_COUNT*136+32> dwell174{};
+ double period_start174=0;
+ // Each request has exactly one active resource. Charge a finished visit
+ // before changing the stage or last_completion. On the right boundary
+ // charge only the still-open fragment, and start its next fragment afresh.
+ void charge174(const Req& q,int resource) {
+   if(q.at>=double(scored_periods)*7200.)return; // unscored tail arrivals
+   if(resource<0 || resource>=168)throw logic_error("missing active resource");
+   const int stage=STAGES[START[q.service]+q.stage];
+   const int key=resource<32?stage*32+resource:
+       resource<136?704+stage*104+(resource-32):2992+(resource-136);
+   const double begin=resource>=136?q.at:q.last_completion;
+   dwell174[key]+=now-max(period_start174,begin);
+ }
+#endif
  double busy173(int i) const {
    const auto& r=resources[i];
    return r.busy_seconds+(r.jobs.empty()?0.:now-r.last);
@@ -580,6 +608,11 @@ public:
    for(int stage=0;stage<STAGE_COUNT;stage++){
      auto&hosts=hosts_by_speed[stage];
      hosts.clear();
+#ifdef AGENTD174
+     auto& active=deployed174[stage];
+     active.clear();
+     for(int n=0;n<32;++n)if(eligible[stage][n])active.push_back(n);
+#endif
      for(int node=0;node<32;node++)if(eligible[stage][node])
        hosts.push_back({node,work[stage]/resources[node].cap});
      sort(hosts.begin(),hosts.end(),[](Host a,Host b){return a.idle_seconds<b.idle_seconds;});
@@ -804,15 +837,22 @@ public:
   Resource&r=resources[idx];int64_t jid=++job_ctr;
   Job incoming{owner,jid,hop,work,0.};
   kahan(r.submitted,r.submitted_comp,work);
-  R(owner).active_res=idx;
-  R(owner).active_job=jid;
+  auto& owner_req=R(owner);
+  owner_req.active_res=idx;
+  owner_req.active_job=jid;
   allocate(idx,&incoming);
  }
  void resource_done(int idx,int64_t generation){
   Resource&r=resources[idx];
   if(r.gen!=generation){stats.stale++;return;}
   settle(idx);
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+  // A completion can enqueue work but never recursively completes an event.
+  auto& done=due174;
+  done.clear();
+#else
   vector<Job> done;
+#endif
 #ifdef REBUILD60
   // Remove the full set against the pre-event slope, then release in id order.
   r.take_due(r.cap,done);
@@ -842,6 +882,9 @@ public:
   allocate(idx);
   for(const Job&j:done){
     Req&req=R(j.owner);
+#ifdef AGENTD174
+    charge174(req,idx);
+#endif
 #ifdef PLACEMENT_DIAGNOSTICS
     const int component=idx>=136?0:(idx<32?3:(req.stage==0?1:2));
     req.elapsed[component]+=now-(idx>=136?req.at:req.last_completion);
@@ -1093,6 +1136,9 @@ public:
 #endif
   array<double,32> remaining{};array<int,32> counts{};
   const bool full_obs=scheduler_callback||native_s_enabled||native_s24_enabled||stage_record_enabled;
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+  if(full_obs)
+#endif
   for(int i=0;i<32;i++){
     if(!full_obs&&!eligible[stage][i])continue;
     const Resource&r=resources[i];counts[i]=int(r.jobs.size());double dt=now-r.last;
@@ -1102,6 +1148,9 @@ public:
     remaining[i]=r.backlog(dt);
   }
   array<int,104> linkcounts{};
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+  if(full_obs)
+#endif
   for(int i=0;i<104;i++)linkcounts[i]=int(resources[32+i].jobs.size());
   if(profiling)record(0);
   int best=-1;double best_score=numeric_limits<double>::infinity();
@@ -1109,9 +1158,20 @@ public:
   if(q.stage+1<LEN[q.service])following=STAGES[START[q.service]+q.stage+1];
   // Callbacks and learned actions (including exploration) overwrite this score.
   if(!scheduler_callback&&!native_s_enabled&&!native_s24_enabled){
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+   // Enumerate the identical legal hosts in ascending node order, preserving
+   // P3's float casts and first-minimum tie rule. Read live path counts only.
+   for(int node:deployed174[stage]){
+    const auto& candidate=resources[node];
+    remaining[node]=candidate.backlog(now-candidate.last);
+    int path_load=0;
+    for(int h=0;h<ROUTE_L[src][node];h++)
+      path_load+=int(resources[32+ROUTE[src][node][h]].jobs.size());
+#else
    for(int node=0;node<32;node++)if(eligible[stage][node]){
     int path_load=0;
     for(int h=0;h<ROUTE_L[src][node];h++)path_load+=linkcounts[ROUTE[src][node][h]];
+#endif
     // Exact frozen P3 feature construction: first casts the 32 feature rows to float32.
     float feat0=float(resources[node].cap/20.);
     float feat2=float(remaining[node]/20.);
@@ -1341,7 +1401,9 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
-#ifdef AGENTD173
+#ifdef AGENTD174
+ static constexpr char snapshot_tag[16]="AGENTD174v1";
+#elif defined(AGENTD173)
  static constexpr char snapshot_tag[16]="AGENTD173";
 #else
  static constexpr char snapshot_tag[16]="R121EXACT";

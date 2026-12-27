@@ -6,10 +6,17 @@
 #include <random>
 #include <stdexcept>
 #include <vector>
+#ifdef AGENTD174
+#include <sstream>
+#include <type_traits>
+#endif
 
 // Exogenous Poisson opportunities, independent of placement and completion.
 // Only an idle source generates a request at an opportunity (environment.hpp).
 namespace demand {
+#ifdef AGENTD174
+struct DemandSnapshot174;
+#endif
 constexpr double hour = 3600.0;
 constexpr int population[] = {1400, 1000, 800, 300};
 constexpr double preference[4][5] = {
@@ -99,6 +106,9 @@ struct Change {
 };
 
 class Dynamics {
+#ifdef AGENTD174
+    friend struct DemandSnapshot174;
+#endif
     Random rng;
     double next_long, next_short;
     static double base(int r, int i) {
@@ -252,6 +262,9 @@ struct Source {
 };
 
 class People {
+#ifdef AGENTD174
+    friend struct DemandSnapshot174;
+#endif
     Random rng;
     double offset;
     int region;
@@ -608,6 +621,9 @@ struct Triangle {
 };
 
 class SpatialDemand {
+#ifdef AGENTD174
+    friend struct ::demand::DemandSnapshot174;
+#endif
     Dynamics events;
     Random rng;
     static constexpr double nominal=122.25;
@@ -734,6 +750,9 @@ public:
 #endif
 
 class Generator {
+#ifdef AGENTD174
+    friend struct DemandSnapshot174;
+#endif
     // Thinning ceiling, including one rounding allowance per region.
     static constexpr double ceiling=500;
     static_assert((4500*max_activity+4)/human_wait
@@ -850,4 +869,7 @@ public:
         horizon=end;
     }
 };
+#ifdef AGENTD174
+#include "demand_snapshot174.hpp"
+#endif
 } // namespace demand

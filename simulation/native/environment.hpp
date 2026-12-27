@@ -1,6 +1,10 @@
 #pragma once
 #include "demand.hpp"
 #include <unordered_set>
+#ifdef AGENTD174
+#include <memory>
+#include <mutex>
+#endif
 
 // This header follows the Engine definition in native_exact.cpp. Both the
 // command line driver and native_api.cpp use this one boundary implementation.
@@ -129,6 +133,40 @@ struct LatencyHistogram160 {
 };
 #endif
 
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+// A fork shares at most two periods of EXTERNAL inputs, never a queue, state
+// observation or scheduling result. Either lane may run first or be abandoned.
+// Both generators receive their own exact end state so a checkpoint, nested
+// fork, or continuation without a partner consumes the original random stream.
+struct PairedArrivals174 {
+    struct Block {
+        demand::Generator after;
+        vector<Input> rows;
+        array<size_t,period+1> offsets{};
+        Block(const demand::Generator& before,int64_t start) : after(before) {
+            rows.reserve(900000);
+            for(int t=0;t<period;++t){
+                after.until(double(start+t+1),[&](const demand::Arrival& a){
+                    rows.push_back({a.time,a.id,a.source.id,a.source.access,a.service});
+                });
+                offsets[t+1]=rows.size();
+            }
+        }
+    };
+    int64_t begin;
+    mutex lock;
+    array<shared_ptr<const Block>,2> cache;
+    explicit PairedArrivals174(int64_t t):begin(t){}
+    shared_ptr<const Block> read(const demand::Generator& source,int64_t t) {
+        const int64_t k=(t-begin)/period;
+        if(k<0 || k>=2)return {};
+        lock_guard<mutex> guard(lock);
+        if(!cache[k])cache[k]=make_shared<Block>(source,t);
+        return cache[k];
+    }
+};
+#endif
+
 class Environment {
     uint64_t seed;
     demand::Generator generator;
@@ -138,6 +176,10 @@ class Environment {
     unordered_set<int64_t> busy;
 #endif
     Cohort cohort;
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+    shared_ptr<PairedArrivals174> tape174;
+    shared_ptr<const PairedArrivals174::Block> block174;
+#endif
 #ifdef AGENTD173
     array<double,136> busy_start173{};
     bool feedback_ready173=false;
@@ -224,6 +266,13 @@ class Environment {
         // user/AP/service marks, never the generator or its random streams.
         vector<Input> arrivals93;
 #endif
+#if defined(AGENTD174) && !defined(AGENTD174_REFERENCE)
+        if(block174){
+            const int t=int(second%period);
+            const auto first=block174->offsets[t], count=block174->offsets[t+1]-first;
+            if(count)engine.add_batch(block174->rows.data()+first,int(count));
+        }else
+#endif
         generator.until(double(second+1),[&](const demand::Arrival& a){
             Input row{a.time,a.id,a.source.id,a.source.access,a.service};
 #ifdef REBUILD93_AUDIT
@@ -291,7 +340,28 @@ public:
         engine.on_opportunity=[this](Input& x){return generate(x);};
         engine.on_completion=[this](const Req& q){complete(q);};
     }
+#ifdef AGENTD174
+    // Rebind callbacks after the value copy. No queues, random engines or
+    // mutable history buffers are shared by the two physical trajectories.
+    Environment(const Environment& src)
+        : seed(src.seed),generator(src.generator),history(src.history),
+          window(src.window),cohort(src.cohort),engine(src.engine) {
+        if(src.stopped() || fmod(engine.now,period)!=0 ||
+           !engine.pending_arrivals.empty() || engine.scheduler_callback ||
+           engine.terminal_callback)throw logic_error("fork requires a live P3 boundary");
+        engine.on_opportunity=[this](Input& x){return generate(x);};
+        engine.on_completion=[this](const Req& q){complete(q);};
+    }
+    void share_inputs174(Environment& child) {
+#ifndef AGENTD174_REFERENCE
+        tape174=child.tape174=make_shared<PairedArrivals174>(int64_t(engine.now));
+#else
+        (void)child;
+#endif
+    }
+#else
     Environment(const Environment&)=delete;
+#endif
     Environment& operator=(const Environment&)=delete;
     const Cohort& metrics() const {return cohort;}
 #if defined(REBUILD27_MODE) || defined(REBUILD28_ACCEPTANCE) || defined(REBUILD29_ACCEPTANCE)
@@ -325,6 +395,15 @@ public:
 #endif
         const int64_t start=int64_t(engine.now);
         const bool tail=start>=int64_t(window)*period;
+#ifdef AGENTD174
+        // During settlement accumulate the scored fragments of the last
+        // deployment, leaving its 7200-second feedback snapshot separate.
+        if(!tail)engine.dwell174.fill(0.);
+        engine.period_start174=double(start);
+#ifndef AGENTD174_REFERENCE
+        if(!tail && tape174)block174=tape174->read(generator,start);
+#endif
+#endif
         for(int64_t t=start;t<start+period;++t){
             feed_second(t,tail);
 #ifdef REBUILD58
@@ -332,6 +411,18 @@ public:
 #endif
             if(tail && done())break;
         }
+#ifdef AGENTD174
+        for(const auto& q:engine.ring_requests)if(q.state==1)
+            engine.charge174(q,q.active_res);
+#ifndef AGENTD174_REFERENCE
+        if(block174){
+            generator=block174->after;
+            block174.reset();
+        }
+        if(tape174 && (engine.now>=tape174->begin+2*period || tail))
+            tape174.reset();
+#endif
+#endif
 #ifdef REBUILD30_ACCEPTANCE
         // Expose the new budget before observe(). Settlement keeps the last
         // scored frame, while unscored background traffic continues as usual.
@@ -385,8 +476,7 @@ public:
         return valid;
     }
 
-    // Replay exogenous clocks only. History depends on actual completions,
-    // so save it instead of attempting to infer it from potential marks.
+    // Save endogenous history independently of the exogenous generator.
     // The companion metadata binds the seed/window to the physical snapshot.
     void save(const string& file) {
         if(stopped() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
@@ -395,6 +485,9 @@ public:
         meta<<Engine::snapshot_tag<<" "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
+#ifdef AGENTD174
+        demand::DemandSnapshot174{nullptr,&meta}.transfer(generator,engine.now);
+#endif
 #ifdef REBUILD58
         Engine::write_pod(meta,engine.risk.state);
         Engine::write_vector(meta,vector<RiskClock::Interval>(engine.risk.spans.begin(),engine.risk.spans.end()));
@@ -414,6 +507,9 @@ public:
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);
         Engine::read_pod(meta,cohort);
+#ifdef AGENTD174
+        demand::DemandSnapshot174{&meta,nullptr}.transfer(generator,double(end));
+#endif
 #ifdef REBUILD58
         Engine::read_pod(meta,engine.risk.state);
         vector<RiskClock::Interval> spans;
@@ -441,7 +537,9 @@ public:
         if(cohort.next_id!=int64_t(engine.stats.completed+active) ||
            accumulate(cohort.arrivals.begin(),cohort.arrivals.end(),int64_t{})!=report().arrived)
             throw runtime_error("inconsistent demand checkpoint");
+#ifndef AGENTD174
         generator.until(double(end),[](const demand::Arrival&){});
+#endif
     }
 };
 

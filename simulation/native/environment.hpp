@@ -400,6 +400,9 @@ public:
         // deployment, leaving its 7200-second feedback snapshot separate.
         if(!tail)engine.dwell174.fill(0.);
         engine.period_start174=double(start);
+#ifdef AGENTD175
+        if(!tail)engine.start175(seed,start);
+#endif
 #ifndef AGENTD174_REFERENCE
         if(!tail && tape174)block174=tape174->read(generator,start);
 #endif
@@ -414,6 +417,9 @@ public:
 #ifdef AGENTD174
         for(const auto& q:engine.ring_requests)if(q.state==1)
             engine.charge174(q,q.active_res);
+#ifdef AGENTD175
+        if(!tail)engine.finish175();
+#endif
 #ifndef AGENTD174_REFERENCE
         if(block174){
             generator=block174->after;

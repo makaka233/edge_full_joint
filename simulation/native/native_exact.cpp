@@ -294,6 +294,9 @@ public:
  vector<Job> due174;
  array<double,STAGE_COUNT*136+32> dwell174{};
  double period_start174=0;
+#ifdef AGENTD175
+#include "feedback175.hpp"
+#endif
  // Each request has exactly one active resource. Charge a finished visit
  // before changing the stage or last_completion. On the right boundary
  // charge only the still-open fragment, and start its next fragment afresh.
@@ -702,6 +705,11 @@ public:
  void settle_resource_at(Resource& r){
    const double dt=now-r.last;
    if(dt<0)throw runtime_error("resource time reversed");
+#ifdef AGENTD175
+   const auto idx175=&r-resources.data();
+   if(f175.enabled && idx175<136)
+     f175.meters[idx175].advance(now-period_start174,r.jobs.size(),r.sum.weights);
+#endif
 #ifdef REBUILD95_AUDIT
    const auto idx95=&r-resources.data();
 #ifdef REBUILD138_AUDIT
@@ -733,6 +741,9 @@ public:
      else if(idx>=32 && idx<136 && !(comparison & EqualWired))
        weight=1./sqrt(incoming->remaining);
      r.join(*incoming,weight);
+#ifdef AGENTD175
+     if(f175.enabled && idx<136)change175(idx,incoming->owner,1,weight);
+#endif
 #ifdef REBUILD95_AUDIT
      change95(idx,incoming->owner,1);
 #endif
@@ -857,6 +868,9 @@ public:
   // Remove the full set against the pre-event slope, then release in id order.
   r.take_due(r.cap,done);
   for(const auto& j:done){
+#ifdef AGENTD175
+    if(f175.enabled && idx<136)change175(idx,j.owner,-1,-j.weight);
+#endif
 #ifdef REBUILD95_AUDIT
     change95(idx,j.owner,-1);
 #endif
@@ -1298,6 +1312,9 @@ public:
   r.dest=pick(rid,stage);
 #ifdef AGENTD173
   dispatch173[stage*32+r.dest]+=1.;
+#ifdef AGENTD175
+  if(f175.enabled)dispatch175(r,stage);
+#endif
 #endif
 #ifdef REBUILD95_AUDIT
   dispatch95[stage*32+r.dest]+=1.;
@@ -1363,6 +1380,9 @@ public:
   Req&r=R(rid);if(r.state!=1)return;
   int original_stage=STAGES[START[r.service]+r.stage];
   int finished_node=r.dest;
+#ifdef AGENTD175
+  if(f175.enabled)++f175.completions[original_stage*32+finished_node];
+#endif
   r.src=r.dest;
   if(r.stage+1>=LEN[r.service]){
     finish_stage_sample(rid,now,false);

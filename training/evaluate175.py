@@ -1,0 +1,232 @@
+"""Frozen-policy evaluation and blind paired physical interventions for REBUILD175.
+
+Only the 168 main deployments and their settlement contribute to reported
+delay. Audit arms are two-period counterfactuals; their areas are *not*
+completed-cohort delays. Their probabilities condition on a common node order.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, closing
+from math import fsum, isclose, isfinite
+from operator import index
+from pathlib import Path
+from time import perf_counter
+from types import SimpleNamespace
+import hashlib
+import json
+import os
+
+import numpy as np
+import torch
+
+from agents.actor175 import sample
+from training.learn175 import AREA, batch, pack
+from agents.legal174 import Legal
+from simulation.agentd175_env import AgentDEnv
+from training.diagnose174 import interventions, contrast
+
+PERIODS = 168
+AUDIT_STEPS = (40, 120)  # zero-based, decided independently of observed outcomes
+
+
+def _rng(seed, t, stream):
+    # Domain separate policy, blind layout, scoring order, and continuation.
+    # No stream depends on completion order, model version, or another seed.
+    return np.random.default_rng(np.random.SeedSequence([175, seed, t, stream]))
+
+
+def _layout(x):
+    return np.packbits(x, bitorder="little").tobytes().hex()
+
+
+def _record(log, event, **fields):
+    log.write(json.dumps(dict(event=event, **fields), allow_nan=False) + "\n")
+    log.flush()
+
+
+def _blind(obs, rng):
+    """Uniform conditional set draws give an actor-independent audit anchor."""
+    order = rng.permutation(32)
+    legal = Legal(obs["nodes"], obs["stages"], order)
+    x = np.zeros((22, 32), dtype=np.uint8)
+    covered = 0
+    for k, j in enumerate(order):
+        masks, rows, valid = legal.candidates(k, covered)
+        i = rng.choice(np.flatnonzero(valid))
+        x[:, j] = rows[i]
+        covered |= int(masks[i])
+    return x
+
+
+@torch.no_grad()
+def layout_logp(learner, state, obs, order, x):
+    """Exact log p(x | state, order) via the actor's own teacher-forced path."""
+    order = np.asarray(order, dtype=np.int64)
+    legal = Legal(obs["nodes"], obs["stages"], order)
+    x = np.asarray(x)
+    if x.shape != (22, 32) or not np.isin(x, (0, 1)).all():
+        raise ValueError("invalid audit deployment")
+    bits = (1 << np.arange(22)) @ x.astype(np.int64)
+    covered, ids = 0, []
+    for k, j in enumerate(order):
+        masks, _, valid = legal.candidates(k, covered)
+        idx = int(np.searchsorted(masks, bits[j]))
+        if idx == len(masks) or masks[idx] != bits[j] or not valid[idx]:
+            raise ValueError("audit deployment outside policy support")
+        ids.append(idx)
+        covered |= int(bits[j])
+    path = sample(learner.policy, state, obs, _rng(0, 0, 5),
+                  forced=SimpleNamespace(order=order, ids=ids), split=32, controls=False)
+    if not np.array_equal(path.x, x) or not isfinite(path.logp):
+        raise ArithmeticError("forced evaluation mismatch")
+    return float(path.logp)
+
+
+def _audit(env, learner, seed, t, state, obs, log):
+    original = env.fingerprint()
+    anchor = _blind(obs, _rng(seed, t, 1))
+    arms = interventions(obs, anchor, _rng(seed, t, 2))
+    order = _rng(seed, t, 3).permutation(32)
+    labels = {k: _layout(x) for k, x in arms.items()}
+    _record(log, "audit_plan", step=t, fingerprint=original,
+            score_order=order.tolist(), layouts=labels)
+    by_matrix = {}
+    external = None
+    horizon = {}
+    # Extend only a preselected resource-equivalent identity pair. Do not
+    # search for a large observed difference before choosing the two arms.
+    extend = t + 8 < PERIODS and "swap" in arms
+    continuation_stream = []
+    for name, x in arms.items():
+        key = labels[name]
+        if key in by_matrix:
+            continue
+        lp = layout_logp(learner, state, obs, order, x)
+        with closing(env.fork()) as child:
+            if child.fingerprint() != original:
+                raise RuntimeError("audit initial state mismatch")
+            a = child.step(x)
+            first = child.fingerprint()[0]
+            next_obs = child.observe()
+            next_state = pack(next_obs, a["feedback"], learner.variant)
+            # The same policy uniforms act on each branch's *own* next state.
+            nxt = sample(learner.policy, next_state, next_obs,
+                         _rng(seed, t, 4), controls=False)
+            b = child.step(nxt.x)
+            stream = first, child.fingerprint()[0]
+            if external is not None and stream != external:
+                raise RuntimeError("external demand differs between interventions")
+            external = stream
+            item = dict(cost=float(a["cost"] + b["cost"]), logp=lp,
+                        cost_first=float(a["cost"]), cost_second=float(b["cost"]),
+                        pending_first=int(a["pending"]), pending_second=int(b["pending"]),
+                        next_layout=_layout(nxt.x), demand=stream)
+            if extend and key in (labels["base"], labels["swap"]):
+                area, current = item["cost"], b
+                history = {}
+                exo = []
+                for depth in range(2, 9):
+                    obs_d = child.observe()
+                    s = pack(obs_d, current["feedback"], learner.variant)
+                    if depth in (2, 4, 8):
+                        value = AREA * float(learner.critic(batch([s]))[0])
+                        history[depth] = dict(area=area, value=value, bootstrap=area+value)
+                    if depth != 8:
+                        action = sample(learner.policy, s, obs_d,
+                                        _rng(seed, t, 10+depth), controls=False)
+                        current = child.step(action.x)
+                        area += current["cost"]
+                        exo.append(child.fingerprint()[0])
+                if continuation_stream and continuation_stream != exo:
+                    raise ArithmeticError("continuation demand differs")
+                continuation_stream = exo
+                horizon[key] = item["continuation"] = history
+            _record(log, "audit_arm", step=t, name=name, **item)
+            by_matrix[key] = item
+    if env.fingerprint() != original:
+        raise RuntimeError("audit mutated the evaluation environment")
+    costs = {k: by_matrix[v]["cost"] for k, v in labels.items()}
+    logp = {k: by_matrix[v]["logp"] for k, v in labels.items()}
+    gaps = {d: {k: horizon[labels["swap"]][d][k]-horizon[labels["base"]][d][k]
+                for k in ("area", "value", "bootstrap")} for d in (2, 4, 8)} if extend else {}
+    result = dict(step=t, extra_periods=2 * len(by_matrix) + 6 * len(horizon),
+                  swap_vs_base_by_depth=gaps,
+                  delta_cost={k: v - costs["base"] for k, v in costs.items()},
+                  delta_logp={k: v - logp["base"] for k, v in logp.items()},
+                  iabc_cost=contrast(costs) if "cube111" in costs else None,
+                  iabc_logp=contrast(logp) if "cube111" in logp else None)
+    _record(log, "audit_result", **result)
+    return result
+
+
+@torch.no_grad()
+def _one(dll, learner, seed, log, audit):
+    started = perf_counter()
+    _record(log, "begin", seed=seed, variant=learner.variant, periods=PERIODS,
+            audit_steps=list(AUDIT_STEPS) if audit else [], layout_encoding="row-major, little bit order")
+    costs, audits = [], []
+    previous = np.zeros(3296)
+    peak = 0
+    with closing(AgentDEnv(dll, seed, periods=PERIODS)) as env:
+        for t in range(PERIODS):
+            obs = env.observe()
+            state = pack(obs, previous, learner.variant)
+            if audit and t in AUDIT_STEPS:
+                audits.append(_audit(env, learner, seed, t, state, obs, log))
+            path = sample(learner.policy, state, obs,
+                          _rng(seed, t, 0), controls=False)
+            step = env.step(path.x)
+            previous = step["feedback"]
+            costs.append(float(step["cost"]))
+            peak = max(peak, int(step["boundary_pending"]))
+            _record(log, "step", step=t, layout=_layout(path.x), order=path.order.tolist(),
+                    logp=float(path.logp), cost=costs[-1], tail=float(step["tail"]),
+                    boundary_pending=int(step["boundary_pending"]), pending=int(step["pending"]),
+                    arrived=int(step["arrived"]), completed=int(step["completed"]),
+                    elapsed_s=perf_counter() - started, fingerprint=env.fingerprint(),
+                    feedback_sha256=hashlib.sha256(previous.tobytes()).hexdigest())
+            if (t + 1) % 8 == 0:
+                os.fsync(log.fileno())
+    arrived = int(step["arrived"])  # cumulative original cohort, excludes background
+    if not step["done"] or step["pending"] or step["completed"] != arrived or arrived <= 0:
+        raise RuntimeError("unsettled evaluation cohort")
+    area = fsum(costs)
+    if not isclose(area, step["delay"], rel_tol=1.e-7, abs_tol=1.e-5):
+        raise ArithmeticError("integrated area does not match settled delay")
+    result = dict(seed=seed, arrived=arrived, cost=area, mean_delay_s=area / arrived,
+                  peak_boundary_pending=peak, tail=float(step["tail"]), audits=audits,
+                  elapsed_s=perf_counter() - started, evidence=Path(log.name).name)
+    _record(log, "complete", **result)
+    os.fsync(log.fileno())
+    return result
+
+
+def evaluate(dll, learner, seeds, output, audit=False):
+    """Run frozen snapshots only. output is a unique model/checkpoint directory.
+
+    Each seed owns an exclusive JSONL file; incomplete files stay available
+    on failure. Caller sets torch's CPU threads and must not update the learner
+    concurrently. Branches are serial inside each worker, never a nested pool.
+    """
+    if learner.variant != learner.policy.variant:
+        raise ValueError("observation and actor variants must match")
+    seeds = [index(s) for s in seeds]
+    if not seeds or len(set(seeds)) != len(seeds) or any(not 0 <= s < 2**64 for s in seeds):
+        raise ValueError("expected distinct uint64 scenario seeds")
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    names = [output / f"eval_{learner.variant}_{s}.jsonl" for s in seeds]
+    for path in names:
+        if path.exists():
+            raise FileExistsError(path)
+    start = perf_counter()
+    with ExitStack() as stack:
+        logs = [stack.enter_context(path.open("x", encoding="utf8")) for path in names]
+        with ThreadPoolExecutor(max_workers=min(8, len(seeds))) as pool:
+            jobs = [pool.submit(_one, dll, learner, s, log, audit)
+                    for s, log in zip(seeds, logs)]
+            results = [job.result() for job in jobs]
+    total = sum(r["arrived"] for r in results)
+    area = fsum(r["cost"] for r in results)
+    return dict(variant=learner.variant, results=results, cost=area, total_arrived=total,
+                mean_delay_s=area / total, elapsed_s=perf_counter() - start,
+                extra_periods=sum(a["extra_periods"] for r in results for a in r["audits"]))

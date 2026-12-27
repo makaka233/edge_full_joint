@@ -279,6 +279,22 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef AGENTD175
+FAST_API int agentd175_count(const void* x){
+ if(!x)return -1;
+ return int(static_cast<const simulation::Environment*>(x)->engine.f175.samples.size());
+}
+FAST_API int agentd175_feedback(const void* x,double* out,size_t n){
+ if(!x || !out)return -1;
+ try{return static_cast<const simulation::Environment*>(x)->engine.f175.read(out,n);}
+ catch(...){return -1;}
+}
+FAST_API int agentd175_carry(void* x,double* out,size_t n){
+ if(!x || !out)return -1;
+ try{return static_cast<simulation::Environment*>(x)->engine.carry175(out,n);}
+ catch(...){return -1;}
+}
+#endif
 #ifdef AGENTD174
 FAST_API void* agentd174_fork(void* src){
  if(!src)return nullptr;

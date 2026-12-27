@@ -60,6 +60,25 @@ def _policy(phys, actor, state, obs, rng, controls):
 
 
 class Evaluate174(unittest.TestCase):
+    @patch.object(ev, "PERIODS", 12)
+    @patch.object(ev, "sample", _policy)
+    @patch.object(ev, "layout_logp", return_value=-1.)
+    @patch.object(ev, "interventions")
+    def test_realized_and_bootstrap_separate(self, interventions, _):
+        import io
+        obs = _obs(0)
+        a = ev._blind(obs, np.random.default_rng(471))
+        b = ev._blind(obs, np.random.default_rng(472))
+        interventions.return_value = dict(base=a, swap=b)
+        env = _Fake(None, 147, 12)
+        before = env.fingerprint()
+        policy = SimpleNamespace(variant="F", behavior=None, actor=None,
+                                 critic=lambda values: values["t"] + 1.)
+        info = ev._audit(env, policy, 147, 0, {}, obs, io.StringIO())
+        self.assertEqual(set(info["swap_vs_base_by_depth"]), {2, 4, 8})
+        self.assertEqual(info["extra_periods"], 16)
+        self.assertEqual(before, env.fingerprint())
+
     def test_log_probability_forcing(self):
         threads = torch.get_num_threads()
         self.addCleanup(torch.set_num_threads, threads)

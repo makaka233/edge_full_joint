@@ -18,7 +18,7 @@ import os
 import numpy as np
 import torch
 
-from agents.actor174 import sample
+from agents.actor174 import AREA, batch, sample
 from agents.legal174 import Legal
 from agents.physics174 import pack
 from simulation.agentd174_env import AgentDEnv
@@ -91,6 +91,11 @@ def _audit(env, learner, seed, t, state, obs, log):
             score_order=order.tolist(), layouts=labels)
     by_matrix = {}
     external = None
+    horizon = {}
+    # Extend only a preselected resource-equivalent identity pair. Do not
+    # search for a large observed difference before choosing the two arms.
+    extend = t + 8 < PERIODS and "swap" in arms
+    continuation_stream = []
     for name, x in arms.items():
         key = labels[name]
         if key in by_matrix:
@@ -115,13 +120,36 @@ def _audit(env, learner, seed, t, state, obs, log):
                         cost_first=float(a["cost"]), cost_second=float(b["cost"]),
                         pending_first=int(a["pending"]), pending_second=int(b["pending"]),
                         next_layout=_layout(nxt.x), demand=stream)
+            if extend and key in (labels["base"], labels["swap"]):
+                area, current = item["cost"], b
+                history = {}
+                exo = []
+                for depth in range(2, 9):
+                    obs_d = child.observe()
+                    s = pack(obs_d, current["feedback"], learner.variant)
+                    if depth in (2, 4, 8):
+                        value = AREA * float(learner.critic(batch([s]))[0])
+                        history[depth] = dict(area=area, value=value, bootstrap=area+value)
+                    if depth != 8:
+                        action = sample(learner.behavior, learner.actor, s, obs_d,
+                                        _rng(seed, t, 10+depth), controls=False)
+                        current = child.step(action.x)
+                        area += current["cost"]
+                        exo.append(child.fingerprint()[0])
+                if continuation_stream and continuation_stream != exo:
+                    raise ArithmeticError("continuation demand differs")
+                continuation_stream = exo
+                horizon[key] = item["continuation"] = history
             _record(log, "audit_arm", step=t, name=name, **item)
             by_matrix[key] = item
     if env.fingerprint() != original:
         raise RuntimeError("audit mutated the evaluation environment")
     costs = {k: by_matrix[v]["cost"] for k, v in labels.items()}
     logp = {k: by_matrix[v]["logp"] for k, v in labels.items()}
-    result = dict(step=t, extra_periods=2 * len(by_matrix),
+    gaps = {d: {k: horizon[labels["swap"]][d][k]-horizon[labels["base"]][d][k]
+                for k in ("area", "value", "bootstrap")} for d in (2, 4, 8)} if extend else {}
+    result = dict(step=t, extra_periods=2 * len(by_matrix) + 6 * len(horizon),
+                  swap_vs_base_by_depth=gaps,
                   delta_cost={k: v - costs["base"] for k, v in costs.items()},
                   delta_logp={k: v - logp["base"] for k, v in logp.items()},
                   iabc_cost=contrast(costs) if "cube111" in costs else None,

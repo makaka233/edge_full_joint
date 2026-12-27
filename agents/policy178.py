@@ -16,6 +16,9 @@ FIELDS=('multiplicity','multiplicity_log','capacity_sum','demand_per_host',
         'prior_cpu','prior_wire','previous_location','availability','stop')
 D=len(FIELDS)
 SIGMA=.45
+ROUTE_FIELDS=(*FIELDS[:10],'placed_work','accessibility','occupation','coverage_delta',
+              'previous_distance','following_distance','mandatory_wire','separation',
+              'nearest_previous','nearest_following','previous_location','availability','stop')
 
 
 def f32(a):
@@ -85,8 +88,11 @@ def block(a,b,c):
 
 
 class Policy(nn.Module):
-    def __init__(self):
+    def __init__(self,route=False):
         super().__init__()
+        self.route=route
+        if route:
+            self.register_buffer('anneal',torch.tensor(0,dtype=torch.long))
         self.stage=nn.Parameter(torch.randn(S,8)*.06)
         self.host=nn.Parameter(torch.randn(N,8)*.06)
         self.individual=nn.Parameter(torch.randn(S,N)*.006)
@@ -123,8 +129,10 @@ class Policy(nn.Module):
         mu,sites,jobs=[a.double().numpy() for a in self(f)]
         rng=np.random.default_rng(int(seed))
         noise=sign*rng.standard_normal(D)
-        z=mu+SIGMA*noise if record is None else np.asarray(record['z'])
-        logz=float(-.5*np.square((z-mu)/SIGMA).sum()-D*math.log(SIGMA*math.sqrt(2*math.pi)))
+        t=1.-.8*min(int(self.anneal)/72.,1.) if self.route else 1.
+        sigma=SIGMA*t
+        z=mu+sigma*noise if record is None else np.asarray(record['z'])
+        logz=float(-.5*np.square((z-mu)/sigma).sum()-D*math.log(sigma*math.sqrt(2*math.pi)))
         x=np.zeros((S,N),np.uint8)
         space=Reach(s['stages'],s['nodes'])
         st,nd,travel=f['st'],f['nd'],f['travel']
@@ -135,9 +143,18 @@ class Policy(nn.Module):
         cpu=nd[:,0]
         # All coefficients are drawn from the policy. No designated hosts/counts.
         basic=(jobs+z[5]*demand/24+z[6]*price+z[7]*st[:,6]/24+z[8]*st[:,7]/384)
-        sites=(sites+z[9]*cpu/24+z[13]*(f['weights']@travel)*st[:,4:5]*10+
-               z[18]*np.log1p(f['shared'][:32])+z[19]*np.log1p(f['weights']@(f['r']@f['shared'][32:]))+
-               z[20]*f['old'])
+        if self.route:
+            # No-load travel time per Mbit, before any request is assigned.
+            sites=sites+z[9]*cpu/24+z[11]*travel.mean(0)*2000+z[20]*f['old']
+            best_in=np.zeros((S,N))
+            best_out=np.zeros((S,N))
+            gain=np.zeros((S,N,N))
+            edge_time=f['r']/s['links'][:,2]
+            origin=np.where((freq>0)[:,None],f['weights'],1./N)
+        else:
+            sites=(sites+z[9]*cpu/24+z[13]*(f['weights']@travel)*st[:,4:5]*10+
+                   z[18]*np.log1p(f['shared'][:32])+z[19]*np.log1p(f['weights']@(f['r']@f['shared'][32:]))+
+                   z[20]*f['old'])
         amount=np.zeros(S)
         capacity=np.zeros(S)
         # overlap[i,o,j] is the number of hops o->j shared with every selected host.
@@ -163,12 +180,34 @@ class Policy(nn.Module):
             marginal=(basic+z[0]*amount+z[1]*np.log1p(amount)+z[2]*capacity/24+
                       z[3]*demand/(24+capacity)+z[4]*(amount==0)+
                       z[21]*np.log1p(valid))
-            loc=(sites+z[10]*ratios[:,0]+z[11]*ratios[:,1]+z[12]*x.sum(0)/5+
-                 z[14]*inbound*st[:,4:5]*10+z[15]*outbound*st[:,5:6]*10+
-                 z[16]*cross+z[17]*current*10)
+            if self.route:
+                # For unknown predecessor locations keep the all-origin view.
+                # Persistent links belong to every path to this stage's current set.
+                source=np.where(src.sum(1,keepdims=True)>0,src,origin)
+                cross=(source[:,None,:]@overlap)[:,0]
+                improve=(source[:,None,:]@gain)[:,0]
+                near_in=np.roll(best_out,1,0)*f['pre'][:,None]
+                near_out=np.roll(best_in,-1,0)*f['post'][:,None]
+                work=(demand@pos)/cpu
+                loc=(sites+z[10]*work+z[12]*x.sum(0)/3+
+                     (z[13]*improve+z[14]*inbound+z[16]*cross+z[18]*near_in)*st[:,4:5]*20+
+                     (z[15]*outbound+z[19]*near_out)*st[:,5:6]*20+
+                     z[17]*current*1000)/t
+            else:
+                loc=(sites+z[10]*ratios[:,0]+z[11]*ratios[:,1]+z[12]*x.sum(0)/5+
+                     z[14]*inbound*st[:,4:5]*10+z[15]*outbound*st[:,5:6]*10+
+                     z[16]*cross+z[17]*current*10)
             # First normalize across physically available stages, then across hosts.
             # This gives no preference to stages simply because they fit more nodes.
             sl=np.r_[np.where(valid,marginal,-np.inf),z[22] if can_end else -np.inf]
+            if self.route:
+                # Unit mass per feasible stage on average. A common shift of all
+                # stage scores cannot change the probability of stopping.
+                count=int(np.count_nonzero(valid))
+                if count:
+                    cond=logsoftmax(sl[:S]/t)
+                    sl[:S]=cond+np.log(count)
+                sl[-1]/=t
             if not np.isfinite(sl).any():
                 raise RuntimeError("prefix without a legal extension")
             ls=logsoftmax(sl)
@@ -176,7 +215,10 @@ class Policy(nn.Module):
                 i=int((ls+rng.gumbel(size=S+1)).argmax())
             else:
                 i=int(record['actions'][k])//N
-            grad_jobs-=np.exp(ls[:S])
+            if not self.route:
+                grad_jobs-=np.exp(ls[:S])
+            elif i!=S:
+                grad_jobs-=np.exp(cond)
             h=float(-np.dot(np.exp(ls[np.isfinite(ls)]),ls[np.isfinite(ls)]))
             entries.append(int(mask.sum())+int(can_end))
             if i==S:
@@ -202,7 +244,17 @@ class Policy(nn.Module):
                 required[i]=f['r'][:,j].astype(bool)
             else:
                 required[i]&=f['r'][:,j].astype(bool)
-            overlap[i]=np.einsum('oe,oje->oj',required[i],f['r'])
+            if self.route:
+                overlap[i]=np.einsum('oe,oje->oj',required[i],edge_time)
+                if amount[i]:
+                    best_in[i]=np.minimum(best_in[i],travel[:,j])
+                    best_out[i]=np.minimum(best_out[i],travel[j])
+                else:
+                    best_in[i]=travel[:,j]
+                    best_out[i]=travel[j]
+                gain[i]=np.maximum(0.,best_in[i,:,None]-travel)
+            else:
+                overlap[i]=np.einsum('oe,oje->oj',required[i],f['r'])
             amount[i]+=1
             capacity[i]+=cpu[j]
         if not actions or actions[-1]!=STOP or not np.isfinite(lp).all():
@@ -211,7 +263,7 @@ class Policy(nn.Module):
             raise ValueError("layout changed")
         return dict(x=x,actions=np.asarray(actions,np.int64),logp=np.asarray(lp),z=z,
                     logz=logz,choices=np.asarray(entries),entropy=np.asarray(entropy),
-                    dz=(z-mu)/(SIGMA**2),ds=grad_sites,dj=grad_jobs)
+                    dz=(z-mu)/(sigma**2),ds=grad_sites/t,dj=grad_jobs/t)
 
     def score(self,s,prev,path):
         # Vector-Jacobian product for the executed Gaussian and categorical sequence.

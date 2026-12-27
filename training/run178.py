@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from training.flow178 import World,engine,ROOT
-from agents.policy178 import Policy,SIGMA,FIELDS
+from agents.policy178 import Policy,SIGMA,FIELDS,ROUTE_FIELDS
 
 
 def uniform_seed(*keys):
@@ -92,9 +92,9 @@ def vectors(params):
 
 
 class Trial:
-    def __init__(self,seed):
+    def __init__(self,seed,route=False):
         torch.manual_seed(seed)
-        self.net=Policy()
+        self.net=Policy(route=route)
         self.opt=torch.optim.Adam([
             {'params':[self.net.base], 'lr':.16},
             {'params':[p for p in self.net.parameters() if p is not self.net.base], 'lr':.003}
@@ -139,6 +139,8 @@ class Trial:
         norm=float(torch.nn.utils.clip_grad_norm_(self.net.parameters(),100.,error_if_nonfinite=True))
         self.opt.step()
         self.step+=1
+        if self.net.route:
+            self.net.anneal.fill_(self.step)
         new=vectors(self.net.parameters())
         if not torch.isfinite(new).all():
             raise ArithmeticError("nonfinite policy")
@@ -200,7 +202,7 @@ def iterate(trial,dll,args,folder,periods=None):
 
 def verify(trial,folder,dll,args):
     first=iterate(trial,dll,args,folder,periods=2)
-    other=Trial(args.seed+1)
+    other=Trial(args.seed+1,args.route)
     other.load(folder/first['checkpoint'])
     # Compare *both* the next random paths and the actual resulting physical runs.
     branch=folder/'resume'
@@ -232,6 +234,8 @@ def main(argv):
     p.add_argument('--threads',type=int,default=1)
     p.add_argument('--seconds',type=int,default=7200)
     p.add_argument('--resume',action='store_true')
+    p.add_argument('--route',action='store_true',
+                   help='178B route-set observations and separate termination law')
     p.add_argument('--source')
     p.add_argument('--steps',nargs='+',type=int)
     p.add_argument('--seeds',nargs='+',type=int)
@@ -252,7 +256,7 @@ def main(argv):
         p.error("invalid training configuration")
     dll=engine()
     folder=ROOT/args.run
-    trial=Trial(args.seed)
+    trial=Trial(args.seed,args.route)
     if args.command=='verify178':
         folder.mkdir()
         return verify(trial,folder,dll,args)
@@ -260,6 +264,8 @@ def main(argv):
     key=dict(source=inputs(dll),lanes=args.lanes,periods=args.periods,seed=args.seed,
              threads=args.threads,torch=str(torch.__version__))
     elapsed=0.
+    if args.route:
+        key.update(route=True)
     if args.resume:
         info=json.loads((folder/'run.json').read_text('utf8'))
         last=json.loads((folder/'latest.json').read_text('utf8'))
@@ -271,12 +277,16 @@ def main(argv):
         folder.mkdir()
         trial.save(folder)
         json_data(folder/'run.json',dict(key=key,commit=revision(),start=clock(),
-                 config=vars(args),fields=FIELDS,noise=SIGMA,
+                 config=vars(args),fields=ROUTE_FIELDS if args.route else FIELDS,noise=SIGMA,
                  parameters=sum(q.numel() for q in trial.net.parameters())))
     while trial.step<args.updates:
         if elapsed+monotonic()-start>=args.seconds or (folder/'pause').exists():
             break
-        row=iterate(trial,dll,args,folder)
+        periods=args.periods
+        if args.route and (trial.step+1)%8==0:
+            periods*=3
+        row=iterate(trial,dll,args,folder,periods=periods)
+        row.update(periods=periods)
         row.update(elapsed=elapsed+monotonic()-start,version=revision())
         json_data(folder/'latest.json',row)
         json_data(folder/'updates.jsonl',row,True)

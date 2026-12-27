@@ -29,8 +29,9 @@ def _write(file, data):
 
 def _policy(path):
     from agents.policy178 import Policy
-    actor = Policy()
-    actor.load_state_dict(torch.load(path, map_location='cpu', weights_only=False)['net'])
+    state = torch.load(path, map_location='cpu', weights_only=True)['net']
+    actor = Policy(route='anneal' in state)
+    actor.load_state_dict(state)
     return actor.eval().requires_grad_(False)
 
 

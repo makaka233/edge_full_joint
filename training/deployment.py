@@ -10,6 +10,9 @@ import subprocess
 def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
+    if entry and entry[0] in ("train178", "verify178", "evaluate178"):
+        from training.run178 import main as launch178
+        return launch178(entry)
     # Keep the new deployment study independent of the retired training stacks.
     if entry and entry[0] in ("joint177", "verify177", "evaluate177"):
         from training.joint177 import main as launch177

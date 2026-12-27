@@ -11,7 +11,7 @@ from agents.physics175 import label, physical_loss
 from agents.rank176 import Policy, objective, physical_grid, categorical_kl
 from agents.proposal176 import kl
 from agents.loads176 import features
-from training.learn175 import AREA, Value, Transition, batch, pack, GROUPS, GROUP_INDEX
+from training.learn175 import batch
 
 
 def clip(params):
@@ -23,12 +23,57 @@ def interpolate(module, a, b, w):
                             for k,v in a.items()})
 
 
+class ExposureValue(nn.Module):
+    """A factual one-period head plus a centered downstream correction.
+
+    All rows of the same depth have the same remaining horizon. A common
+    offset in their return does not identify any placement effect. At the
+    last decision the downstream term is identically zero.
+    """
+    def __init__(self):
+        super().__init__()
+        self.register_buffer("rate",torch.ones(()))
+        self.register_buffer("scale",torch.ones(()))
+        self.register_buffer("seen",torch.zeros(()))
+        self.stage = nn.Sequential(nn.Linear(4,12),nn.SiLU(),nn.Linear(12,2))
+        width = 22*136*2+32*8*24+168+32*3+104*3+704+3296+3
+        self.body = nn.Sequential(nn.Linear(width,96),nn.LayerNorm(96),nn.SiLU(),
+                                  nn.Linear(96,48),nn.SiLU(),nn.Linear(48,2))
+        nn.init.normal_(self.body[-1].weight,std=.001)
+        nn.init.zeros_(self.body[-1].bias)
+
+    def parts(self,s):
+        carry = s["carry"].clamp_min(0).log1p()
+        rem = s["residual"].clamp_min(0).log1p()
+        left = 168.-s["t"]
+        raw = torch.cat((self.stage(carry).flatten(1),s["h"].log1p().flatten(1),
+                         rem.flatten(1),s["nodes"].log1p().flatten(1),s["links"].log1p().flatten(1),
+                         s["previous"].flatten(1),s["feedback"].clamp_min(0).log1p(),
+                         torch.stack((left/168.,carry.sum((1,2,3)).log1p(),rem.sum(1).log1p()),1)),1)
+        a,b = self.body(raw).unbind(1)
+        immediate = self.rate*torch.exp(torch.asinh(a))
+        exposure = self.rate*(left-1.).clamp_min(0.)
+        future = exposure*torch.exp(torch.asinh(b*self.scale/(exposure+self.scale)))
+        return immediate,future
+
+    def forward(self,s):
+        now,future = self.parts(s)
+        return now+future
+
+    @torch.no_grad()
+    def calibrate(self,costs):
+        self.seen.add_(1.)
+        w = max(1./float(self.seen),.04)
+        self.rate.lerp_(costs.mean().clamp_min(1.e-6),w)
+        self.scale.lerp_(costs.square().mean().sqrt().clamp_min(1.),w)
+
+
 class Learner:
     def __init__(self,variant,size=16):
         self.variant = variant
         self.policy = Policy(size,variant)
         self.physics = nn.ModuleList([deepcopy(self.policy.physical),deepcopy(self.policy.resource)])
-        self.critic = Value()
+        self.critic = ExposureValue()
         self.actor_opt = torch.optim.Adam([
             dict(params=self.policy.proposal.parameters(),lr=.000065),
             dict(params=self.policy.select.parameters(),lr=.001)])
@@ -131,14 +176,21 @@ class Learner:
         before = torch.tensor([t.low for t in ts],dtype=torch.float32)
         w = v.new_full((len(ts),),.125)
         w[[2*pair,2*pair+1,8,9]] = .0625
+        observed = torch.tensor([t.cost for t in ts],dtype=torch.float32)
         for _ in range(4):
-            e = (self.critic(s)-v)/self.critic.scale
-            obj = e.square()@w + .125*(e[2*pair+1]-e[9]).square()
+            now,future = self.critic.parts(s)
+            error_now = (now-observed)/self.critic.scale
+            e = (future-(v-observed))/self.critic.scale
+            # Center matched time points separately. A common drift in the
+            # historical rate must not be learned as action-dependent debt.
+            center = (e*w).reshape(-1,2).sum(0)*2.
+            contrast = (e.reshape(-1,2)-center).flatten()
+            obj = (error_now.square()+contrast.square())@w + .125*(e[2*pair+1]-e[9]).square()
             self.value_opt.zero_grad(set_to_none=True)
             obj.backward()
             norm = clip(self.critic.parameters())
             self.value_opt.step()
-        self.critic.calibrate(torch.tensor([t.cost for t in ts[:8]],dtype=torch.float32))
+        self.critic.calibrate(observed[:8])
         return dict(value=float(before@w),target=float(v@w),td_bias=float((v-before)@w),
                     value_norm=norm,value_rate=float(self.critic.rate),value_scale=float(self.critic.scale))
 

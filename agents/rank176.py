@@ -54,8 +54,8 @@ class ResourceReadout(nn.Module):
     def __init__(self, width):
         super().__init__()
         self.register_buffer("edges",torch.logspace(0,10,21,dtype=torch.float32))
-        self.enc = nn.Sequential(nn.Linear(width+22+2,80),nn.SiLU(),nn.Linear(80,48),nn.SiLU())
-        self.head = nn.Sequential(nn.Linear(48*2,48),nn.SiLU(),nn.Linear(48,22))
+        self.enc = nn.Sequential(nn.Linear(width+22+2+6,80),nn.SiLU(),nn.Linear(80,48),nn.SiLU())
+        self.head = nn.Sequential(nn.Linear(48*2,48),nn.SiLU(),nn.Linear(48,23))
         nn.init.normal_(self.head[-1].weight,std=.005)
         nn.init.zeros_(self.head[-1].bias)
 
@@ -65,13 +65,19 @@ class ResourceReadout(nn.Module):
         nominal = grid.sum(1)
         kind = torch.zeros_like(nominal)
         kind[:,:32] = 1.
-        z = torch.cat((feats.sign()*feats.abs().log1p(),grid.transpose(1,2).log1p()/10.,
+        # Physical breakpoints at exact capacity are features only. The
+        # dependence of congestion on each estimate is learned from events.
+        rho = feats[...,137:140]
+        margin = torch.cat(((rho-1.).relu(),(1.-rho).relu()),-1)
+        z = torch.cat((margin,feats.sign()*feats.abs().log1p(),grid.transpose(1,2).log1p()/10.,
                        kind[...,None],nominal.log1p()[...,None]/10.), -1)
         h = self.enc(z)
         global_h = h.mean(1,keepdim=True).expand_as(h)
         raw = self.head(torch.cat((h,global_h),-1))
         prior = (nominal+1.).log()[...,None] - self.edges.log()
-        logit = 3.*prior + raw[...,:21]
+        # A trainable log-scale shift can correct many occupied slices
+        # together, including false positive congestion under alternative P3 routes.
+        logit = 3.*(prior+raw[...,22:23]) + raw[...,:21]
         # A separate tail mean retains values beyond the last slice.
         tail = F.softplus(raw[...,21]-20.)*self.edges[-1]
         mean = (logit.sigmoid() * torch.diff(self.edges,prepend=self.edges.new_zeros(1))).sum(-1)+tail

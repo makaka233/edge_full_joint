@@ -182,9 +182,16 @@ def pair(run, meta, row, routes, fixed):
         cost = d["cost"].astype(float)
         now = float(cost[i]-cost[8])
         two = float(cost[i:i+2].sum()-cost[8:].sum())
-        np.testing.assert_allclose([pred_delta, now, two],
-                                   [row["delta_pred"], row["delta_actual"], row["pair_delta"]],
-                                   rtol=1.e-5, atol=.05)
+        # Training logged the double sum of elementwise float32 differences.
+        # Reconstruct precisely that order for the log check. Keep independent
+        # float64 billing above for the measured intervention effects.
+        def logged_delta(v):
+            return float((v[i].astype(np.float32)-v[8].astype(np.float32)).astype(float).sum())
+        np.testing.assert_allclose([logged_delta(d["prediction"][:,3296:]),
+                                    logged_delta(d["boundary_dwell"]), two],
+                                   [row["delta_pred"],row["delta_actual"],row["pair_delta"]],
+                                   rtol=1.e-11,atol=1.e-5)
+
         out.update(negative_predicted=-pred_delta, current_delta=now, two_delta=two,
                    main_cost=cost[i:i+2].tolist(), sibling_cost=cost[8:].tolist())
     return out

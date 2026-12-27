@@ -113,4 +113,6 @@ placement = action['x']
 
 ## 发布
 
-自动审批拒绝向 origin 发布，理由为缺少对该具体外部仓库的明确授权。训练提交保存在唯一工作区的本地 Git 分支，原始运行目录不纳入版本控制。
+2026-12-28 已将 REBUILD178 阶段性成果推送至 [GitHub 独立分支](https://github.com/makaka233/edge_full_joint/tree/rebuild/REBUILD178)。[完整研究提交](https://github.com/makaka233/edge_full_joint/commit/124702ba3d5af2e4d53057274d6c3078b3963472) 包含算法、测试、复现协议、评估脚本和本报告。后续发布记录仅更新文档，训练源码与权重保持不变。
+
+报告内指向 `runs/results/REBUILD178/` 的链接适用于本地工作区。原始仿真轨迹、检查点、权重及生成的图表保留在本机，未上传到 GitHub。可按[实验协议](PROTOCOL.md)从零复现。

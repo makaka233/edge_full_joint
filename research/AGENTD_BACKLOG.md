@@ -4,7 +4,7 @@
 
 **REBUILD178 已完成三条从零训练及冻结检验。** 见 L040、[178002 报告](../runs/results/REBUILD178/report_178002_b/report.json)、[178003 报告](../runs/results/REBUILD178/report_178003_b/report.json)和[共同面板](../runs/results/REBUILD178/shared_178002_178003.json)。分支 rebuild/REBUILD178，已无在跑训练。推荐 [178003 末次权重](../runs/results/REBUILD178/F_178003_b/step_0096.pt)。
 
-**下一讨论点** 训练种子间的罕见通信失稳差异，简单策略的同预算对比和分布外检验。无自动续训。自动审批拒绝向 makaka233/edge_full_joint 发布，原因是缺少对该具体仓库的明确授权，保留本地版本。
+**下一讨论点** 训练种子间的罕见通信失稳差异，简单策略的同预算对比和分布外检验。无自动续训。REBUILD178 已发布至 [GitHub 独立分支](https://github.com/makaka233/edge_full_joint/tree/rebuild/REBUILD178)，见 L041。原始结果和权重保留在本机。
 
 ## 研究证据与剩余问题
 

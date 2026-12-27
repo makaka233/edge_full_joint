@@ -12,3 +12,20 @@
 - T6 按所有计分请求自然结清的总时延与到达量汇总，另报单场景结果、期末积压和尾部成本。只在同初始物理状态的分支首周期比较部署差。不把标量奖励、合法率、预测损失、单周期改善或单种子开发结果作为收敛证明。评估数量、同数量位置、资源等价身份和组合干预，重复种子及未见场景。若仍有持续严重积压，判定未达到稳定承载要求。
 
 命令、检查点与实际偏差见本轮交接。输出仅放在 `runs/results/REBUILD175/`。
+
+## 运行命令
+
+在项目根目录运行。正式算法提交 233d248baf9bef0e042a5f40de83c57d822dc360。固定种子验证后启动 F 和对应的初始冻结评价，监督脚本仅接续已开始的两个进程，使用初始 F 的 run.json 时间戳。既有运行不得重名写入。
+
+```powershell
+$env:RUN_NATIVE175='1'
+python -B -m unittest discover -s tests -p 'test_*175.py' -v
+python -B -u -m training.deployment verify175 --run check_d --seed 175009
+python -B -u -m training.deployment joint175 --run F_175001_b --variant F --seed 175001 --updates 120 --seconds 2900
+python -B -u -m training.deployment evaluate175 --run F_175001_b --label init_dev --initial --seeds 175801 175802 175803
+python -B -u research/REBUILD175/screen.py
+python -B research/REBUILD175/diagnose.py --run F_175001_b --until 10
+python -B research/REBUILD175/pressure.py --run F_175001_b --until 10
+```
+
+如需恢复，移开该运行目录的 pause 标志并在相同 joint175 命令后附加 --resume。时间、更新数是累计上限。脚本在初始评价结束后开启匹配的 L，分别在 F 和 L 达到 120 次后开启冻结评价。脚本只控制子进程的启动，已启动的冻结评价执行至计分请求全部结清。原始文件保存在本轮结果目录，不上传原始请求或检查点。

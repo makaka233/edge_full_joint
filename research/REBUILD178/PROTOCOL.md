@@ -43,3 +43,20 @@ python -B -u -m training.deployment evaluate178 --run dev_b_repro --source F_178
 python -B -u -m training.deployment evaluate178 --run ind_b_repro --source F_178002_repro --steps 0 96 --seeds 178911 178912 178913 --periods 168 --workers 3
 python -B -m research.REBUILD178.contrast --source F_178002_repro --step 96 --run contrast_b_repro --seeds 178811 178812 178813 178814 178815 178816 178817 178818 --workers 2 --repeats 1 --seconds 900
 ```
+
+## 补充对照
+
+2026-12-27 22:56，B 第一训练种子的独立连续评估尚未结束，已观察到两次积压超过一万。第二训练种子尚未完成。各自长程初末配对评估继续原协议。增加相同的外部请求流 178931、178932、178933 各连续 168 个周期，比较 178002 和 178003 的第 96 次权重。不回写训练，不重选中间权重。共用请求流仅用于直接比较两个训练种子，使用各自预留输入的初末对比作为主检验。额外控制和共同面板属于探索性证据。
+
+单周期整列置换、阶段身份干预命令见上。额外在 3 × 8 开发面板上按原抽样流进行独立输入遮挡与联合特征干预。joint 分别把集合路径四个非线性统计的高斯均值、七个部分矩阵路径统计的高斯均值归零，保持原有方差和剩余系数。该检验不能替代从零重训的简单策略基线。memory 的 no_events 仅去掉前一周期额外事件表，no_history 仅去掉 24 窗需求和对应有效掩码。
+
+```powershell
+python -B -m research.REBUILD178.memory --baseline dev_178002_b_s96 --run memory_repro --workers 2
+python -B -m research.REBUILD178.joint --baseline dev_178002_b_s96 --run joint_repro --workers 2
+python -B -m training.deployment evaluate178 --run shared_repro --source F_178002_b --steps 96 --seeds 178931 178932 178933 --periods 168 --workers 3
+python -B -m research.REBUILD178.report --source F_178002_b --steps 0 16 32 64 96 --out report_repro
+python -B -m research.REBUILD178.report --source F_178003_b --steps 0 96 --out report_repeat_repro
+python -B -m research.REBUILD178.figure
+```
+
+正式运行每个检查点单独使用目录。报告脚本要求按 dev_178002_b_s96 这样的命名拆开，生成图时读取三个正式 report_17800* 目录。重复训练将种子换成 178003，独立请求种子换成 178921 至 178923。

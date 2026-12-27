@@ -22,3 +22,16 @@ python -B -u -m training.deployment evaluate177 --run eval_177001_repro --source
 ```
 
 原始记录保留于 runs/results/REBUILD177 下，重跑请使用新名称。实际训练代码版本见对应 run.json。
+
+## 冻结与诊断附录
+
+冻结验证初始和末次分别运行，以便训练时并行评价初始权重。两侧均按 177901、177902、177903 顺序执行，workers=3、threads=1，检查完整外生输入指纹、请求计数、网络摘要。联合命令也保留。开发干预在训练到第 10 批时登记，不能据此选择测试权重。用第 16 批策略在三个开发场景各连续执行 8 周期，每个起点随机位置双分支真实执行，固定第一个分支产生下次边界。预生成两个后缀均独立，测到的是联合选择连同后续策略的差，不作为单元素因果真值。真实对照只在本次评估额外执行，绝不回流训练。所有模型在相同 24 对上评当期驻留差，不含自然结清尾部。
+
+```powershell
+python -B -m research.REBUILD177.paired --run F_177001_a --out prefix_dev_177001_a --collect 16 --score 0 16
+python -B -m research.REBUILD177.paired --run F_177001_a --out prefix_dev_177001_a --score 64
+python -B -m research.REBUILD177.credit --run F_177001_a --steps 1 2 4 5 10 16 24 32 40 48 56 63 64
+python -B -m research.REBUILD177.diagnose --run F_177001_a --upto 64 --group 16 --frozen E0_177001_a EF_177001_a
+```
+
+credit 重放单次更新。分别置零所有物理项、仅移除抽中位置的反对称项，固定当次 Adam 历史和实际回退比例。后者是局部灵敏度检查，省去一个位置的分支项不能用作无偏训练器。下一批相同前状态、外生顺序与随机数下比较矩阵，重抽时仅取单路径，不能解释为实际性能增益。实际梯度在裁剪前度量，平方范数不等于方差。诊断输出中 goal、value 和 long 按 1e8 请求秒换单位，cpu、wire、total 用原请求秒。

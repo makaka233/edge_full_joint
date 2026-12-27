@@ -9,6 +9,7 @@ from contextlib import ExitStack, closing
 from math import fsum, isclose
 from operator import index
 from pathlib import Path
+from types import SimpleNamespace
 from time import perf_counter
 import hashlib
 import json
@@ -57,25 +58,42 @@ def _blind(obs, rng):
 
 
 @torch.no_grad()
-def layout_score(learner, state, obs, order, x):
-    """Individual selector logit. Its difference is the conditional log odds
-    for a bank containing these two legal matrices, not an executed probability.
+def layout_score(learner, state, obs, reference, x):
+    """Substitute only the first latent draw and hold the other paths fixed.
+    Return the path likelihood, its selector logit and its combined log mass
+    for execution at index zero. This is conditional on the sampled order.
     """
-    x = torch.as_tensor(x,dtype=torch.float32)[None]
-    if not (x.sum(2)>=1).all() or not ((x.transpose(1,2) @ state["stages"][:,6:8])
-                                       <=state["nodes"][:,1:3]).all():
-        raise ValueError("invalid audit placement")
-    return float(learner.policy.decode(state,x)[1][0])
+    bank = reference.bundle
+    legal = Legal(obs["nodes"],obs["stages"],bank.order)
+    ids = bank.ids.copy()
+    if x.shape!=(22,32) or not np.isin(x,(0,1)).all():
+        raise ValueError("invalid audit layout")
+    bits = (1 << np.arange(22)) @ x.astype(np.int64)
+    covered = 0
+    for k,j in enumerate(bank.order):
+        masks,_,valid = legal.candidates(k,covered)
+        i = int(np.searchsorted(masks,bits[j]))
+        if i==len(masks) or masks[i]!=bits[j] or not valid[i]:
+            raise ValueError("illegal audit layout")
+        ids[k,0] = i
+        covered |= int(masks[i])
+    forced = SimpleNamespace(index=0,bundle=SimpleNamespace(order=bank.order,ids=ids))
+    chosen = sample(learner.policy,state,obs,np.random.default_rng(0),forced)
+    if not np.array_equal(chosen.x,x) or not np.array_equal(chosen.bundle.x[1:],bank.x[1:]):
+        raise AssertionError("counterfactual changed an unrelated draw")
+    return dict(proposal=float(chosen.bundle.logp[0]),selector=float(chosen.logits[0]),
+                augmented=chosen.logp)
 
 
 def _audit(env, learner, seed, t, state, obs, log):
     original = env.fingerprint()
     anchor = _blind(obs, _rng(seed, t, 1))
     arms = interventions(obs, anchor, _rng(seed, t, 2))
-    order = _rng(seed, t, 3).permutation(32)
+    reference = sample(learner.policy,state,obs,_rng(seed,t,3))
     labels = {k: _layout(x) for k, x in arms.items()}
     _record(log, "audit_plan", step=t, fingerprint=original,
-            score_type="conditional log odds", layouts=labels)
+            score_type="first latent draw with other proposals fixed",layouts=labels,
+            order=reference.order.tolist(),others=[_layout(x) for x in reference.bundle.x[1:]])
     by_matrix = {}
     external = None
     horizon = {}
@@ -87,7 +105,7 @@ def _audit(env, learner, seed, t, state, obs, log):
         key = labels[name]
         if key in by_matrix:
             continue
-        lp = layout_score(learner, state, obs, order, x)
+        scores = layout_score(learner, state, obs, reference, x)
         with closing(env.fork()) as child:
             if child.fingerprint() != original:
                 raise RuntimeError("audit initial state mismatch")
@@ -103,7 +121,7 @@ def _audit(env, learner, seed, t, state, obs, log):
             if external is not None and stream != external:
                 raise RuntimeError("external demand differs between interventions")
             external = stream
-            item = dict(cost=float(a["cost"] + b["cost"]), selector=lp,
+            item = dict(cost=float(a["cost"] + b["cost"]), **scores,
                         cost_first=float(a["cost"]), cost_second=float(b["cost"]),
                         pending_first=int(a["pending"]), pending_second=int(b["pending"]),
                         next_layout=_layout(nxt.x), demand=stream)
@@ -133,11 +151,16 @@ def _audit(env, learner, seed, t, state, obs, log):
         raise RuntimeError("audit mutated the evaluation environment")
     costs = {k: by_matrix[v]["cost"] for k, v in labels.items()}
     logp = {k: by_matrix[v]["selector"] for k, v in labels.items()}
+    masses = {k:by_matrix[v]["augmented"] for k,v in labels.items()}
+    props = {k:by_matrix[v]["proposal"] for k,v in labels.items()}
     gaps = {d: {k: horizon[labels["swap"]][d][k]-horizon[labels["base"]][d][k]
                 for k in ("area", "value", "bootstrap")} for d in (2, 4, 8)} if extend else {}
     result = dict(step=t, extra_periods=2 * len(by_matrix) + 6 * len(horizon),
                   swap_vs_base_by_depth=gaps,
                   delta_cost={k: v - costs["base"] for k, v in costs.items()},
+                  delta_proposal={k:v-props["base"] for k,v in props.items()},
+                  delta_augmented={k:v-masses["base"] for k,v in masses.items()},
+                  iabc_augmented=contrast(masses) if "cube111" in masses else None,
                   delta_selector={k: v - logp["base"] for k, v in logp.items()},
                   iabc_cost=contrast(costs) if "cube111" in costs else None,
                   iabc_selector=contrast(logp) if "cube111" in logp else None)

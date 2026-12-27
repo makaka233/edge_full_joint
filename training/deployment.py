@@ -17,6 +17,8 @@ def main(argv=None):
     add_commands(commands)
     from training.joint175 import add_commands as add_175
     add_175(commands)
+    from training.joint176 import add_commands as add_176
+    add_176(commands)
     audit = commands.add_parser("accounting", help="check request conservation in a recorded JSON file")
     audit.add_argument("--input", type=Path, required=True)
     for name, label in (("train", "fresh 168-period training"),
@@ -35,6 +37,9 @@ def main(argv=None):
     if args.command is None:
         parser.print_help()
         return
+    if args.command in ("joint176","verify176","evaluate176"):
+        from training.joint176 import run
+        return run(args)
     if args.command in ("joint175", "verify175", "evaluate175"):
         from training.joint175 import run
         return run(args)

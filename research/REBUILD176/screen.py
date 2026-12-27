@@ -68,7 +68,9 @@ def screen(seed,suffix,budget=7200):
         if (logdir/"pause").exists() or left<=0:
             event("stop_launch",seconds_left=left)
             return
-        if first and (ROOT/f/"latest.json").is_file():
+        previous=ROOT.parent/"REBUILD175"/"L_175001_b"/"dev"
+        older_active=(previous/"evaluation.json").is_file() and not (previous/"summary.json").exists()
+        if first and (not older_active or left<budget-1200) and (ROOT/f/"latest.json").is_file():
             first=False
             evaluate(f,initial=True)
         while waiting and len(jobs)<2:

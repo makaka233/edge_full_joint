@@ -61,8 +61,8 @@ class Prefix(nn.Module):
             # Per resource: carry, historical assignments, utilization and
             # pending work, current work, capacity, endpoint IDs and routes.
             self.resource = _layers(S * 5 + 5 + 3 + N * 2 + 32, 96)
-            self.site = _layers(W * 5 + 24 + 1 + N * 2, 128)
-            dynamic = 2 + N * 2 + W
+            self.site = _layers(W * 5 + 24 + 1 + N * 2 + 4, 128)
+            dynamic = 2 + N * 2 + W * 2
             self.events = nn.Sequential(nn.Linear(W * 2 + 1, W), nn.SiLU(), nn.Linear(W, R))
             self.pending = nn.Linear(W, 136 + 168)
         self.update = _layers(W + dynamic, 96)
@@ -110,8 +110,14 @@ class Prefix(nn.Module):
         outgoing = from_site @ wire / (1. + from_site.sum(1, keepdim=True))
         grid = resource[:N] + incoming + outgoing + wire.mean(0)
         inverse = (route.T @ link[:, 2].reciprocal()).reshape(N, N)
+        # Offered work is a feature, never a capacity mask or a placement rule.
+        rates = h[:, srv, :8].sum(-1) / o["valid"][:8].sum().clamp_min(1)
+        load = rates.sum(0) * stage[:, 3] / nodes[:, 0:1].clamp_min(1.e-6)
+        extra = torch.stack((rates.log1p(), load.log1p(),
+                             nodes[:, :1].log1p().expand(-1,S),
+                             (o["t"]/168).expand(N,S)), -1)
         return self.site(torch.cat((
-            grid[:, None].expand(-1, S, -1), history[srv].expand(N, -1, -1),
+            extra, grid[:, None].expand(-1, S, -1), history[srv].expand(N, -1, -1),
             phase.expand(N, -1, -1), upstream.expand(N, -1, -1),
             downstream.expand(N, -1, -1), lags[srv].transpose(0, 1),
             o["previous"].T.unsqueeze(2),
@@ -123,7 +129,10 @@ class Prefix(nn.Module):
                  known.mean(1)[:, None, None].expand(-1, S, -1)]
         if not self.low:
             previous = torch.einsum("ksn,nsw->ksw", placed, static)
-            parts += [placed, known[:, None].expand(-1, S, -1),
+            future = (1 - known).clone()
+            future.scatter_(1, torch.as_tensor(node)[:, None], 0.)
+            unseen = torch.einsum("kn,nsw->ksw", future, static)
+            parts += [unseen / (1 + future.sum(1)[:, None, None]), placed, known[:, None].expand(-1, S, -1),
                       previous / (1 + placed.sum(2, keepdim=True))]
         local = self.update(torch.cat(parts, -1))
         q, k, v = self.mix(local).chunk(3, -1)
@@ -290,21 +299,28 @@ def replay(policy, path, obs):
     return err
 
 
-def _score_loss(actor, path, target, baseline, difference, split):
+def _score_loss(policy, values, path, target, baseline, difference, split):
     """The derivative is taken exactly at the frozen behavior parameters."""
     terms = []
     for k, c in enumerate(path.steps):
-        lp = actor(c.feat, c.rows, c.valid, c.signal)
+        lp, _, _ = policy.distribution(values, k, c.rows, c.valid)
+        # Use recorded probabilities in the score identity while differentiating
+        # through the entire shared encoder, cost fields and actor.
+        lp = lp[c.valid]
+        old = c.lp[c.valid]
+        chosen = c.valid[:c.index].sum()
+        if float((lp.detach() - old).abs().max()) > 2.e-5:
+            raise AssertionError("stale policy or inconsistent conditional replay")
         adv = difference if difference is not None and k >= split else target - baseline
         # E[(G-b-c(A)) d log p(A)] + d sum_a p(a)c(a) = E[G d log p(A)].
-        terms.append(lp[c.index] * (adv - c.centered[c.index]) + lp.exp().dot(c.centered))
+        terms.append(lp[chosen] * (adv - c.centered[c.index]) + lp.dot(old.exp()*c.centered[c.valid]))
     return torch.stack(terms).sum()
 
 
 def loss(policy, path, target, baseline, phys_y, difference=None, split=32, raw_cost=None):
-    actor_loss = _score_loss(policy.actor, path, target, baseline, difference, split)
     x, known, nodes = _prefixes(path)
     values = policy.prefix.decode(policy.prefix.encode(path.state), x, known, nodes)
+    actor_loss = _score_loss(policy, values, path, target, baseline, difference, split)
     actions = torch.from_numpy(path.x).float()[:, nodes].T
     raw = float(phys_y[-1, 3296:6320].sum()) / AREA if raw_cost is None else raw_cost
     # Subtract the frozen state-only prediction from the future term.

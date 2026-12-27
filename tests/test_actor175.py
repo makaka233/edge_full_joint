@@ -91,6 +91,14 @@ class ActorTests(unittest.TestCase):
         chosen = x[0, :, nodes].T
         self.assertEqual(first.realized(chosen).shape, (32, 137))
 
+    def test_first_action_sees_future_cpu(self):
+        p = sample(self.policy, self.state, self.obs, self.rng, controls=False)
+        other = {k:v.clone() for k,v in self.state.items()}
+        other["nodes"][p.order[-1], 0] *= 3.
+        q = sample(self.policy, other, self.obs, np.random.default_rng(175), controls=False)
+        ok = p.steps[0].valid
+        self.assertGreater(float((p.steps[0].lp[ok]-q.steps[0].lp[ok]).abs().max()), 1.e-7)
+
     def test_supervision_gradient_and_gain_are_separate(self):
         p = sample(self.policy, self.state, self.obs, self.rng, controls=False)
         y = torch.randn(N, 6320)
@@ -100,8 +108,9 @@ class ActorTests(unittest.TestCase):
         a2, p2 = loss(self.policy, p, 4580., 4110., y, 440., 9, raw_cost=500.)
         torch.testing.assert_close(al, a2, atol=0, rtol=0)
         torch.testing.assert_close(pl, p2, atol=0, rtol=0)
-        al.backward()
-        self.assertTrue(all(v.grad is None for v in self.policy.prefix.parameters()))
+        al.backward(retain_graph=True)
+        self.assertGreater(float(self.policy.prefix.site[0].weight.grad.norm()), 0.)
+        self.assertGreater(float(self.policy.prefix.set_field.weight.grad.norm()), 0.)
         self.assertGreater(float(self.policy.actor.gain.weight.grad.norm()), 0.)
         self.policy.zero_grad(set_to_none=True)
         pl.backward()
@@ -156,21 +165,26 @@ class ActorTests(unittest.TestCase):
                     h, signal, valid, lp, ctrl = cases[k]
                     steps.append(Choice(rows, valid, a, h, lp.detach(), signal, ctrl))
                 trajectories.append((i, mass.detach(), value, SimpleNamespace(steps=steps)))
+        def scored(path, *args):
+            def replay_tree(values, k, rows, valid):
+                c = path.steps[k]
+                return actor(c.feat, rows, valid, c.signal), None, None
+            return _score_loss(SimpleNamespace(distribution=replay_tree), None, path, *args)
         parameters = tuple(actor.parameters())
         exact = torch.autograd.grad(objective, parameters)
         for paired in (False, True):
             result = 0.
             for i, p, y, a in trajectories:
                 if not paired:
-                    result = result + p * _score_loss(actor, a, y, 1., None, 2)
+                    result = result + p * scored(a, y, 1., None, 2)
                     continue
                 for j, q, z, b in trajectories:
                     if i != j:
                         continue
                     probability = p * q / cases[0][3][i].detach().exp()
                     result = result + .5 * probability * (
-                        _score_loss(actor, a, y, 1., y-z, 1) +
-                        _score_loss(actor, b, z, 1., z-y, 1))
+                        scored(a, y, 1., y-z, 1) +
+                        scored(b, z, 1., z-y, 1))
             for g, ref in zip(torch.autograd.grad(result, parameters), exact):
                 torch.testing.assert_close(g, ref, atol=2.e-12, rtol=2.e-12)
 

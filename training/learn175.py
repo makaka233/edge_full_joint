@@ -54,7 +54,7 @@ class Value(nn.Module):
         self.register_buffer("scale", torch.ones(()))
         self.register_buffer("seen", torch.zeros(()))
         self.stage = nn.Sequential(nn.Linear(4, 8), nn.SiLU(), nn.Linear(8, 2))
-        self.body = nn.Sequential(nn.Linear(22*136*2+32*8*2+168+3, 96),
+        self.body = nn.Sequential(nn.Linear(22*136*2+32*8*24+168+3+32*3+104*3+704+3296, 96),
                                   nn.LayerNorm(96), nn.SiLU(), nn.Linear(96, 32),
                                   nn.SiLU(), nn.Linear(32, 1))
         nn.init.normal_(self.body[-1].weight, std=.001)
@@ -65,8 +65,9 @@ class Value(nn.Module):
         h = s["h"].clamp_min(0).log1p()
         carry = s["carry"].clamp_min(0).log1p()
         remaining = s["residual"].clamp_min(0).log1p()
-        feat = torch.cat([self.stage(carry).flatten(1), h.mean(-1).flatten(1),
-                          h[..., 0].flatten(1), remaining.flatten(1),
+        feat = torch.cat([self.stage(carry).flatten(1), h.flatten(1), remaining.flatten(1),
+                          s["nodes"].log1p().flatten(1), s["links"].log1p().flatten(1),
+                          s["previous"].flatten(1), s["feedback"].clamp_min(0).log1p(),
                           torch.stack((left/168., carry.sum((1, 2, 3)).log1p(),
                                        remaining.sum(1).log1p()), -1)], -1)
         return self.rate*left + self.scale*self.body(feat).squeeze(-1)
@@ -92,8 +93,8 @@ class Learner:
     def __init__(self, variant):
         self.variant = variant
         self.policy, self.physics, self.critic = Policy(variant), Physical(), Value()
-        self.actor_opt = torch.optim.Adam([{"params":self.policy.actor.parameters(), "lr":.0015},
-                                          {"params":self.policy.prefix.parameters(), "lr":.002}])
+        self.actor_opt = torch.optim.Adam([{"params":self.policy.actor.parameters(), "lr":.00065},
+                                          {"params":self.policy.prefix.parameters(), "lr":.00045}])
         self.world_opt = torch.optim.AdamW(self.physics.parameters(), lr=.002, weight_decay=1e-4)
         self.value_opt = torch.optim.Adam(self.critic.parameters(), lr=.002)
         self.recent = deque(maxlen=100)
@@ -142,7 +143,7 @@ class Learner:
             a, b = loss(self.policy, t.path, t.target, t.low, t.phys_y, difference=delta,
                         split=split if j == 0 else 0,
                         raw_cost=float(t.labels["boundary_dwell"].double().sum())/AREA)
-            (w*(a/100. + b)).backward()
+            (w*(a/1000. + b)).backward()
             pg += w*float(a.detach())
             aux += w*float(b.detach())
         norm = nn.utils.clip_grad_norm_(self.policy.actor.parameters(), 5., error_if_nonfinite=True)

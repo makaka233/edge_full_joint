@@ -23,7 +23,7 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_engine(output_dir=OUTPUT, *, reference=False):
+def build_engine(output_dir=OUTPUT, *, reference=False, study179=False):
     """Build the native simulator. The reference switch is for P3 regression only."""
     directory = Path(output_dir).resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -39,6 +39,8 @@ def build_engine(output_dir=OUTPUT, *, reference=False):
                ZIG_LOCAL_CACHE_DIR=str(directory / "zig-local"))
     flags = ["-std=c++17", "-O3", "-DNDEBUG", "-shared", "-DAGENTD174", "-DAGENTD175"]
     flags.extend("-D" + key for key in DEFINES)
+    if study179:
+        flags.extend(["-DAGENTD179", "-DREBUILD160_LATENCY_AUDIT"])
     if reference:
         flags.append("-DAGENTD174_REFERENCE")
     if os.name != "nt":
@@ -51,7 +53,7 @@ def build_engine(output_dir=OUTPUT, *, reference=False):
     info = dict(compiler=compiler, flags=flags, version=version, sources=sources)
     sig = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()[:16]
     ext = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
-    target = directory / ("agentd175_" + sig + ext)
+    target = directory / (("agentd179_" if study179 else "agentd175_") + sig + ext)
     manifest = target.with_suffix(".json")
     if (target.exists() and manifest.exists()
             and json.loads(manifest.read_text("utf8"))["sha256"] == _sha(target)):

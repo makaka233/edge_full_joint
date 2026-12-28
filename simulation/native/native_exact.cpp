@@ -1421,7 +1421,9 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
-#ifdef AGENTD174
+#ifdef AGENTD179
+ static constexpr char snapshot_tag[16]="AGENTD179v1";
+#elif defined(AGENTD174)
  static constexpr char snapshot_tag[16]="AGENTD174v1";
 #elif defined(AGENTD173)
  static constexpr char snapshot_tag[16]="AGENTD173";

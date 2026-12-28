@@ -218,3 +218,7 @@ B 提交 3e5e7aa4e5d8b26714955336ae2fd3fcc090368d，16 项测试及真实恢复�
 ### L041 · REBUILD178 阶段性成果发布 · E02
 
 2026-12-28 00:06。用户明确要求上传当前版本。已将三条 REBUILD178 研究提交推送至 [makaka233/edge_full_joint 的独立分支](https://github.com/makaka233/edge_full_joint/tree/rebuild/REBUILD178)，远端核对研究提交为 [124702ba3d5af2e4d53057274d6c3078b3963472](https://github.com/makaka233/edge_full_joint/commit/124702ba3d5af2e4d53057274d6c3078b3963472)。保留 A、B 训练提交及原有历史。未改动默认分支，未发布原始运行文件、检查点或本地其他轮次的未提交改动。发布说明参见[交接](REBUILD178/AI_RESEARCH_REVIEW.md)。
+
+### L042 · 179 正式授权与实验边界 · D01 至 D06、E01 至 E03
+
+2026-12-28，核对用户委托后，从 9b691466 建立 rebuild/REBUILD179。保留用户已有的旧轮次本地改动。进入完整工程实施，预登记[正式协议](REBUILD179/PROTOCOL.md)，10 个新训练单元，不用任何历史模型初始化。178003 仅用于相同未见场景参照。保留原有物理可延续性、实际路由和事件引擎，实现连续物理状态分叉、联合策略、信用网络、独立验收和可恢复运行。此时尚无新训练证据。

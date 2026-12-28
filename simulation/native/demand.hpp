@@ -797,6 +797,12 @@ class Generator {
     template<class Emit>
     void sample(double t, Emit& emit) {
         double draw=ceiling*marks.unit();
+#ifdef AGENTD179
+        // An external stress stream. Increase every service intensity together.
+        // Thinning keeps both the candidate clock and genuine arrival precision.
+        static_assert(1.2*((4500*.36+4)*1.15/human_wait+47.25*1.15*1.3*1.6)<ceiling);
+        if(burst179 && std::fmod(t,6*7200.)<900.)draw/=1.2;
+#endif
 #ifdef REBUILD27_MODE
         const double alpha=joint.fraction(t);
 #endif
@@ -835,6 +841,9 @@ class Generator {
         }
     }
 public:
+#ifdef AGENTD179
+    bool burst179=false;
+#endif
 #ifdef REBUILD27_MODE
     const JointDemand& joint_metrics() const {return joint;}
 #elif defined(REBUILD29_ACCEPTANCE)

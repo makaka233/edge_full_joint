@@ -279,6 +279,18 @@ FAST_API void* rebuild03_create(uint64_t seed,int periods){
 FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
+#ifdef AGENTD179
+FAST_API int agentd179_configure(void* x,int scenario){
+ if(!x)return -1;
+ try{static_cast<simulation::Environment*>(x)->configure179(scenario);return 0;}
+ catch(...){return -1;}
+}
+FAST_API int agentd179_shorten(void* x,int endpoint){
+ if(!x)return -1;
+ try{static_cast<simulation::Environment*>(x)->shorten179(endpoint);return 0;}
+ catch(...){return -1;}
+}
+#endif
 #ifdef AGENTD175
 FAST_API int agentd175_count(const void* x){
  if(!x)return -1;

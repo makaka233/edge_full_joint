@@ -186,6 +186,18 @@ class Environment {
 #endif
 
     bool generate(Input& x) {
+#ifdef AGENTD179
+        // Exogenous, policy-independent mark changes. Device types and sites
+        // stay fixed. A human's assigned subset stays fixed across requests.
+        if((scenario179==1 || scenario179==3) && x.service<5){
+            const uint64_t key=Engine::Feedback175::mix(seed ^ uint64_t(x.user));
+            if(key%5==0){
+                const int region=int((seed+uint64_t(x.t/(6.*period)))%4);
+                x.access=8*region+x.access%8;
+            }
+            if(Engine::Feedback175::mix(key^0xd39f2591ULL)%4==0)x.service=(x.service+1)%5;
+        }
+#endif
 #ifdef REBUILD129_LOAD
         // Draw once per original arrival, independently of demand and policy.
         // Audit all three nested streams up to this exact physical instant.
@@ -321,6 +333,25 @@ public:
 #ifdef REBUILD160_LATENCY_AUDIT
     LatencyHistogram160 latency160;
 #endif
+#ifdef AGENTD179
+    int scenario179=0;
+    void configure179(int scenario) {
+        if(scenario<0 || scenario>3 || engine.now!=0. || engine.layout_ready)
+            throw logic_error("scenario must be fixed at initialization");
+        scenario179=scenario;
+        generator.burst179=scenario==3;
+        engine.profile.alternate179=scenario>=2;
+        engine.initialize_resources(seed);
+    }
+    void shorten179(int endpoint) {
+        // Never rewind, extend, or touch any frame already in progress.
+        if(endpoint>window || endpoint<=0 || engine.now>=double(endpoint)*period ||
+           fmod(engine.now,period)!=0 || stopped())
+            throw logic_error("invalid crop of live cohort");
+        window=endpoint;
+        engine.scored_periods=endpoint;
+    }
+#endif
 #ifdef REBUILD138_AUDIT
     explicit Environment(uint64_t seed_,int periods):Environment(seed_,periods,seed_) {}
     Environment(uint64_t seed_,int periods,uint64_t demand_seed)
@@ -349,6 +380,10 @@ public:
         if(src.stopped() || fmod(engine.now,period)!=0 ||
            !engine.pending_arrivals.empty() || engine.scheduler_callback ||
            engine.terminal_callback)throw logic_error("fork requires a live P3 boundary");
+#ifdef AGENTD179
+        latency160=src.latency160;
+        scenario179=src.scenario179;
+#endif
         engine.on_opportunity=[this](Input& x){return generate(x);};
         engine.on_completion=[this](const Req& q){complete(q);};
     }
@@ -488,9 +523,16 @@ public:
         if(stopped() || fmod(engine.now,period)!=0)throw logic_error("save at a live boundary");
         engine.save_checkpoint(file);
         ofstream meta(file+".demand",ios::binary);
-        meta<<Engine::snapshot_tag<<" "<<seed<<" "<<window<<" "<<int64_t(engine.now)<<"\n";
+        meta<<Engine::snapshot_tag<<" "<<seed<<" "<<window<<" "<<int64_t(engine.now);
+#ifdef AGENTD179
+        meta<<" "<<scenario179;
+#endif
+        meta<<"\n";
         Engine::write_pod(meta,history);
         Engine::write_pod(meta,cohort);
+#ifdef AGENTD179
+        Engine::write_pod(meta,latency160);
+#endif
 #ifdef AGENTD174
         demand::DemandSnapshot174{nullptr,&meta}.transfer(generator,engine.now);
 #endif
@@ -509,10 +551,19 @@ public:
         int saved_window;
         int64_t end;
         if(!(meta>>tag>>saved_seed>>saved_window>>end) || tag!=Engine::snapshot_tag ||
+#ifdef AGENTD179
+           meta.get()!=' ' || meta.get()!='0'+scenario179 ||
+#endif
            saved_seed!=seed || saved_window!=window || end<0 || end%period!=0 || meta.get()!='\n')
             throw runtime_error("incompatible demand metadata");
         Engine::read_pod(meta,history);
         Engine::read_pod(meta,cohort);
+#ifdef AGENTD179
+        Engine::read_pod(meta,latency160);
+        if(latency160.invalid ||
+           latency160.updates!=accumulate(cohort.completions.begin(),cohort.completions.end(),uint64_t(0)))
+            throw runtime_error("latency snapshot mismatch");
+#endif
 #ifdef AGENTD174
         demand::DemandSnapshot174{&meta,nullptr}.transfer(generator,double(end));
 #endif

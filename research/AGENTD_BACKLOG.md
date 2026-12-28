@@ -1,5 +1,16 @@
 # Agent-D 独立研究未完成工作清单
 
+## 2026-12-28 · REBUILD179 进行中
+
+见 [正式协议](REBUILD179/PROTOCOL.md)、[执行日志](AGENTD_EXECUTION_LOG.md) 与 [当前交接](REBUILD179/AI_RESEARCH_REVIEW.md)。下方 178 为历史基线，不再自动续训。下一节点为工程验收与 P1/S1 的真实从零训练。
+
+| 编号 | 未完成工作 |
+|---|---|
+| D01、D03 | 主动数量、位置、身份、高阶条件选择、真实历史及竞争信息干预 |
+| D02、D04、E02 | 新版物理分叉、暖块账本及自然结清，联合得分、梯度、KL 与完整恢复验收 |
+| D05、D06 | 3/9 真实训练及 168 连续验证，信用方向、过早收敛和时间预算 |
+| E01、E03 | L2、G2、S3、P3 训练和全请求主评估，178003 共同参照，未见场景与承载风险 |
+
 更新于 2026-12-27 · [执行日志](AGENTD_EXECUTION_LOG.md) · [REBUILD178 交接](REBUILD178/AI_RESEARCH_REVIEW.md) · [复现协议](REBUILD178/PROTOCOL.md)
 
 **REBUILD178 已完成三条从零训练及冻结检验。** 见 L040、[178002 报告](../runs/results/REBUILD178/report_178002_b/report.json)、[178003 报告](../runs/results/REBUILD178/report_178003_b/report.json)和[共同面板](../runs/results/REBUILD178/shared_178002_178003.json)。分支 rebuild/REBUILD178，已无在跑训练。推荐 [178003 末次权重](../runs/results/REBUILD178/F_178003_b/step_0096.pt)。

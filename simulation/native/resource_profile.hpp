@@ -32,6 +32,9 @@ struct Frame {
 };
 
 struct Profile {
+#ifdef AGENTD179
+    bool alternate179=false;
+#endif
     std::array<double,32> ram{},ssd{};
     std::vector<Frame> frames;
     uint64_t seed=0;
@@ -90,6 +93,9 @@ struct Profile {
             ssd[n]=group.disk;
         }
         frames.clear();
+#ifdef AGENTD179
+        if(alternate179)std::rotate(ssd.begin(),ssd.begin()+9,ssd.end());
+#endif
         advance();
     }
     void advance() {
@@ -99,8 +105,13 @@ struct Profile {
         const bool first=frames.empty();
         Frame next=first ? Frame{} : frames.back();
         for (int n=0;n<32;++n)
-            if (first || random.unit()<1./24)
-                next.cpu[n]=model::CPU[n]*(.85+.30*random.unit());
+            if (first || random.unit()<1./24) {
+                int basis=n;
+#ifdef AGENTD179
+                if(alternate179)basis=(n+13)%32;
+#endif
+                next.cpu[n]=model::CPU[basis]*(.85+.30*random.unit());
+            }
         for (int s=0;s<8;++s) {
             if (!first && random.unit()>=1./36) continue;
             next.alpha[s]=.85+.30*random.unit();

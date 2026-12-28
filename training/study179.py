@@ -4,7 +4,7 @@ from time import monotonic
 from training.run179 import read, write, clock, digest, destination, SOURCES
 
 MODULES = dict(bounds='bounds179', credit='credit_study179', interventions='interventions179',
-               horizons='study179')
+               horizons='study179', recent='history179')
 
 
 def study(args, dll, folder, sha):

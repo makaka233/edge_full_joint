@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from evaluate import AGENTS, BASE, CHECKS, DEV, MAIN, ROOT
+from evaluate import AGENTS, BASE, CHECKS, DEV, MAIN, ROOT, EXTENDED
 
 
 sys.path.insert(0,str(ROOT))
@@ -54,7 +54,7 @@ def evaluation(name, source, step, main, registry):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--limit',type=int,default=512,choices=CHECKS[1:])
+    p.add_argument('--limit',type=int,default=512,choices=CHECKS[1:]+EXTENDED)
     p.add_argument('--sources',nargs='+',default=AGENTS,choices=AGENTS)
     args = p.parse_args()
     results, registry, scenes = {}, {}, {}
@@ -66,10 +66,14 @@ def main():
                and meta['scenes']==scenes.setdefault(n,meta['scenes']),src)
         v = results[src] = ledger.training(src,args.limit)
         v['dev'] = {k:evaluation(f'dev_{src}_{k:04d}',src,k,False,registry)
-                    for k in CHECKS if k<=args.limit}
-        if args.limit == 512:
+                    for k in CHECKS+EXTENDED if k<=args.limit}
+        if args.limit >= 512:
             v['main'] = evaluation(f'main_{src}',src,512,True,registry)
             print(src,v['main'])
+            for k in (1000,1280):
+                if k <= args.limit:
+                    v[f'main_{k}'] = evaluation(f'main_{src}_{k}',src,k,True,registry)
+                    print(src,k,v[f'main_{k}'])
         print(src,'development ms',[(k,round(t['mean_s']*1000,2),t['severe']) for k,t in v['dev'].items()])
     all_seeds = sum(scenes.values(),[]) + list(DEV) + list(MAIN) + [181701,181702,181703]
     expect(len(set(all_seeds))==len(all_seeds),'leakage across training and test scenes')

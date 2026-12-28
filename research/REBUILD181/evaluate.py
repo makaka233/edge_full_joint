@@ -13,10 +13,12 @@ AGENTS = ('G1','L1','G2','L2')
 DEV = (181811,181812,181813)
 MAIN = (181921,181922,181923)
 CHECKS = (0,32,64,128,256,384,512)
+EXTENDED = (768,1000,1152,1280)
 
 
 def run(src, step, main, n):
-    name = f'main_{src}' if main else f'dev_{src}_{step:04d}'
+    name = (f'main_{src}' + (f'_{step:04d}' if step!=512 else '')
+            if main else f'dev_{src}_{step:04d}')
     path = BASE/name/'summary.json'
     seeds = MAIN if main else DEV
     horizon = 168 if main else 12
@@ -40,16 +42,17 @@ def run(src, step, main, n):
 
 if __name__ == '__main__':
     p = ArgumentParser()
-    p.add_argument('panel', choices=('dev','main'))
+    p.add_argument('panel', choices=('dev','main','extra','long'))
     p.add_argument('--watch', action='store_true')
     p.add_argument('--sources', choices=AGENTS, nargs='+', default=AGENTS)
     p.add_argument('--workers', type=int, default=3)
     args = p.parse_args()
-    main = args.panel == 'main'
-    wanted = [(src,k) for k in ((512,) if main else CHECKS) for src in args.sources]
+    main = args.panel in ('main','long')
+    checks = dict(dev=CHECKS, main=(512,), extra=EXTENDED, long=(1000,1280))[args.panel]
+    wanted = [(src,k) for k in checks for src in args.sources if k<=512 or src.endswith('2')]
     while wanted:
         for src,k in list(wanted):
-            if (BASE/src/('complete.json' if main else f'step_{k:04d}.pt')).exists():
+            if (BASE/src/f'step_{k:04d}.pt').exists():
                 run(src,k,main,args.workers)
                 wanted.remove((src,k))
         if not args.watch:

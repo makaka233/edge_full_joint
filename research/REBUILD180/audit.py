@@ -74,8 +74,9 @@ def training(name, limit):
     cfg = read(path/'run.json')
     rows = [json.loads(line) for line in (path/'updates.jsonl').read_text('utf8').splitlines()[:limit]]
     require(len(rows) == limit and cfg['init'] == 'random', name)
-    if limit == 512:
-        require(read(path/'complete.json')['deployments'] == 6144, path)
+    require(cfg['config']['updates'] >= limit, path)
+    if limit == cfg['config']['updates']:
+        require(read(path/'complete.json')['deployments'] == limit*12, path)
     require((path/'step_0000.pt').is_file(), name)
     for i, r in enumerate(rows, 1):
         require(r['step'] == i and r['deployments'] == i*12 and r['length'] == 12

@@ -84,7 +84,7 @@ def render(rows,n):
     text(62,580,'纵轴为负时延（秒），−0.30 秒以下为对数刻度。横轴为更新次数，每点汇总不重叠的 32 批，按请求量加权。',20,SOFT)
     line(62,617,1588,617)
     text(62,662,'02   第 128 次更新以后的长流时延',28,INK,True)
-    text(1588,662,'单位为毫秒，越低越好。每个点均为独立实测，连线仅标明相邻观测。',21,SOFT,anchor='rm')
+    text(1588,662,'单位为毫秒，越低越好。每个点均为单独仿真，连线仅标明相邻观测。',21,SOFT,anchor='rm')
     marks = (128,256,512,768,1000,1280)
     means = [[1000*rows[key][k]['mean_s'] for k in marks] for key in data]
     lo=10*math.floor((min(map(min,means))-2)/10)
@@ -106,7 +106,7 @@ def render(rows,n):
                 line(X2(marks[i-1]),Y2(ys[i-1]),x,y,color,3)
             d.ellipse((xy(x-6,y-6),xy(x+6,y+6)),fill=color)
     line(62,1037,1588,1037)
-    text(62,1082,'03   全部长期评价',28,INK,True)
+    text(62,1082,'03   主场景的全部检查点',28,INK,True)
     text(1588,1082,f'每格均为相同的 {n:,} 个请求。第 128、256、768 次为补测。',21,SOFT,anchor='rm')
     text(66,1136,'模型',20,SOFT,True)
     for i,k in enumerate((32,*marks)):

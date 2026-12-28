@@ -84,7 +84,7 @@ def main():
         runs = {s:chart.training(s)[:args.limit] for s in srcs}
         dev = {s:{k:r['mean_s'] for k,r in results[s]['dev'].items()} for s in srcs}
         image = chart.render(runs,dev,{k:(12,registry[k]) for k in DEV},
-                             experiment='REBUILD181', detail='统一评估温度 0.2。')
+                             experiment='REBUILD181B', detail='统一评估温度 0.2。')
         image.save(BASE/f'reward_{prefix}_{suffix}.png',dpi=(180,180))
 
 

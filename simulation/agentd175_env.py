@@ -23,7 +23,7 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181=False):
+def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181=False, finite181=False):
     """Build the native simulator. The reference switch is for P3 regression only."""
     directory = Path(output_dir).resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -43,6 +43,10 @@ def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181
         flags.extend(["-DAGENTD179", "-DREBUILD160_LATENCY_AUDIT"])
     if study181:
         flags.append("-DAGENTD181")
+    if finite181:
+        if not study181:
+            raise ValueError('finite settlement belongs to the 181B environment')
+        flags.append("-DAGENTD181_FINITE")
     if reference:
         flags.append("-DAGENTD174_REFERENCE")
     if os.name != "nt":

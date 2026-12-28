@@ -275,6 +275,11 @@ class Environment {
     // retain their original precision and no allocation is reset at a bucket.
     void feed_second(int64_t second,bool tail) {
         if(second%bin==0)history.start_bin(second/bin);
+#ifdef AGENTD181_FINITE
+        // A predefined finite arrival stream. Keep every queued job, route,
+        // processor share, and the last resource frame until all work exits.
+        if(!tail){
+#endif
 #ifdef REBUILD93_AUDIT
         // Diagnostic build only. Keep clock and id slots sorted. Permute complete
         // user/AP/service marks, never the generator or its random streams.
@@ -303,6 +308,9 @@ class Environment {
             row.t=arrivals93[i].t;
             row.id=arrivals93[i].id;
             engine.add_batch(&row,1);
+        }
+#endif
+#ifdef AGENTD181_FINITE
         }
 #endif
         engine.advance(double(second+1),tail?window:0);

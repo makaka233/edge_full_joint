@@ -11,7 +11,7 @@ from training.flow178 import PERIOD
 from training.flow179 import World as BaseWorld
 
 
-ROOT = Path(__file__).resolve().parents[1] / 'runs' / 'results' / 'REBUILD181'
+ROOT = Path(__file__).resolve().parents[1] / 'runs' / 'results' / 'REBUILD181B'
 DEMAND = 1
 CPU = 2
 NETWORK = 4
@@ -19,7 +19,7 @@ ALL = DEMAND | CPU | NETWORK
 
 
 def engine():
-    return build_engine(output_dir=ROOT, study181=True)
+    return build_engine(output_dir=ROOT, study181=True, finite181=True)
 
 
 def digest(*values):
@@ -84,7 +84,7 @@ class World(BaseWorld):
     def load(cls, dll, path):
         with Path(str(path)+'.demand').open('rb') as stream:
             tag, seed, horizon, end, mode = stream.readline(256).decode('ascii').split()
-        if tag != 'AGENTD181v1':
+        if tag != 'AGENTD181Bv1':
             raise ValueError('incompatible physical version')
         obj = cls(dll, int(seed), int(horizon), int(mode))
         try:

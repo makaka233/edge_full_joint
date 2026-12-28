@@ -119,7 +119,7 @@ def flow(folder, dll, actor, mode, seed, periods, fixed):
 
 
 def evaluate(args, folder, dll):
-    src = ROOT.parent/('REBUILD180' if args.reference else 'REBUILD181')
+    src = ROOT.parent/'REBUILD180' if args.reference else ROOT
     path = _directory(src, args.source)/f'step_{args.step:04d}.pt'
     actor = load(path)
     if args.temp is not None:

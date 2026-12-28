@@ -8,7 +8,7 @@ from time import sleep
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = ROOT/'runs/results/REBUILD181'
+BASE = ROOT/'runs/results/REBUILD181B'
 AGENTS = ('G1','L1','G2','L2')
 DEV = (181811,181812,181813)
 MAIN = (181921,181922,181923)

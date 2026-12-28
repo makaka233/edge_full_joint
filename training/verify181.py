@@ -33,7 +33,7 @@ def verify(dll, folder, seed):
     log = []
     with ExitStack() as guard:
         pool = guard.enter_context(ThreadPoolExecutor(max_workers=3))
-        ref = guard.enter_context(Original(old, seed, 2))
+        ref = guard.enter_context(Original(old, seed, 3))
         base = guard.enter_context(World(dll, seed, 2, 0))
         new = guard.enter_context(World(dll, seed, 2, 7))
         twin = guard.enter_context(World(dll, seed, 2, 7))
@@ -55,10 +55,21 @@ def verify(dll, folder, seed):
             envs = [ref, base, new, twin] + ([checkpoint, clone] if j else [])
             fut = [pool.submit(e.step, x) for e in envs]
             data = [f.result() for f in fut]
-            equal(data[0], data[1])
+            if not j:
+                equal(data[0], data[1])
+                if ref.fingerprint() != base.fingerprint():
+                    raise RuntimeError('unshifted input differs')
+            else:
+                # Reference keeps running. Compare only the ordinary boundary.
+                for key in ('od','boundary_dwell','served','boundary_pending','interference',
+                            'columns','bins','arrived','completed_stage'):
+                    np.testing.assert_array_equal(data[0][key], data[1][key],err_msg=key)
+                for e in envs[1:]:
+                    if e.fingerprint()[3] != e.metrics()['arrived']:
+                        raise RuntimeError('unexpected background or missing completion')
             for out in data[3:]:
                 equal(data[2], out)
-            if (ref.fingerprint() != base.fingerprint()
+            if (ref.fingerprint()[0] != base.fingerprint()[0]
                     or len({e.fingerprint() for e in envs[2:]}) != 1
                     or data[0]['arrived'] != data[2]['arrived']
                     or new.fingerprint()[0] == base.fingerprint()[0]):
@@ -70,7 +81,8 @@ def verify(dll, folder, seed):
             print('verified', log[-1], flush=True)
         if new.metrics()['pending'] or not new.metrics()['done']:
             raise RuntimeError('natural settlement failed')
-        result = dict(complete=True, seed=seed, mode=7, baseline_match=True,
+        result = dict(complete=True, seed=seed, mode=7, ordinary_boundary_match=True,
+                      terminal_admission='finite', base_finite=base.metrics(),
                       saved_live_restore=True, paired_fork=True, history=log,
                       topology=new.network_digest, baseline=ref.metrics(), final=new.metrics())
         json_data(folder/'verified.json', result)

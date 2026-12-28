@@ -103,7 +103,7 @@ def build(folder):
     if not cc:
         raise RuntimeError("CXX must name the simulator compiler")
     compiler = [cc] + (["c++"] if Path(cc).name in ("zig", "zig.exe") else [])
-    macros = ["AGENTD174", "AGENTD175", *DEFINES, "AGENTD179", "REBUILD160_LATENCY_AUDIT", "AGENTD181"]
+    macros = ["AGENTD174", "AGENTD175", *DEFINES, "AGENTD179", "REBUILD160_LATENCY_AUDIT", "AGENTD181", "AGENTD181_FINITE"]
     flags = ["-std=c++17", "-O3", "-DNDEBUG", *("-D" + d for d in macros)]
     if os.name == "nt" and cc.endswith("g++.exe"):
         flags += ["-static-libgcc", "-static-libstdc++"]

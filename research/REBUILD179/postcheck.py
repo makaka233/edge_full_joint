@@ -21,6 +21,9 @@ def catalog():
     others=['audit_training','audit_main','audit_ood','audit_dev','audit_sameT',
             'audit_sameT_extended','onsets','audit_actor','credit_audit/summary']
     files=[ROOT/(tag+'.json')for tag in others]
+    files.extend([ROOT/'comparison.png',ROOT/'vectors/summary.json'])
+    vectors=read(ROOT/'vectors/summary.json')
+    check(vectors['verified'] and vectors['batches']==960,'incomplete vectors')
     check(not read(ROOT/'audit_actor.json')['unavailable'],'actor records incomplete')
     expected={'main':(11,5544),'ood':(6,3024),'dev':(12,324),'sameT':(12,324),
               'sameT_extended':(40,1080)}
@@ -56,8 +59,8 @@ def catalog():
             same(p[field],s[field])
         if i!='3':
             same(p['net'],read0('G')['net'])
-    for study in ('credit','bounds','interventions','horizons'):
-        d=ROOT/(study+'_P1')
+    for study in ('credit_P1','bounds_P1','interventions_P1','horizons_P1','recent_P1_v2'):
+        d=ROOT/study
         check(read(d/'complete.json')['complete'],study)
         files.extend(d.rglob('*.json'))
         files.extend(d.glob('*.npz'))

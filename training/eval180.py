@@ -140,7 +140,15 @@ def evaluate(args):
             raise ValueError("Invalid checkpoint location")
         weights[str(step)] = _digest(path)
         models[step] = _frozen(path, reference, args.temp)
-    dll = build_engine(output_dir=ROOT, study179=True)
+    # Keep the exact native binary used in the frozen experiment when a later
+    # simulator version is developed in the same checkout.
+    frozen = ROOT / 'agentd179_6f073c000eb4315d.dll'
+    if frozen.is_file():
+        if _digest(frozen) != '307c89395f6bff83073a2c714a6b7cbca1975c0f82b0f7b2dbbc0ff6b8a3d630':
+            raise RuntimeError('Frozen simulator checksum mismatch')
+        dll = frozen
+    else:
+        dll = build_engine(output_dir=ROOT, study179=True)
     directory.mkdir(exist_ok=False)
     git = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parents[1],
                                   text=True).strip()

@@ -83,7 +83,7 @@ def execute(args,dll,folder,sha):
             other=None
             if y is not None:
                 # Use identical latent, continuation and follow-up innovations.
-                other=_quantity(model,s,prev,seed,dict(actions=np.r_[replacement,704],z=a[tag+'_z']),n,
+                other=_quantity(model,s,prev,seed,dict(x=y,actions=np.r_[replacement,704],z=a[tag+'_z']),n,
                                 mats,archive)
                 np.testing.assert_array_equal(mats['A_stop'],y)
                 archive['alternative_prefix']=replacement

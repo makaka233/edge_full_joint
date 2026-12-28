@@ -1,5 +1,13 @@
 # Agent-D 独立研究未完成工作清单
 
+## 2026-12-28 · REBUILD180 进行中
+
+[正式协议](REBUILD180/PROTOCOL.md) · [执行记录 L053](AGENTD_EXECUTION_LOG.md) · [运行目录](../runs/results/REBUILD180/)
+
+- D01、D04、E02 已验证初版真实轨迹合法、重放与恢复。待全程审计。
+- D02、D03、D05 固定三周期从零训练，检查高维物理信息、图注意力、尾部风险、持续改进及不同训练时域的影响。
+- D06、E01、E03 待完成共同新场景 168 周期全请求评价、原始 Reward 图、物理下界、实际成本和成果归档。不得把训练趋平当作最优性证明。
+
 ## 2026-12-28 · REBUILD179 实验完成，部署性能未通过
 
 见[正式协议](REBUILD179/PROTOCOL.md)、[执行日志 L042–L052](AGENTD_EXECUTION_LOG.md)、[完整交接](REBUILD179/AI_RESEARCH_REVIEW.md)与[本机证据索引](../runs/results/REBUILD179/evidence.json)。本轮 10 个单元、33 条主评估、18 条泛化评估、A–F 和追加诊断均已完成。保留 178003 为历史参照。没有新单元达到替换标准，不自动续训。

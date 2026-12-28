@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from evaluate import AGENTS, BASE, CHECKS, DEV, MAIN, ROOT, EXTENDED
+from evaluate import AGENTS, BASE, CHECKS, DEV, MAIN, ROOT, EXTENDED, MATCHED
 
 
 sys.path.insert(0,str(ROOT))
@@ -23,9 +23,10 @@ def evaluation(name, source, step, main, registry):
     s = read(folder/'summary.json')
     cfg = s['config']
     seeds, periods = (MAIN,168) if main else (DEV,12)
+    expected_temp = (MATCHED if step==32 else None) if main else .2
     expect(cfg['seeds']==list(seeds) and cfg['step']==step and cfg['periods']==periods
            and cfg['source']==source and cfg['modes']==[7] and s['complete']
-           and not cfg['fixed'] and not cfg['reference'] and cfg['temp']==(None if main else .2)
+           and not cfg['fixed'] and not cfg['reference'] and cfg['temp']==expected_temp
            and s['weight']==sha(BASE/source/f'step_{step:04d}.pt'),name)
     expect([v['seed'] for v in s['flows']]==list(seeds),name)
     for f in s['flows']:
@@ -68,6 +69,7 @@ def main():
         v['dev'] = {k:evaluation(f'dev_{src}_{k:04d}',src,k,False,registry)
                     for k in CHECKS+EXTENDED if k<=args.limit}
         if args.limit >= 512:
+            v['early'] = evaluation(f'main_{src}_0032',src,32,True,registry)
             v['main'] = evaluation(f'main_{src}',src,512,True,registry)
             print(src,v['main'])
             for k in (1000,1280):

@@ -150,7 +150,7 @@ def render(train, results, panel, *, experiment="REBUILD180", detail=""):
     lanes = {r["length"] // r["periods"] for rows in train.values() for r in rows}
     setting = (f"每批 {next(iter(lanes))} 条轨迹 × {next(iter(periods))} 次部署。"
                if len(periods) == len(lanes) == 1 else "")
-    label(66, 155, f"{setting}每批更新 Actor 一次，使用一轮在策略样本。横轴第二行给出累计真实训练部署次数，不含评估。", 22, SOFT)
+    label(66, 155, f"{setting}每批更新 Actor 一次，使用一轮在策略样本。横轴第二行给出累计计分部署次数，不含额外承接和评估。", 22, SOFT)
     line(66, 189, RIGHT, 189, GRID)
     y = 222
     for idx, (title, note, data, h) in enumerate(panels):
@@ -188,7 +188,7 @@ def render(train, results, panel, *, experiment="REBUILD180", detail=""):
             elif dev:
                 stat = f"评估 {len(values)} 个检查点     第 {values[-1][0]} 次更新后  −{values[-1][1]:,.5f} s"
             else:
-                stat = (f"{len(rows)} 次更新   /   {rows[-1]['deployments']:,} 次真实部署"
+                stat = (f"{len(rows)} 次更新   /   {rows[-1]['deployments']:,} 次计分部署"
                         f"      末 {min(8, len(rows))} 批加权 Reward  −{aggregate(rows[-8:]):,.5f} s")
             label(RIGHT, y+7, stat, 19, SOFT, anchor="rm", limit=788)
             if not zoom and not severe:
@@ -234,7 +234,7 @@ def render(train, results, panel, *, experiment="REBUILD180", detail=""):
                             draw.polygon([pt(x, edge), pt(x-half, edge+dy), pt(x+half, edge+dy)], fill=color)
             y = y1+27
         label(LEFT-32, y+9, "Actor 更新", 18, INK, True, anchor="rm")
-        label(LEFT-32, y+40, "累计部署步", 18, SOFT, anchor="rm")
+        label(LEFT-32, y+40, "累计计分步", 18, SOFT, anchor="rm")
         for t in xticks:
             label(X(t), y+9, t, 19, INK, True, anchor="mm")
             label(X(t), y+40, f"{counts[t]:,}", 18, SOFT, anchor="mm")

@@ -56,8 +56,12 @@ def evaluation(name, source, step, main, registry):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--limit',type=int,default=512,choices=CHECKS[1:]+EXTENDED)
-    p.add_argument('--sources',nargs='+',default=AGENTS,choices=AGENTS)
+    p.add_argument('--sources',nargs='+',choices=AGENTS)
     args = p.parse_args()
+    allowed = AGENTS if args.limit <= 512 else ('G2','L2')
+    args.sources = args.sources or allowed
+    if not set(args.sources).issubset(allowed) or len(set(args.sources)) != len(args.sources):
+        p.error('Select distinct sources with the requested training length')
     results, registry, scenes = {}, {}, {}
     for src in args.sources:
         n = int(src[1])

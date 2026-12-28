@@ -1,6 +1,9 @@
 #pragma once
 #include "demand.hpp"
 #include "scenario.hpp"
+#ifdef AGENTD181
+#include "demand181.hpp"
+#endif
 #include <numeric>
 
 #if !defined(REBUILD25_ACCEPTANCE) || !defined(REBUILD29_ACCEPTANCE)
@@ -32,6 +35,10 @@ struct Frame {
 };
 
 struct Profile {
+#ifdef AGENTD181
+    int change181_mode=0;
+    std::array<double,32> undiminished181{};
+#endif
 #ifdef AGENTD179
     bool alternate179=false;
 #endif
@@ -104,6 +111,9 @@ struct Profile {
                               +frames.size()*0x9e3779b97f4a7c15ULL);
         const bool first=frames.empty();
         Frame next=first ? Frame{} : frames.back();
+#ifdef AGENTD181
+        if(!first && (change181_mode&2)) next.cpu=undiminished181;
+#endif
         for (int n=0;n<32;++n)
             if (first || random.unit()<1./24) {
                 int basis=n;
@@ -117,6 +127,13 @@ struct Profile {
             next.alpha[s]=.85+.30*random.unit();
             next.beta[s]=.90+.20*random.unit();
         }
+#ifdef AGENTD181
+        if(change181_mode&2){
+            undiminished181=next.cpu;
+            for(int n=0;n<32;++n)
+                next.cpu[n]=change181::cpu(seed, int(frames.size()), n, undiminished181[n]);
+        }
+#endif
         next.derive();
         frames.push_back(next);
     }

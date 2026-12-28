@@ -1,4 +1,7 @@
 #include "scenario.hpp"
+#ifdef AGENTD181
+#include "network181.hpp"
+#endif
 #ifdef REBUILD30_ACCEPTANCE
 #include "resource_profile.hpp"
 #endif
@@ -174,7 +177,11 @@ struct Stat {uint64_t events=0,stale=0,decisions=0,completed=0,timeouts=0;
 #ifdef REBUILD58
 #include "risk.hpp"
 #endif
+#ifdef AGENTD181
+class Engine: public Network181 {
+#else
 class Engine{
+#endif
 public:
 #ifdef REBUILD58
  RiskClock risk;
@@ -508,6 +515,10 @@ public:
 #ifdef REBUILD30_ACCEPTANCE
  resource30::Profile profile;
  void initialize_resources(uint64_t seed){
+#ifdef AGENTD181
+   reset_network181(seed, profile.change181_mode & 4);
+   for(int e=0;e<104;++e)resources[32+e].cap=BANDWIDTH[e];
+#endif
    profile.reset(seed);
    for(int i=0;i<32;++i)resources[i].cap=profile.frames.back().cpu[i];
  }
@@ -1421,7 +1432,9 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
-#ifdef AGENTD179
+#ifdef AGENTD181
+ static constexpr char snapshot_tag[16]="AGENTD181v1";
+#elif defined(AGENTD179)
  static constexpr char snapshot_tag[16]="AGENTD179v1";
 #elif defined(AGENTD174)
  static constexpr char snapshot_tag[16]="AGENTD174v1";
@@ -1640,6 +1653,9 @@ public:
    uint64_t seed,count;
    read_pod(f,seed);read_pod(f,count);
    if(seed!=profile.seed||!count||count>100000)throw runtime_error("invalid resource history");
+#ifdef AGENTD181
+   reset_network181(seed,profile.change181_mode & 4);
+#endif
    profile.reset(seed);
    while(profile.frames.size()<count)profile.advance();
 #endif

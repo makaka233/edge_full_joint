@@ -280,6 +280,23 @@ FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
 #ifdef AGENTD179
+#ifdef AGENTD181
+// Per-environment values. No process-global topology changes or route caches.
+FAST_API int agentd181_network(void* x,double* links,size_t n,double* paths,size_t length){
+ if(!x || !paths || !links || n!=104*3 || length!=32*32*104)return -1;
+ const auto& a=static_cast<simulation::Environment*>(x)->engine;
+ for(int e=0;e<104;++e){
+    links[3*e]=a.endpoints181[e][0];
+    links[3*e+1]=a.endpoints181[e][1];
+    links[3*e+2]=a.resources[32+e].cap;
+    if(links[3*e+2]!=a.BANDWIDTH[e])return -2;
+ }
+ std::fill_n(paths,length,0.);
+ for(int i=0;i<32;++i)for(int j=0;j<32;++j)
+    for(int h=0;h<a.ROUTE_L[i][j];++h)paths[(32*i+j)*104+a.ROUTE[i][j][h]]+=1.;
+ return 0;
+}
+#endif
 FAST_API int agentd179_configure(void* x,int scenario){
  if(!x)return -1;
  try{static_cast<simulation::Environment*>(x)->configure179(scenario);return 0;}

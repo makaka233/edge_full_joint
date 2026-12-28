@@ -186,7 +186,9 @@ class Environment {
 #endif
 
     bool generate(Input& x) {
-#ifdef AGENTD179
+#ifdef AGENTD181
+        if(scenario179&1)change181::remap(seed,x.t,int(x.user),x.access,x.service);
+#elif defined(AGENTD179)
         // Exogenous, policy-independent mark changes. Device types and sites
         // stay fixed. A human's assigned subset stays fixed across requests.
         if((scenario179==1 || scenario179==3) && x.service<5){
@@ -336,11 +338,20 @@ public:
 #ifdef AGENTD179
     int scenario179=0;
     void configure179(int scenario) {
+#ifdef AGENTD181
+        if(scenario<0 || scenario>7 || engine.now!=0. || engine.layout_ready)
+            throw logic_error("invalid 181 initial scene");
+        scenario179=scenario;
+        generator.burst179=false;
+        engine.profile.alternate179=false;
+        engine.profile.change181_mode=scenario;
+#else
         if(scenario<0 || scenario>3 || engine.now!=0. || engine.layout_ready)
             throw logic_error("scenario must be fixed at initialization");
         scenario179=scenario;
         generator.burst179=scenario==3;
         engine.profile.alternate179=scenario>=2;
+#endif
         engine.initialize_resources(seed);
     }
     void shorten179(int endpoint) {
@@ -477,7 +488,7 @@ public:
     void write_remaining(double* out) const {
         for(int v=0;v<32;++v)*out++=remaining(engine.resources[v],engine.now)/engine.resources[v].cap;
         for(int v=0;v<32;++v)*out++=max(0.,engine.inflight_cpu_work[v])/engine.resources[v].cap;
-        for(int e=0;e<104;++e)*out++=remaining(engine.resources[32+e],engine.now)/BANDWIDTH[e];
+        for(int e=0;e<104;++e)*out++=remaining(engine.resources[32+e],engine.now)/engine.resources[32+e].cap;
     }
 
 #ifdef AGENTD173

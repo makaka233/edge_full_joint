@@ -33,9 +33,9 @@ def snapshot_sources():
 
 
 class Trial:
-    def __init__(self, seed, variant):
+    def __init__(self, seed, variant, factory=Actor):
         torch.manual_seed(seed)
-        self.net = Actor(variant)
+        self.net = factory(variant)
         self.k = 0
         self.opt = torch.optim.Adam([
             dict(params=[self.net.base], lr=.16),
@@ -86,7 +86,8 @@ class Trial:
         for group, lr in zip(self.opt.param_groups, (.16, .0015)):
             group['lr'] = lr * temp
             active = [p for p in group['params'] if p.grad is not None]
-            norm = torch.linalg.vector_norm(torch.cat([p.grad.flatten() for p in active]))
+            norm = (torch.linalg.vector_norm(torch.cat([p.grad.flatten() for p in active]))
+                    if active else torch.zeros(()))
             if not torch.isfinite(norm):
                 raise FloatingPointError('invalid gradient')
             norms.append(float(norm))
@@ -113,19 +114,19 @@ HORIZON = 3
 BLOCKS = 4
 
 
-def iterate(trial, dll, folder, args, live=None, previous=None):
+def iterate(trial, dll, folder, args, live=None, previous=None, *, world=World, experiment=180):
     start = monotonic()
     step = trial.k+1
     stream, offset = divmod(step-1, BLOCKS)
-    scene = uniform_seed(180, args.seed, stream, 0)
+    scene = uniform_seed(experiment, args.seed, stream, 0)
     # A separate copy keeps running past the scored branch endpoint. Its
     # identity is chosen before the four paths, never by performance.
     block = dict(start=HORIZON*offset, limit=HORIZON*BLOCKS, h=HORIZON,
-                 carrier=uniform_seed(180, args.seed, step, 1)%4 if offset+1<BLOCKS else None)
+                 carrier=uniform_seed(experiment, args.seed, step, 1)%4 if offset+1<BLOCKS else None)
     if offset == 0:
         if live is not None or previous is not None:
             raise ValueError('old state at cold start')
-        live = World(dll, scene, block['limit'])
+        live = world(dll, scene, block['limit'])
     with live:
         tracks, nxt, carry, audit = rollout(trial.net, dll, args.seed, step, block, live, previous)
     collection = monotonic()-start

@@ -19,6 +19,7 @@ def read(name):
 def load_panels():
     a = read('audit_0512_G1_L1_G2_L2.json')
     b = read('audit_1280_G2_L2.json')
+    matched = read('matched_0768.json')
     if a['input_signatures'] != b['input_signatures']:
         raise ValueError('different evaluation inputs')
     rows = {}
@@ -27,6 +28,10 @@ def load_panels():
         if name.endswith('2'):
             if b[name]['early']!=values[32] or b[name]['main']!=values[512]:
                 raise ValueError(name)
+            for k in (32,512):
+                if matched[name][str(k)]['mean_s']!=values[k]['mean_s']:
+                    raise ValueError('unmatched anchor')
+            values.update({k:matched[name][str(k)] for k in (128,256,768)})
             values.update({k:b[name][f'main_{k}'] for k in (1000,1280)})
         rows[name] = values
     ns = {v['n'] for row in rows.values() for v in row.values()}
@@ -36,7 +41,7 @@ def load_panels():
 
 
 def render(rows,n):
-    w,h=1650,1090
+    w,h=1650,1510
     im=Image.new('RGB',(w*SCALE,h*SCALE),'white')
     d=ImageDraw.Draw(im)
     def xy(x,y): return round(x*SCALE),round(y*SCALE)
@@ -52,7 +57,7 @@ def render(rows,n):
     data={key:training(key) for key in ('G2','L2')}
     if any(len(r)!=1280 for r in data.values()):
         raise ValueError('incomplete training')
-    # Nonoverlapping windows. No drawing connections across checkpoints in the test panel.
+    # Nonoverlapping windows. Each evaluation point is a full independent replay.
     steps=list(range(32,1281,32))
     series={k:[aggregate(r[i-32:i]) for i in steps] for k,r in data.items()}
     def tr(v): return v/.30 if v<=.30 else 1+math.log10(v/.30)
@@ -78,21 +83,44 @@ def render(rows,n):
             d.ellipse((xy(x-3,y-3),xy(x+3,y+3)),fill=color)
     text(62,580,'纵轴为负时延（秒），−0.30 秒以下为对数刻度。横轴为更新次数，每点汇总不重叠的 32 批，按请求量加权。',20,SOFT)
     line(62,617,1588,617)
-    text(62,662,'02   独立长流评价',28,INK,True)
-    text(1588,662,f'每格均为相同的 {n:,} 个请求。时延越低越好。',21,SOFT,anchor='rm')
-    text(66,716,'模型',20,SOFT,True)
-    for i,k in enumerate((32,512,1000,1280)):
-        text(460+315*i,716,f'第 {k:,} 次更新后',21,SOFT,True,'mm')
+    text(62,662,'02   第 128 次更新以后的长流时延',28,INK,True)
+    text(1588,662,'单位为毫秒，越低越好。每个点均为独立实测，连线仅标明相邻观测。',21,SOFT,anchor='rm')
+    marks = (128,256,512,768,1000,1280)
+    means = [[1000*rows[key][k]['mean_s'] for k in marks] for key in data]
+    lo=10*math.floor((min(map(min,means))-2)/10)
+    hi=10*math.ceil((max(map(max,means))+2)/10)
+    def X2(k): return 178+(1558-178)*(k-128)/(1280-128)
+    def Y2(v): return 720+244*(hi-v)/(hi-lo)
+    for v in range(lo,hi+1,10*max(1,math.ceil((hi-lo)/70))):
+        line(169,Y2(v),1569,Y2(v))
+        text(143,Y2(v),str(v),18,SOFT,anchor='rm')
+    for k in marks:
+        line(X2(k),715,X2(k),968,'#EEF2F6')
+        text(X2(k),991,f'{k:,}',18,SOFT,anchor='mm')
+    for j,(key,ys) in enumerate(zip(data,means)):
+        color=COLORS[j]
+        text(54,790+j*35,key,21,color,True)
+        for i,v in enumerate(ys):
+            x,y=X2(marks[i]),Y2(v)
+            if i:
+                line(X2(marks[i-1]),Y2(ys[i-1]),x,y,color,3)
+            d.ellipse((xy(x-6,y-6),xy(x+6,y+6)),fill=color)
+    line(62,1037,1588,1037)
+    text(62,1082,'03   全部长期评价',28,INK,True)
+    text(1588,1082,f'每格均为相同的 {n:,} 个请求。第 128、256、768 次为补测。',21,SOFT,anchor='rm')
+    text(66,1136,'模型',20,SOFT,True)
+    for i,k in enumerate((32,*marks)):
+        text(349+191*i,1136,f'第 {k:,} 次',20,SOFT,True,'mm')
     for i,(key,values) in enumerate(rows.items()):
-        y=769+i*55
+        y=1189+i*55
         line(62,y-26,1588,y-26)
         text(68,y,key+'    '+('图注意力' if key.startswith('G') else '共享系数'),22,COLORS[i%2],True)
-        for j,k in enumerate((32,512,1000,1280)):
-            s='未安排' if k not in values else f"{values[k]['mean_s']*1000:,.2f} ms   /   {values[k]['severe']} 次"
-            text(460+j*315,y,s,22,INK if k in values else SOFT,False,'mm')
-    line(62,972,1588,972)
-    text(62,1008,'各格为全请求平均端到端时延 / 周期末积压过万次数。每个检查点均含 3 个场景 × 168 周期，最后自然结清。',20,SOFT)
-    text(62,1048,'第 32 次沿用第 512 次的评估温度。其余使用各检查点实际推理温度。训练轨迹、开发集与独立评价分别统计。',20,SOFT)
+        for j,k in enumerate((32,*marks)):
+            s='未安排' if k not in values else f"{values[k]['mean_s']*1000:,.2f}  /  {values[k]['severe']}"
+            text(349+j*191,y,s,20,INK if k in values else SOFT,False,'mm')
+    line(62,1392,1588,1392)
+    text(62,1428,'各格为全请求平均端到端时延（毫秒） / 周期末积压过万次数。每个检查点均含 3 个场景 × 168 周期，最后自然结清。',20,SOFT)
+    text(62,1468,'第 32 至 768 次统一采用第 512 次的温度。第 1,000 和 1,280 次保留各自实际推理温度。训练轨迹与独立评价分别统计。',20,SOFT)
     return im.resize((w,h),Image.Resampling.LANCZOS)
 
 

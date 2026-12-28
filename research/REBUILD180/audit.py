@@ -8,7 +8,10 @@ import statistics
 
 import numpy as np
 
-from evaluate import SOURCES, SEEDS, STEPS, MAIN, HARD, BASE
+if __package__:
+    from .evaluate import SOURCES, SEEDS, STEPS, MAIN, HARD, BASE
+else:
+    from evaluate import SOURCES, SEEDS, STEPS, MAIN, HARD, BASE
 
 
 def read(path):

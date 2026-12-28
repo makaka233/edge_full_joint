@@ -93,7 +93,7 @@ def symlog(delay):
     return delay / 0.25 if delay <= 0.25 else 1 + math.log10(delay / 0.25)
 
 
-def render(train, results, panel):
+def render(train, results, panel, *, experiment="REBUILD180", detail=""):
     colors = dict(zip(train, COLORS))
     longest = max(train.values(), key=len)
     n = len(longest)
@@ -117,7 +117,7 @@ def render(train, results, panel):
     ]
     if results:
         horizons = "、".join(str(v) for v in sorted(set(k[0] for k in panel.values())))
-        panels.append(("04   共同场景评估", f"每点汇总同一组 {len(panel)} 条 {horizons} 周期评估流。自然结清后按请求量加权，纵轴刻度同图 01。", val, 230))
+        panels.append(("04   共同场景评估", f"每点汇总同一组 {len(panel)} 条 {horizons} 周期评估流。{detail}自然结清后按请求量加权，纵轴刻度同图 01。", val, 230))
     table_h = math.ceil(len(steps) / 9) * (40 * (1 + len(results)) + 22)
     height = 222 + sum(134 + len(data)*(h+70) for _, _, data, h in panels) + table_h + 74
     im = Image.new("RGB", (W * SCALE, height * SCALE), "white")
@@ -142,7 +142,7 @@ def render(train, results, panel):
     def X(step):
         return LEFT + (RIGHT-LEFT) * step / n
 
-    label(66, 43, "Agent-D   /   REBUILD180", 24, COLORS[0], True)
+    label(66, 43, "Agent-D   /   " + experiment, 24, COLORS[0], True)
     label(RIGHT, 43, "真实物理仿真    ·    从零训练", 22, SOFT, anchor="rm")
     label(64, 101, "部署策略的 Reward 变化", 43, INK, True)
     label(RIGHT, 101, "Reward = −全请求平均端到端时延（秒）     越接近 0 越好", 25, INK, anchor="rm")

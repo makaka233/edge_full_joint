@@ -115,6 +115,9 @@ def start(args):
     return folder
 
 def main(argv=None):
+    if argv and argv[0]=='census':
+        from training.cold192 import main as census
+        return census(argv[1:])
     if argv and argv[0]=='targeted':
         from training.targeted192 import main as test_cases
         return test_cases(argv[1:])

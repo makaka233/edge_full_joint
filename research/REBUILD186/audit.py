@@ -282,7 +282,7 @@ def training(source, limit, block_size, verify, registry):
                             branch_ms=[[1000*v for v in r['individual']] for r in rows]))
 
 
-def flow(folder, f, periods, registry, table):
+def flow(folder, f, periods, registry, table, fixed=False):
     sid = f['seed']
     require(f['mode'] == MODE and f['periods'] == periods and f['path'] == f'm{MODE}_s{sid}.jsonl', folder)
     path = folder/f['path']
@@ -295,13 +295,19 @@ def flow(folder, f, periods, registry, table):
     factor = table[np.array(rows[0]['stage_kernel'])[:, None], np.array(rows[0]['host_model'])[None, :]]
     require(factor.shape == (22, 32) and hashlib.sha256(factor.tobytes()).hexdigest() == f['factor'], path)
     replicas, expected = 0, 0.
+    choices = rows[:4] if fixed else rows
     for j, r in enumerate(rows):
-        require(r['index'] == j and r['seed'] == sid and r['mode'] == MODE and not r['reused']
+        require(r['index'] == j and r['seed'] == sid and r['mode'] == MODE
+                and r['reused'] == (fixed and j >= 4)
                 and r['done'] == (j == periods-1) and r['draw'] == draw_seed(sid, j, 3)
                 and r['factor'] == f['factor'] and r['network'] == f['network']
-                and all(r[k] == rows[0][k] for k in ('workers', 'stage_kernel', 'host_model'))
-                and r['logz'] == 0 and math.isfinite(r['conditional_logp']) and 0 <= r['replay'] <= 1.e-7,
-                (path, j))
+                and all(r[k] == rows[0][k] for k in ('workers', 'stage_kernel', 'host_model')), (path, j))
+        if r['reused']:
+            require(r['x_hex'] == rows[3]['x_hex']
+                    and not {'logz', 'conditional_logp', 'forced', 'replay'}.intersection(r), (path, j, 'reuse'))
+        else:
+            require(r['logz'] == 0 and math.isfinite(r['conditional_logp'])
+                    and 0 <= r['replay'] <= 1.e-7, (path, j, 'policy'))
         signature.update((' '.join(str(r[k]) for k in ('seed', 'mode', 'index', 'draw', 'fingerprint',
                                                        'arrived', 'frame', 'network', 'factor'))+'\n').encode())
         x = np.unpackbits(np.frombuffer(bytes.fromhex(r['x_hex']), np.uint8)).reshape(22, 32)
@@ -328,10 +334,11 @@ def flow(folder, f, periods, registry, table):
             and close(sum(r['tail_s'] for r in rows), f['tail_s'])
             and max(r['pending'] for r in rows) == f['peak']
             and sum(r['pending'] > 10000 for r in rows) == f['severe']
-            and sum(r['forced'] for r in rows) == f['forced']
-            and max(r['replay'] for r in rows) == f['replay'] and f['decisions'] == periods
-            and f['forced']+f['active'] == periods and math.isclose(replicas/periods, f['mean_k']), path)
+            and sum(r['forced'] for r in choices) == f['forced']
+            and max(r['replay'] for r in choices) == f['replay'] and f['decisions'] == len(choices)
+            and f['forced']+f['active'] == len(choices) and math.isclose(replicas/periods, f['mean_k']), path)
     return dict(seed=sid, n=f['n'], mean_ms=1000*residence/f['n'], inputs=f['inputs'],
+                first_four_sha256=hashlib.sha256(b''.join(bytes.fromhex(r['x_hex']) for r in rows[:4])).hexdigest(),
                 selected_factor=math.fsum(r['selected_factor_sum'] for r in rows)/replicas,
                 matched_uniform_factor=expected/replicas, peak=f['peak'], severe=f['severe'],
                 cpu_wait_s=math.fsum(r['cpu_wait_s'] for r in rows),
@@ -347,8 +354,8 @@ def panel(folder, result, step, tag, registry):
         require(seeds == SEEDS['dev' if tag == 'dev' else 'main']
                 and periods == (12 if tag == 'dev' else 168), folder)
     require(report['complete'] and cfg['command'] == 'evaluate186' and cfg['run'] == folder.name
-            and cfg['source'] == source and cfg['step'] == step and not cfg['fixed']
-            and cfg['modes'] == [MODE] and cfg['ablate'] == (tag if tag not in SEEDS else 'none')
+            and cfg['source'] == source and cfg['step'] == step and cfg['fixed'] == (tag == 'fixed')
+            and cfg['modes'] == [MODE] and cfg['ablate'] == ('none' if tag in SEEDS or tag == 'fixed' else tag)
             and report['temperature'] == 1. and cfg['temp'] in (None, 1.)
             and report['variant'] == result['variant'] and report['dll_sha256'] == result['dll_sha256']
             and report['training_version'] == result['version']
@@ -359,7 +366,7 @@ def panel(folder, result, step, tag, registry):
     snapshot = [json.loads(v) for v in (folder/'flows.jsonl').read_text('utf8').splitlines()]
     require(sorted(snapshot, key=lambda v: v['seed']) == flows, folder)
     table = catalog(report)
-    by_flow = [flow(folder, f, periods, registry, table) for f in flows]
+    by_flow = [flow(folder, f, periods, registry, table, cfg['fixed']) for f in flows]
     n = sum(f['n'] for f in flows)
     total = math.fsum(f['request_s'] for f in flows)
     require(n == a['count'] == a['n'] and math.isclose(total, a['request_s'])
@@ -371,7 +378,8 @@ def panel(folder, result, step, tag, registry):
     return dict(**a, step=step, name=folder.name, periods=periods, individual=by_flow,
                 cpu_wait_ms=1000*sum(f['cpu_wait_s'] for f in by_flow)/n,
                 wire_wait_ms=1000*sum(f['wire_wait_s'] for f in by_flow)/n,
-                weight=report['weight'], severe_rate=a['severe']/a['decisions'])
+                weight=report['weight'], fixed=cfg['fixed'], boundaries=periods*len(flows),
+                severe_rate=a['severe']/(periods*len(flows)))
 
 
 def evaluations(result, args, registry):
@@ -392,9 +400,13 @@ def evaluations(result, args, registry):
     if args.ablations and result['variant'] == 'graph':
         require(limit == result['planned'], 'Ablations require the final checkpoint')
         result['ablations'] = {}
-        for tag in ('uniform', 'identity', 'graph', 'history', 'prefix'):
+        for tag in ('uniform', 'identity', 'graph', 'history', 'prefix', 'fixed'):
             k = 0 if tag == 'uniform' else limit
             result['ablations'][tag] = panel(ROOT/f'{tag}_{source}_{k:04d}', result, k, tag, registry)
+        fixed = result['ablations']['fixed']
+        require([v['first_four_sha256'] for v in fixed['individual']] ==
+                [v['first_four_sha256'] for v in result['main'][-1]['individual']],
+                f'{source}: fixed comparison must begin with identical choices')
 
 
 def comparisons(runs):

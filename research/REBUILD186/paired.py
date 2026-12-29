@@ -25,7 +25,7 @@ MODE = 8
 SEEDS = (186921, 186922, 186923)
 PERIODS = 168
 STEPS = (32, 512, 1024, 1536)
-TAGS = ('uniform', 'identity', 'graph', 'history', 'prefix')
+TAGS = ('uniform', 'identity', 'graph', 'history', 'prefix', 'fixed')
 INPUTS = ('seed', 'mode', 'index', 'draw', 'fingerprint', 'arrived', 'frame', 'network', 'factor')
 PARTS = ('cpu_ms', 'wire_ms', 'access_ms', 'cpu_excess_ms', 'wire_excess_ms', 'tail_ms')
 VERSION_KEYS = ('dll_sha256', 'manifest_sha256', 'table_sha256', 'queue_definition', 'served_definition',
@@ -59,6 +59,7 @@ class Point:
     parts: tuple
     pending: int              # before settlement, including on the last step
     prior: int                # at the beginning of the period
+    deployment: str           # hash of packed binary matrix, used to verify the fixed control
 
     @property
     def severe(self):
@@ -69,11 +70,15 @@ class Point:
         return not self.severe and self.cost < self.n
 
     @property
+    def normal_300(self):
+        return self.pending <= 300 and self.cost < self.n
+
+    @property
     def ms(self):
         return 1000*self.cost/self.n
 
 
-def flow(folder, spec, periods, external):
+def flow(folder, spec, periods, external, fixed=False):
     seed = spec['seed']
     path = folder/f'm{MODE}_s{seed}.jsonl'
     data = read(path)
@@ -91,7 +96,12 @@ def flow(folder, spec, periods, external):
         fingerprint.update((' '.join(map(str, tokens))+'\n').encode())
         require(r['seed'] == seed and r['mode'] == MODE and r['index'] == index and r['draw'] == draw
                 and r['network'] == spec['network'] and r['factor'] == spec['factor']
-                and not r['reused'] and 0 <= r['replay'] <= 1.e-7, (path, index, 'stimulus'))
+                and r['reused'] == (fixed and index >= 4), (path, index, 'stimulus'))
+        matrix = digest(bytes.fromhex(r['x_hex']))
+        if r['reused']:
+            require(matrix == rows[3].deployment and 'replay' not in r, (path, index, 'fixed matrix'))
+        else:
+            require(0 <= r['replay'] <= 1.e-7, (path, index, 'policy'))
         n = r['arrived']-arrivals
         parts = (*r['parts'], r['cpu_wait_s'], r['wire_wait_s'], r['tail_s'])
         total += r['request_s']
@@ -104,9 +114,10 @@ def flow(folder, spec, periods, external):
                 and equal(math.fsum(r['parts']), r['request_s'])
                 and equal(total, r['cumulative_delay_s']+r['outstanding_age_s']),
                 (path, index, 'population or area'))
-        rows.append(Point(seed, index, n, r['request_s'], parts, r['pending'], pending))
+        rows.append(Point(seed, index, n, r['request_s'], parts, r['pending'], pending, matrix))
         arrivals, completed, pending = r['arrived'], r['completed'], r['pending']
-    require(len(rows) == periods and arrivals == completed == spec['completed'] == spec['count'] == spec['n']
+    require(len(rows) == periods and spec['decisions'] == (4 if fixed else periods)
+            and arrivals == completed == spec['completed'] == spec['count'] == spec['n']
             and fingerprint.hexdigest() == spec['inputs'] and equal(total, spec['request_s'])
             and equal(total/arrivals, spec['mean_s'])
             and max(p.pending for p in rows) == spec['peak'] and sum(p.severe for p in rows) == spec['severe']
@@ -157,7 +168,8 @@ def panel(source, train, tag, step, external):
     require(meta['complete'] and cfg['command'] == 'evaluate186' and cfg['run'] == name
             and cfg['source'] == source and cfg['step'] == step and cfg['periods'] == PERIODS
             and cfg['modes'] == [MODE] and cfg['seeds'] == list(SEEDS)
-            and cfg['ablate'] == ('none' if tag == 'main' else tag) and not cfg['fixed']
+            and cfg['ablate'] == ('none' if tag in ('main', 'fixed') else tag)
+            and cfg['fixed'] == (tag == 'fixed')
             and cfg['temp'] in (None, 1.) and meta['temperature'] == 1.
             and meta['variant'] == train['config']['variant'] and meta['training_version'] == train['version']
             and all(meta[key] == train[key] for key in VERSION_KEYS)
@@ -169,7 +181,7 @@ def panel(source, train, tag, step, external):
     observations = []
     detail = {}
     for spec in flows:
-        points = flow(folder, spec, PERIODS, external)
+        points = flow(folder, spec, PERIODS, external, cfg['fixed'])
         observations.extend(points)
         detail[str(spec['seed'])] = dict(inputs=spec['inputs'], sha256=spec['sha256'],
                                         totals=aggregate(points), recovery=outages(points))
@@ -179,7 +191,8 @@ def panel(source, train, tag, step, external):
             and math.isclose(full['ms'], expected['mean_s']*1000, rel_tol=3e-8)
             and all(equal(full[k], v) for k, v in zip(PARTS[:3], expected['parts_ms']))
             and full['severe'] == expected['severe'] and full['peak'] == expected['peak'], name)
-    evidence = dict(source=source, step=step, intervention=cfg['ablate'], seed=train['config']['seed'],
+    evidence = dict(source=source, step=step, intervention='fixed' if cfg['fixed'] else cfg['ablate'],
+                    seed=train['config']['seed'],
                     weight=meta['weight'], summary_sha256=digest(raw), version=meta['training_version'],
                     all=full, by_flow=detail)
     return name, observations, evidence
@@ -226,6 +239,11 @@ def compare(kind, ref, cand, panels):
     require(all((a.seed,a.index,a.n) == (b.seed,b.index,b.n) for a,b in rows), (ref, cand))
     n = sum(a.n for a,b in rows)
     normal = [(a,b) for a,b in rows if a.normal and b.normal]
+    normal_300 = [(a,b) for a,b in rows if a.normal_300 and b.normal_300]
+    if kind == 'dynamic_vs_fixed':
+        require(all(a.deployment == b.deployment and equal(a.cost,b.cost)
+                    and a.pending == b.pending for a,b in rows if a.index < 4),
+                (ref, cand, 'fixed control prefix mismatch'))
     rest = [(a,b) for a,b in rows if not (a.normal and b.normal)]
     all_rows, common, excluded = (contrast(group, n) for group in (rows, normal, rest))
     require(equal(all_rows['gain_ms'], math.fsum(q['contributed_gain_ms']
@@ -238,8 +256,11 @@ def compare(kind, ref, cand, panels):
         items = list(group)
         count = sum(a.n for a,b in items)
         by_flow[str(seed)] = dict(all=contrast(items, count),
-                                 common_normal=contrast([(a,b) for a,b in items if a.normal and b.normal], count))
+                                 common_normal=contrast([(a,b) for a,b in items if a.normal and b.normal], count),
+                                 common_normal_300=contrast([(a,b) for a,b in items
+                                                             if a.normal_300 and b.normal_300], count))
     return dict(kind=kind, reference=ref, candidate=cand, all=all_rows, common_normal=common,
+                common_normal_300=contrast(normal_300,n),
                 other=excluded, by_flow=by_flow, largest_by_absolute_contribution=largest,
                 largest_by_absolute_period_ms=extreme(max(rows,key=lambda ab:abs(ab[0].ms-ab[1].ms)),n),
                 top5_net_contribution_ms=math.fsum(t['contributed_gain_ms'] for t in largest),
@@ -247,9 +268,10 @@ def compare(kind, ref, cand, panels):
                                      if absolute else None))
 
 
-def stable_subset(names, panels):
+def stable_subset(names, panels, strict=False):
     """Use the same interval set at every checkpoint to detect diagnostic sample drift."""
-    mask = [all(p.normal for p in r) for r in zip(*(panels[s] for s in names), strict=True)]
+    mask = [all(p.normal_300 if strict else p.normal for p in r)
+            for r in zip(*(panels[s] for s in names), strict=True)]
     return dict(periods=sum(mask), by_panel={s: aggregate([p for p, keep in zip(panels[s], mask) if keep])
                                              for s in names})
 
@@ -273,7 +295,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sources', nargs='+', choices=['G1','T1','G2','T2'], default=['G1','T1','G2','T2'])
     p.add_argument('--steps', type=int, nargs='+', choices=STEPS, default=list(STEPS))
-    p.add_argument('--ablations', action='store_true', help='Require all five G interventions')
+    p.add_argument('--ablations', action='store_true', help='Require all six G interventions, including fixed')
     p.add_argument('--tag', help='Optional suffix for a separate JSON output')
     args = p.parse_args()
     steps = sorted(args.steps)
@@ -317,7 +339,8 @@ def main():
                     missing.append(expected)
                     continue
                 ref = add(source, tag, step, train)
-                pairs.append(('full_vs_intervention', ref, names[-1]))
+                kind = 'dynamic_vs_fixed' if tag == 'fixed' else 'full_vs_intervention'
+                pairs.append((kind, ref, names[-1]))
     require(len(set(train_seeds.values())) == len(train_seeds), 'duplicated training seeds')
     if args.ablations:
         require(not missing, f'missing interventions: {missing}')
@@ -336,19 +359,22 @@ def main():
         gain='Positive = reference minus candidate. gain_pct uses reference cost. better_fraction '
              'counts strict period wins. Contributions divide by all arrivals of the parent comparison.',
         normal='Both pre-drain boundary populations <= 10,000 and both period costs < 1 second per '
-               'new arrival. A diagnostic, not an alternate objective. Null means empty subset.',
+               'new arrival. The 300 sensitivity keeps the same cost test. Null means empty subset.',
         recovery='Indices start at zero. Severe means >10,000 pending before settlement. Nonsevere '
                  'does not imply an empty queue. Missing follow-up is censored. Settlement alone is not recovery.',
         persistence='Fixed normal masks use the intersection across the indicated main checkpoints. '
                     'Severe transitions follow each (seed, period) over selected checkpoints, distinct '
                     'from recovery within a stream. Periods are not independent replicates.',
-        interventions='The uniform reference uses the initial checkpoint. Other interventions use '
-                      'the final checkpoint. A frozen intervention does not establish training causality.')
+        interventions='Uniform uses the initial checkpoint. Other interventions use the final checkpoint. '
+                      'Fixed holds deployment four through the end of each stream. Its comparison measures '
+                      'the cost of holding that particular matrix, not the best possible static policy.')
     report = dict(config=vars(args), script_sha256=digest(Path(__file__).read_bytes()), physical=physical,
                   matched_periods=len(external), panels=proof, missing_interventions=missing,
                   comparisons=comparisons, normal_across_steps={s:stable_subset(v,panels) for s,v in groups.items()},
                   severe_transitions={s:checkpoints(v,panels) for s,v in groups.items()},
-                  normal_across_all_main=stable_subset(main_names,panels), notes=notes)
+                  normal_across_all_main=stable_subset(main_names,panels),
+                  normal_300_across_steps={s:stable_subset(v,panels,True) for s,v in groups.items()},
+                  normal_300_across_all_main=stable_subset(main_names,panels,True), notes=notes)
     text = json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2)
     suffix = '_'.join([*args.sources, *(str(k) for k in steps)])
     if args.ablations:

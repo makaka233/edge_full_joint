@@ -29,7 +29,7 @@ def test_bracket():
 def test_source_indices():
     data=[json.dumps(dict(update=i,pair=[dict(severe=[i in [385,400,511,512]])]))+'\n'
           for i in range(1,LAST+2)]
-    sick,ctrl=plan(data)
+    sick,ctrl=plan([line.encode() for line in data])
     assert sick==[385,400,511]
     assert len(ctrl)==len(set(ctrl))==12 and min(ctrl)>385 and max(ctrl)<511
     assert not set(ctrl).intersection(sick)

@@ -26,6 +26,10 @@ def close(a, b):
     return math.isclose(a, b, rel_tol=3e-8, abs_tol=1e-4)
 
 
+def draw_seed(seed, index, purpose):
+    return int(np.random.SeedSequence((182, seed, index, purpose)).generate_state(1)[0])
+
+
 def batch(row, path, stream_factors, signature, carry=None):
     """Additional 182 checks beyond 180's matrix, sequence, costs and settlement audit."""
     k = row['step']
@@ -96,7 +100,8 @@ def training(source, limit, scenes, signatures):
     cfg = meta['config']
     expect(cfg['command'] == 'train182' and cfg['run'] == source and cfg['seed'] == seed and cfg['mode'] == 7
            and cfg['variant'] == VARIANTS[source[0]] and 0 < limit <= cfg['updates'] <= 1280
-           and len(meta['scenes']) == (cfg['updates']+3)//4
+           and meta['initial_seed'] == draw_seed(seed, 0, 2)
+           and meta['scenes'] == [draw_seed(seed, i, 0) for i in range((cfg['updates']+3)//4)]
            and meta['scenes'] == scenes.setdefault(seed, meta['scenes']), source)
     # Only parse the requested complete prefix, even if the trainer is appending.
     with (folder/'updates.jsonl').open(encoding='utf8') as f:
@@ -105,6 +110,10 @@ def training(source, limit, scenes, signatures):
     for k, row in enumerate(rows, 1):
         expect(row['trace'] == f'episode_{k:04d}.npz'
                and row['checkpoint'] == f'step_{k:04d}.pt'
+               and row['block']['carrier'] == (draw_seed(seed, k, 1) % 4 if k % 4 else None)
+               and math.isclose(row['temperature'], .18+.82*math.exp(-(k-1)/55.))
+               and all(math.isfinite(z) for z in (*row['raw_norm'], *row['learning_rates'],
+                                                  row['displacement'], row['adv_rms']))
                and row['seed'] == meta['scenes'][(k-1)//4], (source, k))
     previous = ledger.BASE
     try:
@@ -138,7 +147,7 @@ def flow(folder, f, periods, registry):
     h, area = hashlib.sha256(), 0.
     for j, v in enumerate(rows):
         where = (path, j)
-        draw = int(np.random.SeedSequence((182, seed, j, 3)).generate_state(1)[0])
+        draw = draw_seed(seed, j, 3)
         expect(v['index'] == j and v['seed'] == seed and v['mode'] == 7 and not v['reused']
                and v['done'] == (j == periods-1) and v['draw'] == draw
                and v['factor'] == f['factor'] and v['network'] == f['network']
@@ -186,7 +195,8 @@ def panel(source, tag, step, registry):
            and cfg['source'] == source and cfg['step'] == step and not cfg['fixed']
            and cfg['seeds'] == list(seeds) and cfg['periods'] == periods and cfg['modes'] == [7]
            and cfg['ablate'] == ablate and cfg['temp'] == temp
-           and (temp is None or math.isclose(s['temperature'], temp, abs_tol=1e-7))
+           and math.isclose(s['temperature'], (.18+.82*math.exp(-step/55.) if temp is None else temp),
+                            abs_tol=1e-7)
            and s['weight'] == sha(BASE/source/f'step_{step:04d}.pt')
            and [r['seed'] for r in flows] == list(seeds), name)
     entries = [json.loads(line) for line in (folder/'flows.jsonl').read_text('utf8').splitlines()]
@@ -205,6 +215,7 @@ def panel(source, tag, step, registry):
                    for key in ('forced', 'active', 'decisions', 'severe')), name)
     # Quantile bins are only present in the original evaluator. Do not average flow quantiles.
     return dict(**a, name=name, weight=s['weight'], temperature=s['temperature'],
+                percentile_source='pooled evaluator histogram, not recomputed from individual bins',
                 reward_s=-total/n, individual_ms=[1000*v['mean_s'] for v in flows],
                 individual_severe=[v['severe'] for v in flows], inputs=[v['inputs'] for v in flows],
                 inference_ms=1000*a['inference_s']/a['decisions'])

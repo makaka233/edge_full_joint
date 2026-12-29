@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["loginlinear"]:
+            from training.loginlinear192 import main as loginlinear192
+            return loginlinear192(entry[2:])
         if entry[1:2] == ["neteffect"]:
             from training.neteffect192 import main as neteffect192
             return neteffect192(entry[2:])

@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L098**　[同臂真实分叉](../../runs/results/REBUILD192/stopcase_a/summary.json)与[486 条结清分支](../../runs/results/REBUILD192/complement_a/summary.json)证明单改停止不够。覆盖后某些高负荷行概率已近零，且双位置共同改变才可能改善。参见[请求长尾](TAIL_COST.md)、[风险分母](AFTER_ENTRY.md)、[阶段覆盖](CATEGORY.md)及 [H9 开发方案](H9.md)。
+
 **L097**　[逐系统归一化对照](../../runs/results/REBUILD192/weighttest_b/summary.json)方向对后继系统的影响集中在少数源批。[H8 风险路径](../../runs/results/REBUILD192/laterow_a/summary.json)、[S 计时](../../runs/results/REBUILD192/eventmeter_a/)、[三时钟核验](CLOCKSCORE.md)均为开发检查，尚无验收证据。
 
 **L096**　[同一起点的 74 条分支](../../runs/results/REBUILD192/interrupt_a/summary.json)中干预只解决当步，两个系统共 17/24 次随即复发。[48 系统追踪图](../../runs/results/REBUILD192/retention_all_a/evidence.png)及[原始时延分解](../../runs/results/REBUILD192/retention_all_a/requests.csv)。执行 `python -B -m research.REBUILD192.retention_all --out repeat_all`、`python -B -m research.REBUILD192.row_trace --out repeat_rows --at 48 512`。见[晚期更新对照协议](WEIGHTTEST.md)，8c873542 结果在 weighttest_b。

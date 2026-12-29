@@ -244,13 +244,14 @@ def main():
     p.add_argument('--mode', type=int, default=11)
     p.add_argument('--candidates', type=int, default=2)
     p.add_argument('--quantile', choices=['median','p25','p75'], default='median')
+    p.add_argument("--runtime", choices=["compiler","avx2","mixed"],default="mixed")
     args = p.parse_args()
     if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.run):
         p.error('Use a simple, new run directory name')
 
     import torch
     from agents.policy185 import Actor
-    from simulation.catalog185 import table185
+    from simulation.catalog187 import table187
     from training.flow187 import World, ROOT, engine
     from training.run178 import uniform_seed
 
@@ -259,7 +260,7 @@ def main():
             and folder.resolve().parent == ROOT.resolve(), folder)
     if folder.exists():
         raise FileExistsError(folder)
-    table = table185(candidates=args.candidates,quantile=args.quantile)
+    table = table187(runtime=args.runtime,candidates=args.candidates,quantile=args.quantile)
     plans = [dict(seed=seed, matrix_seeds=[uniform_seed(187,seed,i,0) for i in ARMS],
                   carrier_seeds=[uniform_seed(187,seed,t,1) for t in range(PERIODS)])
              for seed in range(187101,187101+args.count)]

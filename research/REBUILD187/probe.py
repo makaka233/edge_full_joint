@@ -25,7 +25,7 @@ import torch
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT))
 from agents.policy185 import Actor
-from simulation.catalog185 import table185
+from simulation.catalog187 import table187
 from training.assess178 import _check_action
 from training.eval180 import _directory, _digest, _publish
 from training.flow187 import ROOT, World, engine, digest
@@ -232,6 +232,7 @@ def main():
     p.add_argument("--modes", type=int, nargs="+", choices=(8,10,11,12), default=[8,11])
     p.add_argument("--candidates", type=int, default=2)
     p.add_argument("--quantile", choices=("p25","median","p75"), default="median")
+    p.add_argument("--runtime", choices=["compiler","avx2","mixed"],default="mixed")
     args = p.parse_args()
     if args.workers < 1 or not 1 <= args.candidates <= 128 or len(set(args.modes)) != len(args.modes):
         p.error("positive workers, 1..128 candidates and distinct modes required")
@@ -241,7 +242,7 @@ def main():
     if folder.exists():
         raise FileExistsError(folder)
     start = monotonic()
-    table = table185(candidates=args.candidates, quantile=args.quantile)
+    table = table187(runtime=args.runtime,candidates=args.candidates, quantile=args.quantile)
     dll = engine()
     folder.mkdir()
     manifest = json.loads(dll.with_suffix(".json").read_text("utf8"))

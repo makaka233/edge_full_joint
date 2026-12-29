@@ -115,6 +115,9 @@ def start(args):
     return folder
 
 def main(argv=None):
+    if argv and argv[0]=='crossed':
+        from training.crossed192 import main as crossed
+        return crossed(argv[1:])
     if argv and argv[0]=='census':
         from training.cold192 import main as census
         return census(argv[1:])

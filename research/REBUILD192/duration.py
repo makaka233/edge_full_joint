@@ -1,24 +1,37 @@
-"""H3 frozen-checkpoint audit from *completed* validate directories only.
+"""H3 or H5 frozen-checkpoint audit from *completed* validate directories only.
 
 python -B -m research.REBUILD192.duration --dev RUN_A RUN_B --dev RUN_C --out NEW_NAME
+Add --source h5_exposure for the registered H5 run. Never pool sources.
 
 All names are direct children of runs/results/REBUILD192. The source training
 run may be ongoing. No simulator, model or optimizer is instantiated here.
 """
 import argparse
 import csv
+from functools import lru_cache
+import io
 import itertools
 import json
 import math
 from pathlib import Path
+import re
+import subprocess
+import time
 
 from . import compatibility
+from .learning_curves import series, validate, verify_updates
 from .paired_runs import (TAIL, digest, folder, percentile, physical, read,
                           require, snapshot, system)
 import numpy as np
 
 
 SOURCE = "h3_duration"
+FIELD = "h5_exposure"
+FIELD_TRAIN = "ca428a7d8e5e816f6b2458ffa4709859ef6b484a"
+FIELD_MANIFEST = "4372f4a401a9885ec446eeecc95aacd56072d79bf186a36d3873a9aa7ec2b6b6"
+FIELD_ENTRY = "cf177b73761dc3c26b848ccafd83a348cf24eeee33e6a5624c839c792175b77b"
+FIELD_INIT = "b7bfd6c6b2beea19f4206d28a944693937876d51effd275b4b917016c1e8b745"
+NATIVE_SHA = "423c680b726b21f4022bd49fb7b6dcf48efacb9c16ff3f1ba68bf70f79f92d54"
 SHORT = (0, 8, 24, 48, 96, 160, 256, 384, 512, 640, 768, 896, 960, 992,
          1000, 1024, 1152, 1280, 1408, 1536)
 LONG = (48, 512, 1000, 1536)
@@ -28,14 +41,120 @@ WINDOW, LIMIT, BAND = 384, 1000, .02
 BOOTSTRAP_SEED = 192941
 
 
-def training():
-    path = folder(SOURCE)
-    meta, batches, records, audit = snapshot(path)
+@lru_cache(maxsize=64)
+def field_blobs(rev, names):
+    """Read the actual launch Git blobs as data. Never check out or import them."""
+    require(re.fullmatch("[0-9a-f]{40}", rev), "expected full launch SHA")
+    paths = ["training/deployment.py"]
+    for name in names:
+        require(re.fullmatch(r"[A-Za-z0-9_]+\.(py|hpp|cpp)", name), "bad source file name")
+        prefix = ("simulation/" if name in ("catalog192.py", "world192.py") else
+                  "training/" if name.endswith(".py") else "simulation/edge192/")
+        paths.append(prefix+name)
+    queries = "".join(f"{rev}:{path}\n" for path in paths).encode()
+    data = io.BytesIO(subprocess.check_output(["git","--no-replace-objects","cat-file","--batch"],
+                                              cwd=compatibility.ROOT, input=queries))
+    def blob(path):
+        header = data.readline().split()
+        require(len(header) == 3 and header[1] == b"blob", f"missing Git blob {rev} {path}")
+        value = data.read(int(header[2]))
+        require(data.read(1) == b"\n", f"truncated Git blob {path}")
+        return value
+    entry = blob(paths[0])
+    hashes = {name:digest(blob(path)) for name,path in zip(names,paths[1:],strict=True)}
+    return entry, hashes
+
+
+def field_source(train, info):
+    """Every original file remains locked. Only unrelated lazy subcommands can be added."""
+    require(train["revision"] == FIELD_TRAIN
+            and digest(compatibility.canonical(train["hashes"])) == FIELD_MANIFEST
+            and train["argv"][1:] == ["study192","field","--run",FIELD,"--seed","192941","--steps","12",
+                  "--pairs","2","--updates","1536","--workers","4","--context","--extend","--metered","--work"],
+            "wrong H5 version, command or training manifest")
+    require(train["dll"] == info["dll"] == "9a84bd4bcb3fb0518a67.dll"
+            and not train.get("world_dll") and not info.get("world_dll")
+            and digest((folder("native")/info["dll"]).read_bytes()) == NATIVE_SHA, "wrong H5 library")
+    old, base = field_blobs(FIELD_TRAIN, tuple(sorted(train["hashes"])))
+    entry, current = field_blobs(info["revision"], tuple(sorted(info["hashes"])))
+    require(digest(old) == FIELD_ENTRY and base == train["hashes"] and current == info["hashes"]
+            and all(current.get(k) == v for k,v in base.items()), "changed H5 source or Git mismatch")
+    # Exact lazy branch form, inserted before 'field' only. No top-level imports,
+    # changes to run192.validate, or alternative handlers for existing commands.
+    anchor = b'        if entry[1:2] == ["field"]:\r\n'
+    before, sep, after = old.partition(anchor)
+    require(sep and entry.startswith(before) and entry.endswith(sep+after), "changed H5 launcher")
+    new = entry[len(before): -len(sep+after)]
+    commands = []
+    while new:
+        match = re.match(rb'        if entry\[1:2\] == \["([a-z][a-z_0-9]*)"\]:\r\n', new)
+        require(match, "unknown launcher change")
+        cmd = match[1].decode("ascii")
+        branch = (f'        if entry[1:2] == ["{cmd}"]:\r\n'
+                  f'            from training.{cmd}192 import main as {cmd}192\r\n'
+                  f'            return {cmd}192(entry[2:])\r\n').encode()
+        require(cmd not in ("field","validate","controls","learn") and cmd not in commands
+                and new.startswith(branch) and cmd+"192.py" not in base, "non-isolated H5 launcher change")
+        commands.append(cmd)
+        new = new[len(branch):]
+    require(set(current)-set(base) == {cmd+"192.py" for cmd in commands}, "unexpected extra H5 sources")
+    return dict(locked_training_revision=FIELD_TRAIN, training_manifest_sha256=FIELD_MANIFEST,
+                launch_revision=info["revision"], actual_manifest_sha256=digest(compatibility.canonical(current)),
+                deployment_git_sha256=digest(entry), added_lazy_commands=commands, native_sha256=NATIVE_SHA)
+
+
+def field_snapshot(path):
+    """Read the field command's original ledger, retaining its real argv and pending tail."""
+    from simulation.catalog192 import key
+    meta = read(path/"run.json")
+    proof = field_source(meta,meta)
+    require(digest((path/"w00000.pt").read_bytes()) == FIELD_INIT, "unexpected H5 initialization")
+    budget = dict(seed=192941, steps=12, pairs=2, updates=1536)
+    for _ in range(8):
+        summary = read(path/"summary.json") if (path/"summary.json").exists() else None
+        log = (path/"updates.jsonl").read_bytes()
+        raw = (path/"episodes.jsonl").read_bytes()
+        if log.endswith(b"\n") and raw.endswith(b"\n") and log == (path/"updates.jsonl").read_bytes():
+            break
+        time.sleep(.1)
+    else:
+        raise ValueError("moving or truncated H5 ledger")
+    records = [json.loads(r) for r in log.splitlines()]
+    n = len(records)
+    lines = raw.splitlines()
+    pending = [json.loads(r) for r in lines[4*n:]]
+    require(not pending or (summary is None and n < budget["updates"] and len(pending) <= 4
+            and all(r["update"] == n+1 for r in pending)), "invalid uncommitted H5 tail")
+    batches = validate(lines[:4*n],budget,summary)
+    verify_updates(log.splitlines(),series(batches,1))
+    for u,r in enumerate(records,1):
+        compatibility.canonical(r)
+        identities = [(key("fit",budget["seed"],("estate",u,i)),arm) for i in range(2) for arm in (0,1)]
+        require([(e["index"],e["arm"]) for e in map(json.loads,lines[4*u-4:4*u])] == identities,
+                f"wrong H5 training system or arm order {u}")
+        require((path/f"w{u:05d}.pt").is_file() and len(r["pair"]) == 2 and r["delta"] >= 0
+                and math.isclose(r["delta"], .04*r["direction_norm"], rel_tol=1e-8, abs_tol=1e-12)
+                and all(0 <= p["max_error"] <= 1e-7 for p in r["pair"]), f"bad H5 update {u}")
+    require(all(r["split"] == "fit" and type(r["hash"]) is int for b in batches for r in b),
+            "invalid H5 training identity")
+    audit = dict(name=FIELD, revision=meta["revision"], argv=meta["argv"], plan=budget,
+                 completed_updates=n, summary=summary, episode_sha256=digest(raw), update_sha256=digest(log),
+                 pending_episodes=pending, actor_lr=.04, source_proof=proof, initialization_sha256=FIELD_INIT,
+                 replay_max_error=max(p["max_error"] for r in records for p in r["pair"]),
+                 exp_underflow=sum(r["exp_underflow"] for b in batches for r in b),
+                 actor_changed_updates=sum(r["delta"] > 0 for r in records))
+    return meta, batches, records, audit
+
+
+def training(source=SOURCE):
+    require(source in (SOURCE, FIELD), "unregistered training source")
+    path = folder(source)
+    meta, batches, records, audit = field_snapshot(path) if source == FIELD else snapshot(path)
     require(audit["plan"] == dict(seed=192941, steps=12, pairs=2, updates=1536)
             and audit["actor_lr"] == .04 and audit["replay_max_error"] <= 1e-7
             and {"--metered", "--context", "--extend"} <= set(meta["argv"])
             and not any(a.startswith("--scale") for a in meta["argv"]),
-            "different H3 training protocol")
+            f"different training protocol {source}")
     actual = [0]
     audit["zero_delta"] = []
     for u, r in enumerate(records, 1):
@@ -52,7 +171,10 @@ def fingerprint(meta):
     return physical(meta) | {k: meta["hashes"][k] for k in keys}
 
 
-def collect(names, meta, actual):
+def collect(names, meta, actual, source=SOURCE):
+    require(source in (SOURCE, FIELD), "unregistered source")
+    if source == FIELD:
+        from simulation.catalog192 import key
     panels = {first: {} for first in PANELS}
     references, provenance = {}, {}
     witness = None
@@ -62,9 +184,26 @@ def collect(names, meta, actual):
         info, sources, summary = [read(path / f"{k}.json") for k in ("run", "sources", "summary")]
         argv = info["argv"]
         require(argv[1:3] == ["study192", "validate"] and not any(a.startswith("--scale") for a in argv),
-                f"not an H3-compatible evaluation: {name}")
+                f"unexpected evaluation for {source}: {name}")
         evaluator = meta["revision"]
-        if info["hashes"] != meta["hashes"] or fingerprint(info) != fingerprint(meta):
+        if source == FIELD:
+            evaluator = info["revision"]
+            witness = field_source(meta,info)
+            cli = argparse.ArgumentParser(add_help=False,allow_abbrev=False)
+            cli.add_argument("--run",required=True)
+            cli.add_argument("--groups",required=True,nargs="+")
+            for k in ("first","systems","steps"):
+                cli.add_argument("--"+k,required=True,type=int)
+            cli.add_argument("--workers",type=int,default=4)
+            cli.add_argument("--rolls",type=int,default=1)
+            cli.add_argument("--snapshot",action="store_true")
+            opt = cli.parse_args(argv[3:])
+            flags = [a for a in argv[3:] if a.startswith("--")]
+            require(len(set(flags)) == len(flags) and all("=" not in a for a in flags)
+                    and opt.workers > 0 and opt.rolls == 1
+                    and (opt.snapshot or (folder(source)/"summary.json").is_file()),
+                    "unexpected H5 validation flags")
+        elif info["hashes"] != meta["hashes"] or fingerprint(info) != fingerprint(meta):
             evaluator = compatibility.version(meta, info)
             if evaluator == compatibility.SCALE and witness is None:
                 witness = compatibility.proof(meta)
@@ -89,7 +228,7 @@ def collect(names, meta, actual):
         for label, sha in sources.items():
             src, value, mode = label.rsplit("-", 2)
             u = int(value)
-            require(src == SOURCE and mode == "base" and u in grid and u < len(actual),
+            require(src == source and mode == "base" and u in grid and u < len(actual),
                     f"unexpected or uncommitted checkpoint: {label}")
             require(u not in panels[first], f"repeated dev panel and checkpoint: {first}, {u}")
             require(digest((folder(src) / f"w{u:05d}.pt").read_bytes()) == sha,
@@ -101,6 +240,8 @@ def collect(names, meta, actual):
                 require(len(rr) == 1 and rr[0]["index"] == i and rr[0]["split"] == "dev"
                         and rr[0]["steps"] == steps and rr[0]["update"] is None,
                         f"invalid evaluation row: {name}, {i}")
+                if source == FIELD:
+                    require(rr[0]["seed"] == key("dev",i,"eval"), f"wrong H5 evaluation seed {name} {i}")
                 signature, fields, (bins, mass) = system(rr, [path / f"{i}_{label}_0.npz"])
                 require(references.setdefault(first, {}).setdefault(i, signature) == signature,
                         f"unmatched external request stream, seed or system: {name}, {i}")
@@ -117,7 +258,7 @@ def collect(names, meta, actual):
             panels[first][u] = dict(rows=rows, stats=stats, run=name, sha=sha)
         provenance[name] = dict(revision=info["revision"], argv=argv, sources=sources,
                                 hashes=info["hashes"], evaluator_file_version=evaluator,
-                                compatibility=witness if evaluator == compatibility.SCALE else None,
+                                compatibility=witness if source == FIELD or evaluator == compatibility.SCALE else None,
                                 wall_s=summary["wall"], summary_sha256=digest((path/"summary.json").read_bytes()))
     return panels, references, provenance
 
@@ -261,14 +402,15 @@ def decision(reports, audit):
     return "timing_not_established"
 
 
-def plot(path, reports):
+def plot(path, reports, source=SOURCE):
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
 
     fig, axes = plt.subplots(3, 3, figsize=(14, 9), sharex=True)
     fig.subplots_adjust(top=.86, bottom=.12, left=.08, right=.98, wspace=.26, hspace=.35)
-    fig.text(.08, .95, "REBUILD192    /    H3 frozen checkpoints", fontsize=17, weight="bold")
+    title = "H5" if source == FIELD else "H3"
+    fig.text(.08, .95, f"REBUILD192    /    {title} frozen checkpoints", fontsize=17, weight="bold")
     labels = ("All requests (s)", "Median system (s)", "P99.9 (s)")
     for col, (first, (n, steps, grid)) in enumerate(PANELS.items()):
         panel = reports[first]
@@ -303,14 +445,15 @@ def plot(path, reports):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--source", choices=(SOURCE,FIELD), default=SOURCE)
     cli.add_argument("--dev", nargs="+", action="extend", required=True)
     cli.add_argument("--draws", type=int, default=4000)
     cli.add_argument("--out", required=True)
     args = cli.parse_args()
     out = folder(args.out)
     require(not out.exists() and args.draws >= 1000, "use a new directory and at least 1000 draws")
-    meta, audit, actual = training()
-    panels, references, sources = collect(args.dev, meta, actual)
+    meta, audit, actual = training() if args.source == SOURCE else training(args.source)
+    panels, references, sources = collect(args.dev, meta, actual, args.source)
     reports = {k:analyze(k, p, actual, args.draws) for k, p in panels.items()}
     status = decision(reports, audit)
     report = dict(status=status, training=audit, validation=sources, panels=reports,
@@ -342,7 +485,7 @@ def main():
         writer = csv.DictWriter(f, fieldnames=list(points[0]))
         writer.writeheader()
         writer.writerows(points)
-    plot(out / "checkpoints.png", reports)
+    plot(out / "checkpoints.png", reports, args.source)
     (out / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf8")
     print(out, status)
 

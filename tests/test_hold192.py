@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from training import hold192_draft as h
+from training import hold192 as h
 
 
 IX = h.SYSTEMS[0]

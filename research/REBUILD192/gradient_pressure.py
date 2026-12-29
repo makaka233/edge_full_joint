@@ -1,4 +1,4 @@
-"""Offline H3/H5/H6 pair and displacement audit. No model inference or simulation.
+"""Offline H3/H5/H6/H7/H8 pair and displacement audit. No model inference or simulation.
 
 python -B -m research.REBUILD192.gradient_pressure --run h3_duration --through 512 --block 128 --out pressure512
 
@@ -45,6 +45,15 @@ def sources(path, through):
         headers,_ = training_sources()
         require(headers[path.name]==meta and budget==dict(seed=192941, steps=12, pairs=2, updates=1536)
                 and argv[1:4]==["study192","ensemble","learn"], "wrong H6 training source")
+    elif path.name in ("h7_login", "h8_balance", "h6_linear", "h8_linear"):
+        from . import admission_audit, balanced_audit, compact_audit, plain_audit
+        require(budget==dict(seed=192941,steps=12,pairs=2,updates=1536), "unregistered budget")
+        if path.name == "h6_linear":
+            compact_audit.sources([path.name])
+            require(meta["argv"][1:] == compact_audit.fit_command(path.name), "wrong linear run")
+        else:
+            audit={"h7_login":admission_audit,"h8_balance":balanced_audit,"h8_linear":plain_audit}[path.name]
+            require(audit.sources()[0][path.name] == meta, "wrong training source")
     elif path.name == "h5_exposure":
         from .field_audit import source_proof
         source_proof(meta, json.loads((folder("h3_duration")/"run.json").read_bytes()))
@@ -91,7 +100,8 @@ def checkpoints(path, updates):
             shape = spec
         x = torch.cat([v.flatten() for v in actor.values()]).numpy()
         require(w["seed"] == 192941 and w["update"] == u and spec == shape
-                and x.size == 3387 and x.dtype == np.float64 and np.isfinite(x).all(),
+                and x.size == (30 if path.name in ("h6_linear","h8_linear") else 3387)
+                and x.dtype == np.float64 and np.isfinite(x).all(),
                 f"wrong actor or checkpoint {name}")
         r = dict(file=name, update=u, sha256=digest(raw), actor_norm=float(np.linalg.norm(x)))
         if u:

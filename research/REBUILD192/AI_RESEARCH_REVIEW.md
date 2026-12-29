@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L095**　[H6 末次复核、全部证据与复现命令](H6_RESULTS.md)和[完整曲线](../../runs/results/REBUILD192/trajectory_h6_verified/evidence.png)。固定 27 系统第 896→1536 次时延下降 16.12%，48 系统全量却升至 24.847 秒。两条 28 天失稳的部署在任意调度下都存在过万的物理缺口。H6 不通过。H8 重复长流物理一致，已单计。另见[同状态复验协议](INTERRUPT.md)。
+
 **L094**　[热态分段账本](../../runs/results/REBUILD192/singleton_a/summary.json)中 38 个末位单副本段在最后选择前已经存在同阶段供给缺口。命令为 `python -B -m research.REBUILD192.singleton_audit --run h6_joint --first 897 --through 1240 --out singleton_repeat`。另见[步幅复演](GEOMETRY.md)、[简单对照](PLAIN.md)。H8 第 48 次长流有独立新增文件早于 Git 提交入清单，保留[原始目录](../../runs/results/REBUILD192/h8_dev_36_48/)和[重复目录](../../runs/results/REBUILD192/h8_repeat_36_48/)，须逐位一致才能归档。
 
 **L093**　H5 末次[八条长流](../../runs/results/REBUILD192/h5_dev_36_1536/summary.json)全请求由第千次 606 毫秒反弹到 11984 毫秒，3/8 过万。另见 [H5 逐步影响](../../runs/results/REBUILD192/pressure_h5_1536/summary.json)和[1537 个预测器状态对账](../../runs/results/REBUILD192/field_check_1536/report.json)。H8 从 49fa8f7b 独立运行，首批与 H7 动作及全部物理记录相同，复核命令 `python -B -m research.REBUILD192.balanced_audit --through 48 --out repeat_balanced_0048`。

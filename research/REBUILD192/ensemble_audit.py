@@ -164,7 +164,11 @@ def inventory(meta,n,names):
         for first,(_,_,grid) in duration.PANELS.items():
             for u in sorted({max(48,k) for k in grid if k<=n}):
                 for prefix in ("h6","h5"):
-                    names.append(f"{prefix}_dev_{first}_{u}")
+                    # H6 records 992 and 1000 together, while H5 saves them separately.
+                    key=1000 if prefix=="h6" and u==992 else u
+                    name=f"{prefix}_dev_{first}_{key}"
+                    if name not in names:
+                        names.append(name)
     require(len(names)==len(set(names)),"repeated directories")
     groups,origins,pending = {},{},[]
     for name in names:

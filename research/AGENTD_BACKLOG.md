@@ -1,5 +1,13 @@
 # Agent-D 独立研究未完成工作清单
 
+## 2026-12-29 · REBUILD182 正式训练中
+
+[协议](REBUILD182/PROTOCOL.md) · [执行记录 L059](AGENTD_EXECUTION_LOG.md) · [运行目录](../runs/results/REBUILD182/)
+
+- D01、D04、E02 已核验异构执行、容量、链路、掩码、前缀增量和导数，待全量对照审计。
+- D02、D03、D05 两个训练种子分别配对图策略和已知适配效率的低维对照，待检验末期通信风险、后期收益和高维贡献。
+- D06、E01、E03 每组从零 1280 次，独立长流及开发集，待完成曲线、导出和交接。禁止续训和按结果选模。
+
 ## 2026-12-28 · REBUILD181B 从零训练与复核已完成
 
 [协议](REBUILD181B/PROTOCOL.md) · [交接](REBUILD181B/AI_RESEARCH_REVIEW.md) · [执行记录 L055–L058](AGENTD_EXECUTION_LOG.md) · [运行目录](../runs/results/REBUILD181B/)

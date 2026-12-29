@@ -49,6 +49,11 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
                 again=sample(w,actor,resp,rate,None,fixed=tr.ids,factor=args.factor)
                 for x in ('ids','x','mask','logp','dynamic','load'):
                     if not np.array_equal(getattr(again,x),getattr(tr,x)):raise ArithmeticError(x)
+            # Frozen evaluation needs the sampled path and physical ledger only.
+            # Release dense prefix activations before the next 2-hour decision.
+            if update is None:
+                tr.forced=int(tr.mask[-1].sum()==1)
+                tr.dynamic=None;tr.z=None;tr.mask=None
             traces.append(tr)
             ta+=time.perf_counter()-tick
             tick=time.perf_counter()
@@ -65,7 +70,7 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
         row=w.summary()
         row.update(seed=args.seed,steps=args.steps,arm=arm,index=s.index,split=s.split,update=update,
             nodes=s.n,copies=np.mean([q.x.sum() for q in traces]),
-            forced=sum(int(q.mask[-1].sum()==1) for q in traces),
+            forced=sum(q.forced if update is None else int(q.mask[-1].sum()==1) for q in traces),
             reward=-row['delay']/(1+row['delay']),raw_return=-row['delay'],
             actor_s=ta,engine_s=ts,wall_s=time.perf_counter()-before)
         tape=dict(history=w.history,x=np.stack([q.x for q in traces]),frames=w.out,

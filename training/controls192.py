@@ -1,5 +1,8 @@
 """Independent experiments outside the locked H3 sampling path."""
 def main(argv):
+    if argv and argv[0]=='drift':
+        from training.drift192 import main as run_drift
+        return run_drift(argv[1:])
     if argv and argv[0]=='fork':
         from training.fork192 import main as run_fork
         return run_fork(argv[1:])

@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L090**　[512 物理下界](../../runs/results/REBUILD192/frontier_a/evidence_jfpi7lol/summary.json) 和 [896 同外源实测](../../runs/results/REBUILD192/frontier_0896/evidence_ziaybgxs/summary.json) 中 24 个单日系统均改善，合计 795.133→432.476 毫秒。固定均匀 S 的 D 下界 176.139 毫秒，差额不等于可达收益。命令为 `python -B -m research.REBUILD192.frontier --run repeat_bound` 和 `python -B -m research.REBUILD192.frontier_next --run repeat_bound_896 --at 896 --short-only`。冻结强化学习与物理估计交叉见 [RETAIN](RETAIN.md)，本机采用 1 worker。[H3 与共享对照](../../runs/results/REBUILD192/shared_1536/report.json) 末次均未通过。H7 从 745a25f4 启动。
+
 **L089**　[session_0512](../../runs/results/REBUILD192/session_0512/summary.json) 支持受管租户在首次部署前提供匿名会话数，空间配对价值尚不成立。独立[试验协议 H7](H7.md) 冻结于 55d9476f，含首次真实回合前如何生成并核验观测。接口 [login_replay](../../runs/results/REBUILD192/login_replay/summary.json) 和 [H6 交叉项试验](CROSS_NOISE.md) 不纳入训练。
 
 **L088**　[首部署的四因素](../../runs/results/REBUILD192/origin_0640/summary.json) 见 [ORIGIN](ORIGIN.md)，两个面板均指向需求预报漂移。[首发过载](../../runs/results/REBUILD192/last_coverage_a/summary.json) 显示 H5 热态有完全不同的原因。`python -B -m research.REBUILD192.last_coverage --out repeat_last`。独立 [S 探针](../../runs/results/REBUILD192/s_proof_a/evidence_0vj6z2xx/summary.json) 由 `python -B -m research.REBUILD192.s_proof --run repeat_s_proof` 复现，尚未联训。[H3 简单对照曲线](../../runs/results/REBUILD192/h3_linear/curves_1536_8/returns.png) 保留所有原始回合。29ba89ea 新增限受管租户可用的[首步登录汇总](SESSION.md)诊断。

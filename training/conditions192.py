@@ -54,13 +54,13 @@ def common(s,names,folder,label,chooser):
     np.savez_compressed(folder/(label+'.npz'),**data)
     return rows
 
-def factorial(index,folder):
+def factorial(index,folder,activity=False):
     estate=draw('physics',index)
     rows={}
-    for ethernet in (0,1):
+    for ethernet in ((0,) if activity else (0,1)):
         for double in (0,1):
-            s=variant(estate,ethernet,double)
-            tag=f'E{ethernet}D{double}'
+            s=replace(estate,sessions=bool(double)) if activity else variant(estate,ethernet,double)
+            tag=f'active{double}' if activity else f'E{ethernet}D{double}'
             k=key('physics',index,'factor')
             rows[tag]=common(s,('joint','flat','compute','permute'),folder,str(index)+tag,
                        lambda w,mode:physical_probe(w,mode,k))
@@ -106,7 +106,7 @@ def summarize(folder,cmd):
     raw=[json.loads(f.read_text()) for f in sorted(folder.glob('[0-9]*.json'))]
     def stable(r):return r['backlog']<=10000 and r['extra']<=900
     result={}
-    if cmd=='factorial':
+    if cmd in ('factorial','activity'):
         for t in raw[0]:
             arr=[r[t] for r in raw]
             for mode in ('flat','compute','permute'):
@@ -132,3 +132,6 @@ def summarize(folder,cmd):
                 sign_reversals=[flips(v) for v in (0,.005,.02,o*.02,o*.10)],
                 both_harmful_joint_beneficial=sum((a>o)&(b>o)&(ab<o)))
     print(result,flush=True);write(folder/'contrasts.json',result)
+
+def activity(index,folder):
+    return factorial(index,folder,activity=True)

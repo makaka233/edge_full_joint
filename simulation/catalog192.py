@@ -61,6 +61,7 @@ class Estate:
     rates: np.ndarray
     sources: np.ndarray
     family: np.ndarray
+    sessions: bool=False
 
     @property
     def edges(self):return len(self.dst)
@@ -99,6 +100,27 @@ class Estate:
         # Bounded terminal activity around the reference rate, not aggregate renormalisation.
         signal=.8*geo+.44*service[:,None]+.40*local+.50*daily[:,None]+.28*weekend[:,None]
         rate=self.sources[None]/INTERVAL[None,None]*np.exp(1.14*np.tanh(signal)-.24)*density
+        if self.sessions:
+            # Active devices have independent exponential request clocks.
+            # Under stationarity P(active) integrates to duty for each class:
+            # E Phi(Z+c) = Phi(c / sqrt(1+var(Z))). No rate target or thinning.
+            from scipy.special import ndtr, ndtri
+            duty=np.array([.70,.17,.10,.20,.14,.35,.12,.16])
+            daily_ab,weekly_ab=rng('periodic').normal(size=(2,2,B))
+            angle=day[:,None]*2*np.pi
+            circ=lambda ab,t:ab[0]*np.cos(t)+ab[1]*np.sin(t)
+            z=.82*geo+.78*service[:,None]+.4*local
+            z+=(.60*circ(daily_ab,angle)+.30*circ(weekly_ab,angle/7))[:,None]
+            var=.82**2+.78**2+.40**2+.60**2+.30**2
+            probability=ndtr(z+np.sqrt(1+var)*ndtri(duty))
+            g=rng('sessions')
+            refresh=1.-np.exp(-.25/np.array([4.,1.,2.,1.5,1.,3.,2.,1.5]))
+            current=g.binomial(self.sources,probability[0])
+            for t in range(windows):
+                if t:
+                    keep=g.binomial(current,1-refresh*(1-probability[t]))
+                    current=keep+g.binomial(self.sources-current,refresh*probability[t])
+                rate[t]=density*current/(duty*INTERVAL)
         cdf=np.cumsum(rate.reshape(windows,-1),axis=1)
         # Background supply is an external fluid share. Link directions have
         # separate queues, related background profiles on one physical segment.

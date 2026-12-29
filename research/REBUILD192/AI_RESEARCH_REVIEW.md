@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L084**　同一组 8 个全新开发系统各 28 天、共 240,524,479 个请求。[H5](../../runs/results/REBUILD192/h5_duration_review_03b/report.json) 第 48 到 512 次从 17.004 秒降至 2.138 秒，过万 6→1，但两个单日组第 512 次均落后于 H3。[H6 第 48 次](../../runs/results/REBUILD192/ensemble_review_02/report.json) 4.017 秒，过万 2/8。独立 [S 成本实测](../../runs/results/REBUILD192/s_cost_a/summary.json) 的固定调度、神经采样、再加流式梯度分别每阶段 1.159、2.215、2.569 微秒，含真实事件演进。命令为 `python -B -m training.deployment study192 dispatch --run s_cost_repeat`。后续 [真实更新干预](IMPACT.md) 见 2b3771d4，S 测量及 H6 核验见 1eeba1a1。当前只验证了成本和部分学习趋势。
+
 **L082–083**　H3 已从零跑完 1,536 次更新，6,144 个回合，73,728 张真实部署，64.41 亿次请求执行。实耗 101.40 分钟。[全量原始回合和 8 次更新窗口](../../runs/results/REBUILD192/h3_duration/curves_1536_8/returns.png)与[共同场景](../../runs/results/REBUILD192/h3_duration_review_10/checkpoints.png)均保留极端失败。最后 128 次更新回合中位时延降到 377 毫秒，但过万的 69 个回合占成本 99.498%。长期末次 6/8 失稳，不能验收。H5、低维对照和 [H6](H6.md) 独立训练中，尚未做正式盲测。
 
 | H3 更新 | 单日面板一均时延 s | 单日面板二均时延 s | 28 天均时延 s | 长流过万系统 | 长流过万时段 |

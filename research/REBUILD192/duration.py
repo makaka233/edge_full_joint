@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 
+from . import compatibility
 from .paired_runs import (TAIL, digest, folder, percentile, physical, read,
                           require, snapshot, system)
 import numpy as np
@@ -32,7 +33,8 @@ def training():
     meta, batches, records, audit = snapshot(path)
     require(audit["plan"] == dict(seed=192941, steps=12, pairs=2, updates=1536)
             and audit["actor_lr"] == .04 and audit["replay_max_error"] <= 1e-7
-            and {"--metered", "--context", "--extend"} <= set(meta["argv"]),
+            and {"--metered", "--context", "--extend"} <= set(meta["argv"])
+            and not any(a.startswith("--scale") for a in meta["argv"]),
             "different H3 training protocol")
     actual = [0]
     audit["zero_delta"] = []
@@ -53,13 +55,19 @@ def fingerprint(meta):
 def collect(names, meta, actual):
     panels = {first: {} for first in PANELS}
     references, provenance = {}, {}
+    witness = None
     for name in names:
         path = folder(name)
         require((path / "summary.json").is_file(), f"unfinished validation directory: {name}")
         info, sources, summary = [read(path / f"{k}.json") for k in ("run", "sources", "summary")]
         argv = info["argv"]
-        require(argv[1:3] == ["study192", "validate"] and fingerprint(info) == fingerprint(meta),
+        require(argv[1:3] == ["study192", "validate"] and not any(a.startswith("--scale") for a in argv),
                 f"not an H3-compatible evaluation: {name}")
+        evaluator = meta["revision"]
+        if info["hashes"] != meta["hashes"] or fingerprint(info) != fingerprint(meta):
+            evaluator = compatibility.version(meta, info)
+            if evaluator == compatibility.SCALE and witness is None:
+                witness = compatibility.proof(meta)
         def option(k):
             return argv[argv.index("--" + k) + 1]
         first = int(option("first"))
@@ -108,6 +116,8 @@ def collect(names, meta, actual):
             stats.update({k+"_s": percentile(histogram, p) for k, p in TAIL.items()})
             panels[first][u] = dict(rows=rows, stats=stats, run=name, sha=sha)
         provenance[name] = dict(revision=info["revision"], argv=argv, sources=sources,
+                                hashes=info["hashes"], evaluator_file_version=evaluator,
+                                compatibility=witness if evaluator == compatibility.SCALE else None,
                                 wall_s=summary["wall"], summary_sha256=digest((path/"summary.json").read_bytes()))
     return panels, references, provenance
 

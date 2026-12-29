@@ -161,6 +161,8 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
                 mask=f.choices(prev).astype(bool)
                 d=np.zeros((D+1,len(c)),dtype='d')
                 if lib.e192_next(h,prev,ptr(mask),ptr(d),ptr(load_now)):raise native_error()
+                if getattr(model,'unit',False):
+                    d[:,3:]=40*np.arcsinh(np.sinh(d[:,3:])/40.)
                 l=b+d@c
                 if not np.isfinite(l).all():raise FloatingPointError('behavior')
                 if factor:

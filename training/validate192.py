@@ -39,6 +39,7 @@ def get(src,step,mode):
     fore.load_state_dict(state['forecast'])
     if mode!='zero':
         for k,v in state['response'].items():setattr(resp,k,v.numpy())
+    if mode=='unit' or '--unit' in meta['argv']:resp.unit=True
     return (Modifier(actor,mode).eval(),fore.eval(),resp,'renew' if '--renew' in meta['argv'] else ('--factor' in meta['argv']),
             hashlib.sha256((folder/f'w{step:05d}.pt').read_bytes()).hexdigest())
 
@@ -57,7 +58,7 @@ def main(argv):
     groups={}
     for g in a.groups:
         src,u,mode=g.split(':')
-        if mode not in ('base','reset','sharp','zero','node'):raise ValueError('mode')
+        if mode not in ('base','reset','sharp','zero','node','unit'):raise ValueError('mode')
         groups[g.replace(':','-')]=get(src,int(u),mode)
     folder=start(a)
     write(folder/'sources.json',{g:v[-1] for g,v in groups.items()})

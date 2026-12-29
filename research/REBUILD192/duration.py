@@ -97,7 +97,15 @@ def field_source(train, info):
                 and new.startswith(branch) and cmd+"192.py" not in base, "non-isolated H5 launcher change")
         commands.append(cmd)
         new = new[len(branch):]
-    require(set(current)-set(base) == {cmd+"192.py" for cmd in commands}, "unexpected extra H5 sources")
+    extras = {cmd+"192.py" for cmd in commands}
+    if "bracket" in commands:
+        # Frozen numerical helper imported solely by the bracket/ensemble
+        # branch. Its caller is never selected during H5 validation.
+        helper = "mixture192.py"
+        require(current.get(helper) == "33bac3ab124c4357067396a3d8c702fee52d268e6593db75c62d71044a6edb21",
+                "different CPU readout helper")
+        extras.add(helper)
+    require(set(current)-set(base) == extras, "unexpected extra H5 sources")
     return dict(locked_training_revision=FIELD_TRAIN, training_manifest_sha256=FIELD_MANIFEST,
                 launch_revision=info["revision"], actual_manifest_sha256=digest(compatibility.canonical(current)),
                 deployment_git_sha256=digest(entry), added_lazy_commands=commands, native_sha256=NATIVE_SHA)

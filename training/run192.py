@@ -115,6 +115,9 @@ def start(args):
     return folder
 
 def main(argv=None):
+    if argv and argv[0]=='learn':
+        from training.learn192 import main as learn
+        return learn(argv[1:])
     p=argparse.ArgumentParser()
     p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold','branches','rescue'])
     p.add_argument('--run',required=True)

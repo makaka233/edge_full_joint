@@ -1,0 +1,169 @@
+"""Development Agent-D. No imported placement policy, controller state, or training runs."""
+import ctypes as C
+from dataclasses import dataclass
+from functools import lru_cache
+import numpy as np
+import torch
+from torch import nn
+from simulation.catalog192 import BUS, FIRST, M, AP
+from simulation.world192 import Prefix, load, ptr, native_error, STEP
+from training.forecast192 import Forecast
+
+# The controller sees physical features and conditional action values, never
+# a proposed deployment. Every valid prefix transition remains stochastic.
+@lru_cache(None)
+def _flow():
+    b=load()
+    P,I=C.c_void_p,C.c_int
+    def bind(name,rest,*types):
+        f=getattr(b,'e192_'+name);f.restype=rest;f.argtypes=list(types)
+    bind('flow',P,I,I,*([P]*8))
+    bind('next',I,P,I,P,P,P)
+    bind('finish',None,P)
+    return b
+
+# Tabulate the same two layer hinge network in native and Python code.
+# Weight arrays contain learned response values, not empirical expert actions.
+GRID=512
+def phi(x):
+    x=np.asarray(x)
+    u=x/(1+x)
+    return np.maximum(0.,u[...,None]-np.arange(0,32)/32.)
+
+class Response:
+    """Learn CPU / wire resource occupancy as a function of predicted work.
+    Ridge readout of a fixed ReLU basis. Training uses only *executed*
+    actions. No queue law, cost magnitudes or ranking supplied as labels.
+    """
+    def __init__(self):
+        self.gram=np.zeros((2,32,32))
+        self.rhs=np.zeros((2,32))
+        self.coef=np.zeros_like(self.rhs)
+        self.refresh()
+    def refresh(self):
+        self.coef=np.linalg.solve(self.gram+.002*np.eye(32),self.rhs[...,None])[...,0]
+        u=np.arange(GRID+1)/GRID
+        self.table=np.ascontiguousarray(np.maximum(0.,u[:,None]-np.arange(32)/32.)@self.coef.T).T.copy()
+    def fit(self,x,y,n):
+        obs=np.log1p(y)
+        pred=np.zeros_like(y)
+        for typ,ix in enumerate((slice(0,n),slice(n,None))):
+            z=phi(x[ix])
+            pred[ix]=z@self.coef[typ]
+            self.gram[typ]+=z.T@z
+            self.rhs[typ]+=z.T@obs[ix]
+        return np.mean((obs-pred)**2)
+    def state(self):
+        return {k:torch.from_numpy(v.copy()) for k,v in vars(self).items()}
+
+def estimate(model,h):
+    x=torch.as_tensor(h[None],dtype=torch.float32)
+    return model(x,torch.tensor([len(h)]))[0]
+
+def features(w,rates):
+    s=w.s;n=s.n
+    cap=w.caps[w.t]
+    loc=np.zeros((n,8));np.add.at(loc,s.entry,rates)
+    rho=rates.sum(0)
+    # Actual measured, causally available state. No future rates or population.
+    prev_cpu=np.zeros_like(s.work) if w.last is None else w.last[1][:,:,1]/7200
+    distance=s.paths@(1/cap[n:n+s.edges])
+    incoming=loc.T@distance
+    outgoing=loc.T@distance.T
+    mem=s.ram[:M,None]/s.ram[M:]
+    disk=s.disk[:M,None]/s.disk[M:]
+    masks=w.pins
+    rem1=(s.ram[:M]@masks)/s.ram[M:]
+    rem2=(s.disk[:M]@masks)/s.disk[M:]
+    col=lambda x:x[BUS,None]
+    a=s.work/cap[:n]
+    z=np.stack(np.broadcast_arrays(
+        np.log1p(a*10),np.log1p(s.work/100),np.log(cap[:n]/1000),
+        mem,disk,col(np.log1p(rho)),np.log1p(loc.T[BUS]),np.log1p(10*incoming[BUS]),
+        np.log1p(10*outgoing[BUS]),np.log1p(s.mb[:M,None]),rem1,rem2,
+        w.previous,masks,w.cached,np.log1p(prev_cpu),np.log1p(w.residual[:n,0]),
+        np.log1p(w.residual[:n,1]/cap[:n])),axis=-1)
+    return torch.tensor(z,dtype=torch.float64)
+
+class Actor(nn.Module):
+    """All parameters of the residual policy and resource price scales."""
+    def __init__(self):
+        super().__init__()
+        self.token=nn.Embedding(M,5)
+        self.encoder=nn.Sequential(nn.Linear(18+5,32),nn.SiLU(),nn.Linear(32,16),nn.SiLU())
+        self.cell=nn.Linear(16,1)
+        self.pool=nn.Sequential(nn.Linear(16,16),nn.SiLU(),nn.Linear(16,6))
+        self.double()
+    def forward(self,z):
+        x=self.token.weight[:,None].expand(M,z.shape[1],-1)
+        e=self.encoder(torch.cat([x,z],dim=-1))
+        cell=self.cell(e).flatten()
+        d=self.pool(e.mean((0,1)))
+        # A lower fitted holding cost gives a higher probability. At the
+        # empty data set both fitted differences are identically zero.
+        price=-torch.exp(2*torch.tanh(d[3:5]))
+        return torch.cat((cell-np.log(z.shape[1]),d[5:])),torch.cat((d[:3],price))
+
+@dataclass
+class Trace:
+    z: torch.Tensor
+    mask: np.ndarray
+    dynamic: np.ndarray
+    ids: np.ndarray
+    logp: np.ndarray
+    x: np.ndarray
+    load: np.ndarray
+    @property
+    def lp(self):return self.logp.sum()
+    def replay(self,net):
+        b,coeff=net(self.z)
+        d=torch.from_numpy(self.dynamic)
+        logits=b+d@coeff
+        logits=logits.masked_fill(~torch.from_numpy(self.mask),-torch.inf)
+        full=logits.log_softmax(-1)
+        pick=full.gather(1,torch.from_numpy(self.ids[:,None]))[:,0]
+        return pick,full
+
+def sample(w,actor,model,rates,rng,*,fixed=None):
+    lib=_flow()
+    s=w.s;n=s.n;D=M*n
+    z=features(w,rates)
+    with torch.no_grad():
+        b,c=(v.numpy() for v in actor(z))
+    rates=np.ascontiguousarray(rates,dtype='d')
+    assert rates.shape==(AP,8) and np.isfinite(rates).all() and np.all(rates>=0)
+    if not np.isfinite(model.table).all():raise FloatingPointError('response')
+    h=lib.e192_flow(n,s.edges,*map(ptr,(s.route,s.dst,s.entry,s.work,s.mb,w.caps[w.t],rates,model.table)))
+    if not h:raise native_error()
+    a=np.zeros((M,n),np.uint8)
+    load_now=np.zeros(n+s.edges)
+    ids=[];logp=[];masks=[];seq=[]
+    prev=-1
+    try:
+        with Prefix(s,w.pins) as f:
+            for step in range(D+1):
+                mask=f.choices(prev).astype(bool)
+                d=np.zeros((D+1,len(c)),dtype='d')
+                if lib.e192_next(h,prev,ptr(mask),ptr(d),ptr(load_now)):raise native_error()
+                l=b+d@c
+                if not np.isfinite(l).all():raise FloatingPointError('behavior')
+                l[~mask]=-np.inf
+                centered=l-np.max(l)
+                mass=np.exp(centered)
+                if (mass[mask]==0).any():raise ArithmeticError('probability underflow')
+                # Open-uniform Gumbels avoid losing small trailing categories
+                # to a cumulative sum already rounded to one.
+                if fixed is None:
+                    j=int(np.argmax(l+rng.gumbel(size=len(l))))
+                else:j=int(fixed[step])
+                if not mask[j]:raise ValueError('replay of infeasible action')
+                logp.append(centered[j]-np.log(mass.sum()))
+                ids.append(j);masks.append(mask);seq.append(d)
+                if j==D:break
+                a.flat[j]=1
+                prev=j
+        if ids[-1]!=D or (fixed is not None and len(ids)!=len(fixed)):raise ValueError('stop')
+        w.check(a)
+        return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now)
+    finally:
+        lib.e192_finish(h)

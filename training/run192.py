@@ -106,14 +106,14 @@ def start(args):
     folder=OUT/args.run
     if not args.run.isidentifier():raise ValueError('run name')
     folder.mkdir(parents=True,exist_ok=False)
-    files=[*SRC.glob('*.hpp'),*SRC.glob('*.cpp'),Path(__file__),SRC.parent/'catalog192.py',SRC.parent/'world192.py']
+    files=[*SRC.glob('*.hpp'),*SRC.glob('*.cpp'),*Path(__file__).parent.glob('*192.py'),SRC.parent/'catalog192.py',SRC.parent/'world192.py']
     write(folder/'run.json',dict(argv=sys.argv,revision=revision(),dll=Path(dll._name).name,
         hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files},time=time.time()))
     return folder
 
 def main(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold'])
+    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold','branches'])
     p.add_argument('--run',required=True)
     p.add_argument('--start',type=int,default=0)
     p.add_argument('--systems',type=int,default=8)
@@ -128,6 +128,9 @@ def main(argv=None):
     then=time.perf_counter()
     if args.cmd=='pilot':equivalence(folder)
     def one(i):
+        if args.cmd=='branches':
+            from training.branches192 import matched
+            return matched(i,folder)
         if args.cmd=='cold':
             from training.management192 import study
             return study(i,folder,args.steps)
@@ -159,6 +162,9 @@ def main(argv=None):
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         rows=sum(pool.map(one,range(args.start,args.start+args.systems)),[])
     seconds=time.perf_counter()-then
+    if args.cmd=='branches':
+        from training.branches192 import contrast
+        contrast(folder)
     if args.cmd in ('coupled','factorial','activity'):
         from training.conditions192 import summarize
         summarize(folder,args.cmd)

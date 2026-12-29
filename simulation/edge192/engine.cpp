@@ -3,6 +3,7 @@
 #include "processor.hpp"
 #include "activation.hpp"
 #include <memory>
+#include <optional>
 #include <functional>
 #include <queue>
 #include <algorithm>
@@ -81,7 +82,7 @@ struct World {
     vector<int> route,dest,entry,ram,ssd,refs;
     vector<double> cost,mb;
     vector<Processor> q;
-    std::unique_ptr<Activation> images;
+    std::optional<Activation> images;
     using Wake=std::pair<double,int>;
     std::priority_queue<Wake,vector<Wake>,std::greater<Wake>> cold;
     vector<double> stamped,exposure;
@@ -298,10 +299,21 @@ EXPORT void* e192_new(int n,int links,u64 source,u64 policy,const int* next,cons
     catch(const std::exception& e){error=e.what();return nullptr;}
 }
 EXPORT void e192_delete(World* x){delete x;}
+EXPORT void* e192_copy(const World* w){
+    try{
+        check(w && !w->terminal,"closed world");
+        // All physical state has value semantics. Disconnect temporary buffers
+        // owned by the previous e192_run call, including the policy pointer.
+        auto p=std::make_unique<World>(*w);
+        p->m=p->resources=p->pairs=nullptr;
+        p->hist=nullptr;p->weights=nullptr;
+        return p.release();
+    }catch(const std::exception& e){error=e.what();return nullptr;}
+}
 EXPORT int e192_config(World* w,const double* blobs,const double* rates){
     try{
         check(!w->frame && !w->images,"management configuration");
-        w->images=std::make_unique<Activation>(M,w->n,w->ssd.data(),blobs,rates);
+        w->images.emplace(M,w->n,w->ssd.data(),blobs,rates);
         return 0;
     }catch(const std::exception& e){error=e.what();return -1;}
 }

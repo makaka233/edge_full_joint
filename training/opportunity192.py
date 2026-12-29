@@ -33,6 +33,9 @@ def physical_probe(w,mode,seed):
         r=np.random.default_rng(seed)
         h=h[r.permutation(len(h))][:,r.permutation(8)]
     if mode=='flat':h.fill(h.mean())
+    if mode=='separable':h=h.sum(1,keepdims=True)*h.sum(0,keepdims=True)/max(1e-15,h.sum())
+    if mode=='class':h=np.broadcast_to(h.mean(0),h.shape)
+    if mode=='last':h=w.history[w.t-1]/900.
     lam=h.sum(0)
     demand=lam[BUS,None]
     times=s.work/w.caps[w.t,:n]

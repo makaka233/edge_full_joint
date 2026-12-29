@@ -56,6 +56,7 @@ def load():
     decl('error',C.c_char_p)
     decl('new',P,I,I,U,U,*([P]*7))
     decl('delete',None,P)
+    decl('copy',P,P)
     decl('config',I,P,P,P)
     decl('ledger',None,P,P,P,P)
     decl('run',I,P,P,P,P,I,I,*([P]*9))
@@ -70,15 +71,26 @@ def native_error():
 class Prefix:
     def __init__(self,s,pins):
         self.n=s.n
-        if pins.shape!=(M,s.n) or pins.dtype!=np.uint8:raise ValueError('pins')
+        if pins.shape!=(M,s.n) or pins.dtype!=np.uint8 or (pins>1).any():raise ValueError('pins')
+        if any(v.dtype!=np.int32 or v.shape!=(M+s.n,) or np.min(v)<0 for v in (s.ram,s.disk)):
+            raise ValueError('capacity shape or unit')
+        if any((v[:M].astype('int64')@pins>v[M:]).any() for v in (s.ram,s.disk)):
+            raise ValueError('overcommitted pins')
+        self._mask=None
         self.lib=load()
         self.h=self.lib.e192_begin(self.n,ptr(s.ram),ptr(s.disk),ptr(pins))
         if not self.h:raise native_error()
     def choices(self,previous=-1):
+        if not self.h:raise ValueError('closed prefix')
+        if type(previous) is not int and not isinstance(previous,np.integer):raise ValueError('choice type')
+        previous=int(previous)
+        if previous!=-1 and (not 0<=previous<self.n*M or self._mask is None or not self._mask[previous]):
+            raise ValueError('unavailable prefix choice')
         a=np.empty(self.n*M+1,np.uint8)
         count=self.lib.e192_choose(self.h,self.n,previous,ptr(a))
         if count<0:raise native_error()
         if not count:raise ArithmeticError('no full physical deployment')
+        self._mask=a.tobytes()
         return a
     def __enter__(self):return self
     def __exit__(self,*exc):self.lib.e192_free(self.h);self.h=None
@@ -140,6 +152,25 @@ class World:
                     history=self.history[:self.t].copy(),deployed=self.previous.copy(),
                     pinned=self.pins.copy(),live=self.residual.copy(),last=self.last,
                     cached=self.cached.copy(),management=self.management)
+    def branch(self,end=None):
+        """Value snapshot within the SAME system. End is an absolute frame."""
+        import copy
+        if end is None:end=self.end
+        if not self.h or not self.t<end<=self.end:raise ValueError('invalid branch')
+        b=copy.copy(self)
+        b.end=end
+        for attr in ('pins','cached','previous','hist','residual','digest','resources_sum','pairs_sum'):
+            setattr(b,attr,getattr(self,attr).copy())
+        for attr in ('history','out'):
+            setattr(b,attr,getattr(self,attr)[:end].copy())
+        b.cdf,b.caps=self.cdf[:end],self.caps[:end]
+        b.last=copy.deepcopy(self.last)
+        b.exposure=copy.deepcopy(self.exposure)
+        b.pulls=copy.deepcopy(self.pulls)
+        b.net=copy.deepcopy(self.net)
+        b.h=self.lib.e192_copy(self.h)
+        if not b.h:raise native_error()
+        return b
     def check(self,x):
         s=self.s
         if x.shape!=(M,s.n) or not np.isin(x,[0,1]).all() or not np.all(x.sum(1)):raise ValueError('binary coverage')

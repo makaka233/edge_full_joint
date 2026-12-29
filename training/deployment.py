@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["stagebalance"]:
+            from training.stagebalance192 import main as stagebalance192
+            return stagebalance192(entry[2:])
         if entry[1:2] == ["rowmass"]:
             from training.rowmass192 import main as rowmass192
             return rowmass192(entry[2:])

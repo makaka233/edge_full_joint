@@ -69,6 +69,7 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
             ts+=time.perf_counter()-tick
         row=w.summary()
         row.update(seed=args.seed,steps=args.steps,arm=arm,index=s.index,split=s.split,update=update,
+            exp_underflow=sum(q.underflow for q in traces),max_logit_spread=max(q.max_range for q in traces),
             nodes=s.n,copies=np.mean([q.x.sum() for q in traces]),
             forced=sum(q.forced if update is None else int(q.mask[-1].sum()==1) for q in traces),
             reward=-row['delay']/(1+row['delay']),raw_return=-row['delay'],

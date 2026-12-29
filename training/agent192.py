@@ -125,6 +125,8 @@ class Trace:
     x: np.ndarray
     load: np.ndarray
     factor: bool|str=False
+    underflow: int=0
+    max_range: float=0.
     @property
     def lp(self):return self.logp.sum()
     def replay(self,net):
@@ -165,6 +167,7 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
     a=np.zeros((M,n),np.uint8)
     load_now=np.zeros(n+s.edges)
     ids=[];logp=[];masks=[];seq=[]
+    underflow=0;max_range=0.
     prev=-1
     try:
         with Prefix(s,w.pins) as f:
@@ -188,21 +191,27 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
                     l[:-1].reshape(M,n)[:]+=offset
                 l[~mask]=-np.inf
                 centered=l-np.max(l)
-                mass=np.exp(centered)
-                if (mass[mask]==0).any():raise ArithmeticError('probability underflow')
+                valid=centered[mask]
+                if not np.isfinite(valid).all():raise ArithmeticError('non-finite log weight')
+                max_range=max(max_range,-float(valid.min()))
+                # Draw directly in log space. A vanishing *linear* weight
+                # cannot be used to discard any action or stop evaluation.
+                lost=int((np.exp(valid)==0).sum())
+                underflow+=lost
+                normalizer=np.logaddexp.reduce(valid) if lost else np.log(np.exp(centered).sum())
                 # Open-uniform Gumbels avoid losing small trailing categories
                 # to a cumulative sum already rounded to one.
                 if fixed is None:
                     j=int(np.argmax(l+rng.gumbel(size=len(l))))
                 else:j=int(fixed[step])
                 if not mask[j]:raise ValueError('replay of infeasible action')
-                logp.append(centered[j]-np.log(mass.sum()))
+                logp.append(centered[j]-normalizer)
                 ids.append(j);masks.append(mask);seq.append(d)
                 if j==D:break
                 a.flat[j]=1
                 prev=j
         if ids[-1]!=D or (fixed is not None and len(ids)!=len(fixed)):raise ValueError('stop')
         w.check(a)
-        return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now,factor)
+        return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now,factor,underflow,max_range)
     finally:
         lib.e192_finish(h)

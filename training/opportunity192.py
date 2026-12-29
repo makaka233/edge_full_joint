@@ -27,7 +27,8 @@ def physical_probe(w,mode,seed):
     # This is a diagnostic policy with explicit information the neural
     # actor must discover on its own. No search using simulator results.
     s=w.s;n=s.n
-    h=w.history[:w.t].sum(0,dtype=float)/(900*w.t)
+    h=(w.history[max(0,w.t-STEP):w.t].sum(0,dtype=float)/(900*min(STEP,w.t))
+          if w.t else np.full((32,8),12./256))
     if mode=='permute':
         r=np.random.default_rng(seed)
         h=h[r.permutation(len(h))][:,r.permutation(8)]

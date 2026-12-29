@@ -55,7 +55,11 @@ def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.):
         start=time.perf_counter();dt=0.;ct=0.;xs=[]
         for i in range(steps):
             t0=time.perf_counter()
-            if i==0 or not hold:
+            if mode in ('flat','joint','keep','compute'):
+                from training.opportunity192 import physical_probe
+                if i==0 or mode!='keep':
+                    x=physical_probe(w,mode if i else 'flat',key('physics',index,('carry',i)))
+            elif i==0 or not hold:
                 x=control(s,w.pins,mode,key('physics',index,('control',rep,i)),w.caps[w.t])
             xs.append(x)
             t1=time.perf_counter();w.advance(x);dt+=time.perf_counter()-t1;ct+=t1-t0
@@ -106,28 +110,31 @@ def start(args):
 
 def main(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['pilot','bench','intervene','opportunity','persistence'])
+    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry'])
     p.add_argument('--run',required=True)
     p.add_argument('--start',type=int,default=0)
     p.add_argument('--systems',type=int,default=8)
     p.add_argument('--workers',type=int,default=3)
     p.add_argument('--steps',type=int,default=1)
     p.add_argument('--density',type=float,default=1)
+    p.add_argument('--mode',choices=['joint','flat','keep','compute'],default='joint')
     args=p.parse_args(argv)
     folder=start(args)
     then=time.perf_counter()
     if args.cmd=='pilot':equivalence(folder)
     def one(i):
+        if args.cmd=='carry':
+            return [case(i,args.mode,folder,steps=args.steps)]
         if args.cmd=='opportunity':
             from training.opportunity192 import opportunity
             return opportunity(i,folder)
         if args.cmd=='persistence':
             return [case(i,'work',folder,steps=args.steps)]
-        if args.cmd=='intervene':
+        if args.cmd in ('intervene','swaps'):
             from training.intervene192 import run
             s=draw('physics',i)
             x=control(s,np.zeros((M,s.n),np.uint8),'equal',key('physics',i,'intervene'),s.rates)
-            run(i,x,args.steps*STEP,folder)
+            run(i,x,args.steps*STEP,folder,swap_joint=args.cmd=='swaps')
             return []
         if args.cmd=='bench':
             rows=[case(i,'equal',folder,neural=v,steps=args.steps,density=args.density)

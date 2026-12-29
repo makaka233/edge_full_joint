@@ -51,7 +51,42 @@ def _migrate(x, move):
     return y
 
 
-def preselect(s, x):
+def _swap(x, move):
+    u, a, v, b = move
+    y = x.copy()
+    rows = list(a + b)
+    y[rows, u], y[rows, v] = x[rows, v], x[rows, u]
+    return y
+
+
+def _swap_grid(x, position, gen, arms, plan):
+    # physics 300..347. Freeze both moves before any physical response.
+    # Uniform first move among those with partners, then uniform partner.
+    # Joint probabilities over pairs need not be equal. No fallback or
+    # redrawing a system if no two compatible swaps exist.
+    plan["joint"] = dict(kind="swap_joint", swaps=len(position), selected=None)
+    def describe(move):
+        u, a, v, b = move
+        return dict(u=u, u_to_v=a, v=v, v_to_u=b)
+
+    for k in gen.permutation(len(position)):
+        a = position[k]
+        u, (i,), v, (j,) = a
+        peers = [b for b in position if b[0] not in (u, v) and b[2] not in (u, v)
+                 and b[1][0] not in (i, j) and b[3][0] not in (i, j)]
+        if not peers:
+            continue
+        b = peers[int(gen.integers(len(peers)))]
+        plan["joint"]["selected"] = dict(A=describe(a), B=describe(b), partners=len(peers))
+        arms["A"], arms["B"] = _swap(x, a), _swap(x, b)
+        arms["AB"] = _swap(arms["A"], b)
+        np.testing.assert_array_equal(arms["AB"], _swap(arms["B"], a))
+        for label in ("A", "B", "AB"):
+            np.testing.assert_array_equal(arms[label].sum(0), x.sum(0))
+        return
+
+
+def preselect(s, x, swap_joint=False):
     """Return all matrices and selection metadata before generating arrivals."""
     x = np.asarray(x)
     if x.shape != (M, s.n) or not np.isin(x, (0, 1)).all():
@@ -78,10 +113,7 @@ def preselect(s, x):
         # Prefer same-size identity swaps. In either stratum RAM and SSD
         # are held exactly fixed at every node, as are global stage counts.
         u, a, v, b = pool[int(rng(label).integers(len(pool)))]
-        y = x.copy()
-        rows = list(a + b)
-        y[rows, u], y[rows, v] = x[rows, v], x[rows, u]
-        arms[label] = y
+        arms[label] = _swap(x, (u, a, v, b))
         plan[label]["selected"] = dict(u=u, u_to_v=a, v=v, v_to_u=b,
                                        same_node_counts=len(a) == len(b))
 
@@ -102,22 +134,25 @@ def preselect(s, x):
     # Distinct stages and four distinct endpoints prevent direct physical
     # infeasibility between the two moves. They can still share traffic,
     # links, other replicas and scheduling consequences in the simulator.
-    moves = [(i, int(u), int(v)) for i in range(M)
-             for u in np.flatnonzero(x[i]) for v in np.flatnonzero(add[i])]
-    plan["joint"] = dict(migrations=len(moves), selected=None)
-    gen = rng("joint")
-    for k in gen.permutation(len(moves)):
-        a = moves[k]
-        compatible = [b for b in moves if b[0] != a[0]
-                      and b[1] not in a[1:] and b[2] not in a[1:]]
-        if not compatible:
-            continue
-        b = compatible[int(gen.integers(len(compatible)))]
-        plan["joint"]["selected"] = dict(A=a, B=b, partners=len(compatible))
-        arms["A"], arms["B"] = _migrate(x, a), _migrate(x, b)
-        arms["AB"] = _migrate(arms["A"], b)
-        np.testing.assert_array_equal(arms["AB"], _migrate(arms["B"], a))
-        break
+    if swap_joint:
+        _swap_grid(x, position, rng("swap_joint"), arms, plan)
+    else:
+        moves = [(i, int(u), int(v)) for i in range(M)
+                 for u in np.flatnonzero(x[i]) for v in np.flatnonzero(add[i])]
+        plan["joint"] = dict(migrations=len(moves), selected=None)
+        gen = rng("joint")
+        for k in gen.permutation(len(moves)):
+            a = moves[k]
+            compatible = [b for b in moves if b[0] != a[0]
+                          and b[1] not in a[1:] and b[2] not in a[1:]]
+            if not compatible:
+                continue
+            b = compatible[int(gen.integers(len(compatible)))]
+            plan["joint"]["selected"] = dict(A=a, B=b, partners=len(compatible))
+            arms["A"], arms["B"] = _migrate(x, a), _migrate(x, b)
+            arms["AB"] = _migrate(arms["A"], b)
+            np.testing.assert_array_equal(arms["AB"], _migrate(arms["B"], a))
+            break
 
     for label, y in arms.items():
         if not np.isin(y, (0, 1)).all() or (y.sum(1) == 0).any() or (y.T @ need > cap).any():
@@ -131,12 +166,12 @@ def preselect(s, x):
     return {name: y.astype(np.uint8) for name, y in arms.items()}, plan
 
 
-def run(index: int, x: np.ndarray, windows: int, out: Path):
+def run(index: int, x: np.ndarray, windows: int, out: Path, swap_joint=False):
     """Run all available comparisons, including overload, with natural drain."""
     if windows < 1:
         raise ValueError("empty horizon")
     s = draw("physics", index)
-    arms, plan = preselect(s, x)
+    arms, plan = preselect(s, x, swap_joint=swap_joint)
     tape = s.exogenous(windows)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

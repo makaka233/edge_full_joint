@@ -46,12 +46,15 @@ def control(s,pins,mode,seed,cap):
             count[prev//n]+=1
     return a
 
-def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.):
+def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.,sessions=False,mbps=0.):
     t=time.perf_counter()
     s=draw('physics',index)
+    from dataclasses import replace
+    from training.management192 import config
+    s=replace(s,sessions=sessions)
     net=np.random.default_rng(key('physics',index,'native-S')).normal(0.,.25,64) if neural else None
     name=f'{index:04d}_{mode}_{rep}'+('_S' if neural else '')
-    with World(s,steps*STEP,neural=net,density=density) as w:
+    with World(s,steps*STEP,neural=net,density=density,management=config(s,mbps)) as w:
         start=time.perf_counter();dt=0.;ct=0.;xs=[]
         for i in range(steps):
             t0=time.perf_counter()
@@ -68,7 +71,7 @@ def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.):
                   copies=float(np.mean(np.sum(xs,axis=(1,2)))),init_s=start-t,
                   actor_s=ct,engine_s=dt,wall_s=time.perf_counter()-t,**w.summary())
         np.savez_compressed(folder/(name+'.npz'),x=xs,records=w.out,resources=w.resources_sum,
-                            pairs=w.pairs_sum,hist=w.hist,by_ap=w.history)
+                            pairs=w.pairs_sum,hist=w.hist,by_ap=w.history,pulls=w.pulls,exposure=w.exposure)
         write(folder/(name+'.json'),data)
         return data
 
@@ -117,6 +120,8 @@ def main(argv=None):
     p.add_argument('--workers',type=int,default=3)
     p.add_argument('--steps',type=int,default=1)
     p.add_argument('--density',type=float,default=1)
+    p.add_argument('--sessions',action='store_true')
+    p.add_argument('--mbps',type=float,default=0.)
     p.add_argument('--mode',choices=['joint','flat','keep','compute'],default='joint')
     args=p.parse_args(argv)
     folder=start(args)
@@ -130,7 +135,7 @@ def main(argv=None):
             from training import conditions192
             return getattr(conditions192,args.cmd)(i,folder)
         if args.cmd=='carry':
-            return [case(i,args.mode,folder,steps=args.steps)]
+            return [case(i,args.mode,folder,steps=args.steps,sessions=args.sessions,mbps=args.mbps)]
         if args.cmd=='opportunity':
             from training.opportunity192 import opportunity
             return opportunity(i,folder)

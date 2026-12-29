@@ -1,0 +1,420 @@
+{
+  "start_utc": "2026-12-29T05:37:29.362081+00:00",
+  "end_utc": "2026-12-29T05:44:36.939989+00:00",
+  "hardware": {
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "logical_processors": 24,
+    "pinned_logical_processor": 2,
+    "process_affinity_mask": 4,
+    "priority": "below normal",
+    "kernel_threads": 1,
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.7",
+    "other_experiments_active": true
+  },
+  "workload": "all-pairs exact squared L2 over synthetic uint8 descriptor rows",
+  "query_count": 8192,
+  "template_count": 128,
+  "inputs": {
+    "16": {
+      "input_sha256": "05f23b3579185118034ade4edd85035b2b711b5e1338222886933edc43c3790b",
+      "output_sha256": "d07b3955b89c1954c00cf3768befc55b5cbdba02b0b72fb19dd40490c97cb463",
+      "sweeps_per_trial": 32,
+      "distances_per_trial": 33554432,
+      "max_squared_distance": 1040400
+    },
+    "32": {
+      "input_sha256": "dfe4f558b5f87d2962ec1e8d77cf98e5598beb79e16be746c4c7075b6019360e",
+      "output_sha256": "39daa2f6dc3a2365bb7eca8b364f2e3826d4648bb962eb6be704a4de438376ef",
+      "sweeps_per_trial": 16,
+      "distances_per_trial": 16777216,
+      "max_squared_distance": 2080800
+    },
+    "64": {
+      "input_sha256": "36603a4f4e5a275cd1f24d6587a2ba1a46f229b6450ef81bc0a35a4167a90657",
+      "output_sha256": "1817da396912ae531906081ad4e4edc2f0f7d9a8ccdcc9f564338f4935602fa0",
+      "sweeps_per_trial": 8,
+      "distances_per_trial": 8388608,
+      "max_squared_distance": 4161600
+    },
+    "128": {
+      "input_sha256": "905a2e95586788c329ef461a422af2770b1985ba23a51c487f22882aa9511ccf",
+      "output_sha256": "a9d66da56214dd34ac600cfea93ce1d7580e6c7f946905bedcc58594e7cb51ed",
+      "sweeps_per_trial": 4,
+      "distances_per_trial": 4194304,
+      "max_squared_distance": 8323200
+    }
+  },
+  "seed": 184271,
+  "rounds": 12,
+  "notes": [
+    "Single logical processor, one thread per call. Other experiments were running.",
+    "Each sample uses the same full dense matching workload across all backends.",
+    "All warmups and the final output of every timed sample checked against the integer norm identity.",
+    "Median time ratios are dimension-specific. Thread time can be quantized under Windows. Raw samples, cycles and elapsed time are retained.",
+    "No device transfer, queue, network, training, or whole-service benchmark. Do not assign these ratios directly to complete applications."
+  ],
+  "source": "runs/results/REBUILD184/bench/summary.json",
+  "sha256": "b6fd15e7899f66c618bb901796b0f2024da287808e17b6ac29f219e0b621e9c7",
+  "backends": [
+    "scalar",
+    "auto",
+    "simd"
+  ],
+  "median_cycles": {
+    "16": [
+      24.779179573059082,
+      14.404464095830917,
+      5.239355772733688
+    ],
+    "32": [
+      53.7628268301487,
+      11.792606472969055,
+      7.107842296361923
+    ],
+    "64": [
+      106.70745253562927,
+      20.198396921157837,
+      10.73186194896698
+    ],
+    "128": [
+      225.75405633449554,
+      38.97315454483032,
+      16.81933867931366
+    ]
+  },
+  "statistics": {
+    "16": {
+      "scalar": {
+        "cpu_ns_per_distance": {
+          "min": 6.984919309616089,
+          "p25": 9.66247171163559,
+          "median": 10.477378964424133,
+          "p75": 11.292286217212677,
+          "max": 12.57285475730896
+        },
+        "cpu_ns_speedup_vs_scalar": 1.0,
+        "wall_ns_per_distance": {
+          "min": 11.144796013832092,
+          "p25": 31.685050576925278,
+          "median": 41.281452775001526,
+          "p75": 151.15942060947418,
+          "max": 281.39516711235046
+        },
+        "wall_ns_speedup_vs_scalar": 1.0,
+        "cycles_per_distance": {
+          "min": 21.18637979030609,
+          "p25": 23.823279939591885,
+          "median": 24.779179573059082,
+          "p75": 25.32955928146839,
+          "max": 26.265868306159973
+        },
+        "cycles_speedup_vs_scalar": 1.0,
+        "zero_cpu_samples": 0
+      },
+      "auto": {
+        "cpu_ns_per_distance": {
+          "min": 5.122274160385132,
+          "p25": 5.587935447692871,
+          "median": 6.51925802230835,
+          "p75": 6.635673344135284,
+          "max": 7.450580596923828
+        },
+        "cpu_ns_speedup_vs_scalar": 1.6071428571428572,
+        "wall_ns_per_distance": {
+          "min": 9.6646249294281,
+          "p25": 21.109168976545334,
+          "median": 53.19046378135681,
+          "p75": 103.94633784890175,
+          "max": 169.6618229150772
+        },
+        "wall_ns_speedup_vs_scalar": 0.7761062762056724,
+        "cycles_per_distance": {
+          "min": 11.985156327486038,
+          "p25": 13.944109231233597,
+          "median": 14.404464095830917,
+          "p75": 14.588158018887043,
+          "max": 14.856278210878372
+        },
+        "cycles_speedup_vs_scalar": 1.7202430724396693,
+        "zero_cpu_samples": 0
+      },
+      "simd": {
+        "cpu_ns_per_distance": {
+          "min": 1.3969838619232178,
+          "p25": 2.2118911147117615,
+          "median": 2.3283064365386963,
+          "p75": 2.7939677238464355,
+          "max": 2.7939677238464355
+        },
+        "cpu_ns_speedup_vs_scalar": 4.5,
+        "wall_ns_per_distance": {
+          "min": 2.6956945657730103,
+          "p25": 4.516603797674179,
+          "median": 6.450316309928894,
+          "p75": 14.447196573019028,
+          "max": 24.300631880760193
+        },
+        "wall_ns_speedup_vs_scalar": 6.399911382866215,
+        "cycles_per_distance": {
+          "min": 4.128943681716919,
+          "p25": 4.944893032312393,
+          "median": 5.239355772733688,
+          "p75": 5.564742267131805,
+          "max": 5.799152374267578
+        },
+        "cycles_speedup_vs_scalar": 4.729432519550068,
+        "zero_cpu_samples": 0
+      }
+    },
+    "32": {
+      "scalar": {
+        "cpu_ns_per_distance": {
+          "min": 18.62645149230957,
+          "p25": 20.256265997886658,
+          "median": 21.420419216156006,
+          "p75": 23.748725652694702,
+          "max": 26.0770320892334
+        },
+        "cpu_ns_speedup_vs_scalar": 1.0,
+        "wall_ns_per_distance": {
+          "min": 65.37917852401733,
+          "p25": 149.6038794517517,
+          "median": 256.06169402599335,
+          "p75": 296.1217552423477,
+          "max": 632.8044950962067
+        },
+        "wall_ns_speedup_vs_scalar": 1.0,
+        "cycles_per_distance": {
+          "min": 46.847830057144165,
+          "p25": 52.870503306388855,
+          "median": 53.7628268301487,
+          "p75": 55.93396916985512,
+          "max": 58.45134025812149
+        },
+        "cycles_speedup_vs_scalar": 1.0,
+        "zero_cpu_samples": 0
+      },
+      "auto": {
+        "cpu_ns_per_distance": {
+          "min": 2.7939677238464355,
+          "p25": 3.4924596548080444,
+          "median": 4.656612873077393,
+          "p75": 4.889443516731262,
+          "max": 6.51925802230835
+        },
+        "cpu_ns_speedup_vs_scalar": 4.6,
+        "wall_ns_per_distance": {
+          "min": 4.791760444641113,
+          "p25": 10.557155311107635,
+          "median": 13.796824216842651,
+          "p75": 17.595355212688446,
+          "max": 89.78697657585144
+        },
+        "wall_ns_speedup_vs_scalar": 18.55946629467111,
+        "cycles_per_distance": {
+          "min": 10.415509164333344,
+          "p25": 11.432392671704292,
+          "median": 11.792606472969055,
+          "p75": 12.128532782196999,
+          "max": 12.352746069431305
+        },
+        "cycles_speedup_vs_scalar": 4.559028316037132,
+        "zero_cpu_samples": 0
+      },
+      "simd": {
+        "cpu_ns_per_distance": {
+          "min": 0.9313225746154785,
+          "p25": 2.561137080192566,
+          "median": 2.7939677238464355,
+          "p75": 3.026798367500305,
+          "max": 3.725290298461914
+        },
+        "cpu_ns_speedup_vs_scalar": 7.666666666666667,
+        "wall_ns_per_distance": {
+          "min": 3.2306015491485596,
+          "p25": 4.907277226448059,
+          "median": 7.812735438346863,
+          "p75": 20.50008922815323,
+          "max": 148.24185371398926
+        },
+        "wall_ns_speedup_vs_scalar": 32.77490912711294,
+        "cycles_per_distance": {
+          "min": 6.322827160358429,
+          "p25": 6.860441252589226,
+          "median": 7.107842296361923,
+          "p75": 7.392738401889801,
+          "max": 7.80587112903595
+        },
+        "cycles_speedup_vs_scalar": 7.5638744626715555,
+        "zero_cpu_samples": 0
+      }
+    },
+    "64": {
+      "scalar": {
+        "cpu_ns_per_distance": {
+          "min": 37.25290298461914,
+          "p25": 40.978193283081055,
+          "median": 41.90951585769653,
+          "p75": 45.63480615615845,
+          "max": 52.1540641784668
+        },
+        "cpu_ns_speedup_vs_scalar": 1.0,
+        "wall_ns_per_distance": {
+          "min": 255.7893991470337,
+          "p25": 366.95734560489655,
+          "median": 541.2432610988617,
+          "p75": 835.5205178260803,
+          "max": 1346.295416355133
+        },
+        "wall_ns_speedup_vs_scalar": 1.0,
+        "cycles_per_distance": {
+          "min": 91.92205655574799,
+          "p25": 105.8097088932991,
+          "median": 106.70745253562927,
+          "p75": 108.63623580336571,
+          "max": 113.95668709278107
+        },
+        "cycles_speedup_vs_scalar": 1.0,
+        "zero_cpu_samples": 0
+      },
+      "auto": {
+        "cpu_ns_per_distance": {
+          "min": 1.862645149230957,
+          "p25": 7.450580596923828,
+          "median": 9.313225746154785,
+          "p75": 9.778887033462524,
+          "max": 13.0385160446167
+        },
+        "cpu_ns_speedup_vs_scalar": 4.5,
+        "wall_ns_per_distance": {
+          "min": 14.273536205291748,
+          "p25": 19.49462890625,
+          "median": 25.172120332717896,
+          "p75": 64.26653265953064,
+          "max": 110.19989252090454
+        },
+        "wall_ns_speedup_vs_scalar": 21.50169528608885,
+        "cycles_per_distance": {
+          "min": 18.03079891204834,
+          "p25": 19.425998508930206,
+          "median": 20.198396921157837,
+          "p75": 20.789997279644012,
+          "max": 21.2795147895813
+        },
+        "cycles_speedup_vs_scalar": 5.2829664132331775,
+        "zero_cpu_samples": 0
+      },
+      "simd": {
+        "cpu_ns_per_distance": {
+          "min": 3.725290298461914,
+          "p25": 3.725290298461914,
+          "median": 4.656612873077393,
+          "p75": 5.587935447692871,
+          "max": 7.450580596923828
+        },
+        "cpu_ns_speedup_vs_scalar": 9.0,
+        "wall_ns_per_distance": {
+          "min": 4.414927959442139,
+          "p25": 7.456573843955994,
+          "median": 8.802837133407593,
+          "p75": 22.50538170337677,
+          "max": 288.1847858428955
+        },
+        "wall_ns_speedup_vs_scalar": 61.48509314625313,
+        "cycles_per_distance": {
+          "min": 8.24511206150055,
+          "p25": 10.396966278553009,
+          "median": 10.73186194896698,
+          "p75": 11.135662823915482,
+          "max": 11.454813361167908
+        },
+        "cycles_speedup_vs_scalar": 9.943051172578738,
+        "zero_cpu_samples": 0
+      }
+    },
+    "128": {
+      "scalar": {
+        "cpu_ns_per_distance": {
+          "min": 70.78051567077637,
+          "p25": 84.75035429000854,
+          "median": 91.2696123123169,
+          "p75": 94.06358003616333,
+          "max": 134.1104507446289
+        },
+        "cpu_ns_speedup_vs_scalar": 1.0,
+        "wall_ns_per_distance": {
+          "min": 186.41815185546875,
+          "p25": 409.4955086708069,
+          "median": 761.1127853393555,
+          "p75": 1039.9294018745422,
+          "max": 1517.4943685531616
+        },
+        "wall_ns_speedup_vs_scalar": 1.0,
+        "cycles_per_distance": {
+          "min": 187.4589159488678,
+          "p25": 218.7078160047531,
+          "median": 225.75405633449554,
+          "p75": 232.1115905046463,
+          "max": 245.93091344833374
+        },
+        "cycles_speedup_vs_scalar": 1.0,
+        "zero_cpu_samples": 0
+      },
+      "auto": {
+        "cpu_ns_per_distance": {
+          "min": 11.175870895385742,
+          "p25": 11.175870895385742,
+          "median": 14.901161193847656,
+          "p75": 15.832483768463135,
+          "max": 22.351741790771484
+        },
+        "cpu_ns_speedup_vs_scalar": 6.125,
+        "wall_ns_per_distance": {
+          "min": 15.16730785369873,
+          "p25": 33.98436903953552,
+          "median": 115.22030830383301,
+          "p75": 225.23940801620483,
+          "max": 764.4212484359741
+        },
+        "wall_ns_speedup_vs_scalar": 6.605717312718175,
+        "cycles_per_distance": {
+          "min": 35.10744619369507,
+          "p25": 37.4124521613121,
+          "median": 38.97315454483032,
+          "p75": 39.43262302875519,
+          "max": 39.93852233886719
+        },
+        "cycles_speedup_vs_scalar": 5.792552821835695,
+        "zero_cpu_samples": 0
+      },
+      "simd": {
+        "cpu_ns_per_distance": {
+          "min": 3.725290298461914,
+          "p25": 7.450580596923828,
+          "median": 7.450580596923828,
+          "p75": 8.381903171539307,
+          "max": 11.175870895385742
+        },
+        "cpu_ns_speedup_vs_scalar": 12.25,
+        "wall_ns_per_distance": {
+          "min": 6.939196586608887,
+          "p25": 13.065749406814575,
+          "median": 29.912924766540527,
+          "p75": 50.41528940200806,
+          "max": 587.320876121521
+        },
+        "wall_ns_speedup_vs_scalar": 25.4442783940241,
+        "cycles_per_distance": {
+          "min": 15.348809957504272,
+          "p25": 15.950675427913666,
+          "median": 16.81933867931366,
+          "p75": 17.56403237581253,
+          "max": 18.418999195098877
+        },
+        "cycles_speedup_vs_scalar": 13.422290890197344,
+        "zero_cpu_samples": 0
+      }
+    }
+  }
+}

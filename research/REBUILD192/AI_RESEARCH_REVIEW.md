@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L089**　[session_0512](../../runs/results/REBUILD192/session_0512/summary.json) 支持受管租户在首次部署前提供匿名会话数，空间配对价值尚不成立。独立[试验协议 H7](H7.md) 冻结于 55d9476f，含首次真实回合前如何生成并核验观测。接口 [login_replay](../../runs/results/REBUILD192/login_replay/summary.json) 和 [H6 交叉项试验](CROSS_NOISE.md) 不纳入训练。
+
 **L088**　[首部署的四因素](../../runs/results/REBUILD192/origin_0640/summary.json) 见 [ORIGIN](ORIGIN.md)，两个面板均指向需求预报漂移。[首发过载](../../runs/results/REBUILD192/last_coverage_a/summary.json) 显示 H5 热态有完全不同的原因。`python -B -m research.REBUILD192.last_coverage --out repeat_last`。独立 [S 探针](../../runs/results/REBUILD192/s_proof_a/evidence_0vj6z2xx/summary.json) 由 `python -B -m research.REBUILD192.s_proof --run repeat_s_proof` 复现，尚未联训。[H3 简单对照曲线](../../runs/results/REBUILD192/h3_linear/curves_1536_8/returns.png) 保留所有原始回合。29ba89ea 新增限受管租户可用的[首步登录汇总](SESSION.md)诊断。
 
 **L087**　[transfer_0512](../../runs/results/REBUILD192/transfer_0512/summary.json) 同源前缀 KL 匹配，7 个严重源和 12 个对照源的方向不同。[wire_0512](../../runs/results/REBUILD192/wire_0512/summary.json) 有线项放大八倍在 21/24 系统降低有线时延，但全请求时延仅 12/24 改善。各项均未通过。命令见 [TRANSFER](TRANSFER.md) 和 [WIRE](WIRE.md)。[条件贡献复核](../../runs/results/REBUILD192/components_h5_512/report.json) 的 340 个同前缀位置对中，移除 CPU 分量损失 7.142 毫秒，仅一组占四分之三。运行 `python -B -m research.REBUILD192.prefix_components --out repeat_components`。后续首次部署诊断见 [7e2b3696](ORIGIN.md)。

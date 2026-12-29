@@ -106,7 +106,7 @@ def start(args):
 
 def main(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['pilot','bench','intervene'])
+    p.add_argument('cmd',choices=['pilot','bench','intervene','opportunity','persistence'])
     p.add_argument('--run',required=True)
     p.add_argument('--start',type=int,default=0)
     p.add_argument('--systems',type=int,default=8)
@@ -118,6 +118,11 @@ def main(argv=None):
     then=time.perf_counter()
     if args.cmd=='pilot':equivalence(folder)
     def one(i):
+        if args.cmd=='opportunity':
+            from training.opportunity192 import opportunity
+            return opportunity(i,folder)
+        if args.cmd=='persistence':
+            return [case(i,'work',folder,steps=args.steps)]
         if args.cmd=='intervene':
             from training.intervene192 import run
             s=draw('physics',i)
@@ -136,6 +141,9 @@ def main(argv=None):
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         rows=sum(pool.map(one,range(args.start,args.start+args.systems)),[])
     seconds=time.perf_counter()-then
+    if args.cmd=='opportunity':
+        from training.opportunity192 import report
+        report(folder)
     stats={k:aggregate([r for r in rows if (r['mode'],r['neural'])==k])
            for k in sorted({(r['mode'],r['neural']) for r in rows})}
     summary={m+('_S' if b else ''):v for (m,b),v in stats.items()}

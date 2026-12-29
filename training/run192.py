@@ -113,7 +113,7 @@ def start(args):
 
 def main(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold','branches'])
+    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold','branches','rescue'])
     p.add_argument('--run',required=True)
     p.add_argument('--start',type=int,default=0)
     p.add_argument('--systems',type=int,default=8)
@@ -126,6 +126,11 @@ def main(argv=None):
     args=p.parse_args(argv)
     folder=start(args)
     then=time.perf_counter()
+    if args.cmd=='rescue':
+        from training.rescue192 import run
+        for i in (800,802):run(i,folder,args.workers)
+        write(folder/'summary.json',dict(wall_s=time.perf_counter()-then))
+        return
     if args.cmd=='pilot':equivalence(folder)
     def one(i):
         if args.cmd=='branches':

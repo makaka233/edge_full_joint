@@ -1,4 +1,4 @@
-"""Offline H3 pair and displacement audit. No model inference or simulation.
+"""Offline H3/H5 pair and displacement audit. No model inference or simulation.
 
 python -B -m research.REBUILD192.gradient_pressure --run h3_duration --through 512 --block 128 --out pressure512
 
@@ -40,13 +40,17 @@ def sources(path, through):
     meta = json.loads(files["run.json"])
     argv = meta["argv"]
     budget = plan(argv)
-    require(argv[1:3] == ["study192", "learn"] and argv[argv.index("--run")+1] == path.name
-            and budget == dict(seed=192941, steps=12, pairs=2, updates=1536)
-            and {"--extend", "--context", "--metered"} <= set(argv)
-            and not {"--scale", "--lr", "--factor", "--counts", "--work", "--unit"} & set(argv)
-            and meta["hashes"]["learn192.py"] ==
-            "4a74fa3b4e1669a38d909493264061d7dac8f6a0265f9af7c9398024aed6a140",
-            "this audit is specific to the original H3 training rule")
+    if path.name == "h5_exposure":
+        from .field_audit import source_proof
+        source_proof(meta, json.loads((folder("h3_duration")/"run.json").read_bytes()))
+    else:
+        require(argv[1:3] == ["study192", "learn"] and argv[argv.index("--run")+1] == path.name
+                and budget == dict(seed=192941, steps=12, pairs=2, updates=1536)
+                and {"--extend", "--context", "--metered"} <= set(argv)
+                and not {"--scale", "--lr", "--factor", "--counts", "--work", "--unit"} & set(argv)
+                and meta["hashes"]["learn192.py"] ==
+                "4a74fa3b4e1669a38d909493264061d7dac8f6a0265f9af7c9398024aed6a140",
+                "this audit is specific to the original H3 training rule")
     ul = files["updates.jsonl"].splitlines()
     el = files["episodes.jsonl"].splitlines()
     verify_updates(ul, series(validate(el, budget), 1))
@@ -97,6 +101,27 @@ def checkpoints(path, updates):
     return records
 
 
+def dominance(p):
+    """Counterfactual algebra only: keep the same scores, omit non-severe costs.
+
+    Let g=s+n, ||n||<=B, r=B/||g||. If r<1 the ray along s intersects
+    a ball about g of radius B. Its angle to g is at most asin(r).
+    The unit-vector displacement is at most twice the half-angle sine.
+    Include the correction for the training denominator epsilon.
+    """
+    lengths, flags = p["contribution_norm"], p["severe"]
+    require(len(lengths) == len(flags) == 12 and all(math.isfinite(x) and x>=0 for x in lengths),
+            "invalid source lengths")
+    if not any(flags):
+        return None, 0.0
+    norm = p["norm"]
+    r = math.fsum(n for n, severe in zip(lengths, flags) if not severe)/norm
+    bound = 2.
+    if r < 1:
+        bound = min(bound, 2*math.sin(.5*math.asin(r)) + 1.e-12/((1-r)*norm+1.e-12))
+    return r, bound
+
+
 def audit_step(step, episodes, checkpoint):
     """Two vectors determine a triangle. Reconstruct scalar projections only."""
     u, d, raw = step["update"], step["direction_norm"], step["raw_norm"]
@@ -111,7 +136,7 @@ def audit_step(step, episodes, checkpoint):
     unit_cos = [(ra+rb*c)/(2*d), (rb+ra*c)/(2*d)]
     alignment = (a*unit_cos[0]+b*unit_cos[1])/raw
     require(abs(alignment-step["cosine"]) < 1.e-10, f"cosine mismatch at {u}")
-    pairs = []
+    pairs, bounds = [], []
     for i, p in enumerate(step["pair"]):
         left, right = episodes[2*i:2*i+2]
         worst = max(left["backlog"], right["backlog"])
@@ -123,7 +148,9 @@ def audit_step(step, episodes, checkpoint):
                 and err <= 1.e-8*total and any(p["severe"]) == severe
                 and 0 <= p["max_error"] <= 1.e-7, f"pair ledger mismatch {u}/{i}")
         projection = checkpoint["delta"]**2 * (ra, rb)[i]*unit_cos[i]/(2*d)
-        pairs.append(dict(index=left["index"], source_pair=i, total=total,
+        ratio, bound = dominance(p)
+        bounds.append(bound)
+        pairs.append(dict(index=left["index"], source_pair=i, total=total, nonsevere_bound=ratio,
                           requests=left["requests"]+right["requests"], area_error=err,
                           gap_s=abs(left["delay"]-right["delay"]), norm=p["norm"],
                           severe=severe, stable=not severe and drain <= 900, strict=worst <= 20,
@@ -131,6 +158,7 @@ def audit_step(step, episodes, checkpoint):
     require(math.isclose(sum(p["delta2_projection"] for p in pairs), checkpoint["delta"]**2,
                          rel_tol=1.e-10), f"projection sum {u}")
     return dict(update=u, delta=checkpoint["delta"], pair_cos=c, alignment=alignment,
+                relative_step_bound=sum(bounds)/(2*d),
                 ratio=max(a, b)/min(a, b), cross_raw_unit=(a*rb+b*ra)*c/2,
                 cross_raw_raw=a*b*c, cross_unit_unit=ra*rb*c, pairs=pairs)
 
@@ -211,7 +239,13 @@ def summarize(steps, episodes):
             unit_cos=distribution([p["unit_cos"] for p in selected]),
             both_pairs=geometry([s for s in steps if all(p[k] for p in s["pairs"])]))
     worst = sorted(episodes, key=lambda e: -e["total"])[:5]
+    risky = [p for p in pairs if p["severe"]]
+    both = [s for s in steps if any(p["severe"] for p in s["pairs"])]
     return dict(first=steps[0]["update"], through=steps[-1]["update"], pairs=len(pairs),
+                severe_direction=dict(pairs=len(risky), updates=len(both),
+                    within_1pct_norm=sum(p["nonsevere_bound"] <= .01 for p in risky),
+                    within_10pct_norm=sum(p["nonsevere_bound"] <= .1 for p in risky),
+                    within_1pct_step=sum(s["relative_step_bound"] <= .01 for s in both)),
                 requests=sum(r["requests"] for r in episodes),
                 by_pair=strata, all_steps=geometry(steps),
                 severe_episode_area_share=share(severe, episodes, lambda e: e["total"]),

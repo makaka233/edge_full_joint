@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["bracket"]:
+            from training.bracket192 import main as bracket192
+            return bracket192(entry[2:])
         if entry[1:2] == ["observe"]:
             from training.observe192 import main as observe192
             return observe192(entry[2:])

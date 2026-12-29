@@ -51,7 +51,10 @@ class Traffic(nn.Module):
                        slot(np.log1p(f['volume'])), np.log1p(f['od'])/10,
                        pair(np.eye(N))],-1)
         e=tensor(edge)
-        return rate,(self.linear(e)+self.edges(e)).squeeze(-1)
+        logits=(self.linear(e)+self.edges(e)).squeeze(-1)
+        # Identical numerical range for prediction and the assignment loss.
+        # This floor concerns only dispatch estimates, never action support.
+        return rate,(logits-logits.amax(-1,keepdim=True)).clamp_min(-60.)
 
     def loss(self,s,prev,x,y):
         rate, scores=self(s,features(s,prev))

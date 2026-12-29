@@ -1,4 +1,4 @@
-"""Offline H3/H5 pair and displacement audit. No model inference or simulation.
+"""Offline H3/H5/H6 pair and displacement audit. No model inference or simulation.
 
 python -B -m research.REBUILD192.gradient_pressure --run h3_duration --through 512 --block 128 --out pressure512
 
@@ -40,7 +40,12 @@ def sources(path, through):
     meta = json.loads(files["run.json"])
     argv = meta["argv"]
     budget = plan(argv)
-    if path.name == "h5_exposure":
+    if path.name == "h6_joint":
+        from .ensemble_audit import training_sources
+        headers,_ = training_sources()
+        require(headers[path.name]==meta and budget==dict(seed=192941, steps=12, pairs=2, updates=1536)
+                and argv[1:4]==["study192","ensemble","learn"], "wrong H6 training source")
+    elif path.name == "h5_exposure":
         from .field_audit import source_proof
         source_proof(meta, json.loads((folder("h3_duration")/"run.json").read_bytes()))
     else:
@@ -285,7 +290,7 @@ def main(argv=None):
         "one_arm_severe compares matched arms. Post-failure responses can affect the whole-episode measures.",
         "Severe if either arm exceeds 10000 at any frame end. Stable requires neither and both drains <=900 s.",
         "Strict requires both frame-end maxima <=20. Pair shares include both arms. All shares are fractions.",
-        "g is the pair cost gradient. v=g/(norm(g)+1e-12). H3 takes the negative of d=(v1+v2)/2 times 0.04.",
+        "g is the pair cost gradient. v=g/(norm(g)+1e-12). H3, H5 and H6 take the negative of d=(v1+v2)/2 times 0.04.",
         "delta2_share uses each component dotted with the actual step, divided by total step energy.",
         "Only step lengths are checked directly from weights. Pair geometry follows logged norms, not vector replay.",
         "raw_cos and unit_cos compare each g to the raw sum and d. raw_unit_cos compares these two directions.",

@@ -103,6 +103,21 @@ struct Profile {
 #ifdef AGENTD179
         if(alternate179)std::rotate(ssd.begin(),ssd.begin()+9,ssd.end());
 #endif
+#ifdef AGENTD182
+        if(change181_mode) {
+            // Independently provision RAM and disk. One inventory per flow.
+            // The 23 slots originally >=384 stay >=336. Every empty
+            // node holds a compute stage, so distinct hosts suffice for
+            // a coverage witness without conditioning on sampled policies.
+            demand::Random storage(seed ^ 0x2aa175b4d379b783ULL);
+            for (int j=31;j>0;--j)
+                std::swap(ssd[j],ssd[std::min(j,int(storage.unit()*(j+1)))]);
+            for (int j=0;j<32;++j) {
+                ram[j]=std::max(22.,ram[j]+2*(std::min(4,int(storage.unit()*5))-2));
+                ssd[j]+=16*(std::min(6,int(storage.unit()*7))-3);
+            }
+        }
+#endif
         advance();
     }
     void advance() {

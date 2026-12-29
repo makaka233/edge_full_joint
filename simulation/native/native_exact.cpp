@@ -1,4 +1,10 @@
 #include "scenario.hpp"
+#ifdef AGENTD182
+#include "execution182.hpp"
+#if !defined(AGENTD181_FINITE) || !defined(REBUILD121_EXACT)
+#error "AGENTD182 requires finite arrivals and exact work accounting"
+#endif
+#endif
 #ifdef AGENTD181
 #include "network181.hpp"
 #endif
@@ -368,8 +374,13 @@ public:
  double external_stage_work_per_second[STAGE_COUNT]{};
  double stage_pressure[STAGE_COUNT]{}, node_pressure[32]{},inflight_cpu_work[32]{};
 #ifdef REBUILD121_AUDIT
- // Research build only. Each binary64 work amount in this catalog lies in
- // [1/8,2), so it is an exact integer multiple of 2^-55 Gcycles.
+ // Binary64 work in [1/8,2) is a multiple of 2^-55 Gcycles. A 4x
+ // accelerator lowers the minimum to 1/32, requiring two more bits.
+#ifdef AGENTD182
+ static constexpr double scale121=0x1p57, quantum121=0x1p-57;
+#else
+ static constexpr double scale121=0x1p55, quantum121=0x1p-55;
+#endif
  using Units121=__int128;
  struct Flight121 {int stage,dst; uint32_t frame; double work;};
  struct Balance121 {
@@ -385,8 +396,8 @@ public:
  array<Balance121,32> balance121{};
  static Units121 units121(double value){
    if(!isfinite(value) || abs(value)>0x1p32)throw runtime_error("121 out of range");
-   auto u=static_cast<Units121>(value*0x1p55);
-   if(double(u)*0x1p-55!=value)throw runtime_error("121 inexact conversion");
+   auto u=static_cast<Units121>(value*scale121);
+   if(double(u)*quantum121!=value)throw runtime_error("121 inexact conversion");
    return u;
  }
  Flight121 flight121(const Req&q,int stage) const {
@@ -410,7 +421,11 @@ public:
       || stage!=STAGES[START[q.service]+q.stage])throw runtime_error("121 wrong request metadata");
    const double amount=profile.frames.at(q.frame).work.at(stage);
    if(!(amount>=0.125 && amount<2.))throw runtime_error("121 invalid catalog");
+#ifdef AGENTD182
+   return {stage,q.dest,q.frame,amount*execution182.factor[stage][q.dest]};
+#else
    return {stage,q.dest,q.frame,amount};
+#endif
  }
  static bool same121(const Flight121&a,const Flight121&b){
    return a.stage==b.stage && a.dst==b.dst && a.frame==b.frame && a.work==b.work;
@@ -449,10 +464,10 @@ public:
      throw runtime_error("121 residual mismatch");
    const auto count=b.sent+b.carry-b.received;
    b.peak_count=max(b.peak_count,count);
-   b.peak=max(b.peak,double(b.exact)*0x1p-55);
-   b.worst=max(b.worst,abs(double(b.rounding+b.cleanup)*0x1p-55));
+   b.peak=max(b.peak,double(b.exact)*quantum121);
+   b.worst=max(b.worst,abs(double(b.rounding+b.cleanup)*quantum121));
 #ifdef REBUILD121_EXACT
-   inflight_cpu_work[dst]=double(b.exact)*0x1p-55;
+   inflight_cpu_work[dst]=double(b.exact)*quantum121;
 #else
    if(inflight_cpu_work[dst]!=b.shadow)throw runtime_error("121 diverged from original");
 #endif
@@ -478,7 +493,7 @@ public:
      auto& b=balance121[i];
      if(restore){
        b.exact=sums[i];
-       b.shadow=double(b.exact)*0x1p-55;
+       b.shadow=double(b.exact)*quantum121;
        b.rounding=units121(b.shadow)-b.exact;
        if(inflight_cpu_work[i]!=b.shadow)throw runtime_error("121 invalid saved balance");
      }
@@ -514,7 +529,13 @@ public:
  }
 #ifdef REBUILD30_ACCEPTANCE
  resource30::Profile profile;
+#ifdef AGENTD182
+ Execution182 execution182;
+#endif
  void initialize_resources(uint64_t seed){
+#ifdef AGENTD182
+   execution182.reset(seed,profile.change181_mode!=0);
+#endif
 #ifdef AGENTD181
    reset_network181(seed, profile.change181_mode & 4);
    for(int e=0;e<104;++e)resources[32+e].cap=BANDWIDTH[e];
@@ -557,12 +578,24 @@ public:
    return CPU_REFERENCE_WORK;
 #endif
  }
- double work_for(const Req& q,int stage) const {
+ double execution_work(double catalog,int stage,int node) const {
+#ifdef AGENTD182
+   return catalog*execution182.factor[stage][node];
+#else
+   return catalog;
+#endif
+ }
+ double work_at(const Req& q,int stage,int node) const {
 #ifdef REBUILD30_ACCEPTANCE
-   return profile.frames[q.frame].work[stage];
+   return execution_work(profile.frames[q.frame].work[stage],stage,node);
 #else
    return WORK[stage];
 #endif
+ }
+ // Only use the committed destination after dispatch. P3's candidate
+ // evaluation must supply the hypothetical node explicitly.
+ double work_for(const Req& q,int stage) const {
+   return work_at(q,stage,q.dest);
  }
  double input_for(const Req& q,int stage) const {
 #ifdef REBUILD30_ACCEPTANCE
@@ -579,7 +612,7 @@ public:
      double best=numeric_limits<double>::infinity();
      for(const auto& host:hosts_by_speed[stage]){
        const int n=host.node;
-       best=min(best,PATH_TIME[src][n]*input_for(q,stage)+work_for(q,stage)/resources[n].cap);
+       best=min(best,PATH_TIME[src][n]*input_for(q,stage)+work_at(q,stage,n)/resources[n].cap);
      }
      return float(best);
    }
@@ -628,7 +661,7 @@ public:
      for(int n=0;n<32;++n)if(eligible[stage][n])active.push_back(n);
 #endif
      for(int node=0;node<32;node++)if(eligible[stage][node])
-       hosts.push_back({node,work[stage]/resources[node].cap});
+       hosts.push_back({node,execution_work(work[stage],stage,node)/resources[node].cap});
      sort(hosts.begin(),hosts.end(),[](Host a,Host b){return a.idle_seconds<b.idle_seconds;});
    }
    for(int stage=0;stage<STAGE_COUNT;stage++)for(int src=0;src<32;src++){
@@ -637,7 +670,7 @@ public:
      for(const auto&host:hosts_by_speed[stage]){
        const int node=host.node;
        comm=min(comm,float(PATH_TIME[src][node]*input[stage]));
-       best=min(best,PATH_TIME[src][node]*input[stage]+work[stage]/resources[node].cap);
+       best=min(best,PATH_TIME[src][node]*input[stage]+host.idle_seconds);
      }
      next_comm[stage][src]=comm;
      next_full[stage][src]=float(best);
@@ -1202,7 +1235,7 @@ public:
     float feat2=float(remaining[node]/20.);
     float feat4=float(double(path_load)/20.);
     float feat5=float(PATH_TIME[src][node]*input_for(q,stage));
-    float feat8=float(work_for(q,stage)/2.);
+    float feat8=float(work_at(q,stage,node)/2.);
     float feat14=following<0?0.f:following_cost(q,following,node);
     double capacity=max(double(feat0*20.f),1.e-6);
     double queued=max(double(feat2*20.f),0.);
@@ -1432,7 +1465,9 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
-#ifdef AGENTD181_FINITE
+#ifdef AGENTD182
+ static constexpr char snapshot_tag[16]="AGENTD182v1";
+#elif defined(AGENTD181_FINITE)
  static constexpr char snapshot_tag[16]="AGENTD181Bv1";
 #elif defined(AGENTD181)
  static constexpr char snapshot_tag[16]="AGENTD181v1";
@@ -1586,6 +1621,9 @@ public:
 #ifdef REBUILD30_ACCEPTANCE
    write_pod(f,profile.seed);
    write_pod(f,uint64_t(profile.frames.size()));
+#ifdef AGENTD182
+   write_pod(f,profile.change181_mode);
+#endif
 #endif
    write_pod(f,now);write_pod(f,serial);write_pod(f,job_ctr);
    write_pod(f,compact_requests);write_pod(f,max_ring_slots);
@@ -1655,6 +1693,12 @@ public:
    uint64_t seed,count;
    read_pod(f,seed);read_pod(f,count);
    if(seed!=profile.seed||!count||count>100000)throw runtime_error("invalid resource history");
+#ifdef AGENTD182
+   int saved_mode;
+   read_pod(f,saved_mode);
+   if(saved_mode!=profile.change181_mode)throw runtime_error("invalid execution profile");
+   execution182.reset(seed,profile.change181_mode!=0);
+#endif
 #ifdef AGENTD181
    reset_network181(seed,profile.change181_mode & 4);
 #endif
@@ -1735,6 +1779,10 @@ public:
 #ifdef REBUILD30_ACCEPTANCE
    for(int n=0;n<32;++n)if(resources[n].cap!=profile.frames.back().cpu[n])
      throw runtime_error("resource checkpoint capacity mismatch");
+#ifdef AGENTD182
+   for(int e=0;e<104;++e)if(resources[32+e].cap!=BANDWIDTH[e])
+      throw runtime_error("link checkpoint capacity mismatch");
+#endif
    for(const auto& q:ring_requests)if(q.state==1 && q.frame>=profile.frames.size())
      throw runtime_error("resource checkpoint request mismatch");
 #endif

@@ -8,7 +8,8 @@
 #include <stdexcept>
 
 // Value-owned, immutable during a flow. Copying the engine also copies the
-// topology. All link IDs retain their original bandwidth and reverse ID e^1.
+// topology. All link IDs retain the original reverse ID e^1. REBUILD182
+// assigns symmetric capacity multipliers before shortest-path computation.
 struct Network181 {
     std::uint8_t ROUTE_L[32][32]{};
     std::int16_t ROUTE[32][32][32]{};
@@ -41,6 +42,15 @@ struct Network181 {
         if (enabled) {
             std::mt19937_64 rng(seed ^ 0x7b0168c2e9145fabULL);
             build181(rng);
+#ifdef AGENTD182
+            std::mt19937_64 bandwidth(seed ^ 0x51f629028e342db7ULL);
+            for (int e=0; e<104; e+=2) {
+                // Uniform 0.9..1.5 in tenths, one static draw per physical link.
+                std::uint64_t x;
+                do { x=bandwidth(); } while (x<(std::uint64_t(0)-7)%7);
+                BANDWIDTH[e]=BANDWIDTH[e+1]=model::BANDWIDTH[e]*(9+x%7)/10.;
+            }
+#endif
             paths181(rng);
         }
         validate181(enabled);
@@ -99,11 +109,14 @@ private:
     }
 
     void paths181(std::mt19937_64& rng) {
-        // One tick is transmission of 1 Mbit at the fastest link rate.
-        // All catalog rates divide it exactly. Integer Floyd-Warshall avoids
-        // floating tie noise. Prefer fewer hops, then seeded pivot order.
-        const double fastest=*std::max_element(BANDWIDTH,BANDWIDTH+104);
-        constexpr int inf=1000000;
+        // Integer Floyd-Warshall costs. Prefer fewer hops, then seeded pivot order.
+#ifdef AGENTD182
+        // Every speed divides 800 * lcm(9,...,15) Mbit/s exactly.
+        constexpr double scale=800.*180180.;
+#else
+        const double scale=*std::max_element(BANDWIDTH,BANDWIDTH+104);
+#endif
+        constexpr int inf=1<<28;
         int dist[32][32], hops[32][32], next[32][32], order[32];
         for (int u=0; u<32; ++u) {
             order[u]=u;
@@ -115,7 +128,7 @@ private:
         shuffle181(order,32,rng);
         for (int e=0; e<104; ++e) {
             const int u=endpoints181[e][0], v=endpoints181[e][1];
-            const double ticks=fastest/BANDWIDTH[e];
+            const double ticks=scale/BANDWIDTH[e];
             if (!(ticks>=1. && ticks<inf/32 && ticks==std::floor(ticks)))
                 throw std::logic_error("unsupported transmission rate inventory");
             dist[u][v]=int(ticks);

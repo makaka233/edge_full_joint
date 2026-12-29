@@ -23,7 +23,8 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181=False, finite181=False):
+def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181=False,
+                 finite181=False, study182=False):
     """Build the native simulator. The reference switch is for P3 regression only."""
     directory = Path(output_dir).resolve()
     directory.mkdir(parents=True, exist_ok=True)
@@ -39,6 +40,8 @@ def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181
                ZIG_LOCAL_CACHE_DIR=str(directory / "zig-local"))
     flags = ["-std=c++17", "-O3", "-DNDEBUG", "-shared", "-DAGENTD174", "-DAGENTD175"]
     flags.extend("-D" + key for key in DEFINES)
+    if study182:
+        study181 = finite181 = True
     if study179 or study181:
         flags.extend(["-DAGENTD179", "-DREBUILD160_LATENCY_AUDIT"])
     if study181:
@@ -47,6 +50,8 @@ def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181
         if not study181:
             raise ValueError('finite settlement belongs to the 181B environment')
         flags.append("-DAGENTD181_FINITE")
+    if study182:
+        flags.append("-DAGENTD182")
     if reference:
         flags.append("-DAGENTD174_REFERENCE")
     if os.name != "nt":
@@ -59,7 +64,7 @@ def build_engine(output_dir=OUTPUT, *, reference=False, study179=False, study181
     info = dict(compiler=compiler, flags=flags, version=version, sources=sources)
     sig = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()[:16]
     ext = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
-    prefix = "agentd181_" if study181 else "agentd179_" if study179 else "agentd175_"
+    prefix = "agentd182_" if study182 else "agentd181_" if study181 else "agentd179_" if study179 else "agentd175_"
     target = directory / (prefix + sig + ext)
     manifest = target.with_suffix(".json")
     if (target.exists() and manifest.exists()

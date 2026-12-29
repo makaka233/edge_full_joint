@@ -134,7 +134,11 @@ FAST_API int fast_snapshot_state(void*x,double*cpu_stage,double*inflight_stage,d
   for(const auto&req:tab)if(req.state==1&&req.dest>=0&&req.dest<32&&
     req.active_res>=32&&req.active_res<136){
      int k=STAGES[START[req.service]+req.stage];
+#ifdef AGENTD182
+     inflight_stage[k*32+req.dest]+=e.work_for(req,k);
+#else
      inflight_stage[k*32+req.dest]+=WORK[k];
+#endif
   }
   return 0;
  }catch(...){return -1;}
@@ -280,6 +284,27 @@ FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
 #ifdef AGENTD179
+#ifdef AGENTD182
+FAST_API int agentd182_factor(const void* x,double* out,size_t length){
+ if(!x || !out || length!=STAGE_COUNT*32)return -1;
+ const auto& a=static_cast<const simulation::Environment*>(x)->engine;
+ for(const auto& row:a.execution182.factor)out=std::copy_n(row,32,out);
+ return 0;
+}
+// Regression-only independent CPU ledger in Gcycles. No event or clock advances.
+FAST_API int agentd182_work(void* x,double* out,size_t length){
+ if(!x || !out || length!=64)return -1;
+ auto& e=static_cast<simulation::Environment*>(x)->engine;
+ try {
+    e.scan121(false);
+    for(int n=0;n<32;++n){
+       out[n]=e.resources[n].submitted;
+       out[n+32]=e.inflight_cpu_work[n];
+    }
+    return 0;
+ }catch(...){return -2;}
+}
+#endif
 #ifdef AGENTD181
 // Per-environment values. No process-global topology changes or route caches.
 FAST_API int agentd181_network(void* x,double* links,size_t n,double* paths,size_t length){
@@ -632,7 +657,7 @@ FAST_API int rebuild121_audit(void* x,double* out,size_t size){
      const auto& b=engine.balance121[n];
      if(std::abs(double(b.rounding))>=0x1p53 || std::abs(double(b.cleanup))>=0x1p53)return -3;
      *out++=b.sent;*out++=b.received;*out++=b.carry;*out++=b.peak_count;
-     *out++=b.peak;*out++=double(b.exact)*0x1p-55;*out++=engine.inflight_cpu_work[n];
+     *out++=b.peak;*out++=double(b.exact)*Engine::quantum121;*out++=engine.inflight_cpu_work[n];
      *out++=b.shadow;*out++=double(b.rounding);*out++=double(b.cleanup);
      *out++=b.cleared;*out++=b.worst;
    }

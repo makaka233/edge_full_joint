@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L097**　[逐系统归一化对照](../../runs/results/REBUILD192/weighttest_b/summary.json)方向对后继系统的影响集中在少数源批。[H8 风险路径](../../runs/results/REBUILD192/laterow_a/summary.json)、[S 计时](../../runs/results/REBUILD192/eventmeter_a/)、[三时钟核验](CLOCKSCORE.md)均为开发检查，尚无验收证据。
+
 **L096**　[同一起点的 74 条分支](../../runs/results/REBUILD192/interrupt_a/summary.json)中干预只解决当步，两个系统共 17/24 次随即复发。[48 系统追踪图](../../runs/results/REBUILD192/retention_all_a/evidence.png)及[原始时延分解](../../runs/results/REBUILD192/retention_all_a/requests.csv)。执行 `python -B -m research.REBUILD192.retention_all --out repeat_all`、`python -B -m research.REBUILD192.row_trace --out repeat_rows --at 48 512`。见[晚期更新对照协议](WEIGHTTEST.md)，8c873542 结果在 weighttest_b。
 
 **L095**　[H6 末次复核、全部证据与复现命令](H6_RESULTS.md)和[完整曲线](../../runs/results/REBUILD192/trajectory_h6_verified/evidence.png)。固定 27 系统第 896→1536 次时延下降 16.12%，48 系统全量却升至 24.847 秒。两条 28 天失稳的部署在任意调度下都存在过万的物理缺口。H6 不通过。H8 重复长流物理一致，已单计。另见[同状态复验协议](INTERRUPT.md)。

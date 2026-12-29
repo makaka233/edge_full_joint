@@ -362,8 +362,9 @@ def development(sources):
         for first in starts:
             folder = BASE/("h8_repeat_36_48" if (group, update) == (8, 48)
                            else f"h{group}_dev_{first}_{update}")
-            label = next(iter(json.loads(read(folder/"summary.json", sources))["results"]))
-            require(label.endswith(f"-{update}-base"), "panel mismatch")
+            labels = json.loads(read(folder/"summary.json", sources))["results"]
+            label = {6:"h6_joint", 7:"h7_login", 8:"h8_balance"}[group] + f"-{update}-base"
+            require(label in labels, "panel mismatch")
             for ix in range(first, first+(8 if first == 36 else 12)):
                 ref = json.loads(read(folder/f"{ix}.json", sources))[label][0]
                 path = folder/f"{ix}_{label}_0.npz"

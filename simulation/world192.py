@@ -176,7 +176,7 @@ class World:
         if x.shape!=(M,s.n) or not np.isin(x,[0,1]).all() or not np.all(x.sum(1)):raise ValueError('binary coverage')
         both=np.maximum(x,self.pins)
         for a in s.ram,s.disk:
-            if (a[:M]@both>a[M:]).any():raise ValueError('physical capacity')
+            if (a[:M].astype('int64')@both>a[M:]).any():raise ValueError('physical capacity')
     def advance(self,action,count=STEP):
         if not self.h or count<1 or count+self.t>self.end:raise ValueError('clock')
         self.check(action)

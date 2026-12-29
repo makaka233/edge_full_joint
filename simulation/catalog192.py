@@ -29,6 +29,7 @@ CATALOG = (
 )
 TABLE = np.asarray([a for b in CATALOG for a in b[4]],float)
 MEAN, INTERVAL, RESULT = np.asarray([b[1:4] for b in CATALOG],float).T
+DUTY=np.array([.70,.17,.10,.20,.14,.35,.12,.16])
 # Explicit separation of simulator, stochastic actions and learning streams.
 def key(split, index, purpose):
     if split not in ('physics','fit','dev','test','audit'):
@@ -105,7 +106,7 @@ class Estate:
             # Under stationarity P(active) integrates to duty for each class:
             # E Phi(Z+c) = Phi(c / sqrt(1+var(Z))). No rate target or thinning.
             from scipy.special import ndtr, ndtri
-            duty=np.array([.70,.17,.10,.20,.14,.35,.12,.16])
+            duty=DUTY
             daily_ab,weekly_ab=rng('periodic').normal(size=(2,2,B))
             angle=day[:,None]*2*np.pi
             circ=lambda ab,t:ab[0]*np.cos(t)+ab[1]*np.sin(t)
@@ -170,3 +171,21 @@ def draw(split,index):
     weights/=weights.sum(axis=0)
     sources=r.poisson(weights*MEAN*r.lognormal(-.5*.14**2,.14))
     return Estate(split,index,n,xy,aps,src,dst,route,entry,ram,disk,work,mb,rates,sources,family)
+
+def provision(s):
+    """192-C. Site service budget set once using the registered population.
+
+    Rate tiers are nominal payload service envelopes before background use.
+    No future arrival or environmental realisation is used for dimensioning.
+    """
+    from dataclasses import replace
+    total=s.sources@((s.mb[FIRST[:-1]]+s.mb[M:])/(DUTY*INTERVAL))
+    r=s.rates.copy()
+    tiers=np.array([54.,144.,300.,600.,1200.])
+    want=total/(.76-.21)
+    cap=tiers[np.minimum(np.searchsorted(tiers,want),len(tiers)-1)]
+    # Exceptionally dense sites require multiple independently provisioned
+    # channels pooled as one access service. Never reject a population.
+    cap=np.where(want>tiers[-1],np.ceil(want/tiers[-1])*tiers[-1],cap)
+    r[-AP:]=np.maximum(r[-AP:],cap)
+    return replace(s,rates=r,sessions=True)

@@ -46,12 +46,15 @@ def control(s,pins,mode,seed,cap):
             count[prev//n]+=1
     return a
 
-def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.,sessions=False,mbps=0.):
+def case(index,mode,folder,*,steps=1,neural=False,hold=False,rep=0,density=1.,sessions=False,mbps=0.,planned=False):
     t=time.perf_counter()
     s=draw('physics',index)
     from dataclasses import replace
     from training.management192 import config
     s=replace(s,sessions=sessions)
+    if planned:
+        from simulation.catalog192 import provision
+        s=provision(s)
     net=np.random.default_rng(key('physics',index,'native-S')).normal(0.,.25,64) if neural else None
     name=f'{index:04d}_{mode}_{rep}'+('_S' if neural else '')
     with World(s,steps*STEP,neural=net,density=density,management=config(s,mbps)) as w:
@@ -121,6 +124,7 @@ def main(argv=None):
     p.add_argument('--steps',type=int,default=1)
     p.add_argument('--density',type=float,default=1)
     p.add_argument('--sessions',action='store_true')
+    p.add_argument('--planned',action='store_true')
     p.add_argument('--mbps',type=float,default=0.)
     p.add_argument('--mode',choices=['joint','flat','keep','compute'],default='joint')
     args=p.parse_args(argv)
@@ -135,7 +139,7 @@ def main(argv=None):
     def one(i):
         if args.cmd=='branches':
             from training.branches192 import matched
-            return matched(i,folder)
+            return matched(i,folder,args.planned)
         if args.cmd=='cold':
             from training.management192 import study
             return study(i,folder,args.steps)
@@ -143,7 +147,7 @@ def main(argv=None):
             from training import conditions192
             return getattr(conditions192,args.cmd)(i,folder)
         if args.cmd=='carry':
-            return [case(i,args.mode,folder,steps=args.steps,sessions=args.sessions,mbps=args.mbps)]
+            return [case(i,args.mode,folder,steps=args.steps,sessions=args.sessions,mbps=args.mbps,planned=args.planned)]
         if args.cmd=='opportunity':
             from training.opportunity192 import opportunity
             return opportunity(i,folder)

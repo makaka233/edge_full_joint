@@ -10,8 +10,11 @@ from training.run192 import write
 
 ARMS=('joint','separable','class','flat','last','compute')
 WHEN=(2,5,8,11)
-def matched(index,folder):
+def matched(index,folder,planned=False):
     s=replace(draw('physics',index),sessions=True)
+    if planned:
+        from simulation.catalog192 import provision
+        s=provision(s)
     rows=[];out={};xs=[]
     with World(s,STEP*12,management=config(s,100)) as main:
         for step in range(12):
@@ -45,7 +48,7 @@ def matched(index,folder):
         np.testing.assert_array_equal(main.out[-STEP:],out['11_joint_out'])
         np.savez_compressed(folder/f'{index}.npz',**out,x=xs,main=main.out,history=main.history,
                             pulls=main.pulls,exposure=main.exposure)
-        write(folder/f'{index}.json',dict(rows=rows,trunk=main.summary()))
+        write(folder/f'{index}.json',dict(rows=rows,trunk=main.summary(),nominal=s.rates))
     return []
 
 def contrast(folder):
@@ -63,7 +66,8 @@ def contrast(folder):
             return dict(n=len(rel),systems_won=int((rel>0).sum()),windows=int(sel.sum()),
                 median=np.median(rel),median_window=np.median(gain[sel]),
                 weighted=[v.sum()/tab(a,'count')[sel].sum() for v in sums])
-        res[a]=dict(all=paired(np.ones_like(ok)),common=paired(ok),four=paired(ok.all(1)[:,None]&ok),
+        light=np.logical_and.reduce([(tab(k,'post_peak')<=20)&(tab(k,'late')<=900) for k in (a,'joint')])
+        res[a]=dict(all=paired(np.ones_like(ok)),common=paired(ok),four=paired(ok.all(1)[:,None]&ok),light=paired(light),
                     severe=[(tab(k,'post_peak')>10000).sum() for k in (a,'joint')])
     write(folder/'contrast.json',res)
     print(res,flush=True)

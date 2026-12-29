@@ -124,7 +124,7 @@ struct World {
             check(!places[i].empty(),"uncovered stage");
         }
         for(int j=0;j<n;++j){
-            int a=ram[M+j],d=ssd[M+j];
+            std::int64_t a=ram[M+j],d=ssd[M+j];
             for(int i=0;i<M;++i)if(x[i*n+j]||refs[i*n+j]){
                 a-=ram[i];d-=ssd[i];
             }

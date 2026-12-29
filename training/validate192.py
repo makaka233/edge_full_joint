@@ -35,13 +35,27 @@ def get(src,step,mode):
         return torch.load(folder/f'w{k:05d}.pt',weights_only=True,map_location='cpu')
     state=weights(step)
     actor=Actor();fore=Forecast();resp=Response()
+    if '--counts' in meta['argv']:
+        from training.demand192 import Demand
+        fore=Demand()
     actor.load_state_dict((weights(0) if mode=='reset' else state)['actor'])
     fore.load_state_dict(state['forecast'])
     if mode!='zero':
         for k,v in state['response'].items():setattr(resp,k,v.numpy())
     if mode=='unit' or '--unit' in meta['argv']:resp.unit=True
+    if mode=='work':
+        resp.table=work_readout(resp.table)
     return (Modifier(actor,mode).eval(),fore.eval(),resp,'renew' if '--renew' in meta['argv'] else ('--factor' in meta['argv']),
             hashlib.sha256((folder/f'w{step:05d}.pt').read_bytes()).hexdigest())
+
+def work_readout(table):
+    # Frozen diagnostic only. Integrate in units of submitted work instead
+    # of units of resources. Zero is the continuous limit at empty load.
+    u=np.arange(1,table.shape[1],dtype=float)/(table.shape[1]-1)
+    v=u/np.maximum(1.-u,1./(table.shape[1]-1))
+    out=np.zeros_like(table)
+    out[:,1:]=v*np.log1p(np.expm1(np.maximum(table[:,1:],0.))/v)
+    return out
 
 def main(argv):
     cli=argparse.ArgumentParser()
@@ -58,7 +72,7 @@ def main(argv):
     groups={}
     for g in a.groups:
         src,u,mode=g.split(':')
-        if mode not in ('base','reset','sharp','zero','node','unit'):raise ValueError('mode')
+        if mode not in ('base','reset','sharp','zero','node','unit','work'):raise ValueError('mode')
         groups[g.replace(':','-')]=get(src,int(u),mode)
     folder=start(a)
     write(folder/'sources.json',{g:v[-1] for g,v in groups.items()})

@@ -231,6 +231,9 @@ def summarize(rows):
 
 
 def main(argv):
+    if argv and argv[0]=='pipeline':
+        from training.pipeline192 import main as pipeline
+        return pipeline(argv[1:])
     import torch
     from training.validate192 import get
     parser = argparse.ArgumentParser(description=__doc__)

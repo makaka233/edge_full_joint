@@ -29,11 +29,12 @@ HASHES = {
             "a15ca603a5a0f4f7c15d652bf2067a6a2142b4cebc28431e5094dc54116726b2",
             "6828ccf4f2a73797f322a21f31d35443fbe03ddcfce44e514e4cc20f24b5e139"),
 }
-# Existing run192 entry point or its two later dispatches for separate census
-# and crossed commands. Neither branch is selected by study192 validate.
+# Existing run192 entry point or the later census, crossed and speed commands.
+# None of these dispatch branches is selected by study192 validate.
 RUNNERS = {"74a82277c3b06e97998470210271a26fc10e74b1ad21f52a2bef92e3e4e2369e",
            "325917475f2e71bbde38ec11b59693d891887104345b9e17fbe42fc052599fa4",
-           "9bc74b6cc1a1590df007e8f0ca1a272f37d5e40bba0ec7fabf5e4958b1c69d0c"}
+           "9bc74b6cc1a1590df007e8f0ca1a272f37d5e40bba0ec7fabf5e4958b1c69d0c",
+           "d9664f92e758c6b6e746177e83355fe533080bc7fc7839f4d8ac29c7b00c59b5"}
 TRAIN_MANIFEST = "8dc78993a8968eee177ee0b71f798ee2d339947398f2013eccdf6815b91475f8"
 WEIGHTS = "06ecb9b33574b72f63cde26725fa46d7abfac65a1f9af7a31a6927a97b2cf4b7"
 REPLAY = "8c2fa8f6892f23d3c36a3d35a930711e69e86ccc8b4577d3d895635be3b1a825"

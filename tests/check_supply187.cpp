@@ -39,19 +39,19 @@ struct SupplyFixture187 {
             // Keep downstream work on a separate resource in the hand cases.
             f.input[1]=f.input[21]=3000.;
             if (seed==187001) f.work[20]=8.+.0663552;
-            if (seed==187004) {
+            if (seed==187004 || seed==187039) {
                 f.work[0]=1000.;
                 f.work[1]=10.;
                 f.input[1]=75.;
             }
-            if (seed==187005) f.work[0]=60000.;
+            if (seed==187005 || seed==187012) f.work[0]=60000.;
         }
         return f;
     }
     std::shared_ptr<const std::vector<Arrival>> arrivals(int t) const {
         auto out=std::make_shared<std::vector<Arrival>>();
-        if (!t && (seed==187004 || seed==187005))
-            out->push_back({seed==187004 ? 7189. : 7198.,0,31,0,460});
+        if (!t && (seed==187004 || seed==187005 || seed==187039 || seed==187012))
+            out->push_back({seed==187004 || seed==187039 ? 7189. : 7198.,0,31,0,460});
         return out;
     }
 };
@@ -147,9 +147,44 @@ double completes(const Schedule& s,double start,double work,double end) {
     throw std::logic_error("oracle exhausted supply");
 }
 
+uint64_t scramble(uint64_t x) {
+    x=(x^(x>>30))*13787848793156543929ULL;
+    x=(x^(x>>27))*10723151780598845931ULL;
+    return x^(x>>31);
+}
+int oracle(uint64_t seed,int t,int n,int mode) {
+    if (mode<13) return mode;
+    const uint64_t counter=uint64_t(t)*11400714819323198485ULL+n;
+    const uint64_t r=scramble(counter^scramble(seed+0x173a431b59a1cfddULL));
+    return r<(uint64_t(1)<<(mode==15 ? 61 : 62)) ? (mode==13 ? 11 : 12) : 8;
+}
+// Check every draw against an independent reconstruction of the ABI contract.
+// The Python test separately measures collisions and correlations of the keys.
+void check_draws() {
+    for(int mode:{13,14,15}) {
+        int draws=0,variable=0;
+        for(int base:{187000,187800}) for(int seed=base;seed<base+128;++seed)
+            for(int t=0;t<168;++t) for(int n=0;n<32;++n) {
+                const int actual=edge187::contract(seed,t,n,mode);
+                demand_true(actual==oracle(seed,t,n,mode),"contract mismatch on full panel");
+                variable+=actual!=8;
+                ++draws;
+            }
+        std::cout<<"{\"panel_mode\":"<<mode<<",\"draws\":"<<draws
+                 <<",\"variable\":"<<variable<<"}\n";
+    }
+}
+void verify_contract(World& w,uint64_t seed,int t,int mode) {
+    double code[32]{};
+    demand_true(edge187_contract(&w,code)==0,"contract ABI");
+    for(int n=0;n<32;++n) {
+        int c=oracle(seed,t,n,mode);
+        check(code[n],c==8 ? 0. : c==10 ? 2. : c==11 ? 10. : 30.,"observable contract",0.);
+    }
+}
 void check_profiles() {
-    for (int mode:{8,10,11,12}) {
-        int profiles=0;
+    for (int mode:{8,10,11,12,13,14,15}) {
+        int profiles=0,variable=0;
         uint64_t segments=0,low_segments=0;
         double worst=0.,low_seconds=0.;
         for (uint64_t seed:{187101ULL,187102ULL}) for (int t:{0,1,17,167})
@@ -159,10 +194,13 @@ void check_profiles() {
                 const double avg=change181::cpu(seed,t,n,base)*m;
                 const double begin=t*span,end=begin+span;
                 const auto s=edge187::schedule(seed,t,n,m,avg,mode);
-                const auto same=edge187::schedule(seed,t,n,m,avg,mode);
+                const int active=oracle(seed,t,n,mode);
+                variable+=active!=8;
+                demand_true(edge187::contract(seed,t,n,mode)==active,"wrong contract type");
+                const auto same=edge187::schedule(seed,t,n,m,avg,active);
                 demand_true(!s.empty() && s.size()==same.size() && s.front().time==begin,
                             "missing start point or nondeterministic profile");
-                if (mode==8) demand_true(s.size()==1 && s[0].rate==avg,"constant mode changed");
+                if (active==8) demand_true(s.size()==1 && s[0].rate==avg,"constant mode changed");
                 double busy=0.;
                 int intervals=0;
                 for (size_t k=0;k<s.size();++k) {
@@ -172,7 +210,7 @@ void check_profiles() {
                     const double dt=at_end(s,k,end)-x.time;
                     demand_true(dt>0. && x.time>=begin && x.time<end && std::isfinite(x.rate),
                                 "invalid segment");
-                    if (mode!=8) {
+                    if (active!=8) {
                         demand_true(std::abs(x.rate-base)<1.e-12 || std::abs(x.rate-m*base)<1.e-12,
                                     "unexpected effective capacity");
                         if (std::abs(x.rate-base)<1.e-12) {
@@ -184,12 +222,12 @@ void check_profiles() {
                 const double err=std::abs(supplied(s,begin,end)-avg*span);
                 worst=std::max(worst,err);
                 demand_true(err<=1.e-9*avg*span,"integrated CPU supply changed");
-                if (mode!=8) {
+                if (active!=8) {
                     demand_true(std::abs(busy-span*(m*base-avg)/((m-1)*base))<1.e-5,
                                 "wrong occupied interval");
                     // Rotation can split the first low interval around the seam.
                     if (s.front().rate==base && s.back().rate==base) --intervals;
-                    const double target=mode==10 ? 2. : mode==11 ? 10. : 30.;
+                    const double target=active==10 ? 2. : active==11 ? 10. : 30.;
                     demand_true(intervals==std::max(1,int(std::round(busy/target))),
                                 "wrong occupied interval count");
                 }
@@ -199,7 +237,7 @@ void check_profiles() {
                 ++profiles;
             }
         std::cout<<"{\"mode\":"<<mode<<",\"profiles\":"<<profiles<<",\"segments\":"<<segments
-                 <<",\"low_segments\":"<<low_segments<<",\"mean_low_seconds\":"
+                 <<",\"variable\":"<<variable<<",\"low_segments\":"<<low_segments<<",\"mean_low_seconds\":"
                  <<(low_segments ? low_seconds/low_segments : 0.)
                  <<",\"max_integral_error_Gcycles\":"<<worst<<"}\n";
     }
@@ -262,11 +300,16 @@ void hand_cases() {
 }
 
 void handoff() {
-    for (int mode:{8,11}) {
-        constexpr uint64_t seed=187004;
+    for (int mode:{8,11,13,14,15}) {
+        const uint64_t seed=mode>=13 ? 187039 : 187004;
         auto w=std::make_unique<World>(seed,table.data(),mode,2);
         Ledger y0,y1,twin;
+        verify_contract(*w,seed,0,mode);
+        if (mode>=13)
+            demand_true(oracle(seed,0,31,mode)==8 && oracle(seed,1,31,mode)!=8 &&
+                        oracle(seed,1,29,mode)==8,"missing steady-variable transition");
         y0.run(*w,31,30);
+        verify_contract(*w,seed,1,mode);
         check(y0.o.stats[2],1.,"carried population");
         check(y0.o.stats[3],11.,"age at physical boundary");
         y0.cpu(0,31,10.,0.);
@@ -282,13 +325,19 @@ void handoff() {
         const double finish1=completes(edge187::schedule(seed,1,29,8,16.,mode),finish0+.25,10.,14400.);
         std::unique_ptr<World> fork(static_cast<World*>(edge187_fork(w.get(),2)));
         demand_true(bool(fork),"fork failed");
+        verify_contract(*fork,seed,1,mode);
         y1.run(*w,29,29);
         twin.run(*fork,29,29);
         demand_true(y1.fp==twin.fp && y1.raw==twin.raw && w->histogram==fork->histogram,
                     "different result after fork");
         for (int n=0;n<32;++n) {
             check(w->energy[n],16.*span,"supply ledger",1.e-6);
-            check(w->busy[n],mode==8 ? 0. : span*(16.8-16.)/(16.8-2.1),"busy ledger",1.e-6);
+            int profile=oracle(seed,1,n,mode);
+            check(w->busy[n],profile==8 ? 0. : span*(16.8-16.)/(16.8-2.1),"busy ledger",1.e-6);
+            check(w->changes[n],edge187::schedule(seed,1,n,8,16.,profile).size()-1,"change ledger");
+            check(fork->energy[n],w->energy[n],"fork energy",0.);
+            check(fork->busy[n],w->busy[n],"fork busy",0.);
+            check(fork->changes[n],w->changes[n],"fork changes",0.);
         }
         check(y1.o.completed[31],1.,"carried computation was moved");
         check(y1.o.od[(32+31)*32+29],1.,"new deployment ignored");
@@ -302,17 +351,21 @@ void handoff() {
     }
 }
 
-void drain() {
+void drain(int mode) {
     // Cross two boundaries. The last stage is local, so its 8 Gcycles
     // follow the first stage immediately, without extra transfer.
-    constexpr uint64_t seed=187005;
-    constexpr int mode=11;
+    const uint64_t seed=mode>=13 ? 187012 : 187005;
+    const int profile=oracle(seed,0,31,mode);
+    if (mode>=13)
+        demand_true(profile!=8 && oracle(seed,2,31,mode)==8,"uninformative drain contrast");
     auto w=std::make_unique<World>(seed,table.data(),mode,1);
     Ledger y;
     y.run(*w,31,31);
     const double first=supplied(edge187::schedule(seed,0,31,8,8.,mode),7199.,7200.);
     const double remaining=60000.+8.-first-8.*span;
-    const double finish=completes(edge187::schedule(seed,2,31,8,8.,mode),14400.,remaining,21600.);
+    const double finish=completes(edge187::schedule(seed,2,31,8,8.,profile),14400.,remaining,21600.);
+    const double alternate=completes(edge187::schedule(seed,2,31,8,8.,mode),14400.,remaining,21600.);
+    if (mode>=13) demand_true(std::abs(finish-alternate)>1.e-6,"tail test cannot distinguish resampling");
     check(y.o.stats[8],1.,"pre-drain pending");
     check(y.o.stats[2],0.,"post-drain pending");
     check(y.o.stats[1],1.,"single completion");
@@ -322,7 +375,7 @@ void drain() {
     check(y.o.served[31],1.,"tail entered ordinary service");
     check(y.o.ordinary[31],1.,"tail entered ordinary residence");
     check(w->energy[31],8.*span,"tail overwrote ordinary supply",1.e-6);
-    std::cout<<"{\"tail_mode\":11,\"end_s\":"<<y.o.stats[6]
+    std::cout<<"{\"tail_mode\":"<<mode<<",\"redraw_contract_s\":"<<alternate<<",\"end_s\":"<<y.o.stats[6]
              <<",\"expected_s\":"<<finish<<",\"tail_s\":"<<y.o.stats[9]<<"}\n";
 }
 } // namespace
@@ -334,7 +387,8 @@ int main() {
         check_profiles();
         hand_cases();
         handoff();
-        drain();
+        for (int mode:{11,13,14,15}) drain(mode);
+        check_draws();
         std::cout<<"{\"passed\":true,\"max_ledger_error\":"<<max_error<<"}\n";
         return 0;
     } catch (const std::exception& e) {

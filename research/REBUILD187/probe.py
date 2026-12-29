@@ -114,7 +114,7 @@ def inspect(w, y, record, mode, x, origin, reference):
         low = np.where(workers==8, 2.10, 1.90)
         high = workers*low
         busy = PERIOD*(high-average)/(high-low)
-        varies = (busy >= 1.e-8) & (PERIOD-busy >= 1.e-8)
+        varies = (y['contract']>0) & (busy >= 1.e-8) & (PERIOD-busy >= 1.e-8)
         np.testing.assert_allclose(throttled, np.where(varies, busy, 0.), rtol=0., atol=1.e-5)
         require(np.array_equal(changes > 0, varies), "missing or unexpected rate changes")
     witness = dict(census=fp, windows=windows, access=radio,
@@ -229,7 +229,7 @@ def main():
     p.add_argument("--run", required=True)
     p.add_argument("--count", type=int, default=8, choices=range(1,9))
     p.add_argument("--workers", type=int, default=2)
-    p.add_argument("--modes", type=int, nargs="+", choices=(8,10,11,12), default=[8,11])
+    p.add_argument("--modes", type=int, nargs="+", choices=(8,10,11,12,13,14,15), default=[8,11])
     p.add_argument("--candidates", type=int, default=2)
     p.add_argument("--quantile", choices=("p25","median","p75"), default="median")
     p.add_argument("--runtime", choices=["compiler","avx2","mixed"],default="mixed")

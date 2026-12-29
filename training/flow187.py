@@ -53,7 +53,7 @@ def library(dll):
     api = ct.CDLL(str(dll))
     for name, ret, args in (
         ('create',P,[U,D,I,I]),('fork',P,[P,I]),('delete',None,[P]),('error',ct.c_char_p,[]),
-        ('state',I,[P,D]),('step',I,[P,B,D,FP]),('histogram',I,[P,FP]),('supply',I,[P,D])):
+        ('state',I,[P,D]),('step',I,[P,B,D,FP]),('histogram',I,[P,FP]),('supply',I,[P,D]),('contract',I,[P,D])):
         f = getattr(api,'edge187_'+name)
         f.argtypes,f.restype = args,ret
     return api
@@ -71,13 +71,13 @@ def metrics(t, periods, y):
 
 
 class World:
-    def __init__(self,dll,seed,periods,mode=11,table=None,*,work_gate=None):
-        if mode not in (8,10,11,12) or not 0<=seed<2**64 or not 1<=periods<2**31:
+    def __init__(self,dll,seed,periods,mode=14,table=None,*,work_gate=None):
+        if mode not in (8,10,11,12,13,14,15) or not 0<=seed<2**64 or not 1<=periods<2**31:
             raise ValueError('invalid workload, seed or length')
         self._gate=work_gate if work_gate is not None else nullcontext()
         if table is None:
-            from simulation.catalog185 import table185
-            table = table185()
+            from simulation.catalog187 import table187
+            table = table187()
         table = np.ascontiguousarray(table,dtype=np.float64)
         if table.shape!=(32,8) or not np.isfinite(table).all() or table.min()<=0:
             raise ValueError('invalid runtime coefficients')
@@ -150,6 +150,8 @@ class World:
             require((s['carry']>=-1.e-6).all(),'outstanding work')
             s['carry']=s['carry'].clip(min=0.)
             s.update(t=self.m['t'],previous=self.previous,history=self.history,valid=self.valid)
+            s['contract']=np.zeros(32)
+            self._check(self.api.edge187_contract(self.handle,s['contract'].ctypes.data_as(D)))
             self._state=s
         return {k:v.copy() if isinstance(v,np.ndarray) else v for k,v in self._state.items()}
 
@@ -167,6 +169,7 @@ class World:
         with self._gate:
             self._check(self.api.edge187_step(self.handle,x.ctypes.data_as(B),buf.ctypes.data_as(D),
                                               self.fp.ctypes.data_as(FP)))
+        y['contract']=old['contract'].copy()
         supply=np.zeros((3,32))
         self._check(self.api.edge187_supply(self.handle,supply.ctypes.data_as(D)))
         y['supply'],y['throttled_s'],y['rate_changes']=supply

@@ -6,6 +6,24 @@
 #include <vector>
 #include <algorithm>
 namespace edge187 {
+// A new 2-hour tenancy contract is sampled before the decision. No
+// individual busy spells or future changes are known to the policy.
+inline int contract(uint64_t seed,int t,int node,int mode) {
+    if(mode<13 || mode>15) return mode;
+    // Mix the stream key before combining node and period. Raw XOR of
+    // consecutive seed and node ids otherwise permutes the same draws.
+    uint64_t stream=seed+0x173a431b59a1cfddULL;
+    stream=(stream^(stream>>30))*0xbf58476d1ce4e5b9ULL;
+    stream=(stream^(stream>>27))*0x94d049bb133111ebULL;
+    uint64_t key=(stream^(stream>>31)) ^
+        (uint64_t(t)*0x9e3779b97f4a7c15ULL+uint64_t(node));
+    key=(key^(key>>30))*0xbf58476d1ce4e5b9ULL;
+    key=(key^(key>>27))*0x94d049bb133111ebULL;
+    const unsigned draw=unsigned((key^(key>>31))>>61);
+    if(mode==13) return draw<2 ? 11 : 8;
+    if(mode==14) return draw<2 ? 12 : 8;
+    return draw<1 ? 12 : 8;
+}
 struct Change {
     double time;
     int node;
@@ -17,6 +35,7 @@ struct Change {
 // then rotate the circle to avoid coordinated starting or ending phases.
 inline std::vector<Change> schedule(uint64_t seed,int t,int node,int workers,
                                     double average_total,int mode) {
+    mode=contract(seed,t,node,mode);
     constexpr double T=7200.;
     const double start=t*T;
     if(mode==8) return {{start,node,average_total}};

@@ -146,7 +146,7 @@ struct World {
     World(uint64_t seed, const double* table, int mode, int periods)
         : tape(std::make_shared<Tape>(seed,table,8)),
           route_key(mix64(seed ^ 0x9f6adc1745b131aaULL)), background_key(seed), supply_mode(mode), horizon(periods) {
-        if (mode!=8 && mode!=10 && mode!=11 && mode!=12) throw runtime_error("unsupported physics");
+        if (mode!=8 && mode!=10 && mode!=11 && (mode<12 || mode>15)) throw runtime_error("unsupported physics");
         const auto& l=tape->layout;
         for(int i=0;i<E;++i) resources[N+i].capacity=l.rate[i];
         for(int i=0;i<N;++i) resources[R+i].capacity=radio_mbps;
@@ -318,7 +318,7 @@ struct World {
         for(int i=0;i<N;++i) {
             const int m=tape->layout.workers[i];
             const double expected=m*frames.back().core[i];
-            auto entries=schedule(background_key,k,i,m,expected,supply_mode);
+            auto entries=schedule(background_key,k,i,m,expected,contract(background_key,record ? k : t-1,i,supply_mode));
             if(entries.empty() || entries.front().time!=period_s*k)
                 throw std::logic_error("missing initial capacity");
             double area=0.,low=0.;
@@ -541,6 +541,18 @@ EDGE187_API int edge187_supply(void* ptr,double* out) {
         std::copy_n(w.energy,32,out);
         std::copy_n(w.busy,32,out+32);
         std::copy_n(w.changes,32,out+64);
+        return 0;
+    } catch (...) { edge187::error(); return -1; }
+}
+
+EDGE187_API int edge187_contract(void* ptr,double* out) {
+    try {
+        if (!out) throw std::invalid_argument("missing background state");
+        const auto& w=edge187::checked(ptr);
+        for(int n=0;n<32;n++) {
+            int c=edge187::contract(w.background_key,w.t,n,w.supply_mode);
+            out[n]=c==8 ? 0. : c==10 ? 2. : c==11 ? 10. : 30.;
+        }
         return 0;
     } catch (...) { edge187::error(); return -1; }
 }

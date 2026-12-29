@@ -10,6 +10,12 @@ import subprocess
 def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
+    if entry and entry[0] in ("train186", "verify186"):
+        from training.run186 import main as launch186
+        return launch186(entry)
+    if entry and entry[0] == "evaluate186":
+        from training.eval186 import main as evaluate186
+        return evaluate186(entry)
     if entry and entry[0] in ("train185", "verify185"):
         from training.run185 import main as launch185
         return launch185(entry)

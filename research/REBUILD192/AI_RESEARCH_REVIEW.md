@@ -4,6 +4,17 @@
 
 ## 精简审阅版
 
+**L082–083**　H3 已从零跑完 1,536 次更新，6,144 个回合，73,728 张真实部署，64.41 亿次请求执行。实耗 101.40 分钟。[全量原始回合和 8 次更新窗口](../../runs/results/REBUILD192/h3_duration/curves_1536_8/returns.png)与[共同场景](../../runs/results/REBUILD192/h3_duration_review_10/checkpoints.png)均保留极端失败。最后 128 次更新回合中位时延降到 377 毫秒，但过万的 69 个回合占成本 99.498%。长期末次 6/8 失稳，不能验收。H5、低维对照和 [H6](H6.md) 独立训练中，尚未做正式盲测。
+
+| H3 更新 | 单日面板一均时延 s | 单日面板二均时延 s | 28 天均时延 s | 长流过万系统 | 长流过万时段 |
+|---:|---:|---:|---:|---:|---:|
+| 512 | 6.49 | 0.99 | 84.00 | 4 | 67 |
+| 1536 | 170.43 | 50.37 | 912.98 | 6 | 220 |
+
+两组单日分别 12 个系统，长期 8 个系统，每检查点完整 240,524,479 次请求。[边界核算](../../runs/results/REBUILD192/h3_final_a/summary.json)中，两次在 2,688 个同期内共有 2,179 个起点及全部帧末积压均不超过 20。计入在途请求跨步延迟的保守界后，其中 2,169 个支持按到达时段分组的时延至少降低 10%。这个事后子集只覆盖 74.98% 请求。没有任何一个系统满足两次全程积压均不超过 20，不能把该子集当作正式性能。长期失稳与低积压时段的持续进步同时出现。[第 512 次低维对照](../../runs/results/REBUILD192/shared_0512/report.json)长期均值为 33.47 秒，4/8 过万。完整模型未证明长期优势。
+
+[H5 早期失稳](../../runs/results/REBUILD192/h5_failure_a/summary.json)与[必要工作量](../../runs/results/REBUILD192/load_floor_a/report.json)表明 79 个首步过万样本中至少 31 个可由本次实际部署下 CPU 工作量证明超过一万个。448 个系统的全局放松未能证明系统本身无法承载，也不保证必有稳定部署。[独立复演](../../runs/results/REBUILD192/bracket_audit_a/report.json)在 64 个开发系统中用真实历史需求的业务波动分布改变条件计算，49 个系统优于单点需求。合计收益 57.11%，其中 83.04% 来自至少一侧过万的配对。只是一次冷启动干预，不代表 H6 能够学会。版本 0feeb0ca、fe993b12、651c01cb。命令见 [冷启动协议](BRACKET.md)及 [H6 协议](H6.md)，离线脚本为 `python -B -m research.REBUILD192.h3_final --out repeat_h3_final`、`python -B -m research.REBUILD192.gradient_pressure --run h3_duration --through 1536 --block 128 --out repeat_pressure`。
+
 **L081**　[H5 第 48 次检查](../../runs/results/REBUILD192/field_check_0048/)和 H3 采用同一组 240,524,479 个外部请求，8 个系统的 28 天平均时延均降低，加权 362.56 → 17.00 秒，仍有 6 个系统过万。第 96 次单日复核两组变化方向不同。仅是开发检查，未达到可靠性要求。首批相同初始状态、首批完整物理轨迹和之后 97 个需求预测器及其优化器已匹配。来源 ca428a7d、f41883f1，见 [验证](../../runs/results/REBUILD192/field_check_0096/)。
 
 614639b8 [旧请求转移](../../runs/results/REBUILD192/cascade_a/summary.json)显示 H3 第 1000 次系统 42 连续 16 步把重阶段留到最后且只生成一个副本。稍后 5 步同一有向链路上仅这一批旧请求的阶段间流量下界已超过供给。系统 37 有 CPU 失稳却未发生链路过载。[同外源历史重放](../../runs/results/REBUILD192/history_shift_a/summary.json) 的 15 个晚期失稳起点，受损业务预测全部比第 512 次更准。预测精度不足以保证部署质量。[冷启动干预](START.md) H3 第一臂完成，128 个系统仅把总量分到各接入点后有 114 个总成本相同。H5 仍在独立训练。复核命令为 `python -B -m research.REBUILD192.cascade --out cascade_a` 和 `python -B -m research.REBUILD192.history_shift --out history_shift_a`，已存在的输出请指定新名称。

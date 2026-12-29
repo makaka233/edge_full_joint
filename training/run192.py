@@ -115,6 +115,9 @@ def start(args):
     return folder
 
 def main(argv=None):
+    if argv and argv[0]=='validate':
+        from training.validate192 import main as val
+        return val(argv[1:])
     if argv and argv[0]=='learn':
         from training.learn192 import main as learn
         return learn(argv[1:])

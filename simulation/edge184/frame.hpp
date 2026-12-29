@@ -165,17 +165,18 @@ inline Frame derive(std::uint64_t seed, int t, const resource30::Frame& source) 
         const int pixels=width[s]*height[s];
         // Resampling can increase the number of processed points. The raw
         // sensor payload and the 64-byte index header do not scale with it.
-        const int points=int(std::lround(pixels*source.alpha[s]));
-        f.alpha[s]=double(points)/pixels;
+        // Half-resolution grid, aligned to 8-cell descriptor blocks.
+        const int points=8*int(std::lround(pixels*source.alpha[s]/32.));
+        f.alpha[s]=4.*points/pixels;
         f.beta[s]=source.beta[s];
         f.input[k]=8.*(pixels*raw[s])/1.e6;
         if (split) {
             f.work[k]=720.*points*f.beta[s]/1.e9;
             f.input[i]=8.*(16*points)/1.e6;
         }
-        f.work[i]=(split ? 2200. : 2920.)*points*f.beta[s]/1.e9;
+        f.work[i]=(split ? 3840. : 4560.)*points*f.beta[s]/1.e9;
         f.input[v]=8.*(dense[s]*points+64)/1.e6;
-        f.work[v]=2550.*points*f.beta[s]/1.e9;
+        f.work[v]=3840.*points*f.beta[s]/1.e9;
     }
     return f;
 }

@@ -27,7 +27,7 @@ def main():
     p.add_argument('--count', type=int,default=8)
     p.add_argument('--repeat', action='store_true')
     p.add_argument('--workers',type=int,default=2)
-    p.add_argument('--fraction',type=float,default=.8)
+    p.add_argument('--fraction',type=float,default=1.)
     args=p.parse_args()
     torch.set_num_threads(1)
     torch.manual_seed(184061)

@@ -137,13 +137,14 @@ void check_layout(std::uint64_t seed,Stats& stats) {
         }
         constexpr int points[]={307200,368640,384000,480000,368640,384000,407040,307200};
         for (int s=0;s<8;++s) {
-            const auto n=std::llround(points[s]*now.alpha[s]);
-            require(close(f.alpha[s]*points[s],double(n)) && f.beta[s]==now.beta[s],"integer grid");
+            const auto n=8*std::llround(points[s]*now.alpha[s]/32.);
+            require(close(f.alpha[s]*points[s],4.*double(n)) && f.beta[s]==now.beta[s],"integer grid");
             const int k=model::START[s], end=k+model::LEN[s];
             for (int j=k;j<end;++j) {
-                const double work=model::WORK[j]*f.alpha[s]*f.beta[s];
+                const double per_cell=j==k ? (end-k==2 ? 4560. : 720.) : 3840.;
+                const double work=per_cell*n*now.beta[s]/1.e9;
                 const double head=j==end-1 ? .000512 : 0.;
-                const double input=j==k ? model::INPUT[k] : head+(model::INPUT[j]-head)*f.alpha[s];
+                const double input=j==k ? model::INPUT[k] : head+(model::INPUT[j]-head)*f.alpha[s]/4.;
                 const double bytes=f.input[j]*125000.;
                 require(close(input,f.input[j]) && std::abs(bytes-std::round(bytes))<1.e-7,
                         "payload mismatch or partial byte");

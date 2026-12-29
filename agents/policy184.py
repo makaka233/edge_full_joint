@@ -18,6 +18,10 @@ class Actor(RawActor):
         nodes[:,0]/=10.
         inputs=dict(s,nodes=nodes,history=s['history']/10.)
         inputs.pop('factor',None)
+        # Keep measured counts. Avoid exposing simulator-only service
+        # reservations of queued or in-flight requests.
+        inputs['carry']=s['carry'].copy()
+        inputs['carry'][:,:,1::2]=0.
         loc,*other=super().forward(inputs,prev)
         if self.variant!='pair' and self.ablate not in ('uniform','graph'):
             m=torch.as_tensor(s['workers'],dtype=loc.dtype)

@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L096**　[同一起点的 74 条分支](../../runs/results/REBUILD192/interrupt_a/summary.json)中干预只解决当步，两个系统共 17/24 次随即复发。[48 系统追踪图](../../runs/results/REBUILD192/retention_all_a/evidence.png)及[原始时延分解](../../runs/results/REBUILD192/retention_all_a/requests.csv)。执行 `python -B -m research.REBUILD192.retention_all --out repeat_all`、`python -B -m research.REBUILD192.row_trace --out repeat_rows --at 48 512`。见[晚期更新对照协议](WEIGHTTEST.md)，8c873542 结果在 weighttest_b。
+
 **L095**　[H6 末次复核、全部证据与复现命令](H6_RESULTS.md)和[完整曲线](../../runs/results/REBUILD192/trajectory_h6_verified/evidence.png)。固定 27 系统第 896→1536 次时延下降 16.12%，48 系统全量却升至 24.847 秒。两条 28 天失稳的部署在任意调度下都存在过万的物理缺口。H6 不通过。H8 重复长流物理一致，已单计。另见[同状态复验协议](INTERRUPT.md)。
 
 **L094**　[热态分段账本](../../runs/results/REBUILD192/singleton_a/summary.json)中 38 个末位单副本段在最后选择前已经存在同阶段供给缺口。命令为 `python -B -m research.REBUILD192.singleton_audit --run h6_joint --first 897 --through 1240 --out singleton_repeat`。另见[步幅复演](GEOMETRY.md)、[简单对照](PLAIN.md)。H8 第 48 次长流有独立新增文件早于 Git 提交入清单，保留[原始目录](../../runs/results/REBUILD192/h8_dev_36_48/)和[重复目录](../../runs/results/REBUILD192/h8_repeat_36_48/)，须逐位一致才能归档。

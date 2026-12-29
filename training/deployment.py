@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["category"]:
+            from training.category192 import main as category192
+            return category192(entry[2:])
         if entry[1:2] == ["laterow"]:
             from training.laterow192 import main as laterow192
             return laterow192(entry[2:])

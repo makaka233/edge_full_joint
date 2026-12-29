@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["eventmeter"]:
+            from training.eventmeter192 import main as eventmeter192
+            return eventmeter192(entry[2:])
         if entry[1:2] == ["rowtest"]:
             from training.rowtest192 import main as rowtest192
             return rowtest192(entry[2:])

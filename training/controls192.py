@@ -1,5 +1,8 @@
 """Independent experiments outside the locked H3 sampling path."""
 def main(argv):
+    if argv and argv[0]=='coverage':
+        from training.coverage192 import main as run_coverage
+        return run_coverage(argv[1:])
     if argv and argv[0]=='drift':
         from training.drift192 import main as run_drift
         return run_drift(argv[1:])

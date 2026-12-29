@@ -42,11 +42,11 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
             rate=estimate(fore,h).double().numpy()
             rates.append(rate)
             rng=np.random.default_rng(key(s.split,s.index,('actor',args.seed,arm,t)))
-            tr=sample(w,actor,resp,rate,rng)
+            tr=sample(w,actor,resp,rate,rng,factor=args.factor)
             # Independent replay from the original state at the first decision
             # of each rollout. All decisions are also fully rescored in Torch.
             if t==0:
-                again=sample(w,actor,resp,rate,None,fixed=tr.ids)
+                again=sample(w,actor,resp,rate,None,fixed=tr.ids,factor=args.factor)
                 for x in ('ids','x','mask','logp','dynamic','load'):
                     if not np.array_equal(getattr(again,x),getattr(tr,x)):raise ArithmeticError(x)
             traces.append(tr)
@@ -157,6 +157,7 @@ def main(argv):
     p.add_argument('--pairs',type=int,default=2)
     p.add_argument('--workers',type=int,default=4)
     p.add_argument('--lr',type=float,default=.04)
+    p.add_argument('--factor',action='store_true')
     args=p.parse_args(argv)
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
     torch.set_num_threads(1)

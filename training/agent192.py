@@ -113,18 +113,30 @@ class Trace:
     logp: np.ndarray
     x: np.ndarray
     load: np.ndarray
+    factor: bool=False
     @property
     def lp(self):return self.logp.sum()
     def replay(self,net):
         b,coeff=net(self.z)
         d=torch.from_numpy(self.dynamic)
         logits=b+d@coeff
-        logits=logits.masked_fill(~torch.from_numpy(self.mask),-torch.inf)
+        mask=torch.from_numpy(self.mask)
+        if self.factor:
+            # Maintain the action mass of each row under the residual policy.
+            # Avoid undefined gradients on a row having no allowed placement.
+            def norm(v):
+                v=v[:,:-1].reshape(len(v),M,-1)
+                ok=mask[:,:-1].reshape(v.shape)
+                u=v.masked_fill(~ok,-torch.inf)
+                return u.masked_fill(~ok.any(-1,keepdim=True),0.).logsumexp(-1,keepdim=True)
+            offset=norm(b+d[:,:,:3]@coeff[:3])-norm(logits)
+            logits=torch.cat(((logits[:,:-1].reshape(len(logits),M,-1)+offset).flatten(1),logits[:,-1:]),1)
+        logits=logits.masked_fill(~mask,-torch.inf)
         full=logits.log_softmax(-1)
         pick=full.gather(1,torch.from_numpy(self.ids[:,None]))[:,0]
         return pick,full
 
-def sample(w,actor,model,rates,rng,*,fixed=None):
+def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
     lib=_flow()
     s=w.s;n=s.n;D=M*n
     z=features(w,rates)
@@ -147,6 +159,14 @@ def sample(w,actor,model,rates,rng,*,fixed=None):
                 if lib.e192_next(h,prev,ptr(mask),ptr(d),ptr(load_now)):raise native_error()
                 l=b+d@c
                 if not np.isfinite(l).all():raise FloatingPointError('behavior')
+                if factor:
+                    def norm(v):
+                        a=np.where(mask[:-1],v[:-1],-np.inf).reshape(M,n)
+                        mx=np.max(a,axis=1,keepdims=True)
+                        mx[~np.isfinite(mx)]=0.
+                        total=np.exp(a-mx).sum(1,keepdims=True)
+                        return mx+np.log(np.where(total>0,total,1.))
+                    l[:-1].reshape(M,n)[:]+=norm(b+d[:,:3]@c[:3])-norm(l)
                 l[~mask]=-np.inf
                 centered=l-np.max(l)
                 mass=np.exp(centered)
@@ -164,6 +184,6 @@ def sample(w,actor,model,rates,rng,*,fixed=None):
                 prev=j
         if ids[-1]!=D or (fixed is not None and len(ids)!=len(fixed)):raise ValueError('stop')
         w.check(a)
-        return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now)
+        return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now,factor)
     finally:
         lib.e192_finish(h)

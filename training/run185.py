@@ -11,8 +11,8 @@ from time import monotonic
 import numpy as np
 import torch
 
-from agents.policy184 import Actor
-from simulation.catalog184 import table184
+from agents.policy185 import Actor
+from simulation.catalog185 import table185
 from training.assess178 import _check_action
 from training.eval180 import _digest, _directory, _publish
 from training.flow185 import ROOT, World, digest, engine
@@ -26,8 +26,8 @@ SOURCES = (
     'training/deployment.py', 'training/flow185.py', 'training/run185.py', 'training/eval185.py',
     'training/flow179.py', 'training/run178.py', 'training/run179.py', 'training/run180.py',
     'training/assess178.py', 'training/eval180.py', 'simulation/agentd_env.py',
-    'simulation/build185.py', 'simulation/catalog184.py', 'simulation/edge184/operators.json',
-    'agents/policy184.py', 'agents/policy183.py', 'agents/reach178.py',
+    'simulation/build185.py', 'simulation/catalog184.py', 'simulation/catalog185.py', 'simulation/edge184/operators.json',
+    'agents/policy185.py', 'agents/reach178.py',
 )
 
 
@@ -39,7 +39,7 @@ def provenance(dll):
     return dict(version=revision(), dll=dll.name, dll_sha256=info['sha256'],
                 sources={name:_digest(Path(name)) for name in SOURCES},
                 native=info['sources'], started=clock(), torch=str(torch.__version__),
-                table_sha256=digest(table184()), manifest_sha256=_digest(manifest),
+                table_sha256=digest(table185()), manifest_sha256=_digest(manifest),
                 queue_definition='excess residence above exclusive whole-resource service',
                 served_definition='work divided by aggregate physical rate')
 
@@ -153,7 +153,7 @@ def main(entry):
     # The fixed four-arm experiment and independent carry are unaffected
     # by lowering the concurrency limit. All forks share this gate.
     gate=BoundedSemaphore(args.workers) if args.workers<5 else None
-    table=table184()
+    table=table185()
     if digest(table)!=meta['table_sha256']:
         raise ValueError('workload changed during startup')
     factory=partial(World,mode=args.mode,work_gate=gate,table=table)
@@ -172,7 +172,7 @@ def main(entry):
             print(k,row['mean_s'],row['pending_peak'],row['mean_k'],row['replay'],
                   int(row['elapsed']),flush=True)
             if check:
-                from agents.policy184 import load
+                from agents.policy185 import load
                 from training.run179 import read_tracks
                 model=load(folder/f'step_{k-1:04d}.pt')
                 for h in read_tracks(folder/row['trace']):

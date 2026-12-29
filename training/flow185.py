@@ -76,8 +76,8 @@ class World:
             raise ValueError('invalid workload, seed or length')
         self._gate=work_gate if work_gate is not None else nullcontext()
         if table is None:
-            from simulation.catalog184 import table184
-            table = table184()
+            from simulation.catalog185 import table185
+            table = table185()
         table = np.ascontiguousarray(table,dtype=np.float64)
         if table.shape!=(32,8) or not np.isfinite(table).all() or table.min()<=0:
             raise ValueError('invalid runtime coefficients')

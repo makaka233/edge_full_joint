@@ -12,11 +12,11 @@ from time import monotonic, sleep
 import numpy as np
 import torch
 
-from agents.policy184 import load
+from agents.policy185 import load
 from training.assess178 import _check_action
 from training.eval180 import _directory, _digest, _publish
 from training.flow179 import quantiles
-from simulation.catalog184 import table184
+from simulation.catalog185 import table185
 from training.flow185 import ROOT, World, digest
 from training.run178 import uniform_seed
 
@@ -209,11 +209,11 @@ def evaluate(args, folder, dll, original):
     for key in ("dll", "dll_sha256", "manifest_sha256", "native", "table_sha256"):
         if meta[key] != original[key]:
             raise ValueError("different training runtime: "+key)
-    for name in ("agents/policy184.py", "agents/policy183.py", "agents/reach178.py",
-                 "training/flow185.py", "simulation/catalog184.py", "simulation/edge184/operators.json"):
+    for name in ("agents/policy185.py", "agents/reach178.py",
+                 "training/flow185.py", "simulation/catalog184.py", "simulation/catalog185.py", "simulation/edge184/operators.json"):
         if meta["sources"][name] != original["sources"][name]:
             raise ValueError("different training source: "+name)
-    table = table184()
+    table = table185()
     if digest(table) != original["table_sha256"]:
         raise ValueError("operator table drift")
     actor = load(path, ablate=args.ablate)

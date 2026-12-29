@@ -24,7 +24,7 @@ sys.path.insert(0, str(PROJECT))
 from research.REBUILD180 import audit as ledger
 from research.REBUILD180.plot import font, SCALE
 from research.REBUILD182.audit import batch
-from simulation.catalog184 import table184
+from simulation.catalog185 import table185
 
 ROOT = PROJECT/'runs'/'results'/'REBUILD185'
 SEEDS = {'dev': [185811, 185812, 185813], 'main': [185921, 185922, 185923]}
@@ -53,14 +53,14 @@ def catalog(meta):
     require(sha(manifest) == meta['manifest_sha256'], manifest)
     build = read(manifest)
     require(build['sha256'] == meta['dll_sha256'] and build['sources'] == meta['native'], manifest)
-    for filename in ('simulation/catalog184.py', 'simulation/edge184/operators.json',
+    for filename in ('simulation/catalog184.py', 'simulation/catalog185.py', 'simulation/edge184/operators.json',
                      'training/flow185.py', 'training/run185.py', 'training/eval185.py',
-                     'agents/policy184.py', 'agents/policy183.py', 'agents/reach178.py'):
+                     'agents/policy185.py', 'agents/reach178.py'):
         require(sha(PROJECT/filename) == meta['sources'][filename],
                 f'Use frozen definitions for {filename}')
-    for name in ('edge184/frame.hpp', 'edge185/engine.cpp'):
+    for name in ('edge184/frame.hpp', 'edge185/workload.hpp', 'edge185/engine.cpp'):
         require(sha(PROJECT/'simulation'/name) == meta['native'][name], name)
-    table = table184()
+    table = table185()
     require(table.shape == (32, 8) and np.all(np.isfinite(table) & (table > 0)), 'invalid catalog')
     require(hashlib.sha256(np.ascontiguousarray(table).tobytes()).hexdigest()
             == meta['table_sha256'], 'Measured operator table mismatch')

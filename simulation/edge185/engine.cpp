@@ -2,7 +2,7 @@
 // queue and its event calendar. No core leases, FCFS or role for Agent-D
 // in the fixed, continuous allocation law.
 #ifndef EDGE185_FIXTURE
-#include "../edge184/frame.hpp"
+#include "workload.hpp"
 #endif
 #include <queue>
 #include <algorithm>
@@ -19,7 +19,11 @@
 
 namespace edge185 {
 namespace {
+#ifdef EDGE185_FIXTURE
 using edge184::Tape;
+#else
+using Tape=edge185::Workload;
+#endif
 using edge184::Layout;
 using edge184::Frame;
 using edge184::Arrival;
@@ -94,6 +98,9 @@ struct Matrix {
 };
 // P's smallest nominal workload in this catalog is 768x480 /4 *720.
 constexpr double reference_work=768.*480./4*720./1.e9;
+#ifndef EDGE185_FIXTURE
+static_assert(reference_work==edge185::min_stage);
+#endif
 struct Job {
     double birth, unpaid, remaining, weight, tag;
     uint64_t id,key;

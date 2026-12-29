@@ -5,7 +5,7 @@ python -B research/REBUILD185/export.py --sources checkG --check
 
 The requested run's own manifest determines the final update. An explicit
 --step before the end, or a verify185 run with --check, stays in a separate
-diagnostic directory. The loader for either format is agents.policy184.load.
+diagnostic directory. The loader for either format is agents.policy185.load.
 """
 import argparse
 import hashlib
@@ -21,14 +21,14 @@ import torch
 
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT))
-from agents.policy184 import load
+from agents.policy185 import load
 from training.assess178 import _check_action
 from training.run178 import uniform_seed
 from training.run179 import read_tracks
 from research.REBUILD185.audit import catalog
 
 ROOT = PROJECT / "runs" / "results" / "REBUILD185"
-ACTOR_FILES = ("agents/policy184.py", "agents/policy183.py", "agents/reach178.py")
+ACTOR_FILES = ("agents/policy185.py", "agents/reach178.py")
 
 
 def read(path):

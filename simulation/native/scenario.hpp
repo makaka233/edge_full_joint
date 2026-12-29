@@ -21,10 +21,19 @@ constexpr int STAGES[STAGE_COUNT] = {
 // CPU in Gcycles/s, RAM and SSD in deployable GiB.
 #ifdef REBUILD51_OPEN
 constexpr double CPU[32] = {
+#ifdef AGENTD183
+    // Synthetic inference capacity. The dynamic profile draws all of its
+    // frames from these nominal rates, so the reduction applies only once.
+    2.25, 2.25, 1.50, 1.50, 1.50, 2.25, 2.25, 2.25,
+    2.25, 2.25, 2.25, 2.25, 2.25, 1.50, 1.50, 1.50,
+    1.50, 2.25, 1.50, 1.50, 2.25, 2.25, 2.25, 2.25,
+    2.25, 1.50, 2.25, 2.25, 2.25, 1.50, 2.25, 1.50
+#else
     27, 27, 18, 18, 18, 27, 27, 27,
     27, 27, 27, 27, 27, 18, 18, 18,
     18, 27, 18, 18, 27, 27, 27, 27,
     27, 18, 27, 27, 27, 18, 27, 18
+#endif
 };
 #else
 constexpr double CPU[32] = {

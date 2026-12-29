@@ -1,4 +1,10 @@
 #include "scenario.hpp"
+#ifdef AGENTD183
+#include "execution183.hpp"
+#ifndef AGENTD182
+#error "183 relies on the 182 hardware and finite-arrival configuration"
+#endif
+#endif
 #ifdef AGENTD182
 #include "execution182.hpp"
 #if !defined(AGENTD181_FINITE) || !defined(REBUILD121_EXACT)
@@ -376,7 +382,11 @@ public:
 #ifdef REBUILD121_AUDIT
  // Binary64 work in [1/8,2) is a multiple of 2^-55 Gcycles. A 4x
  // accelerator lowers the minimum to 1/32, requiring two more bits.
-#ifdef AGENTD182
+#ifdef AGENTD183
+ // Effective binary64 work lies in [2^-7,2). The existing 2^32 ledger
+ // magnitude check bounds scaled values by 2^91, inside signed 128 bits.
+ static constexpr double scale121=0x1p59, quantum121=0x1p-59;
+#elif defined(AGENTD182)
  static constexpr double scale121=0x1p57, quantum121=0x1p-57;
 #else
  static constexpr double scale121=0x1p55, quantum121=0x1p-55;
@@ -529,7 +539,9 @@ public:
  }
 #ifdef REBUILD30_ACCEPTANCE
  resource30::Profile profile;
-#ifdef AGENTD182
+#ifdef AGENTD183
+ Execution183 execution182;
+#elif defined(AGENTD182)
  Execution182 execution182;
 #endif
  void initialize_resources(uint64_t seed){
@@ -1171,6 +1183,23 @@ public:
    return true;
  }
  int pick(RequestId rid,int stage){
+#if defined(AGENTD183) && !defined(AGENTD183_P3)
+  // Counter-based uniform routing. Never inspect queue lengths, execution
+  // times, future stages or generation order. A fork has identical random
+  // choices for the same request ID, stage and set of eligible replicas.
+  {
+    const auto& choices=deployed174[stage];
+    const uint64_t count=choices.size();
+    if(!count)throw runtime_error("no deployed stage");
+    uint64_t key=Feedback175::mix(profile.seed^0x9f6adc1745b131aaULL);
+    key=Feedback175::mix(key^uint64_t(R(rid).id));
+    key=Feedback175::mix(key^uint64_t(stage));
+    uint64_t draw;
+    do { draw=Feedback175::mix(key++); } while(draw<(uint64_t(0)-count)%count);
+    ++stats.decisions;
+    return choices[draw%count];
+  }
+#endif
 #ifdef ENV_ACCEPTANCE
   if(review_pick)return review_pick(*this,rid,stage);
 #endif
@@ -1465,7 +1494,11 @@ public:
 #ifndef REBUILD121_AUDIT
 #error "REBUILD121_EXACT requires REBUILD121_AUDIT"
 #endif
-#ifdef AGENTD182
+#ifdef AGENTD183_P3
+ static constexpr char snapshot_tag[16]="AGENTD183BP3v1";
+#elif defined(AGENTD183)
+ static constexpr char snapshot_tag[16]="AGENTD183Bv1";
+#elif defined(AGENTD182)
  static constexpr char snapshot_tag[16]="AGENTD182v1";
 #elif defined(AGENTD181_FINITE)
  static constexpr char snapshot_tag[16]="AGENTD181Bv1";

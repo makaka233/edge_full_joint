@@ -755,6 +755,13 @@ class Generator {
 #endif
     // Thinning ceiling, including one rounding allowance per region.
     static constexpr double ceiling=500;
+#ifdef AGENTD183
+    // Synthetic heavy inference. Change the candidate clock itself, never
+    // discard a generated request or change the mark acceptance function.
+    static constexpr double interval_scale=32.;
+#else
+    static constexpr double interval_scale=1.;
+#endif
     static_assert((4500*max_activity+4)/human_wait
                   +136*device_rate[0]*device_max[0]+96*device_rate[1]*device_max[1]
                   +228*device_rate[2]*device_max[2]<ceiling);
@@ -858,7 +865,7 @@ public:
 #endif
           people{{People(0,seed+1),People(1,seed+2),
                                  People(2,seed+3),People(3,seed+4)}},
-          clock(seed+5),marks(seed+6),candidate(clock.wait(1./ceiling)) {
+          clock(seed+5),marks(seed+6),candidate(interval_scale*clock.wait(1./ceiling)) {
         int id=0;
         for (int j=0;j<32;++j)
             for (int k=0;k<3;++k)
@@ -873,7 +880,7 @@ public:
         while (candidate<end) {
             advance_sources(candidate);
             sample(candidate,emit);
-            candidate+=clock.wait(1./ceiling);
+            candidate+=interval_scale*clock.wait(1./ceiling);
         }
         horizon=end;
     }

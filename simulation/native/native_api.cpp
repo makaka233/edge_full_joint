@@ -284,6 +284,15 @@ FAST_API void rebuild03_destroy(void* x){
  delete static_cast<simulation::Environment*>(x);
 }
 #ifdef AGENTD179
+#ifdef AGENTD183
+FAST_API int agentd183_ids(const void* x,int32_t* out,size_t length){
+ if(!x || !out || length!=STAGE_COUNT+32)return -1;
+ const auto& a=static_cast<const simulation::Environment*>(x)->engine.execution182;
+ out=std::copy_n(a.kernel,STAGE_COUNT,out);
+ std::copy_n(a.hardware,32,out);
+ return 0;
+}
+#endif
 #ifdef AGENTD182
 FAST_API int agentd182_factor(const void* x,double* out,size_t length){
  if(!x || !out || length!=STAGE_COUNT*32)return -1;

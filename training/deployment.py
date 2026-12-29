@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["crossnoise"]:
+            from training.crossnoise192 import main as crossnoise192
+            return crossnoise192(entry[2:])
         if entry[1:2] == ["admission"]:
             from training.admission192 import main as admission192
             return admission192(entry[2:])

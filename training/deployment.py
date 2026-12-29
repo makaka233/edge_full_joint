@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["field"]:
+            from training.field192 import main as field192
+            return field192(entry[2:])
         if entry[1:2] == ["controls"]:
             from training.controls192 import main as controls192
             return controls192(entry[2:])

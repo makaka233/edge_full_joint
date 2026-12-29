@@ -6,10 +6,13 @@ Append --dev RUN_A RUN_B ... to pair completed validation directories.
 """
 import argparse
 import csv
+from functools import lru_cache
 import hashlib
 import json
 import math
 from pathlib import Path
+import re
+import subprocess
 import time
 
 from . import compatibility as compat
@@ -25,6 +28,58 @@ POLICY = dict({"class":"LinearActor"}, params=30, scale=False, extend=True, mete
 ORIGINAL = "423c680b726b21f4022bd49fb7b6dcf48efacb9c16ff3f1ba68bf70f79f92d54"
 LINEAR = ["study192", "controls", "shared"]
 LINEAR_SHA = "167f3e4e9a5268927a2272ad1cc2d926bf27bf4b3d97013d4a252468c2671bb6"
+LINEAR_TRAIN = "780a1bf66649cbd93d10b246a62bc5a74c1b517c"
+LINEAR_MANIFEST = "4902e4fcb61b941ff84315d2c18eec7818fdefda98eb305b7d6677da167a9ebf"
+DISPATCH = {
+    "b75d56992346a35ebbbaceacc3684c69f8800d8e49c94c96526ce6529adcf505":
+        (LINEAR_TRAIN, ()),
+    "815b89c358780ccc9578c524b3f8f3f850c524282148d9c1e9da77f08ab28b4e":
+        ("48a82ad7eabea3675a81e80e0e79495afd42e18b", ("drift", "fork")),
+    "d5e7cb8d0db72a3e0c87bc005b109245c88a81ac51ed685779b728117f702386":
+        ("01ba6d709f3ab03aed10ada677c02e74e3c20cea", ("coverage", "drift", "fork")),
+}
+
+
+@lru_cache(None)
+def control_blob(revision, name):
+    """Read source bytes only. Never import a module from a recorded Git revision."""
+    require(re.fullmatch("[0-9a-f]{40}", revision) and name in ("linear192.py", "controls192.py"),
+            "bad control source identity")
+    return subprocess.check_output(["git", "--no-replace-objects", "cat-file", "blob",
+                                    f"{revision}:training/{name}"], cwd=compat.ROOT)
+
+
+def dispatch_proof(train, evaluation):
+    """Only the enumerated lazy imports before the unchanged shared branch are admitted."""
+    ref, current = train["hashes"], evaluation["hashes"]
+    require(train["revision"] == LINEAR_TRAIN and digest(compat.canonical(ref)) == LINEAR_MANIFEST
+            and train["argv"][1:5] == LINEAR+["learn"] and evaluation["argv"][1:5] == LINEAR+["validate"],
+            "wrong linear training manifest or command")
+    sha = current["controls192.py"]
+    require(sha in DISPATCH and ref["linear192.py"] == current["linear192.py"] == LINEAR_SHA
+            and all(current.get(k) == v for k, v in ref.items() if k != "controls192.py"),
+            "different control evaluator source")
+    version, extra = DISPATCH[sha]
+    old = control_blob(LINEAR_TRAIN, "controls192.py")
+    linear = control_blob(LINEAR_TRAIN, "linear192.py")
+    require(digest(old) == ref["controls192.py"] and digest(linear) == LINEAR_SHA,
+            "unverified control training blobs")
+    shared = b"    if argv and argv[0]=='shared':\n"
+    require(old.count(shared) == 1, "unexpected shared dispatcher")
+    additions = "".join(
+        f"    if argv and argv[0]=='{cmd}':\n"
+        f"        from training.{cmd}192 import main as run_{cmd}\n"
+        f"        return run_{cmd}(argv[1:])\n" for cmd in extra).encode("ascii")
+    expected = old.replace(shared, additions+shared)
+    require(digest(expected) == sha, "unexpected dispatcher changes")
+    # Later documentation commits can keep an identical pair of Git blobs.
+    # The witness, actual launch revision and recorded bytes must all agree.
+    for rev in (version, evaluation["revision"]):
+        require(control_blob(rev, "linear192.py") == linear
+                and control_blob(rev, "controls192.py") == expected, "control Git blob mismatch")
+    return dict(training=LINEAR_TRAIN, evaluator=evaluation["revision"], source_witness=version,
+                training_dispatch_sha256=ref["controls192.py"], evaluator_dispatch_sha256=sha,
+                linear_sha256=LINEAR_SHA, inserted_lazy_commands=extra)
 
 
 def tensor_sha(value):
@@ -320,11 +375,11 @@ def evaluate_ledgers(names, runs, checkpoints, args):
         side = int(linear)
         run = runs[side]
         if linear:
-            require(meta["hashes"]["linear192.py"] == run["meta"]["hashes"]["linear192.py"]
-                    and meta["hashes"]["controls192.py"] == run["meta"]["hashes"]["controls192.py"]
-                    and read(path/"policy.json") == run["info"]["policy"],
-                    "different control evaluator source")
+            require(read(path/"policy.json") == run["info"]["policy"], "different control evaluator policy")
+            dispatch = dispatch_proof(run["meta"], meta)
         origins[name] = dict(meta=meta, checkpoints=hashes, wall_s=summary["wall"])
+        if linear:
+            origins[name]["dispatch_proof"] = dispatch
         for label, sha in hashes.items():
             source, raw_u, mode = label.rsplit("-", 2)
             u = int(raw_u)

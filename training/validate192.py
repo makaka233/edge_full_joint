@@ -39,7 +39,7 @@ def get(src,step,mode):
     fore.load_state_dict(state['forecast'])
     if mode!='zero':
         for k,v in state['response'].items():setattr(resp,k,v.numpy())
-    return (Modifier(actor,mode).eval(),fore.eval(),resp,('--factor' in meta['argv']),
+    return (Modifier(actor,mode).eval(),fore.eval(),resp,'renew' if '--renew' in meta['argv'] else ('--factor' in meta['argv']),
             hashlib.sha256((folder/f'w{step:05d}.pt').read_bytes()).hexdigest())
 
 def main(argv):

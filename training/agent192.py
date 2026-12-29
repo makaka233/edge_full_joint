@@ -113,7 +113,7 @@ class Trace:
     logp: np.ndarray
     x: np.ndarray
     load: np.ndarray
-    factor: bool=False
+    factor: bool|str=False
     @property
     def lp(self):return self.logp.sum()
     def replay(self,net):
@@ -130,6 +130,10 @@ class Trace:
                 u=v.masked_fill(~ok,-torch.inf)
                 return u.masked_fill(~ok.any(-1,keepdim=True),0.).logsumexp(-1,keepdim=True)
             offset=norm(b+d[:,:,:3]@coeff[:3])-norm(logits)
+            if self.factor=='renew':
+                # Only an existing stage has an observed within-prefix serving
+                # distribution against which to price a change in replica count.
+                offset=offset*(d[:,:-1,0].reshape(len(d),M,-1)==0).all(-1,keepdim=True)
             logits=torch.cat(((logits[:,:-1].reshape(len(logits),M,-1)+offset).flatten(1),logits[:,-1:]),1)
         logits=logits.masked_fill(~mask,-torch.inf)
         full=logits.log_softmax(-1)
@@ -166,7 +170,9 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
                         mx[~np.isfinite(mx)]=0.
                         total=np.exp(a-mx).sum(1,keepdims=True)
                         return mx+np.log(np.where(total>0,total,1.))
-                    l[:-1].reshape(M,n)[:]+=norm(b+d[:,:3]@c[:3])-norm(l)
+                    offset=norm(b+d[:,:3]@c[:3])-norm(l)
+                    if factor=='renew':offset*=~a.any(1,keepdims=True)
+                    l[:-1].reshape(M,n)[:]+=offset
                 l[~mask]=-np.inf
                 centered=l-np.max(l)
                 mass=np.exp(centered)

@@ -167,7 +167,9 @@ def main(argv):
     p.add_argument('--lr',type=float,default=.04)
     p.add_argument('--factor',action='store_true')
     p.add_argument('--metered',action='store_true')
+    p.add_argument('--renew',action='store_true')
     args=p.parse_args(argv)
+    if args.renew:args.factor='renew'
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
     torch.set_num_threads(1)
     torch.manual_seed(args.seed)

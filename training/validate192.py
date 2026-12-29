@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 from training.learn192 import rollout
-from training.agent192 import Actor,Forecast,Response
+from training.agent192 import Actor,Forecast,Response,work_readout
 from simulation.world192 import OUT,STEP
 from simulation.catalog192 import draw,provision,key
 from training.run192 import start,write
@@ -44,18 +44,10 @@ def get(src,step,mode):
         for k,v in state['response'].items():setattr(resp,k,v.numpy())
     if mode=='unit' or '--unit' in meta['argv']:resp.unit=True
     if mode=='work':
+        if '--work' in meta['argv']:raise ValueError('work response already active')
         resp.table=work_readout(resp.table)
     return (Modifier(actor,mode).eval(),fore.eval(),resp,'renew' if '--renew' in meta['argv'] else ('--factor' in meta['argv']),
             hashlib.sha256((folder/f'w{step:05d}.pt').read_bytes()).hexdigest())
-
-def work_readout(table):
-    # Frozen diagnostic only. Integrate in units of submitted work instead
-    # of units of resources. Zero is the continuous limit at empty load.
-    u=np.arange(1,table.shape[1],dtype=float)/(table.shape[1]-1)
-    v=u/np.maximum(1.-u,1./(table.shape[1]-1))
-    out=np.zeros_like(table)
-    out[:,1:]=v*np.log1p(np.expm1(np.maximum(table[:,1:],0.))/v)
-    return out
 
 def main(argv):
     cli=argparse.ArgumentParser()

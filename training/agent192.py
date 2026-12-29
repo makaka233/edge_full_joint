@@ -25,6 +25,16 @@ def _flow():
 # Tabulate the same two layer hinge network in native and Python code.
 # Weight arrays contain learned response values, not empirical expert actions.
 GRID=512
+def work_readout(table):
+    """Read the fitted log-occupancy per unit of input work.
+    The last grid point uses the last finite odds (plus one).
+    """
+    u=np.arange(1,table.shape[1],dtype=float)/(table.shape[1]-1)
+    v=u/np.maximum(1.-u,1./(table.shape[1]-1))
+    out=np.zeros_like(table)
+    out[:,1:]=v*np.log1p(np.expm1(np.maximum(table[:,1:],0.))/v)
+    return out
+
 def phi(x):
     x=np.asarray(x)
     u=x/(1+x)
@@ -44,6 +54,7 @@ class Response:
         self.coef=np.linalg.solve(self.gram+.002*np.eye(32),self.rhs[...,None])[...,0]
         u=np.arange(GRID+1)/GRID
         self.table=np.ascontiguousarray(np.maximum(0.,u[:,None]-np.arange(32)/32.)@self.coef.T).T.copy()
+        if getattr(self,'work',False):self.table=work_readout(self.table)
     def fit(self,x,y,n):
         obs=np.log1p(y)
         pred=np.zeros_like(y)

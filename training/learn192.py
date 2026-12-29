@@ -170,6 +170,7 @@ def main(argv):
     p.add_argument('--renew',action='store_true')
     p.add_argument('--unit',action='store_true')
     p.add_argument('--counts',action='store_true')
+    p.add_argument('--work',action='store_true')
     args=p.parse_args(argv)
     if args.renew:args.factor='renew'
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
@@ -183,6 +184,7 @@ def main(argv):
         from training.demand192 import Demand
         fore=Demand()
     resp.unit=args.unit
+    resp.work=args.work
     opt=torch.optim.AdamW(fore.parameters(),lr=.008,weight_decay=0.)
     save(folder,0,actor,fore,opt,resp,args.seed)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:

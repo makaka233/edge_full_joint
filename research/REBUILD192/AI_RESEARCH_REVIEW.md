@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L085**　[第 384 次检查](../../runs/results/REBUILD192/ensemble_review_04/report.json) H6 的 24 个单日系统中 21 个优于第 256 次。两组均无积压过万及额外结清超过 900 秒，合并 1.113 秒。第二组 755→673 毫秒、10/12 改善。[14,000 以上时段的 CPU 核验](../../runs/results/REBUILD192/cold_load_0256/summary.json)揭示冷态预报失察和暖态有预警仍过载并存。[H3 真实影响](../../runs/results/REBUILD192/impact_review_h3/summary.json)显示失稳反馈降低后继全请求均值，但没有降低过万频率。[反序例](../../runs/results/REBUILD192/ordering_a/report.json)否证逐系统单位化一般保向的说法。复现命令为 `python -B -m research.REBUILD192.impact_audit --run impact_h3 --out repeat_impact_h3` 和 `python -B -m research.REBUILD192.ordering --out repeat_ordering`。后续登记见 [980e1865](DEPENDENCE.md)、[ecc32b1a](PREFIX_CROSS.md) 和 [d76613cd](COMPACT.md)。
+
 **L084**　同一组 8 个全新开发系统各 28 天、共 240,524,479 个请求。[H5](../../runs/results/REBUILD192/h5_duration_review_03b/report.json) 第 48 到 512 次从 17.004 秒降至 2.138 秒，过万 6→1，但两个单日组第 512 次均落后于 H3。[H6 第 48 次](../../runs/results/REBUILD192/ensemble_review_02/report.json) 4.017 秒，过万 2/8。独立 [S 成本实测](../../runs/results/REBUILD192/s_cost_a/summary.json) 的固定调度、神经采样、再加流式梯度分别每阶段 1.159、2.215、2.569 微秒，含真实事件演进。命令为 `python -B -m training.deployment study192 dispatch --run s_cost_repeat`。后续 [真实更新干预](IMPACT.md) 见 2b3771d4，S 测量及 H6 核验见 1eeba1a1。当前只验证了成本和部分学习趋势。
 
 **L082–083**　H3 已从零跑完 1,536 次更新，6,144 个回合，73,728 张真实部署，64.41 亿次请求执行。实耗 101.40 分钟。[全量原始回合和 8 次更新窗口](../../runs/results/REBUILD192/h3_duration/curves_1536_8/returns.png)与[共同场景](../../runs/results/REBUILD192/h3_duration_review_10/checkpoints.png)均保留极端失败。最后 128 次更新回合中位时延降到 377 毫秒，但过万的 69 个回合占成本 99.498%。长期末次 6/8 失稳，不能验收。H5、低维对照和 [H6](H6.md) 独立训练中，尚未做正式盲测。

@@ -26,13 +26,24 @@ class Modifier(torch.nn.Module):
             b=b.clone();b[:-1]=0.
         return b,c
 
-def get(src,step,mode):
+def get(src,step,mode,*,snapshot=False):
     if not src.isidentifier():raise ValueError('run identifier')
     folder=OUT/src
     meta=json.loads((folder/'run.json').read_text('utf8'))
-    if not (folder/'summary.json').exists():raise ValueError('source incomplete')
+    if not (folder/'summary.json').exists():
+        if not snapshot:raise ValueError('source incomplete')
+        # A checkpoint is published by atomic rename before committing the
+        # corresponding update row. Do not accept a partial or pending step.
+        with (folder/'updates.jsonl').open('rb') as fh:
+            for expected in range(1,step+1):
+                line=fh.readline()
+                if not line.endswith(b'\n') or json.loads(line)['update']!=expected:
+                    raise ValueError('uncommitted update')
     def weights(k):
-        return torch.load(folder/f'w{k:05d}.pt',weights_only=True,map_location='cpu')
+        data=torch.load(folder/f'w{k:05d}.pt',weights_only=True,map_location='cpu')
+        if data['update']!=k or data['seed']!=int(meta['argv'][meta['argv'].index('--seed')+1]):
+            raise ValueError('checkpoint/run mismatch')
+        return data
     state=weights(step)
     context='--context' in meta['argv']
     if context and mode in ('sharp','unit','work'):raise ValueError('unsupported response modification')
@@ -62,6 +73,7 @@ def main(argv):
     cli.add_argument('--first',type=int,required=True)
     cli.add_argument('--systems',type=int,required=True)
     cli.add_argument('--rolls',default=1,type=int)
+    cli.add_argument('--snapshot',action='store_true',help='allow committed steps of an active from-scratch run')
     a=cli.parse_args(argv)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
@@ -69,7 +81,7 @@ def main(argv):
     for g in a.groups:
         src,u,mode=g.split(':')
         if mode not in ('base','reset','sharp','zero','node','unit','work'):raise ValueError('mode')
-        groups[g.replace(':','-')]=get(src,int(u),mode)
+        groups[g.replace(':','-')]=get(src,int(u),mode,snapshot=a.snapshot)
     folder=start(a)
     write(folder/'sources.json',{g:v[-1] for g,v in groups.items()})
     before=time.perf_counter()

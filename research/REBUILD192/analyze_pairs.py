@@ -226,4 +226,10 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ['--swaps']:
+        FOLDER=ROOT/"runs/results/REBUILD192/paired_b"
+        IDS=range(300,348)
+    elif sys.argv[1:]:
+        raise ValueError('expected --swaps or no arguments')
     main()

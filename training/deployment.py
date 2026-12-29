@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["neteffect"]:
+            from training.neteffect192 import main as neteffect192
+            return neteffect192(entry[2:])
         if entry[1:2] == ["groupmass"]:
             from training.groupmass192 import main as groupmass192
             return groupmass192(entry[2:])

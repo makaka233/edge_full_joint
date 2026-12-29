@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L099**　[H7 结果与边界](H7_RESULTS.md) · [6144 回合原始曲线与共同验证](../../runs/results/REBUILD192/trajectory_h7_verified/evidence.png)。八条长流从 512 到 1536 次时延降 46.33%，第 1000 次曾失稳。首次自然平台未确认。单日对照增益不达标。联合时钟的[原生结清核查](STREAM_CLOSE.md)完成。
+
 **L098**　[同臂真实分叉](../../runs/results/REBUILD192/stopcase_a/summary.json)与[486 条结清分支](../../runs/results/REBUILD192/complement_a/summary.json)证明单改停止不够。覆盖后某些高负荷行概率已近零，且双位置共同改变才可能改善。参见[请求长尾](TAIL_COST.md)、[风险分母](AFTER_ENTRY.md)、[阶段覆盖](CATEGORY.md)及 [H9 开发方案](H9.md)。
 
 **L097**　[逐系统归一化对照](../../runs/results/REBUILD192/weighttest_b/summary.json)方向对后继系统的影响集中在少数源批。[H8 风险路径](../../runs/results/REBUILD192/laterow_a/summary.json)、[S 计时](../../runs/results/REBUILD192/eventmeter_a/)、[三时钟核验](CLOCKSCORE.md)均为开发检查，尚无验收证据。

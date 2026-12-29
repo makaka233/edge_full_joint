@@ -90,7 +90,8 @@ def inventory(meta, locked, baseline, n):
         if not (folder(name)/"summary.json").is_file():
             pending.append(name)
             continue
-        doc = prior.directory(job, meta, locked)
+        from .repeat_check import registered_directory
+        doc = registered_directory(job, meta, locked)
         proof = doc["provenance"]["version"]
         check_version(proof, {**meta[history.H6]["hashes"], **proof["added_files"]}, baseline)
         origins[name] = doc["provenance"]

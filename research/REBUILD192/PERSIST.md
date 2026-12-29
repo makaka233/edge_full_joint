@@ -9,3 +9,7 @@
 ```powershell
 python -B -m training.deployment study192 persist --run persist_1536 --workers 1
 ```
+
+## 归档校验适配
+
+首次 persist_1536 运行在重算第一条原始 896 时点、尚未计入新末次结果前终止。内存中的 pulls 为原生数值列表，归档以 NumPy 数组保存。直接读列表的 dtype 报错。保留失败现场和已纳入独立训练清单的源文件，改用独立 terminal 入口。仅在进行字节对账前用 np.asarray 恢复与原归档相同的数组表示。模拟、对照和统计不变，保留 dtype、形状与字节三项严格检查。使用同一套 48 个系统，运行命令为 `python -B -m training.deployment study192 terminal --run terminal_1536 --workers 1`。

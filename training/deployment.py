@@ -11,6 +11,9 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["stopcase"]:
+            from training.stopcase192 import main as stopcase192
+            return stopcase192(entry[2:])
         if entry[1:2] == ["category"]:
             from training.category192 import main as category192
             return category192(entry[2:])

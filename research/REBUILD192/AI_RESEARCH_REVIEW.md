@@ -4,6 +4,8 @@
 
 ## 精简审阅版
 
+**L093**　H5 末次[八条长流](../../runs/results/REBUILD192/h5_dev_36_1536/summary.json)全请求由第千次 606 毫秒反弹到 11984 毫秒，3/8 过万。另见 [H5 逐步影响](../../runs/results/REBUILD192/pressure_h5_1536/summary.json)和[1537 个预测器状态对账](../../runs/results/REBUILD192/field_check_1536/report.json)。H8 从 49fa8f7b 独立运行，首批与 H7 动作及全部物理记录相同，复核命令 `python -B -m research.REBUILD192.balanced_audit --through 48 --out repeat_balanced_0048`。
+
 **L092**　[48 个独立系统的配对图](../../runs/results/REBUILD192/chart_retain_0896/paired.png)及[原始报告](../../runs/results/REBUILD192/retain_0896/summary.json)验证 H6 第 512→896 次 Actor 的独立贡献。46 个共同稳定系统均值下降 48.0%，双方积压均不超过 20 的 27 个下降 24.1%。随后[第 1000 次长期评估](../../runs/results/REBUILD192/h6_dev_36_1000/summary.json)仍有过万。复核命令为 `python -B -m research.REBUILD192.retention_figure --run retain_0896 --out repeat_figure`。另见 [H7 第 48 次审计](../../runs/results/REBUILD192/admission_review_0048/report.json)、[未覆盖阶段对照](../../runs/results/REBUILD192/rowmass_a/summary.json)、[H8 协议](H8.md)。[三时钟探针](../../runs/results/REBUILD192/s_clock_a/evidence_25gmn73x/summary.json) 用 `python -B -m research.REBUILD192.s_clock --run repeat_s_clock` 重现，人工小负荷及压力只验证计算。
 
 **L091**　H6 千次确有非零位移，尚不能认定存在合格平台。[H6 真实训练曲线](../../runs/results/REBUILD192/h6_joint/curves_1031_8/returns.png)、[H7 早期曲线](../../runs/results/REBUILD192/h7_login/curves_105_8/returns.png)。[H6 极端影响](../../runs/results/REBUILD192/pressure_h6_1000/summary.json) 的末 100 批中，10 个严重回合贡献 98.21% 的真实成本，对应系统对贡献 4.38% 位移平方投影。命令为 `python -B -m research.REBUILD192.gradient_pressure --run h6_joint --through 1000 --block 100 --out repeat_pressure_h6`。[交叉项](../../runs/results/REBUILD192/crossnoise_a/summary.json) 方差比 0.557，删一批可到 1.367，未通过。复核见 [CROSS_NOISE](CROSS_NOISE.md)、[ROW_MASS](ROW_MASS.md)。

@@ -34,7 +34,7 @@ class Episode:
 def rollout(estate,external,actor,fore,resp,update,arm,args):
     before=time.perf_counter()
     s=estate
-    traces=[];rates=[];ts=0.;ta=0.;replay=0.
+    traces=[];rates=[];ts=0.;ta=0.;measured=[];offered=[]
     with World(s,STEP*args.steps,tape=external,management=config(s,100.)) as w,torch.no_grad():
         for t in range(args.steps):
             tick=time.perf_counter()
@@ -52,7 +52,14 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
             traces.append(tr)
             ta+=time.perf_counter()-tick
             tick=time.perf_counter()
+            end=w.t+STEP
+            initial=w.residual[:,1].copy()
             w.advance(tr.x)
+            admitted=w.last[0][:,1]
+            capacity=w.caps[end-STEP:end].sum(0)*900.
+            supplied=(initial+admitted)/capacity
+            offered.append(np.stack((initial,admitted,capacity)))
+            measured.append(supplied[:len(tr.load)])
             if not np.array_equal(w.previous,tr.x):raise ArithmeticError('executed action differs')
             ts+=time.perf_counter()-tick
         row=w.summary()
@@ -64,7 +71,8 @@ def rollout(estate,external,actor,fore,resp,update,arm,args):
         tape=dict(history=w.history,x=np.stack([q.x for q in traces]),frames=w.out,
             hist=w.hist,pulls=w.pulls,resources=w.resources_sum,pairs=w.pairs_sum,exposure=np.asarray(w.exposure),
             paths=np.concatenate([q.ids for q in traces]),logp=np.concatenate([q.logp for q in traces]),
-            count=np.array([len(q.ids) for q in traces]),rates=np.asarray(rates),load=np.stack([q.load for q in traces]))
+            count=np.array([len(q.ids) for q in traces]),rates=np.asarray(rates),load=np.stack([q.load for q in traces]),
+            measured=np.stack(measured),offered=np.stack(offered))
         return Episode(row,tape,traces,np.stack(rates))
 
 def return_to_go(a,b):
@@ -132,11 +140,11 @@ def optimize(actor,episodes):
     return direction,dict(pair=stats,raw_norm=float(raw.norm()),direction_norm=float(direction.norm()),
         cosine=float(unit(raw)@unit(direction)))
 
-def learn_response(resp,episodes):
+def learn_response(resp,episodes,metered=False):
     losses=[]
     for e in episodes:
         a=e.row['nodes']
-        for l,y in zip(e.tape['load'],e.tape['exposure']):
+        for l,y in zip(e.tape['measured' if metered else 'load'],e.tape['exposure']):
             losses.append(resp.fit(l,y[:len(l)]/7200,a))
     resp.refresh()
     if not np.isfinite(resp.table).all():raise FloatingPointError('physics')
@@ -158,6 +166,7 @@ def main(argv):
     p.add_argument('--workers',type=int,default=4)
     p.add_argument('--lr',type=float,default=.04)
     p.add_argument('--factor',action='store_true')
+    p.add_argument('--metered',action='store_true')
     args=p.parse_args(argv)
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
     torch.set_num_threads(1)
@@ -189,7 +198,7 @@ def main(argv):
             vector_to_parameters(before-args.lr*direction,actor.parameters())
             check_finite(vector(actor))
             stats['delta']=float((before-vector(actor)).norm())
-            stats['physics_loss']=learn_response(resp,episodes)
+            stats['physics_loss']=learn_response(resp,episodes,args.metered)
             stats['demand_loss']=forecast_step(fore,opt,episodes,4)
             save(folder,u,actor,fore,opt,resp,args.seed)
             D=sum(e.row['total'] for e in episodes)/sum(e.row['requests'] for e in episodes)

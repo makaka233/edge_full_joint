@@ -80,7 +80,14 @@ class Calendar {
 #else
     priority_queue<Event,vector<Event>,Later> arrivals;
 #endif
+#ifdef EDGE190
+    vector<Event> prediction;
+public:
+    explicit Calendar(size_t resources):prediction(resources) {}
+private:
+#else
     array<Event,168> prediction{};
+#endif
     Index active;
     bool earlier(size_t i,size_t j) const { return Later{}(prediction[j],prediction[i]); }
 public:

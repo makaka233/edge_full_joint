@@ -199,7 +199,9 @@ public:
         : seed_(seed), generator_(seed) {
         if (mode!=7) throw std::invalid_argument("unsupported physical mode");
         detail184::hardware(layout,seed,table);
+#ifndef EDGE190
         detail184::network(layout,seed);
+#endif
         resources_.change181_mode=mode;
         resources_.reset(seed);
         std::copy_n(resources_.ram.begin(),32,layout.ram);
@@ -235,7 +237,9 @@ public:
                     throw std::overflow_error("source ID outside arrival ABI");
                 int access=a.source.access, service=a.service;
                 const int user=int(a.source.id);
+#ifndef EDGE190
                 change181::remap(seed_,a.time,user,access,service);
+#endif
                 batch->push_back({a.time,std::uint64_t(a.id),access,service,user});
             });
             recent_[j%2]=batch;

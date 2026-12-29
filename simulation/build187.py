@@ -19,8 +19,10 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def sources():
+def sources(dynamic=False):
     files = [SRC/'engine.cpp', SRC.parent/'edge184'/'frame.hpp', SRC.parent/'edge185'/'workload.hpp']
+    if dynamic:
+        files.extend((SRC.parent/"edge190").glob("*.hpp"))
     for directory in (NATIVE, SRC):
         for suffix in ('*.hpp', '*.h', '*.inl'):
             files.extend(directory.rglob(suffix))
@@ -28,10 +30,10 @@ def sources():
 
 
 @contextmanager
-def _build_lock():
+def _build_lock(root):
     # A second CLI can start on another seed before the first build ends.
     # Hold a process lock through manifest publication, released on exit.
-    with (ROOT/'build187.lock').open('a+b') as lock:
+    with (root/'build187.lock').open('a+b') as lock:
         lock.seek(0)
         if os.name == 'nt':
             import msvcrt
@@ -51,13 +53,14 @@ def _build_lock():
         yield
 
 
-def engine():
-    ROOT.mkdir(exist_ok=True, parents=True)
-    with _build_lock():
-        return _engine()
+def engine(*, dynamic=False):
+    root=ROOT.parent/'REBUILD190' if dynamic else ROOT
+    root.mkdir(exist_ok=True, parents=True)
+    with _build_lock(root):
+        return _engine(root, dynamic)
 
 
-def _engine():
+def _engine(root, dynamic):
     zig = 'zig.exe' if os.name=='nt' else 'zig'
     tool = ROOT.parent/'REBUILD173'/'toolchain'/'ziglang'/zig
     compiler = os.environ.get('CXX') or (str(tool) if tool.is_file() else None) or shutil.which(zig) or shutil.which('g++')
@@ -70,12 +73,15 @@ def _engine():
     if os.name!='nt':
         flags.append('-fPIC')
     flags.extend(['-I',str(NATIVE)])
-    native = sources()
+    if dynamic:
+        flags.append("-DEDGE190")
+    native = sources(dynamic)
     version = subprocess.check_output(cmd+['--version'],text=True)
     info = dict(compiler=cmd,version=version,flags=flags,sources=native)
     identity = hashlib.sha256(json.dumps(info,sort_keys=True).encode()).hexdigest()[:16]
     suffix = '.dll' if os.name=='nt' else '.dylib' if sys.platform=='darwin' else '.so'
-    dst = ROOT/('agentd187_'+identity+suffix)
+    prefix="agentd190" if dynamic else "agentd187"
+    dst = root/(prefix+'_'+identity+suffix)
     manifest = dst.with_suffix('.json')
     if dst.exists() and manifest.exists():
         prior = json.loads(manifest.read_text('utf8'))
@@ -83,10 +89,10 @@ def _engine():
             raise ValueError('inconsistent cached simulator, preserving original evidence')
         return dst
     args = cmd+flags+[str(SRC/'engine.cpp'),'-o',str(dst)]
-    env = dict(os.environ, ZIG_LOCAL_CACHE_DIR=str(ROOT/'zig-local'), ZIG_GLOBAL_CACHE_DIR=str(ROOT/'zig-cache'))
+    env = dict(os.environ, ZIG_LOCAL_CACHE_DIR=str(root/'zig-local'), ZIG_GLOBAL_CACHE_DIR=str(root/'zig-cache'))
     with dst.with_suffix('.log').open('wb') as f:
-        subprocess.run(args,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
-    if sources() != native:
+        subprocess.run(args,cwd=root,env=env,stdout=f,stderr=subprocess.STDOUT,check=True)
+    if sources(dynamic) != native:
         raise RuntimeError('physical source changed during compilation')
     tmp = manifest.with_suffix('.json.tmp')
     tmp.write_text(json.dumps(dict(info,command=args,sha256=sha(dst)),indent=2),encoding='utf8')

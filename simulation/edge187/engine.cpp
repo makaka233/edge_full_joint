@@ -1,7 +1,9 @@
 // REBUILD187. Use the original REBUILD60 generalized processor sharing
 // queue and its event calendar. No core leases, FCFS or role for Agent-D
 // in the fixed, continuous allocation law.
-#ifndef EDGE187_FIXTURE
+#if defined(EDGE190)
+#include "../edge190/tape.hpp"
+#elif !defined(EDGE187_FIXTURE)
 #include "../edge185/workload.hpp"
 #endif
 #include "supply.hpp"
@@ -20,6 +22,11 @@
 
 namespace edge187 {
 namespace {
+#ifdef EDGE190
+using edge190::Tape;
+using edge190::Layout;
+using edge190::Frame;
+#else
 #ifdef EDGE187_FIXTURE
 using edge184::Tape;
 #else
@@ -27,9 +34,18 @@ using Tape=edge185::Workload;
 #endif
 using edge184::Layout;
 using edge184::Frame;
+constexpr int N=32, E=104, R=N+E, D=22*R+32;
+#endif
 using edge184::Arrival;
 using namespace std;
-constexpr int N = 32, S = 22, E = 104, R = N + E, D = S*R + N;
+constexpr int AP=32, S=22;
+int hops(const Layout& l, int a, int b) {
+#ifdef EDGE190
+    return int(l.path[a][b].size());
+#else
+    return l.len[a][b];
+#endif
+}
 constexpr int H = (24 + 20 + 1) * 1024 + 2;
 constexpr double period_s = 7200., radio_mbps = 300.;
 constexpr uint64_t prime = 1099511628211ULL;
@@ -64,16 +80,27 @@ struct Sum {
 };
 struct Output {
     double *stats, *dwell, *ordinary, *served, *od, *completed, *windows, *queue;
-    explicit Output(double* out) : stats(out), dwell(out+10), ordinary(dwell+D),
+#ifndef EDGE190
+    explicit Output(double* out):Output(out,N,R,D) {}
+#endif
+    Output(double* out, int N, int R, int D) : stats(out), dwell(out+10), ordinary(dwell+D),
         served(ordinary+D), od(served+S*R), completed(od+S*N*N),
-        windows(completed+S*N), queue(windows+8*N*8) {
+        windows(completed+S*N), queue(windows+8*AP*8) {
         std::fill(out,queue+S*R,0.);
     }
 };
 struct Matrix {
-    int num[S]{}, ids[S][N];
+    int num[S]{};
+#ifdef EDGE190
+    vector<vector<int>> ids;
+    Matrix(const uint8_t* x, const Layout& l):ids(S,vector<int>(l.n)) {
+        const int N=l.n;
+        vector<double> ram(N),ssd(N);
+#else
+    int ids[S][N];
     Matrix(const uint8_t* x, const Layout& l) {
         double ram[N]{}, ssd[N]{};
+#endif
         for (int i=0;i<S;++i) {
             for (int n=0;n<N;++n) {
                 const auto bit=x[i*N+n];
@@ -132,24 +159,42 @@ struct World {
     std::shared_ptr<Tape> tape;
     uint64_t route_key, background_key;
     int supply_mode;
+#ifdef EDGE190
+    const int N=tape->layout.n, E=tape->layout.edges, R=N+E, D=S*R+AP;
+    vector<double> energy=vector<double>(N), busy=vector<double>(N), changes=vector<double>(N);
+#else
     double energy[N]{}, busy[N]{}, changes[N]{};
+#endif
+    int nodes() const { return N; }
     int horizon, t=0;
     double now=0.;
     std::vector<Frame> frames; // only periods already entered
+#ifdef EDGE190
+    demand::Generator cursor{background_key};
+    gps::Calendar cal{size_t(R+AP)};
+    vector<Pool> resources=vector<Pool>(R+AP);
+#else
     gps::Calendar cal;
-    Pool resources[R+N];
+    Pool resources[R+AP];
+#endif
     vector<Job> completed;
     uint64_t serial=0;
     std::array<uint64_t,H> histogram{};
     uint64_t fingerprint=14695981039346656037ULL, arrivals=0, decisions=0, finished=0;
     Sum area, delay;
     World(uint64_t seed, const double* table, int mode, int periods)
+#ifdef EDGE190
+        : tape(std::make_shared<Tape>(seed,table)),
+          route_key(mix64(seed ^ 0x9f6adc1745b131aaULL)), background_key(seed), supply_mode(14), horizon(periods) {
+
+#else
         : tape(std::make_shared<Tape>(seed,table,8)),
           route_key(mix64(seed ^ 0x9f6adc1745b131aaULL)), background_key(seed), supply_mode(mode), horizon(periods) {
         if (mode!=8 && mode!=10 && mode!=11 && (mode<12 || mode>15)) throw runtime_error("unsupported physics");
+#endif
         const auto& l=tape->layout;
         for(int i=0;i<E;++i) resources[N+i].capacity=l.rate[i];
-        for(int i=0;i<N;++i) resources[R+i].capacity=radio_mbps;
+        for(int i=0;i<AP;++i) resources[R+i].capacity=radio_mbps;
         for (int n=0;n<N;++n) {
             if (l.workers[n]<1 || l.workers[n]>12) throw std::runtime_error("worker count");
             for (int i=0;i<S;++i)
@@ -160,8 +205,8 @@ struct World {
             if (!(x>0. && std::isfinite(x))) throw std::runtime_error("link rate");
         for (int a=0;a<N;++a) for (int b=0;b<N;++b) {
             int v=a;
-            if (l.len[a][b]<0 || l.len[a][b]>N) throw std::runtime_error("route length");
-            for (int h=0;h<l.len[a][b];++h) {
+            if (hops(l,a,b)<0 || hops(l,a,b)>N) throw std::runtime_error("route length");
+            for (int h=0;h<hops(l,a,b);++h) {
                 const int e=l.path[a][b][h];
                 if (e<0 || e>=E || l.edge[e][0]!=v) throw std::runtime_error("broken route");
                 v=l.edge[e][1];
@@ -180,7 +225,26 @@ struct World {
         if(time<=now) time=nextafter(now,numeric_limits<double>::infinity());
         cal.push({time,++serial,0,i});
     }
+    double link_rate(int e) const {
+        const double nominal=tape->layout.rate[e];
+#ifdef EDGE190
+        return edge190::available(background_key,t,e,nominal);
+#else
+        return nominal;
+#endif
+    }
     void enter_frame() {
+#ifdef EDGE190
+        // At a deployment boundary, each existing job has already been
+        // charged at the previous rate. Keep its route and residual work.
+        for(int e=0;e<E;++e) {
+            auto& r=resources[N+e];
+            r.settle(now);
+            r.capacity=link_rate(e);
+            if(!(r.capacity>0. && isfinite(r.capacity))) throw runtime_error("link capacity");
+            if(!r.jobs.empty()) refresh(N+e);
+        }
+#endif
         auto f=tape->frame(t);
         for(int i=0;i<N;++i) {
             Pool& r=resources[i];
@@ -204,7 +268,7 @@ struct World {
     void transmit(Job& q) {
         const auto& l=tape->layout;
         const auto& f=frames[q.frame];
-        if (q.hop<l.len[q.src][q.dst]) {
+        if (q.hop<hops(l,q.src,q.dst)) {
             const int edge=l.path[q.src][q.dst][q.hop++];
             join(N+edge,q,f.input[q.stage]);
         } else {
@@ -221,10 +285,10 @@ struct World {
     void admit(const Arrival& a, Output& o) {
         const int s=a.service;
         const int bin=int((a.time-period_s*t)/900.);
-        if (unsigned(a.access)>=N || unsigned(s)>=8 ||
+        if (unsigned(a.access)>=AP || unsigned(s)>=8 ||
             unsigned(bin)>=8 || a.time<now || !std::isfinite(a.time))
             throw std::runtime_error("external stream ordering, time or identity");
-        ++o.windows[(bin*N+a.access)*8+s];
+        ++o.windows[(bin*AP+a.access)*8+s];
         ++arrivals;
         fingerprint=(fingerprint^bits_of(a.time))*prime;
         fingerprint=(fingerprint^(uint64_t(a.user)*256+a.access*8+s))*prime;
@@ -236,7 +300,12 @@ struct World {
         q.frame=t;
         q.stage=model::START[s];
         q.stop=q.stage+model::LEN[s];
-        q.access=q.src=a.access;
+        q.access=a.access;
+#ifdef EDGE190
+        q.src=tape->layout.ingress[a.access];
+#else
+        q.src=a.access;
+#endif
         join(R+a.access,q,frames.back().input[q.stage]);
     }
     void account(int i,Job& q,double left,Output& o,bool tail) {
@@ -341,9 +410,13 @@ struct World {
     void step(const uint8_t* raw, double* out, uint64_t* fp) {
         if (t>=horizon) throw std::logic_error("stream already drained");
         const Matrix x(raw,tape->layout);
-        Output o(out);
+        Output o(out,N,R,D);
         enter_frame();
+#ifdef EDGE190
+        const auto marks=Tape::arrivals(t,cursor);
+#else
         const auto marks=tape->arrivals(t);
+#endif
         const auto shifts=timeline(t,true);
         size_t next=0;
         auto update=[&](double until) {
@@ -371,7 +444,7 @@ struct World {
         now=end;
         Sum ages;
         size_t count=0;
-        for (int i=0;i<R+N;++i) {
+        for (int i=0;i<R+AP;++i) {
             auto& r=resources[i];
             r.settle(now);
             count+=r.jobs.size();
@@ -427,6 +500,9 @@ struct World {
     }
 
     void state(double* out) const {
+#ifdef EDGE190
+        if(t>=horizon) throw std::logic_error("no state after settlement");
+#endif
         const auto& l=tape->layout;
         const Frame f=t<horizon ? tape->frame(t) : frames.back();
         for (int n=0;n<N;++n) {
@@ -449,22 +525,34 @@ struct World {
         out=std::copy_n(f.alpha,8,out);
         out=std::copy_n(f.beta,8,out);
         out=std::copy_n(l.kernel,S,out);
-        out=std::copy_n(l.hardware,N,out);
-        for (const auto& row:l.factor) out=std::copy_n(row,N,out);
+        out=std::copy_n(std::begin(l.hardware),N,out);
+        for (const auto& row:l.factor) out=std::copy_n(std::begin(row),N,out);
         for (int e=0;e<E;++e) {
             *out++=l.edge[e][0];
             *out++=l.edge[e][1];
-            *out++=l.rate[e];
+            *out++=link_rate(e);
         }
         std::fill_n(out,N*N*E+S*R*4,0.);
         for (int i=0;i<N;++i) for (int j=0;j<N;++j) {
-            for (int h=0;h<l.len[i][j];++h) out[l.path[i][j][h]]=1.;
+            for (int h=0;h<hops(l,i,j);++h) out[l.path[i][j][h]]=1.;
             out+=E;
         }
+#ifdef EDGE190
+        auto* extra=out+S*R*4;
+        for(int a=0;a<AP;++a) *extra++=l.ingress[a];
+        for(int e=0;e<E;++e) *extra++=l.rate[e];
+        for(const auto& xy:l.xy) { *extra++=xy[0]; *extra++=xy[1]; }
+        std::fill_n(extra,S*AP*2,0.);
+        for(int a=0;a<AP;++a) for(const auto& q:resources[R+a].jobs) {
+            auto* radio=extra+(q.stage*AP+a)*2;
+            ++radio[0];
+            radio[1]+=q.remaining/radio_mbps;
+        }
+#endif
         for(int i=0;i<R;++i) for(const auto& q:resources[i].jobs) {
             double* row=out+q.stage*R*4;
             ++row[i*4];
-            row[i*4+1]+=q.remaining/(i<N ? f.core[i]*l.workers[i] : l.rate[i-N]);
+            row[i*4+1]+=q.remaining/(i<N ? f.core[i]*l.workers[i] : link_rate(i-N));
             if(i>=N) {
                 ++row[q.dst*4+2];
                 row[q.dst*4+3]+=frames[q.frame].work[q.stage]*l.factor[q.stage][q.dst]
@@ -492,10 +580,17 @@ World& checked(void* ptr) {
 #else
 #define EDGE187_API extern "C" __attribute__((visibility("default")))
 #endif
+#ifdef EDGE190
+EDGE187_API int edge190_nodes(void* ptr) { return ptr ? edge187::checked(ptr).N : -1; }
+EDGE187_API int edge190_edges(void* ptr) { return ptr ? edge187::checked(ptr).E : -1; }
+#endif
 EDGE187_API const char* edge187_error() { return edge187::message; }
 EDGE187_API void* edge187_create(uint64_t seed,const double* table,int mode,int periods) {
     try {
         if (!table || periods<1) throw std::invalid_argument("invalid table or horizon");
+#ifdef EDGE190
+        if (mode!=20) throw std::invalid_argument("incompatible physical ABI");
+#endif
         return new edge187::World(seed,table,mode,periods);
     } catch (...) { edge187::error(); return nullptr; }
 }
@@ -538,9 +633,9 @@ EDGE187_API int edge187_supply(void* ptr,double* out) {
     try {
         if(!out) throw std::invalid_argument("missing budget output");
         const auto& w=edge187::checked(ptr);
-        std::copy_n(w.energy,32,out);
-        std::copy_n(w.busy,32,out+32);
-        std::copy_n(w.changes,32,out+64);
+        std::copy_n(std::begin(w.energy),w.nodes(),out);
+        std::copy_n(std::begin(w.busy),w.nodes(),out+w.nodes());
+        std::copy_n(std::begin(w.changes),w.nodes(),out+2*w.nodes());
         return 0;
     } catch (...) { edge187::error(); return -1; }
 }
@@ -549,7 +644,10 @@ EDGE187_API int edge187_contract(void* ptr,double* out) {
     try {
         if (!out) throw std::invalid_argument("missing background state");
         const auto& w=edge187::checked(ptr);
-        for(int n=0;n<32;n++) {
+#ifdef EDGE190
+        if(w.t>=w.horizon) throw std::logic_error("no contract after settlement");
+#endif
+        for(int n=0;n<w.nodes();n++) {
             int c=edge187::contract(w.background_key,w.t,n,w.supply_mode);
             out[n]=c==8 ? 0. : c==10 ? 2. : c==11 ? 10. : 30.;
         }

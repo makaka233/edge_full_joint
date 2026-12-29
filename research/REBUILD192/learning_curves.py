@@ -161,7 +161,7 @@ def plot(destination, run, rows, points, window, status):
     raw_x = [r["update"] for r in rows]
     x = [p["update"] for p in points]
     smooth = [p for p in points if "window_reward" in p]
-    labels = ("Bounded episode return", "Mean request delay (s)", "Episode P99 delay (s)",
+    labels = ("Bounded diagnostic only", "Mean request delay (s)", "Episode P99 delay (s)",
               "Peak frame-end backlog (requests)", "Mean deployed copies")
     for ax, key, title in zip(axes.flat, METRICS[:5], labels):
         y = [r[key] for r in rows]
@@ -201,6 +201,63 @@ def plot(destination, run, rows, points, window, status):
     if not smooth:
         fig.text(.09, .015, f"No complete {window}-update window yet.", fontsize=9)
     fig.savefig(destination, format="png", dpi=180)
+    plt.close(fig)
+
+
+def returns(out, rows, points, audit):
+    """Keep the uncompressed, all-request objective visible alongside the diagnostic."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
+    fig,axes=plt.subplots(2,2,figsize=(13,8),sharex=True)
+    fig.subplots_adjust(left=.10,right=.96,top=.775,bottom=.15,hspace=.35,wspace=.25)
+    window=audit["window_updates"]
+    fig.text(.1,.95, f"{audit['run']}    /    Complete episode returns and costs",fontsize=17,
+             weight="bold",color="#132C44",parse_math=False)
+    fig.text(.1,.91,f"{audit['status']}    |    {len(rows):,} episodes    |    "
+             f"{audit['steps']} deployments per episode    |    {audit['requests']:,} requests incl. paired replays")
+    data=[dict(update=r["update"],system=r["index"],arm=r["arm"],requests=r["requests"],
+               negative_area=-r["total"],raw_return=-r["delay"],delay=r["delay"],
+               bounded_display=r["reward"],p99=r["p99"],p999=r["p999"],backlog=r["backlog"])
+          for r in rows]
+    with (out/"episodes.csv").open("x",encoding="utf-8",newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(data[0]))
+        writer.writeheader()
+        writer.writerows(data)
+    specs=[
+        ("negative_area","Negative residence time (million request-s)",lambda p,k:-p[k+"total"]/p[k+"episodes"]/1e6),
+        ("raw_return","Negative episode mean delay (s)",lambda p,k:-p[k+"delay"]),
+        ("delay","All-request mean delay (s)",lambda p,k:p[k+"delay"]),
+        ("bounded_display","Bounded diagnostic only",lambda p,k:p[k+"reward"])]
+    complete=[p for p in points if "window_reward" in p]
+    for ax,(name,title,get) in zip(axes.flat,specs):
+        raw=[r[name]/(1e6 if name=="negative_area" else 1.) for r in data]
+        ax.scatter([r["update"] for r in data],raw,s=10,alpha=.38,linewidths=0,
+                   color="#417796",label="Every completed episode")
+        ax.plot([p["update"] for p in points],[get(p,"") for p in points],
+                color="#73828E",lw=.85,label="Current batch")
+        if complete:
+            ax.plot([p["update"] for p in complete],[get(p,"window_") for p in complete],
+                    color="#BB430E",lw=1.9,label=f"Last {window} complete batches")
+        if name=="delay":
+            ax.set_yscale("log")
+            title+="    [log scale]"
+        if name=="raw_return":
+            ax.set_yscale("symlog",linthresh=1.)
+            title+="    [linear to 1 s, then log]"
+        ax.set_title(title,loc="left",weight="bold",fontsize=11)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y",color="#E3E8EC",linewidth=.7)
+        ax.spines[["right","top"]].set_visible(False)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True,nbins=8))
+        ax.tick_params(labelsize=9,colors="#40546A")
+    for ax in axes[-1]:ax.set_xlabel("Collection batch")
+    fig.legend(*axes[0,0].get_legend_handles_labels(),loc="lower left",
+               bbox_to_anchor=(.09,.842),frameon=False,ncol=3,fontsize=10)
+    fig.text(.1,.043,"Delay means weight every request. Residence and diagnostic means weight every episode. "
+             "All costs include natural drain.",fontsize=9)
+    fig.savefig(out/"returns.png",dpi=165)
     plt.close(fig)
 
 
@@ -247,6 +304,7 @@ def main():
             time.sleep(.35)
     out = folder / f"curves_{len(points)}_{args.window}"
     out.mkdir()
+    returns(out, rows, points, audit)
     plot(out / "training.png", folder.name, rows, points, args.window, audit["status"])
     with (out / "updates.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=points[-1].keys())

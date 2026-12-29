@@ -1,6 +1,10 @@
 // REBUILD192. One instance = one independent, open, causal world.
 // Units: seconds, Mbit, million reference instructions. No timeout/drop path.
 #include "processor.hpp"
+#include "activation.hpp"
+#include <memory>
+#include <functional>
+#include <queue>
 #include <algorithm>
 #include <array>
 #include <vector>
@@ -77,6 +81,11 @@ struct World {
     vector<int> route,dest,entry,ram,ssd,refs;
     vector<double> cost,mb;
     vector<Processor> q;
+    std::unique_ptr<Activation> images;
+    using Wake=std::pair<double,int>;
+    std::priority_queue<Wake,vector<Wake>,std::greater<Wake>> cold;
+    vector<double> stamped,exposure;
+    double wait=0;
     vector<Job> jobs;
     vector<int> free;
     std::array<vector<int>,M> places;
@@ -90,7 +99,7 @@ struct World {
           n(nodes),r(nodes+edges+A),radio(nodes+edges),source(stream),policy(decisions),
           route(next,next+n*n),dest(target,target+edges),entry(aps,aps+A),
           ram(mem,mem+M+n),ssd(disk,disk+M+n),refs(n*M),
-          cost(effort,effort+n*M),mb(traffic,traffic+M+B),q(r),cal(r){
+          cost(effort,effort+n*M),mb(traffic,traffic+M+B),q(r),stamped(r),exposure(r),cal(r){
         check(n>0 && edges>=0,"layout");
         for(int i:entry)check(i>=0 && i<n,"AP");
         for(int i:dest)check(i>=0 && i<n,"link destination");
@@ -120,13 +129,18 @@ struct World {
             }
             check(a>=0 && d>=0,"deployment plus draining images exceeds capacity");
         }
+        if(images) images->install(now,x,refs.data());
     }
     void occupancy(double t){
         check(t>=last,"inventory time");const double d=(t-last)*active;
         area.add(d);m[3]+=d;last=t;
     }
+    void integrate(int z,double time){
+        exposure[z]+=(time-stamped[z])*q[z].size();stamped[z]=time;
+    }
     void start(int k,int z,double work){
         Job& j=jobs[k];j.entered=now;
+        integrate(z,now);
         q[z].push(now,k,j.b,work);cal.set(z,q[z].next());
         resources[z*8]++;resources[z*8+1]+=work;
     }
@@ -136,7 +150,11 @@ struct World {
             int e=route[j.at*n+j.to];
             start(k,n+e,j.scale*(j.i==first[j.b+1]?mb[M+j.b]:mb[j.i]));
         }else if(j.i==first[j.b+1]) start(k,radio+j.a,j.scale*mb[M+j.b]);
-        else start(k,j.to,j.scale*cost[j.i*n+j.to]);
+        else if(images && images->ready[j.i*n+j.to]>now){
+            // The target accepts this invocation. All invocations share one
+            // outstanding immutable layer pull. The CPU begins after readiness.
+            j.entered=now;cold.emplace(images->ready[j.i*n+j.to],k);
+        }else start(k,j.to,j.scale*cost[j.i*n+j.to]);
     }
     void dispatch(int k){
         Job& j=jobs[k];
@@ -169,9 +187,18 @@ struct World {
         pairs[(j.i*n+j.to)*4]++;
         send(k);
     }
+    double due() const {
+        return cold.empty()?cal.next():std::min(cold.top().first,cal.next());
+    }
     void complete(){
+        if(!cold.empty() && cold.top().first<=cal.next()){
+            const auto [t,k]=cold.top();cold.pop();
+            check(t>=now && std::isfinite(t),"unavailable cold image");
+            now=t;wait+=t-jobs[k].entered;stay.add(t-jobs[k].entered);send(k);return;
+        }
         int z=cal.top();double t=cal.next();
         check(z>=0 && t>=now,"calendar order");now=t;
+        integrate(z,t);
         auto out=q[z].pop();
         check(out.time==now,"resource clock differs from calendar");
         cal.set(z,q[z].next());
@@ -218,6 +245,8 @@ struct World {
              uint8_t* pinned,double* load,u64* digest,const double* net){
         check(!terminal && windows>0,"finished stream");
         install(x);resources=counters;pairs=assignment;hist=bins;weights=net;
+        wait=0;
+        std::fill(exposure.begin(),exposure.end(),0.);
         for(int f=0;f<windows;++f,++frame){
             m=metrics+f*MET;m[5]=active;
             const double a=frame*double(F),b=a+F;
@@ -235,23 +264,25 @@ struct World {
                 if(t>=b)break;
                 int index=int(std::upper_bound(cdf,cdf+K,total*uniform(s+=0x9e3779b97f4a7c15ULL))-cdf);
                 check(index<K,"CDF");++history[f*K+index];
-                while(cal.next()<=t)complete();
+                while(due()<=t)complete();
                 now=t;admit(index);
             }
-            while(cal.next()<b)complete();
+            while(due()<b)complete();
             now=b;occupancy(b);m[4]=active;
             m[18]=b;
             m[19]=now;m[20]=delay.value;m[21]=area.value;m[22]=stay.value;m[23]=active;
         }
         if(end){
-            while(cal.top()>=0)complete();
+            while(due()<inf)complete();
             check(!active && arrived==finished && std::abs(delay.value-area.value)<1e-8*(1+delay.value)
                && std::abs(stay.value-delay.value)<1e-8*(1+delay.value),"natural settlement ledger");
             terminal=true;
         }
+        check(cold.empty(),"image setup overran a frame");
         m[19]=now;m[20]=delay.value;m[21]=area.value;m[22]=stay.value;m[23]=active;
         for(int i=0;i<n*M;++i)pinned[i]=refs[i]>0;
         for(int z=0;z<r;++z){
+            integrate(z,now);
             q[z].advance(now);load[2*z]=q[z].size();load[2*z+1]=q[z].remaining();
         }
         *digest=identity;
@@ -267,6 +298,21 @@ EXPORT void* e192_new(int n,int links,u64 source,u64 policy,const int* next,cons
     catch(const std::exception& e){error=e.what();return nullptr;}
 }
 EXPORT void e192_delete(World* x){delete x;}
+EXPORT int e192_config(World* w,const double* blobs,const double* rates){
+    try{
+        check(!w->frame && !w->images,"management configuration");
+        w->images=std::make_unique<Activation>(M,w->n,w->ssd.data(),blobs,rates);
+        return 0;
+    }catch(const std::exception& e){error=e.what();return -1;}
+}
+EXPORT void e192_ledger(World* w,double* exposure,uint8_t* cached,double* meta){
+    std::copy(w->exposure.begin(),w->exposure.end(),exposure);
+    exposure[w->r]=w->wait;
+    if(w->images){
+        std::copy(w->images->cached.begin(),w->images->cached.end(),cached);
+        meta[0]=w->images->pulls;meta[1]=w->images->mbit;
+    }
+}
 EXPORT int e192_run(World* w,const uint8_t* x,const double* arrivals,const double* capacity,
     int frames,int end,double* metrics,double* counts,double* pairs,u64* hist,int* history,
     uint8_t* pinned,double* load,u64* digest,const double* net){

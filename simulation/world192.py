@@ -56,6 +56,8 @@ def load():
     decl('error',C.c_char_p)
     decl('new',P,I,I,U,U,*([P]*7))
     decl('delete',None,P)
+    decl('config',I,P,P,P)
+    decl('ledger',None,P,P,P,P)
     decl('run',I,P,P,P,P,I,I,*([P]*9))
     decl('begin',P,I,P,P,P)
     decl('choose',I,P,I,I,P)
@@ -88,13 +90,17 @@ def quantile(hist,p):
     return float(2**((int(k)+1)/512-24))
 
 class World:
-    def __init__(self,estate,windows,*,dispatch=0,neural=None,density=1.0,tape=None):
+    def __init__(self,estate,windows,*,dispatch=0,neural=None,density=1.0,tape=None,management=None):
         self.s=s=estate
         self.end=windows
         self.t=0
         self.history=np.zeros((windows,AP,B),np.int32)
         self.pins=np.zeros((M,s.n),np.uint8)
         self.previous=np.zeros_like(self.pins)
+        self.cached=np.zeros_like(self.pins)
+        self.management=management
+        self.pulls=[]
+        self.exposure=[]
         self.resources=s.n+s.edges+AP
         self.residual=np.zeros((self.resources,2))
         self.cdf,self.caps=s.exogenous(windows,density=density) if tape is None else tape
@@ -110,6 +116,14 @@ class World:
         self.h=self.lib.e192_new(s.n,s.edges,key(s.split,s.index,'arrival'),key(s.split,s.index,('S',dispatch)),
                          *map(ptr,(s.route,s.dst,s.entry,s.ram,s.disk,s.work,s.mb)))
         if not self.h:raise native_error()
+        if management is not None:
+            try:
+                layers,speed=management
+                if layers.shape!=(M,) or speed.shape!=(s.n,) or layers.dtype!=np.float64 or speed.dtype!=np.float64:
+                    raise ValueError('management geometry')
+                if self.lib.e192_config(self.h,ptr(layers),ptr(speed)):raise native_error()
+            except BaseException:
+                self.lib.e192_delete(self.h);self.h=None;raise
         self.resources_sum=np.zeros((self.resources,8))
         self.pairs_sum=np.zeros((M,s.n,4))
         self.last=None
@@ -124,7 +138,8 @@ class World:
                     ram=s.ram,disk=s.disk,work=s.work,mb=s.mb,nominal=s.rates,
                     current=self.caps[self.t].copy(),t=self.t,remaining=self.end-self.t,
                     history=self.history[:self.t].copy(),deployed=self.previous.copy(),
-                    pinned=self.pins.copy(),live=self.residual.copy(),last=self.last)
+                    pinned=self.pins.copy(),live=self.residual.copy(),last=self.last,
+                    cached=self.cached.copy(),management=self.management)
     def check(self,x):
         s=self.s
         if x.shape!=(M,s.n) or not np.isin(x,[0,1]).all() or not np.all(x.sum(1)):raise ValueError('binary coverage')
@@ -140,6 +155,10 @@ class World:
         fail=self.lib.e192_run(self.h,ptr(x),ptr(self.cdf[k]),ptr(self.caps[k]),count,finish,
              *map(ptr,(self.out[k],res,pairs,self.hist,self.history[k],self.pins,self.residual,self.digest,self.net)))
         if fail:raise native_error()
+        dt=np.zeros(self.resources+1);mv=np.zeros(2)
+        self.lib.e192_ledger(self.h,ptr(dt),ptr(self.cached),ptr(mv))
+        np.testing.assert_allclose(dt.sum(),self.out[k,3].sum(),rtol=2.e-8,atol=1.e-7)
+        self.exposure.append(dt);self.pulls.append(mv)
         self.resources_sum+=res;self.pairs_sum+=pairs;self.t=k.stop
         self.previous=x.copy();self.last=(res,pairs,self.out[k].copy())
         if finish:
@@ -148,7 +167,8 @@ class World:
             if not (int(a[0])==int(a[1])==int(self.hist.sum())==int(self.history.sum()) and
                     int(inv)==int(a[6])==int(self.pairs_sum[:,:,0].sum()) and
                     not self.pins.any() and not self.residual.any()):raise ArithmeticError('inventory')
-            np.testing.assert_allclose([a[2],a[3],a[8:11].sum(),self.resources_sum[:,2].sum()],
+            wait=sum(d[-1] for d in self.exposure)
+            np.testing.assert_allclose([a[2],a[3],a[8:11].sum()+wait,self.resources_sum[:,2].sum()+wait],
                                        self.out[-1,20],rtol=1.e-8,atol=1.e-9)
         return self.last
     def summary(self):
@@ -160,5 +180,6 @@ class World:
                 delay=self.out[-1,20]/max(n,1),peak=int(self.out[:,5].max()),backlog=int(self.out[:,4].max()),
                 drain=int(self.out[-1,4]),p95=quantile(self.hist,.95),p99=quantile(self.hist,.99),
                 p999=quantile(self.hist,.999),maximum=float(self.out[:,17].max()),
-                cpu_wire_radio=ratio(a[8:11],max(n,1)),
+                cpu_wire_radio=ratio(a[8:11],max(n,1)),pulls=int(sum(p[0] for p in self.pulls)),
+                pull_mbit=sum(p[1] for p in self.pulls),startup=sum(d[-1] for d in self.exposure)/max(n,1),
                 contested=ratio(a[11:14],a[8:11]),cross=ratio(a[14:17],a[8:11]))

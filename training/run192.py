@@ -110,7 +110,7 @@ def start(args):
 
 def main(argv=None):
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity'])
+    p.add_argument('cmd',choices=['pilot','bench','intervene','swaps','opportunity','persistence','carry','coupled','factorial','activity','cold'])
     p.add_argument('--run',required=True)
     p.add_argument('--start',type=int,default=0)
     p.add_argument('--systems',type=int,default=8)
@@ -123,6 +123,9 @@ def main(argv=None):
     then=time.perf_counter()
     if args.cmd=='pilot':equivalence(folder)
     def one(i):
+        if args.cmd=='cold':
+            from training.management192 import study
+            return study(i,folder,args.steps)
         if args.cmd in ('coupled','factorial','activity'):
             from training import conditions192
             return getattr(conditions192,args.cmd)(i,folder)

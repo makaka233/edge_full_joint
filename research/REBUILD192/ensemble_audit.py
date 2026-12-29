@@ -89,9 +89,15 @@ def verify_version(meta, source, info):
     commands = isolated_additions(old,entry,source)
     extras = {c+"192.py" for c in commands}
     # H5 predates bracket. Its numerical helper has no separate CLI. The one
-    # permitted helper and all H6-era files must match the sealed H6 hashes.
+    # permitted H5 helper and all H6-era files must match sealed H6 hashes.
     if source==H5 and "bracket" in commands:
         extras.add("mixture192.py")
+    # The stand-alone score arithmetic has no CLI, engine or policy effects.
+    # Lock its exact Git payload (dce21179) independently of dispatch names.
+    if "clockscore192.py" in files and "clockscore192.py" not in baseline:
+        require(files["clockscore192.py"]=="cba466ffc76a5ec7da266557cdc36f28a00285b07b1b7980bdf0b8ca1b53aeef",
+                "unexpected three-clock helper")
+        extras.add("clockscore192.py")
     require(extras==set(files)-set(baseline)
             and all(k not in meta[H6]["hashes"] or files[k]==meta[H6]["hashes"][k] for k in extras),
             "unexpected helper, missing command or modified H6 dependency")

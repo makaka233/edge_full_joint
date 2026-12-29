@@ -232,4 +232,12 @@ def main(entry):
         raise FileExistsError(folder)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    evaluate(args, folder, engine())
+    original = json.loads((_directory(ROOT, args.source)/"run.json").read_text("utf8"))
+    dll = ROOT/original["dll"]
+    if dll.resolve().parent != ROOT.resolve() or not dll.name.startswith("agentd182_") or dll.suffix != ".dll":
+        raise ValueError("invalid original simulator")
+    if not dll.is_file():
+        dll = engine()
+    if _digest(dll) != original["dll_sha256"]:
+        raise ValueError("use the simulator from the original training revision")
+    evaluate(args, folder, dll)

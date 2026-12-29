@@ -129,6 +129,8 @@ def checked(case, model, row, path=None):
     saved = history.tape(path, ep.row, model[3])
     require(saved.keys() == ep.tape.keys(), "archive fields")
     for k, a in ep.tape.items():
+        # Match np.savez_compressed conversion of numeric sequences, e.g. pulls.
+        a = np.asarray(a)
         b = saved[k]
         require(a.shape == b.shape and a.dtype == b.dtype and a.tobytes() == b.tobytes(),
                 f"array drift {path.name}/{k}")

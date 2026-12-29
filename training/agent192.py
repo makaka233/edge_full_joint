@@ -179,6 +179,7 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
                 if c.ndim==2:
                     if factor:raise ValueError('incompatible controller')
                     d=contextual(d,mask,n)
+                    if getattr(model,'scale',False):d=rescale(d,mask)
                 elif getattr(model,'unit',False):
                     d[:,3:]=40*np.arcsinh(np.sinh(d[:,3:])/40.)
                 l=b+(d@c if c.ndim==1 else np.einsum('ij,ij->i',d,c))
@@ -220,6 +221,19 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
         return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now,factor,underflow,max_range)
     finally:
         lib.e192_finish(h)
+
+def rescale(d,mask):
+    """Prefix-local feature units, independent of outcomes and chosen action."""
+    result=d.copy()
+    x=result[:-1,3:]
+    valid=mask[:-1].astype(bool,copy=False)
+    x[~valid]=0.
+    result[-1,3:]=0.
+    # Normalize the unit of each sensor across currently available cells.
+    # Include valid zeros. Retain the original zero, including STOP.
+    rms=np.sqrt(np.einsum('ij,ij->j',x,x)/max(1,int(valid.sum())))
+    x/=np.where(rms>0.,rms,1.)
+    return result
 
 def contextual(d,mask,n):
     """Lossless split into row-mean and within-row conditional changes.

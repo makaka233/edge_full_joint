@@ -50,6 +50,7 @@ def get(src,step,mode,*,snapshot=False):
     actor=ContextActor() if context else Actor()
     fore=Forecast();resp=Response()
     resp.extend='--extend' in meta['argv']
+    resp.scale='--scale' in meta['argv']
     if '--counts' in meta['argv']:
         from training.demand192 import Demand
         fore=Demand()

@@ -179,8 +179,10 @@ def main(argv):
     p.add_argument('--work',action='store_true')
     p.add_argument('--context',action='store_true')
     p.add_argument('--extend',action='store_true')
+    p.add_argument('--scale',action='store_true')
     args=p.parse_args(argv)
     if args.renew:args.factor='renew'
+    if args.scale and not args.context:raise ValueError('scale requires context')
     if args.context and (args.factor or args.unit or args.work or not args.extend):
         raise ValueError('context requires extended draws and raw, unmodified responses')
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
@@ -193,6 +195,7 @@ def main(argv):
     if args.context:torch.manual_seed(key('fit',args.seed,'forecast'))
     fore=Forecast();resp=Response()
     resp.extend=args.extend
+    resp.scale=args.scale
     if args.counts:
         from training.demand192 import Demand
         fore=Demand()

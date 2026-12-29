@@ -1,5 +1,13 @@
 # Agent-D 独立研究未完成工作清单
 
+## 2026-12-29 · REBUILD192 长期研究
+
+[记录 L071](AGENTD_EXECUTION_LOG.md) · [环境协议](REBUILD192/PROTOCOL.md) · [交接](REBUILD192/AI_RESEARCH_REVIEW.md)
+
+- D01、D04、E02 首先检验异构八业务、在线系统、连续竞争、精确动作及物理账本。诊断域与正式训练分离。
+- D02、D03、D05 稳定后优化空间、简单规则、身份和联合干预、未见场景收益尚未证明。
+- D06、E01、E03 冻结正式协议后再独立从零训练及盲测。后续必须完成逐请求 S、数天级 T 与联合验证，不续训、不改旧结果。
+
 ## 2026-12-29 · REBUILD188 同状态分叉与可迁移的联合决策
 
 [执行记录 L069](AGENTD_EXECUTION_LOG.md) · [协议](REBUILD188/PROTOCOL.md) · [运行目录](../runs/results/REBUILD188/)

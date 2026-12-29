@@ -8,6 +8,7 @@ from torch import nn
 from simulation.catalog192 import BUS, FIRST, M, AP
 from simulation.world192 import Prefix, load, ptr, native_error, STEP
 from training.forecast192 import Forecast
+from training.noise192 import race
 
 # The controller sees physical features and conditional action values, never
 # a proposed deployment. Every valid prefix transition remains stochastic.
@@ -132,7 +133,7 @@ class Trace:
     def replay(self,net):
         b,coeff=net(self.z)
         d=torch.from_numpy(self.dynamic)
-        logits=b+d@coeff
+        logits=b+(d@coeff if coeff.ndim==1 else (d*coeff).sum(-1))
         mask=torch.from_numpy(self.mask)
         if self.factor:
             # Maintain the action mass of each row under the residual policy.
@@ -173,11 +174,14 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
         with Prefix(s,w.pins) as f:
             for step in range(D+1):
                 mask=f.choices(prev).astype(bool)
-                d=np.zeros((D+1,len(c)),dtype='d')
+                d=np.zeros((D+1,5),dtype='d')
                 if lib.e192_next(h,prev,ptr(mask),ptr(d),ptr(load_now)):raise native_error()
-                if getattr(model,'unit',False):
+                if c.ndim==2:
+                    if factor:raise ValueError('incompatible controller')
+                    d=contextual(d,mask,n)
+                elif getattr(model,'unit',False):
                     d[:,3:]=40*np.arcsinh(np.sinh(d[:,3:])/40.)
-                l=b+d@c
+                l=b+(d@c if c.ndim==1 else np.einsum('ij,ij->i',d,c))
                 if not np.isfinite(l).all():raise FloatingPointError('behavior')
                 if factor:
                     def norm(v):
@@ -202,7 +206,8 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
                 # Open-uniform Gumbels avoid losing small trailing categories
                 # to a cumulative sum already rounded to one.
                 if fixed is None:
-                    j=int(np.argmax(l+rng.gumbel(size=len(l))))
+                    noise=race(rng,len(l)) if getattr(model,'extend',False) else rng.gumbel(size=len(l))
+                    j=int(np.argmax(l+noise))
                 else:j=int(fixed[step])
                 if not mask[j]:raise ValueError('replay of infeasible action')
                 logp.append(centered[j]-normalizer)
@@ -215,3 +220,41 @@ def sample(w,actor,model,rates,rng,*,fixed=None,factor=False):
         return Trace(z,np.stack(masks),np.stack(seq),np.asarray(ids,'int64'),np.array(logp),a,load_now,factor,underflow,max_range)
     finally:
         lib.e192_finish(h)
+
+def contextual(d,mask,n):
+    """Lossless split into row-mean and within-row conditional changes.
+
+    This controller has no signed cost coefficient, crossover point or
+    cost-to-score transform. Recover the two native response measurements.
+    """
+    v=np.sinh(d[:-1,3:].reshape(M,n,2))/40.
+    ok=mask[:-1].reshape(M,n,1)
+    avg=v.sum(1,keepdims=True)/np.maximum(1,ok.sum(1,keepdims=True))
+    centered=v-avg
+    r=np.zeros((M*n+1,11),dtype='d')
+    g=r[:-1].reshape(M,n,-1)
+    g[:,:,:3]=d[:-1,:3].reshape(M,n,3)
+    g[:,:,3:5]=centered
+    g[:,:,5:7]=avg
+    # Supply the measured partial assignment indicator as an interaction
+    # feature; neither regime is assigned a sign or a mandatory probability.
+    g[:,:,7:11]=g[:,:,3:7]*(g[:,:,0:1]>0)
+    return r
+
+class ContextActor(nn.Module):
+    """Signed response and prefix weights are learned independently per cell."""
+    def __init__(self):
+        super().__init__()
+        self.token=nn.Embedding(M,5)
+        self.encoder=nn.Sequential(nn.Linear(23,32),nn.SiLU(),nn.Linear(32,16),nn.SiLU())
+        self.read=nn.Sequential(nn.Linear(48,32),nn.SiLU(),nn.Linear(32,12))
+        self.stop=nn.Linear(16,1)
+        self.double()
+    def forward(self,z):
+        x=self.token.weight[:,None].expand(M,z.shape[1],-1)
+        e=self.encoder(torch.cat([x,z],dim=-1))
+        state=torch.cat([e,e.mean(1,keepdim=True).expand_as(e),
+                         e.mean(0,keepdim=True).expand_as(e)],-1)
+        v=self.read(state).flatten(0,1)
+        stop=self.stop(e.mean((0,1)))
+        return torch.cat((v[:,0]-np.log(z.shape[1]),stop)),torch.cat((v[:,1:],v.new_zeros(1,11)))

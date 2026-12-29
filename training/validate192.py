@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 from training.learn192 import rollout
-from training.agent192 import Actor,Forecast,Response,work_readout
+from training.agent192 import Actor,ContextActor,Forecast,Response,work_readout
 from simulation.world192 import OUT,STEP
 from simulation.catalog192 import draw,provision,key
 from training.run192 import start,write
@@ -34,7 +34,11 @@ def get(src,step,mode):
     def weights(k):
         return torch.load(folder/f'w{k:05d}.pt',weights_only=True,map_location='cpu')
     state=weights(step)
-    actor=Actor();fore=Forecast();resp=Response()
+    context='--context' in meta['argv']
+    if context and mode in ('sharp','unit','work'):raise ValueError('unsupported response modification')
+    actor=ContextActor() if context else Actor()
+    fore=Forecast();resp=Response()
+    resp.extend='--extend' in meta['argv']
     if '--counts' in meta['argv']:
         from training.demand192 import Demand
         fore=Demand()

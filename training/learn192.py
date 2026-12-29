@@ -9,7 +9,7 @@ from simulation.catalog192 import provision,draw,key
 from simulation.world192 import World,STEP,OUT,M,load
 from training.run192 import start,write
 from training.management192 import config
-from training.agent192 import Actor,Response,Forecast,sample,estimate
+from training.agent192 import Actor,ContextActor,Response,Forecast,sample,estimate
 
 def add_json(path,row):
     with path.open('a',encoding='utf8') as f:
@@ -177,15 +177,22 @@ def main(argv):
     p.add_argument('--unit',action='store_true')
     p.add_argument('--counts',action='store_true')
     p.add_argument('--work',action='store_true')
+    p.add_argument('--context',action='store_true')
+    p.add_argument('--extend',action='store_true')
     args=p.parse_args(argv)
     if args.renew:args.factor='renew'
+    if args.context and (args.factor or args.unit or args.work or not args.extend):
+        raise ValueError('context requires extended draws and raw, unmodified responses')
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
     torch.set_num_threads(1)
     torch.manual_seed(args.seed)
     torch.use_deterministic_algorithms(True)
     folder=start(args)
     t0=time.perf_counter()
-    actor=Actor();fore=Forecast();resp=Response()
+    actor=ContextActor() if args.context else Actor()
+    if args.context:torch.manual_seed(key('fit',args.seed,'forecast'))
+    fore=Forecast();resp=Response()
+    resp.extend=args.extend
     if args.counts:
         from training.demand192 import Demand
         fore=Demand()

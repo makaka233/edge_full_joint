@@ -72,7 +72,7 @@ def metrics(t, periods, y):
 
 class World:
     def __init__(self,dll,seed,periods,mode=7,table=None,*,work_gate=None):
-        if mode!=7 or not 0<=seed<2**64 or not 1<=periods<2**31:
+        if mode not in (7,8,9) or not 0<=seed<2**64 or not 1<=periods<2**31:
             raise ValueError('invalid workload, seed or length')
         self._gate=work_gate if work_gate is not None else nullcontext()
         if table is None:

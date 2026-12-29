@@ -32,8 +32,11 @@ int main(int argc,char** argv) {
         const auto batch=tape.arrivals(j);
         const double end=7200.*(j+1);
         std::uint64_t counts[2][32][8]{};
+        const auto first=n;
+        std::vector<unsigned char> seen(batch->size());
         for (const auto& a:*batch) {
-            if (a.id!=n++ || a.time<end-7200. || a.time>=end ||
+            ++n;
+            if (a.id-first>=seen.size() || seen[a.id-first]++ || a.time<end-7200. || a.time>=end ||
                     unsigned(a.access)>=32 || unsigned(a.service)>=8) return 4;
             std::uint64_t bits;
             std::memcpy(&bits,&a.time,sizeof(bits));

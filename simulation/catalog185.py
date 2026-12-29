@@ -9,7 +9,7 @@ import numpy as np
 from simulation.catalog184 import MEASUREMENT, library_support
 
 
-def table185(*, quantile='median', eligibility=1., depth=3, candidates=4):
+def table185(*, quantile='median', eligibility=1., depth=3, candidates=2):
     if not 0.<=eligibility<=1. or not 1<=depth<=128 or not 1<=candidates<=128:
         raise ValueError('invalid workload')
     if quantile not in ('median','p25','p75'):
@@ -29,5 +29,5 @@ def table185(*, quantile='median', eligibility=1., depth=3, candidates=4):
         actual=2.10*128*16/d*duration
         fixed=768.+(720. if i<16 else 0.)
         searches=depth if i<24 else candidates
-        output[i]=(fixed+searches*actual)/(fixed+3072.*(3 if i<24 else 4))
+        output[i]=(fixed+searches*actual)/(fixed+3072.*(3 if i<24 else 2))
     return output

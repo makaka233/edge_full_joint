@@ -261,7 +261,7 @@ def main(entry):
     p.add_argument("--step", required=True, type=int)
     p.add_argument("--seeds", type=int, nargs="+",
                    help="default: 185811-813 for 12 periods, 185921-923 otherwise")
-    p.add_argument("--modes", type=int, nargs="+", choices=[7], default=[7])
+    p.add_argument("--modes", type=int, nargs="+", choices=[7,8,9], default=[7])
     p.add_argument("--periods", type=int, default=168)
     p.add_argument("--workers", type=int, default=3)
     p.add_argument("--temp", type=float)

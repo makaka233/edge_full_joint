@@ -11,9 +11,9 @@ from simulation.build185 import engine, ROOT, sha
 from training.flow185 import World
 from training.run178 import uniform_seed
 from training.eval180 import _publish, _directory
-from agents.policy184 import Actor
+from agents.policy185 import Actor
 
-SETTINGS={'main':{}, 'short':{'candidates':2},'long':{'candidates':8},
+SETTINGS={'main':{}, 'four':{'candidates':4},'async':{},'group':{},'long':{'candidates':8},
           'p25':{'quantile':'p25'},'p75':{'quantile':'p75'},
           'scalar':{'eligibility':0.},'fallback':{'eligibility':.5}}
 
@@ -39,7 +39,7 @@ def main():
             signature=None
             layouts=None
             for mode in a.modes:
-                with World(dll,seed,1,table=table185(**SETTINGS[mode])) as w:
+                with World(dll,seed,1,mode={'async':8,'group':9}.get(mode,7),table=table185(**SETTINGS[mode])) as w:
                     s=w.observe()
                     if layouts is None:
                         layouts=[actor.draw(s,uniform_seed(185,seed,j,0))['x'] for j in range(4)]
@@ -50,7 +50,7 @@ def main():
                             fp=(seed,w.network_digest,w.ids_digest,int(b.fingerprint()[0]),int(y['arrived']))
                             if signature is None:
                                 signature=fp
-                            if fp!=signature or y['completed']!=y['arrived'] or y['pending']:
+                            if fp[:3]!=signature[:3] or fp[4]!=signature[4] or y['completed']!=y['arrived'] or y['pending']:
                                 raise ArithmeticError('mismatched demand or unfinished case')
                             n=y['arrived']
                             z=y['dwell']

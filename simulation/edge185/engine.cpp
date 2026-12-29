@@ -143,7 +143,7 @@ struct World {
     World(uint64_t seed, const double* table, int mode, int periods)
         : tape(std::make_shared<Tape>(seed,table,mode)),
           route_key(mix64(seed ^ 0x9f6adc1745b131aaULL)), horizon(periods) {
-        if (mode!=7) throw runtime_error("unsupported physics");
+        if (mode<7 || mode>9) throw runtime_error("unsupported physics");
         const auto& l=tape->layout;
         for(int i=0;i<E;++i) resources[N+i].capacity=l.rate[i];
         for(int i=0;i<N;++i) resources[R+i].capacity=radio_mbps;
@@ -218,7 +218,7 @@ struct World {
     void admit(const Arrival& a, Output& o) {
         const int s=a.service;
         const int bin=int((a.time-period_s*t)/900.);
-        if (a.id!=arrivals || unsigned(a.access)>=N || unsigned(s)>=8 ||
+        if (unsigned(a.access)>=N || unsigned(s)>=8 ||
             unsigned(bin)>=8 || a.time<now || !std::isfinite(a.time))
             throw std::runtime_error("external stream ordering, time or identity");
         ++o.windows[(bin*N+a.access)*8+s];
@@ -300,10 +300,14 @@ struct World {
         enter_frame();
         const auto marks=tape->arrivals(t);
         const double end=period_s*(t+1.);
+        std::vector<unsigned char> seen(marks->size());
+        const auto first=arrivals;
         // Periods are [start,end). At equal timestamps completions precede
         // arrivals. An event exactly at end sees the next deployment, or
         // the frozen last deployment if the stream is being drained.
         for (const auto& a:*marks) {
+            if(a.id-first>=seen.size() || seen[a.id-first]++)
+                throw std::runtime_error("missing or duplicate request");
             while (!cal.empty() && cal.top().time<=a.time) advance(x,o,false);
             admit(a,o);
         }

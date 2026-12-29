@@ -168,6 +168,7 @@ def main(argv):
     p.add_argument('--factor',action='store_true')
     p.add_argument('--metered',action='store_true')
     p.add_argument('--renew',action='store_true')
+    p.add_argument('--unit',action='store_true')
     args=p.parse_args(argv)
     if args.renew:args.factor='renew'
     if not 1<=args.steps<=336 or args.updates<1 or args.pairs<1:raise ValueError('budget')
@@ -177,6 +178,7 @@ def main(argv):
     folder=start(args)
     t0=time.perf_counter()
     actor=Actor();fore=Forecast();resp=Response()
+    resp.unit=args.unit
     opt=torch.optim.AdamW(fore.parameters(),lr=.008,weight_decay=0.)
     save(folder,0,actor,fore,opt,resp,args.seed)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:

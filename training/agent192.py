@@ -54,7 +54,7 @@ class Response:
             self.rhs[typ]+=z.T@obs[ix]
         return np.mean((obs-pred)**2)
     def state(self):
-        return {k:torch.from_numpy(v.copy()) for k,v in vars(self).items()}
+        return {k:torch.from_numpy(v.copy()) for k,v in vars(self).items() if isinstance(v,np.ndarray)}
 
 def estimate(model,h):
     x=torch.as_tensor(h[None],dtype=torch.float32)

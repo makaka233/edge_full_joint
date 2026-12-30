@@ -26,3 +26,9 @@ foreach($entry in $items.GetEnumerator()){
 if($LASTEXITCODE -ne 0){throw 'Regression build failed'}
 & "$base/test_wire199.exe"
 if($LASTEXITCODE -ne 0){throw 'Regression failed'}
+foreach($unit in @('edge199','tape199')){
+    $name=if($unit -eq 'edge199'){'route199'}else{'tape199'}
+    if(Test-Path -LiteralPath "$base/$name.dll"){throw "Already built: $name"}
+    & "$base/compiler/ziglang/zig.exe" c++ -O3 -std=c++17 -shared "simulation/$unit.cpp" -o "$base/$name.dll"
+    if($LASTEXITCODE -ne 0){throw "Audit build failed: $name"}
+}

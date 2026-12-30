@@ -11,6 +11,9 @@
 |efaed37bb3dfe09fc018e071ecc5e52404b6ad3d|delivery|完整数据交付与端口规划，physical199.dll，暴露后缀拥塞|
 |35af04daf72a88040c9eab30ab60cdb3abe71ee2|exit|同一硬件和工作负载，全本地后缀出口估价，exit199.dll|
 |761619ae41cb4c6e1047774e639d326547647a2a|precision|基准调度配合延长未通过数值迭代，单独复核|
+|97e54c0d1977cfc1e23f84e1be9b94755ab942b3|challenge|补充整链、剩余空间与路线核对|
+|8362cd01be9af501d585bc90cb59bc13c004114c|interfaces|同交付固定资产因子与容量下界|
+|b8ead75be58e526477ff2bac38c545c20c775104|interfaces_joint|未改接口、目录或调度，追加原联合两组|
 
 ## 复现
 
@@ -47,12 +50,29 @@ python -B -m simulation.floor199 --label port
 python -B -m simulation.decision199
 python -B -m simulation.wired199 --label port
 python -B -m simulation.factor199 --report
+python -B -m simulation.amendment199
 python -B -m simulation.compare199 --label exit
 python -B -m simulation.floor199 --label exit
 python -B -m simulation.wired199 --label exit
 ```
 
 compare199 对缺失单元逐个列出，只汇总七组全部完成的系统。对任一网络相对原对偶间隙超过 1e−7 的情况，另将 engineering_pass 置为 false 并非零退出。保留描述性原表及独立 precision 复测，禁止静默替换。decision199 和 wired199 要求全部样本已齐。核对 SHA、时域、DLL 和生成器标签。最后的 .json 及 .npz 是正式记录，.progress 只是心跳。旧版 port 每 4h 刷新 done、elapsed_D_s 及 elapsed_events_s，其余时点的在途量以 open 为准。空档不得推算完成数或平均时延。
+
+## 首日联合诊断
+
+在干净复现目录先按顺序核对投影，再执行两组补充诊断。控制台转存路径均在运行目录。每一组末尾保留失败或未完成项。不能以超时当成自然结清。
+
+```powershell
+python -B -m simulation.routecheck199
+python -B -m simulation.cuts199
+python -B -c "from simulation import supply199,cuts199,products199; supply199.main(products199.interfaces,'supply_interfaces'); cuts199.main(products199.interfaces,'cuts_interfaces')"
+python -B -m training.deployment physical199 --label challenge --arms balance plus --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --dll exit199.dll --seconds 86400 --profile delivery --jobs 5
+python -B -m training.deployment physical199 --label interfaces --arms balance plus --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --dll exit199.dll --seconds 86400 --profile interfaces --jobs 3
+python -B -m training.deployment physical199 --label interfaces_joint --arms joint dynamic --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --dll exit199.dll --seconds 86400 --profile interfaces --jobs 4
+python -B -m simulation.amendment199 --reproduction-at-head
+```
+
+原始账本直接执行不带参数的 simulation.amendment199，分别核对原运行版本和 DLL。干净复现若全部由同一个新提交启动，使用 --reproduction-at-head 检查本地重编的库和当前提交。delivery 和 exit 的整张表需要全部完成，未完成时使用 amendment.json 的 min_mean_ms 下界和逐系统 cells。运行慢的单元不能当成零时延。cuts 的固定部署下界不适用于 dynamic 或改过的矩阵。
 
 ## 计量
 

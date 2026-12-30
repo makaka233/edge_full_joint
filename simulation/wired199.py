@@ -32,7 +32,7 @@ def one(folder, seed, arm, w, label):
         tx=d['sent'][-1,:n].sum()
     assert np.isclose(tx,a[9],rtol=1e-7) and np.isclose(rx,a[9],rtol=1e-7)
     if label != 'port':
-        peer=ROOT/'port'/path.with_suffix('.npz').name
+        peer=ROOT/'port'/f'{seed}_speed.npz'
         with np.load(peer) as ref:
             np.testing.assert_array_equal(hash_trace,ref['meta'][:len(x),6:8])
             np.testing.assert_array_equal(seen,ref['seen'][:len(x)])

@@ -47,22 +47,39 @@ def catalogue():
                 archive=stages[21]['persist_bytes']/1e6, tile=4*local[15]*MI/(512*256)/1e6)
 
 
-def generate(filename, seed, frames, n=None, intensity=1., wired=1., samecpu=False):
+def generate(filename, seed, frames, n=None, intensity=1., wired=1., samecpu=False,
+             *, hardware_law="joint"):
     topology, hardware, users, motion, jitter, warm = [
         np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(6)]
     if n is None:
         n=int(hardware.integers(24,41))
     c=catalogue()
-    # Host size and per-core class are different dimensions. This is a proxy
-    # hardware family under test, not an assertion of a specific vendor SKU.
-    count=hardware.multinomial(n-8,[.4,.4,.2]);count[2]+=8
-    size=hardware.permutation(np.repeat([4,8,16],count))
-    family=hardware.integers(0,2,n)
+    # Do not use system identity, performance or action quality to select
+    # a machine. V3 is only for exact reproduction of the rejected panel.
+    if hardware_law=="joint":
+        size=hardware.integers(4,17,n)
+        family=hardware.integers(0,2,n)
+        # Virtual edge allocations. Vary memory and NVMe per vCPU across and
+        # within deployments. Interpolate in log-space, not between three SKUs.
+        ram_ratio=np.exp(hardware.uniform(np.log(2.),np.log(8.),n))
+        disk_ratio=np.exp(hardware.uniform(np.log(37.5),np.log(59.375),n))
+        ram=np.floor(size*ram_ratio*1024)-4096
+        disk=np.floor(size*disk_ratio*1e9/MI)-24576
+        # Discrete Ethernet ports, not continuous PHY categories or CPU tiers.
+        # Wired payload is an independently provisioned share of line rate.
+        port=hardware.choice([125.,312.5,1250.,3125.],n)
+        nic=port*hardware.uniform(.70,.97,n)*wired
+    elif hardware_law=="v3":
+        count=hardware.multinomial(n-8,[.4,.4,.2]);count[2]+=8
+        size=hardware.permutation(np.repeat([4,8,16],count))
+        family=hardware.integers(0,2,n)
+        ram=size*4096-4096
+        disk=size*37500*1e6/MI-24576
+        nic=np.select([size==4,size==8],[312.5,1250.],default=3125.)*wired
+    else:
+        raise ValueError("unknown hardware law")
     if samecpu: family[:]=1
     cpu=c["wall"][:,family]
-    ram=size*4096-4096       # 2 GiB OS and 2 GiB active workspace
-    disk=size*37500*1e6/MI-24576  # decimal GB drive, system 16 + staging 8 GiB
-    nic=np.select([size==4,size==8],[312.5,1250.],default=3125.)*wired
     # Connected spatial fabric. Each host has an on-site ingress and egress.
     xy=topology.uniform(0,140,(n,2))
     km=cdist(xy,xy)
@@ -74,7 +91,8 @@ def generate(filename, seed, frames, n=None, intensity=1., wired=1., samecpu=Fal
     capacities=list(nic)+list(nic)
     idx={};edges=[]
     for j,k in zip(*np.where(np.triu(graph,1))):
-        cap=max(nic[j],nic[k])
+        cap=(topology.choice([312.5,1250.,3125.])*topology.uniform(.70,.97)*wired
+             if hardware_law=="joint" else max(nic[j],nic[k]))
         idx[j,k]=len(capacities);idx[k,j]=len(capacities)+1
         capacities.extend([cap,cap]);edges.append([int(j),int(k),cap])
     # Persistent population, variable registered service sources per area.
@@ -133,5 +151,7 @@ def generate(filename, seed, frames, n=None, intensity=1., wired=1., samecpu=Fal
               nominal=nominal.tolist(),cpu=cpu.tolist(),cap_MBps=capacities,
               catalogue={k:np.asarray(v).tolist() for k,v in c.items()},
               sha256=hashlib.sha256(filename.read_bytes()).hexdigest())
+    meta.update(hardware_law=hardware_law,nic_MBps=nic.tolist())
+    if hardware_law=="joint":meta['port_MBps']=port.tolist()
     filename.with_suffix('.meta').write_text(json.dumps(meta),encoding='utf8')
     return meta

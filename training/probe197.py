@@ -44,13 +44,14 @@ def main():
     parser.add_argument('--control',action='store_true')
     opt=parser.parse_args()
     src=ROOT/opt.folder
+    law=json.loads((src/'197121.meta').read_text()).get('hardware_law','v3')
     if opt.control:
         path=src/'fabric'
         path.mkdir(exist_ok=False)
         import shutil
         shutil.copyfile(src/'engine',path/'engine')
         assert filehash(path/'engine')==filehash(src/'engine')
-        m=generate(path/'197121.world',197121,2,wired=2.)
+        m=generate(path/'197121.world',197121,2,wired=2.,hardware_law=law)
         x=first_action(src/'197121_joint.actions')
         write(path/'197121_double.matrix',[x])
         assert run(path,197121,"replay","double")
@@ -72,7 +73,7 @@ def main():
         p=src/f'{seed}_price.actions'
         x=first_action(p)
         d=json.loads(p.read_text().splitlines()[0])["demand"]
-        m=generate(path/f'{seed}.world',seed,2)
+        m=generate(path/f'{seed}.world',seed,2,hardware_law=law)
         action=flip(m,x,d)
         if action is None:
             cases[seed]=None

@@ -50,9 +50,9 @@ class Bound:
         peak = w["bw"].max(axis=0) * (1 + 1.e-8)
         self.inv = (w["routes"][:n] / peak).max(axis=2)
         self.prop = w["prop"][:n] / 1.5  # size multiplier X never exceeds 1.5
-        self.cap = w["cpu"].reshape(84, 48, n).sum(axis=1)*300
+        self.cap = w["cpu"].reshape(-1, 48, n).sum(axis=1)*300
         self.cap = self.cap * (1 + 1.e-7) + GUARD * w["cpu"].max(axis=0)
-        self.count = w["demand"].reshape(84, 16, n, 8).sum(axis=1) * 900.
+        self.count = w["demand"].reshape(-1, 16, n, 8).sum(axis=1) * 900.
         self.all = self.count.sum(axis=0)
         self.btot = self.count.sum(axis=1)
         self.size = self.btot.sum()
@@ -135,7 +135,7 @@ class Bound:
     def actual(self, data, candidates):
         # stats[...,23] includes the actual upload and sum X*eps_i*unit_i.
         s = data["stats"]
-        assert s.shape == (84, 8, 24)
+        assert s.shape == (len(self.cap), 8, 24)
         observed = np.diff(s, axis=0, prepend=0.)
         seen = np.diff(data["seen"], axis=0, prepend=0.)
         assert np.array_equal(observed[:, :, 0], seen.sum(axis=1))
@@ -166,7 +166,11 @@ class Bound:
 
 
 def one(seed, label):
-    model = Bound(make(seed, 14))
+    if label and label.startswith(('delivery','exit')):
+        from simulation.products199 import make as create
+    else:
+        create=make
+    model = Bound(create(seed, 1 if label in ('delivery','exit') else 14))
     price, slope, calls = model.prices()
     path = model.expected(np.zeros(model.n))
     budget = model.expected(price)
@@ -205,7 +209,7 @@ def pool(items):
 
 def main():
     cli = argparse.ArgumentParser()
-    cli.add_argument("--label", choices=["main", "port"])
+    cli.add_argument("--label", choices=["main", "port","delivery","delivery_long","exit","exit_long"])
     args = cli.parse_args()
     dest = ROOT / "floor"
     dest.mkdir(exist_ok=True, parents=True)

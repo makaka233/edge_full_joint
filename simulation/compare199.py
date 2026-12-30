@@ -89,7 +89,7 @@ def audit(base, w, seed, arm, source):
     stock = np.abs(a["offered"] - a["served"] - a["backlog"])
     stock_rel = np.max(stock / np.maximum(1., a["offered"]))
     require(stock_rel <= 1e-7, "CPU conservation at a host and checkpoint")
-    if j["sha"] == "d7d02844ce93b357518d1353d8c8ed10f26887c0":
+    if "cpu_round_sum" in j["meta"]:
         require((m[:,21:25] >= 0).all() and (np.diff(m[:,21:25], axis=0)>=0).all(),
                 "completion rounding unaccounted")
         require(m[-1,22] < 2e-7 and m[-1,24] < 2e-5, "large event residue")
@@ -120,6 +120,7 @@ def audit(base, w, seed, arm, source):
         "cpu": close(a["offered"][-1], a["served"][-1], "CPU ledger"),
         "wire_capacity": close(a["traffic"][-1], a["sent"][-1], "transfer ledger"),
         "mib": close(A[9]+1024*ms["gib"], a["sent"][-1, n:2*n].sum(), "received"),
+        "outbound":close(A[9],a['sent'][-1,:n].sum(),"outbound"),
         "initial": close((w["s"] @ x[0]).sum()*1024, a["traffic"][0, -1],
                          "initial installation"),
         "source_disk": close(1024*ms["gib"], a["sent"][-1, -1], "installed"),
@@ -141,6 +142,7 @@ def audit(base, w, seed, arm, source):
         exact(source.setdefault("first", x[0]), x[0], "initial joint vs dynamic")
     init = float((w["s"] @ x[0]).sum())
     return dict(seed=seed, arm=arm, sha=j["sha"], dll=j["dll"], seconds=seconds,
+                profile=j.get('profile','base'),wire_fraction=A[5]/A[2],
                 cold=j["cold"], count=count, delay_ms=j["delay_ms"], stable=stable,
                 peak=int(ms["peak"]), boundary=int(ms["boundary"]), drain_s=drain,
                 initial_s=ms["initial_s"], initial_gib=init,
@@ -192,6 +194,8 @@ def aggregate(rows):
         systems=[r["seed"] for r in rows], requests=n,
         unstable=[r["seed"] for r in rows if not r["stable"]],
         area_s=adds("area_s"), delay_ms=float(A[2])*1000/n, components_ms=comp,
+        wire_fraction=float(A[5]/A[2]), middle_fraction=float(A[20]/A[2]),
+        satisfies_both=bool(.15 <= A[5]/A[2] <= .4 and .2 <= A[2]/n <= .4),
         max_possible_fraction=1-float(A[23]/A[2]),
         percentiles_ms={k: quantile_ms(hist, p) for k, p in
                         [("p95", .95), ("p99", .99), ("p99.9", .999)]},
@@ -293,8 +297,16 @@ def report(path, seeds=None):
                 continue
             try:
                 if w is None:
-                    w = make(seed, 1)  # static resources only
+                    tag = json.loads(base.with_suffix('.json').read_text()).get('profile','base')
+                    if tag=='delivery':
+                        from simulation.products199 import make as create
+                    elif tag=='base':
+                        create=make
+                    else:
+                        raise ValueError("unknown profile")
+                    w = create(seed, 1)  # static resources only
                 r = audit(base, w, seed, arm, source)
+                require(r['profile']==tag,'mixed transaction definitions')
                 group[arm] = r
                 versions.add((r["sha"], r["dll"], r["seconds"], r["cold"]))
                 details[base.name] = {k: v for k, v in r.items()
@@ -305,6 +317,8 @@ def report(path, seeds=None):
             records[seed] = group
     if len(versions) > 1:
         errors["version"] = "mixed source SHA, DLL hash, duration or cold mode"
+    if len(set(v["profile"] for v in details.values()))>1:
+        errors["profile"] = "mixed transaction definitions"
     result = dict(
         seeds=seeds, versions=sorted(versions), complete_systems=list(records),
         complete=not errors and not missing, pending_files_present=missing, invalid=errors,

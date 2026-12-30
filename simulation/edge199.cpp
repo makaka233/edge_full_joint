@@ -77,7 +77,7 @@ struct Sim{
       cp((double*)a[2]),bw((double*)a[3]),prop((double*)a[4]),demand((double*)a[5]),
       r((double*)a[6]),s((double*)a[7]),p((double*)a[8]),work((double*)a[9]),
       data((double*)a[10]),inputs((double*)a[11]),off((int*)a[12]),
-      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n*n),tailProp(ST*n*n),used(m),tags(m),edgeSum(m),outSum(n),
+      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n*n),tailProp(ST*n*n),used(m),tags(m),edgeSum(m),outSum(3*n),
       hosts(n),target(ST*n),ref(ST*n),ready(ST*n),loading(ST*n),rng{seed},
       dist(n*8),seen(n*8),offered(n),serviced(n),traffic(m),sent(m),visits(ST*n) {
         auto z=(int*)a[13];
@@ -317,6 +317,25 @@ struct Sim{
         notes.push({time+prop[f.path],f.id<0?-1-f.id:f.id,f.id<0?2:1});
     }
 
+    // Account for the first departure from the proposed site, including a
+    // possible result transmission after more locally executed stages.
+    // Once the job leaves, use the original isolated suffix estimate.
+    double leave(int j,int i,int last,int h,double size,int z)const{
+        const double bytes=data[i]*size;
+        double port=(bytes+outSum[z*n+j])/capacity[j];
+        if(i==last)return j==h?0.:max(port,inv[j*n+h]*bytes)+prop[j*n+h];
+        if(copies[i+1].empty())return 0.;
+        double v=INF;
+        for(int k:copies[i+1]){
+            int next=((i+1)*n+k)*n+h;
+            double t=size*work[(i+1)*n+k]/min(cpu()[k],p[i+1]);
+            if(j==k)t+=leave(j,i+1,last,h,size,z+1);
+            else t+=max(port,inv[j*n+k]*bytes)+prop[j*n+k]
+                +tail[next]*size+tailProp[next]*(1-size);
+            v=min(v,t);
+        }
+        return v;
+    }
     void choose(int id){
         auto& q=pool[id];
         const int i=q.i;
@@ -327,13 +346,13 @@ struct Sim{
         const double x=q.size; // current work noise is unobserved
         // The next transfer is still a forecast. Only price the output port
         // when that port is unavoidable, using the current live transfers.
-        const bool finalStep=i+1==off[q.k+1];
-        double outBytes=data[i]*x;
+        const int last=off[q.k+1]-1;
         // Reuse each link's live backlog across all candidate paths.
         for(auto& f:flows){
             double left=max(0.,f.left-f.rate*(time-flowTime));
             int source=f.path/n;
-            if(source<n)outSum[source]+=min(left,sqrt(outBytes*left));
+            if(source<n)for(int z=0;z<=last-i;++z)
+                outSum[z*n+source]+=min(left,sqrt(data[i+z]*x*left));
             double v=min(left,sqrt(q.bytes*left));
             for(int e:paths[f.path])edgeSum[e]+=v;
         }
@@ -345,21 +364,7 @@ struct Sim{
             // conditional mean bytes and work at current capacities.
             int di=(i*n+j)*n+q.home;
             double rem=tail[di]*x+tailProp[di]*(1-x);
-            if(outSum[j]>0){
-                double port=(outBytes+outSum[j])/capacity[j];
-                if(finalStep){
-                    if(j!=q.home)rem=max(rem,port+prop[j*n+q.home]);
-                }else if(!copies[i+1].empty()){
-                    double v=INF;
-                    for(int k:copies[i+1]){
-                        int next=( (i+1)*n+k )*n+q.home;
-                        double t=(j==k?0.:max(port,inv[j*n+k]*outBytes)+prop[j*n+k]);
-                        t+=x*work[(i+1)*n+k]/min(cpu()[k],p[i+1]);
-                        v=min(v,t+tail[next]*x+tailProp[next]*(1-x));
-                    }
-                    rem=v;
-                }
-            }
+            if(outSum[j]>0.)rem=leave(j,i,last,q.home,x,0);
             d+=rem;
             if(j!=q.node){
                 double duration=q.bytes*inv[path];
@@ -373,7 +378,7 @@ struct Sim{
         }
         for(auto& f:flows){
             for(int e:paths[f.path])edgeSum[e]=0;
-            if(f.path/n<n)outSum[f.path/n]=0;
+            if(f.path/n<n)for(int z=0;z<=last-i;++z)outSum[z*n+f.path/n]=0;
         }
         require(dest>=0,"S no valid decision");
         ++stats[q.k][14]; ++visits[i*n+dest]; ++ref[i*n+dest];

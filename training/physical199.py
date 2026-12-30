@@ -7,7 +7,7 @@ import os
 import hashlib
 import subprocess
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, sleep
 import numpy as np
 from simulation.control199 import choose,verify,POLICIES
 from simulation.world199 import make
@@ -15,7 +15,7 @@ from simulation.world199 import make
 ROOT=Path('runs/results/REBUILD199')
 KEYS='ram ssd cpu bw prop demand r s p work data inputs offset routes'.split()
 STATS='arrivals done time upload cpu wire wait solo_cpu work wire_mib logical_mib solo_wire remote_mib remote_count stages longest ge1 ge10 ge128 ingress middle result uplink_mib floor'.split()
-META='area open peak boundary time pending hash_hi hash_lo net_solves max_gap gap_exceeds installs gib deployments initial_s requested ready loading last_request_s common_solves general_solves'.split()
+META='area open peak boundary time pending hash_hi hash_lo net_solves max_gap gap_exceeds installs gib deployments initial_s requested ready loading last_request_s common_solves general_solves cpu_round_sum cpu_round_max wire_round_sum wire_round_max'.split()
 def pointers(x):
     return (c.c_void_p * len(x))(*(a.ctypes.data for a in x))
 
@@ -30,7 +30,7 @@ def library(path):
     return h
 
 class Engine:
-    def __init__(self,w,seed,path=ROOT/'edge199.dll'):
+    def __init__(self,w,seed,path=ROOT/'physical199.dll'):
         self.w=w
         self.dll=library(path)
         n,m=len(w['ram']),w['bw'].shape[1]
@@ -113,9 +113,17 @@ def revision():
 def save(path,info):
     tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps(info,indent=1,allow_nan=False),encoding='utf8')
-    tmp.replace(path)
+    # A Windows progress reader may briefly hold the current file without
+    # FILE_SHARE_DELETE. Keep each snapshot atomic and retry only sharing errors.
+    for n in range(10):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if n==9:raise
+            sleep(min(.005 * 2**n, .5))
 
-def simulate(seed,name,seconds,out,cold=False,dll='edge199.dll',sha=None):
+def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None):
     start=perf_counter()
     sha=sha or revision()
     out.mkdir(exist_ok=True,parents=True)
@@ -165,7 +173,7 @@ def simulate(seed,name,seconds,out,cold=False,dll='edge199.dll',sha=None):
               'gap',info['gap'],'s',round(info['wall_s'],3),flush=True)
         return info
     except BaseException as exc:
-        info.update(error=repr(exc),wall_s=perf_counter()-start)
+        info.update(error=repr(exc),file=str(getattr(exc,"filename",None)),wall_s=perf_counter()-start)
         save(stem.with_suffix('.failure'),info)
         raise
     finally:
@@ -182,7 +190,7 @@ def main(argv=None):
     p.add_argument('--arms',nargs='+',choices=POLICIES,default=POLICIES)
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--cold',action='store_true')
-    p.add_argument('--dll',default='edge199.dll')
+    p.add_argument('--dll',default='physical199.dll')
     a=p.parse_args(argv)
     assert Path(a.label).name==a.label and a.seconds>0
     rev=revision()

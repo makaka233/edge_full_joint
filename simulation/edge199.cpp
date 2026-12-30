@@ -56,7 +56,7 @@ struct Sim{
     vector<double> capacity,inv,tail,tailProp,used,rateVec,demVec;
     vector<int> component;
     vector<unsigned char> tags,visited;
-    vector<double> sq,edgeSum,level;
+    vector<double> sq,edgeSum,outSum;
     vector<vector<int>> rows;
     vector<Host> hosts;
     vector<Flow> flows;
@@ -77,7 +77,7 @@ struct Sim{
       cp((double*)a[2]),bw((double*)a[3]),prop((double*)a[4]),demand((double*)a[5]),
       r((double*)a[6]),s((double*)a[7]),p((double*)a[8]),work((double*)a[9]),
       data((double*)a[10]),inputs((double*)a[11]),off((int*)a[12]),
-      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n*n),tailProp(ST*n*n),used(m),tags(m),edgeSum(m),
+      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n*n),tailProp(ST*n*n),used(m),tags(m),edgeSum(m),outSum(n),
       hosts(n),target(ST*n),ref(ST*n),ready(ST*n),loading(ST*n),rng{seed},
       dist(n*8),seen(n*8),offered(n),serviced(n),traffic(m),sent(m),visits(ST*n) {
         auto z=(int*)a[13];
@@ -180,6 +180,11 @@ struct Sim{
         advanceCpu(j);
         int id=h.tasks[h.first].id;
         require(h.tasks[h.first].left<2.e-7,"cpu unfinished");
+        // The queue event is at the nearest representable finish time.
+        // Account for its remaining fraction explicitly, and expose the sum.
+        summary[21]+=h.tasks[h.first].left;
+        summary[22]=max(summary[22],h.tasks[h.first].left);
+        serviced[j]+=h.tasks[h.first].left;
         h.tasks[h.first]=h.tasks.back();
         h.tasks.pop_back();
         solveCpu(j);
@@ -305,6 +310,8 @@ struct Sim{
         advanceWire();
         auto f=flows[finishWire];
         require(f.left<2.e-5,"incomplete flow");
+        summary[23]+=f.left;summary[24]=max(summary[24],f.left);
+        for(int e:paths[f.path])sent[e]+=f.left;
         flows[finishWire]=flows.back();flows.pop_back();
         solveWire(f.path);
         notes.push({time+prop[f.path],f.id<0?-1-f.id:f.id,f.id<0?2:1});
@@ -318,9 +325,15 @@ struct Sim{
         int dest=-1;
         double best=INF;
         const double x=q.size; // current work noise is unobserved
+        // The next transfer is still a forecast. Only price the output port
+        // when that port is unavoidable, using the current live transfers.
+        const bool finalStep=i+1==off[q.k+1];
+        double outBytes=data[i]*x;
         // Reuse each link's live backlog across all candidate paths.
         for(auto& f:flows){
             double left=max(0.,f.left-f.rate*(time-flowTime));
+            int source=f.path/n;
+            if(source<n)outSum[source]+=min(left,sqrt(outBytes*left));
             double v=min(left,sqrt(q.bytes*left));
             for(int e:paths[f.path])edgeSum[e]+=v;
         }
@@ -331,7 +344,23 @@ struct Sim{
             // Only the chosen incoming edge is observed. Suffix costs use
             // conditional mean bytes and work at current capacities.
             int di=(i*n+j)*n+q.home;
-            d+=tail[di]*q.size+tailProp[di]*(1-q.size);
+            double rem=tail[di]*x+tailProp[di]*(1-x);
+            if(outSum[j]>0){
+                double port=(outBytes+outSum[j])/capacity[j];
+                if(finalStep){
+                    if(j!=q.home)rem=max(rem,port+prop[j*n+q.home]);
+                }else if(!copies[i+1].empty()){
+                    double v=INF;
+                    for(int k:copies[i+1]){
+                        int next=( (i+1)*n+k )*n+q.home;
+                        double t=(j==k?0.:max(port,inv[j*n+k]*outBytes)+prop[j*n+k]);
+                        t+=x*work[(i+1)*n+k]/min(cpu()[k],p[i+1]);
+                        v=min(v,t+tail[next]*x+tailProp[next]*(1-x));
+                    }
+                    rem=v;
+                }
+            }
+            d+=rem;
             if(j!=q.node){
                 double duration=q.bytes*inv[path];
                 // Estimate the current shared-route cost, without charging
@@ -342,7 +371,10 @@ struct Sim{
             }
             if(d<best){best=d;dest=j;}
         }
-        for(auto& f:flows)for(int e:paths[f.path])edgeSum[e]=0;
+        for(auto& f:flows){
+            for(int e:paths[f.path])edgeSum[e]=0;
+            if(f.path/n<n)outSum[f.path/n]=0;
+        }
         require(dest>=0,"S no valid decision");
         ++stats[q.k][14]; ++visits[i*n+dest]; ++ref[i*n+dest];
         if(dest==q.node)issue(id);else transfer(id,q.node,dest);

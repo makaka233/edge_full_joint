@@ -11,6 +11,42 @@ def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
     if entry and entry[0] == "study192":
+        if entry[1:2] == ["quartet"]:
+            from training.quartet192 import main as quartet192
+            return quartet192(entry[2:])
+        if entry[1:2] == ["relapse"]:
+            from training.relapse192 import main as relapse192
+            return relapse192(entry[2:])
+        if entry[1:2] == ["obligation"]:
+            from training.obligation192 import main as obligation192
+            return obligation192(entry[2:])
+        if entry[1:2] == ["stall"]:
+            from training.stall192 import main as stall192
+            return stall192(entry[2:])
+        if entry[1:2] == ["four"]:
+            from training.four192 import main as four192
+            return four192(entry[2:])
+        if entry[1:2] == ["calibration"]:
+            from training.calibration192 import main as calibration192
+            return calibration192(entry[2:])
+        if entry[1:2] == ["dayshift"]:
+            from training.dayshift192 import main as dayshift192
+            return dayshift192(entry[2:])
+        if entry[1:2] == ["chain"]:
+            from training.chain192 import main as chain192
+            return chain192(entry[2:])
+        if entry[1:2] == ["jointlearn"]:
+            from training.jointlearn192 import main as jointlearn192
+            return jointlearn192(entry[2:])
+        if entry[1:2] == ["aftershock"]:
+            from training.aftershock192 import main as aftershock192
+            return aftershock192(entry[2:])
+        if entry[1:2] == ["cube"]:
+            from training.cube192 import main as cube192
+            return cube192(entry[2:])
+        if entry[1:2] == ["jointclock"]:
+            from training.jointclock192 import main as jointclock192
+            return jointclock192(entry[2:])
         if entry[1:2] == ["loginchannels"]:
             from training.loginchannels192 import main as loginchannels192
             return loginchannels192(entry[2:])

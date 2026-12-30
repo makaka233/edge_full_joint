@@ -1,27 +1,20 @@
-# 协同边缘计算网络 · Agent-D 独立研究
+# REBUILD192-H10 · 协同边缘计算中的分阶段服务冗余部署
 
-研究问题是部署智能体能否从真实仿真交互中，自主学会各服务阶段的副本数量与位置，并在未见场景下持续承载请求、降低端到端时延和积压。
+**阶段性研究归档**　一个从随机初始化开始的 Agent-D 训练种子。固定请求调度与部署触发，保留全部训练回合、失败记录和独立生成的开发评估系统。此版本未获得最终验收。
 
-**REBUILD173 首版已完成20个真实任务并停止。** 查看[第20次更新与完整结果](research/REBUILD173/AI_RESEARCH_REVIEW.md#第20次更新)与[执行协议](research/REBUILD173/PROTOCOL.md)。尚未证明稳定承载或高阶协同收益。
+[研究报告](research/REBUILD192/AI_RESEARCH_REVIEW.md) · [实验协议](research/REBUILD192/H10.md) · [配置与种子](research/REBUILD192/H10_CONFIG.json) · [复现与校验](research/REBUILD192/H10_REPRODUCE.md) · [GitHub Release](https://github.com/makaka233/edge_full_joint/releases/tag/REBUILD192-H10)
 
-## 接续研究
+| 训练与评估 | 结果 |
+|---|---:|
+| 实际非零 Actor 更新 | 1,536 |
+| 固定长度训练回合 / 实际部署 | 6,144 / 73,728 |
+| 24 个共同单日系统，第 1,152 → 1,536 次 | 425.18 → 375.99 ms |
+| 8 个共同 28 天系统，第 512 → 1,536 次 | 1,775.08 → 370.39 ms |
 
-1. [未完成工作清单](research/AGENTD_BACKLOG.md)列出当前问题、下一步、依赖和完成判据。
-2. [执行日志](research/AGENTD_EXECUTION_LOG.md)记录方向变化、执行事实和证据边界。
-3. [REBUILD173 单文件交接](research/REBUILD173/AI_RESEARCH_REVIEW.md)记录算法、计量、真实训练、复查命令与证据位置。
-4. [REBUILD172 清理记录](research/REBUILD172/AI_RESEARCH_REVIEW.md)保留研究起点。
+按请求量汇总，包含自然结清。第 1,000 次长流均值一度回退至 41.078 秒。末次仍有约 639 秒的长尾请求。首次自然平台时间、高维联合学习的独立收益和跨种子可靠性仍未确定。
 
-## 项目入口
+[末次模型](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-model-w01536.pt) · [原始回合表](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-episodes.csv) · [共同系统评估表](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-panels.csv) · [训练和评估账本](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-records.zip) · [完整文件索引](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-files.csv)
 
-从项目根目录运行。Windows 下使用 PyTorch 和 NumPy，仿真器用 C++17 重新编译。工具链准备见[协议](research/REBUILD173/PROTOCOL.md)。下列命令会创建独立运行，已有目录不会覆盖。
+![H10 全部 6144 个回合与共同系统评估](https://github.com/makaka233/edge_full_joint/releases/download/REBUILD192-H10/REBUILD192-H10-curve.png)
 
-```powershell
-python -B -m training.deployment check --run check02 --threads 4
-python -B -m training.deployment train --run repeat01 --seed 17301 --tasks 2 --threads 4
-```
-
-`check` 仅执行两周期结清及更新检查。`train` 每个任务固定168次部署并等待结清，只从随机初始化开始。
-
-从项目根目录运行 `python -B -m training.deployment --help`。用 `python -B -m training.deployment accounting --input <记录.json>` 对带有 `rows` 的仿真记录核验请求守恒和终止状态。未全部自然结清时，完整总体端到端时延留空。
-
-物理仿真源码在 `simulation/native/`，Python 接口在 `training/environment.py` 和 `simulation/agentd_env.py`。回归输入在 `tests/fixtures/`，仅供物理检查。历史文档中的命令对应各自的 Git 版本。[归档索引](runs/archive/PATH_INDEX.csv)记录了清理前的路径和版本。
+源码使用本仓库原有入口 [training/deployment.py](training/deployment.py)，核心为 [training/quartet192.py](training/quartet192.py)。大体积结果均随 Release 提供，GitHub 自动生成的 Source code 压缩包只包含 Git 文件。分支保留项目原有目录，H10 所用文件以 [来源清单](research/REBUILD192/H10_SOURCES.json) 为准。

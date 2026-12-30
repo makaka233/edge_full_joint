@@ -94,7 +94,7 @@ struct Env {
     Env(int count,uint64_t seed,const double* data,int len,Scheduler fn)
         : n(count),sites(n/4),places(n+sites),external(seed),traffic(seed^0xe7037ed1a0b428dbULL),
           hosts(n),waiting(n),pins(n*stages),working(n),boot(n,inf),loading(n),live(n*stages),
-          choose(fn),demand(sites*types),offered(n),dispatch(n*stages),histogram(1000001) {
+          choose(fn),demand(sites*types),offered(n),dispatch(n*stages),histogram(4096) {
         auto take=[&](int k){
             require(k>=0 && k<=len,"truncated input");
             Vec a(data,data+k);data+=k;len-=k;return a;
@@ -173,7 +173,10 @@ struct Env {
         if(q.result){
             double t=now-q.birth;
             m[1]++;m[11]+=t;m[12]=std::max(m[12],t);cost[q.b]+=t;
-            histogram[std::min<size_t>(1000000,size_t(1000*t))]++;
+            const auto bin=size_t(1000*t);
+            if(bin>=histogram.size())histogram.resize(std::max(bin+1,2*histogram.size()));
+            histogram[bin]++;
+            if(t>=1000)m[37]++;
             if(t>1)m[13]++;
             return;
         }
@@ -340,10 +343,9 @@ struct Env {
             double tail=m[1]*std::array<double,3>{.95,.99,.999}[k];
             for(size_t h=0;h<histogram.size();h++){
                 tail-=histogram[h];
-                if(tail<=0){m[34+k]=(h==1000000?-1.:h*.001);break;}
+                if(tail<=0){m[34+k]=h*.001;break;}
             }
         }
-        m[37]=histogram.back();
     }
     void exportTo(double* out){
         auto copy=[&](const auto& a){out=std::copy(a.begin(),a.end(),out);};

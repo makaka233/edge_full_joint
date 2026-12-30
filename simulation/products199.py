@@ -64,3 +64,12 @@ def make(seed,days=14):
     w['bw'][:,:len(multiplicative)]*=multiplicative
     w['nominal_bw'][:len(multiplicative)]*=multiplicative
     return w
+
+
+def interfaces(seed,days=14):
+    """Control for the simultaneous change in hot assets and output formats."""
+    w=make(seed,days)
+    raw=base(seed,days)
+    for k in ('r','s','ref_r','ref_s'):
+        w[k]=raw[k]
+    return w

@@ -133,13 +133,15 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
     factory=make
     if profile=='delivery':
         from simulation.products199 import make as factory
+    elif profile=='interfaces':
+        from simulation.products199 import interfaces as factory
     elif profile!='base':
         raise ValueError(profile)
     w=factory(seed,int(np.ceil(seconds/86400)))
     challenge=name in ('balance','plus')
     if challenge:
         from simulation.capacity199 import balanced
-        if profile!='delivery' or seconds!=86400 or cold or dll not in ('exit199.dll','route199.dll'):
+        if profile not in ('delivery','interfaces') or seconds!=86400 or cold or dll not in ('exit199.dll','route199.dll'):
             raise ValueError('unregistered challenge setting')
     h=Engine(w,seed*29+17,path)
     info=dict(seed=seed,arm=name,profile=profile,cold=cold,sha=sha,seconds=seconds,
@@ -207,7 +209,7 @@ def main(argv=None):
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--cold',action='store_true')
     p.add_argument('--dll',default='physical199.dll')
-    p.add_argument('--profile',choices=('base','delivery'),default='base')
+    p.add_argument('--profile',choices=('base','delivery','interfaces'),default='base')
     a=p.parse_args(argv)
     assert Path(a.label).name==a.label and a.seconds>0
     rev=revision()

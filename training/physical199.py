@@ -164,7 +164,7 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
             elapsed_d+=perf_counter()-before
             before=perf_counter()
             for slot in range(t,t1,900):
-                if challenge and slot and perf_counter()-start>=1800:
+                if (challenge or profile=='interfaces') and slot and perf_counter()-start>=1800:
                     info.update(stopped_at=slot,open=float(h.rec['meta'][1]),area_s=float(h.rec['meta'][0]))
                     np.savez_compressed(stem.with_suffix('.unfinished.npz'),x=xs,**h.rec)
                     raise TimeoutError('Supplementary diagnostic budget exceeded before drainage')

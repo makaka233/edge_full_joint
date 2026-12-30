@@ -53,9 +53,16 @@ def evaluate(folder, case):
 
 def scenarios(panel, count, first):
     for i in range(count):
-        if panel in ('r1','bridge'):
+        if panel in ('r1','cross'):
             ref=json.loads(REFERENCE.read_text('utf8'))[i]
-            yield replay(ref['seed'],ref['n']),ref['stream'],'legacy'
+            original=replay(ref['seed'],ref['n'])
+            if panel=='r1':
+                yield original,ref['stream'],'legacy'
+            else:
+                # First same-size system to first, second to second; no selection by latency.
+                key=195010+(i//4)*4+(i+2)%4
+                yield original,key+10000000,'modern'
+                yield draw(key,ref['n']),ref['stream'],'legacy'
         else:
             seed=first+i
             yield draw(seed,(24,32,40,48)[seed%4]),seed+10000000,'modern'
@@ -94,7 +101,7 @@ def check(data):
 def main(argv):
     p=argparse.ArgumentParser()
     p.add_argument('--name',required=True)
-    p.add_argument('--panel',choices=['r1','bridge','modern','holdout'],required=True)
+    p.add_argument('--panel',choices=['r1','cross','modern','holdout'],required=True)
     p.add_argument('--first',type=int,default=195010)
     p.add_argument('--systems',type=int,default=8)
     p.add_argument('--workers',type=int,default=4)
@@ -105,7 +112,7 @@ def main(argv):
     a=p.parse_args(argv)
     if not a.name.replace('_','').isalnum() or min(a.steps,a.systems,a.workers)<1:
         p.error('bad arguments')
-    if a.panel in ('r1','bridge') and a.systems>8:
+    if a.panel in ('r1','cross') and a.systems>8:
         p.error('eight original reference systems')
     if any(len(lst)!=len(set(lst)) for lst in (a.families,a.signals,a.horizons)):
         p.error('duplicate arm')

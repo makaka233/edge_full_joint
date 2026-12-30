@@ -211,8 +211,65 @@ inline double allocate(const std::vector<double>& cap,
         throw std::runtime_error("link price equation did not converge");
     };
 
+    // A connected set of bindings can be nearly singular even when each
+    // pair alone is well conditioned. Use the negative dual Hessian to
+    // accelerate a sweep. Acceptance still uses the primal-dual certificate.
+    auto newton = [&] {
+        std::vector<int> active;
+        for(int e:edges) if(price[e]>0) active.push_back(e);
+        const int k=int(active.size());
+        if (k<2) return;
+        std::vector<Real> h(k*k), grad(k), step(k), pressure(m), delta(m);
+        for(int i=0;i<k;++i) grad[i]=-cap[active[i]];
+        for(size_t g=0;g<m;g++) {
+            for(int e:route[g]) pressure[g]+=price[e];
+            if(!(pressure[g]>0)) return;
+            Real r=weight[g]/std::sqrt(pressure[g]);
+            for(int i=0;i<k;++i) if(std::binary_search(route[g].begin(),route[g].end(),active[i])) {
+                grad[i]+=r;
+                for(int j=0;j<=i;++j) if(std::binary_search(route[g].begin(),route[g].end(),active[j]))
+                    h[i*k+j]+=r/(2*pressure[g]);
+            }
+        }
+        // Regularized Cholesky, then two triangular substitutions.
+        for(int i=0;i<k;i++) {
+            h[i*k+i]*=1+1e-14L;
+            for(int j=0;j<=i;j++) {
+                Real a=h[i*k+j];
+                for(int u=0;u<j;u++) a-=h[i*k+u]*h[j*k+u];
+                if(i==j && !(a>0))return;
+                h[i*k+j]=i==j?std::sqrt(a):a/h[j*k+j];
+            }
+            Real b=grad[i];
+            for(int j=0;j<i;j++) b-=h[i*k+j]*step[j];
+            step[i]=b/h[i*k+i];
+        }
+        Real t=1, gain=0, charge=0;
+        for(int i=k-1;i>=0;i--){
+            for(int j=i+1;j<k;j++) step[i]-=h[j*k+i]*step[j];
+            step[i]/=h[i*k+i];
+            int e=active[i];
+            if(step[i]<0)t=std::min(t,-price[e]/step[i]);
+            for(size_t g:through[e]) delta[g]+=step[i];
+            charge+=cap[e]*step[i];
+            gain+=grad[i]*step[i];
+        }
+        for(int trial=0;trial<24;trial++,t*=.5L) {
+            Real change=-charge;
+            for(size_t g=0;g<m;g++){
+                Real next=pressure[g]+t*delta[g];
+                if(!(next>0)){change=-1;break;}
+                change+=2*weight[g]*delta[g]/(std::sqrt(next)+std::sqrt(pressure[g]));
+            }
+            if(change>0 && change>=.01L*gain) {
+                for(int i=0;i<k;i++)price[active[i]]=std::max<Real>(0,price[active[i]]+t*step[i]);
+                return;
+            }
+        }
+    };
     for (int sweep = 0; sweep < 4096; ++sweep) {
         for (int e : edges) price[e] = solve(e);
+        if(sweep>=3)newton();
         // Nearly identical active constraints converge very slowly one at
         // a time. Maximize D along (+1,-1): shared flows cancel exactly.
         if (sweep>=4 && sweep%4==0) {

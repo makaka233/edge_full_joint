@@ -33,6 +33,14 @@ struct Engine{
     double preMB=0;
     long long preInstall=0;
     std::ifstream external;
+    // If all in-flight payloads converge on one host it must still have space.
+    // A deliberately conservative lossless admission check. Raw requests wait
+    // on the persistent ingress log after upload. Report its activation.
+    std::deque<Job*> spool;
+    double reserved=0,peakCredit=0;
+    Real ingress,credit;
+    long double blockedArea=0;
+    long long delayed=0;
     std::vector<std::vector<Instance>> ins;
     std::vector<Flow> net;
     Mat routes,places;
@@ -58,6 +66,9 @@ struct Engine{
         suffix(n,Rows(I,Real(n))),category(I),end(w.frames*step),prefix(p){
         check(log.good()&&decisions.good(),"cannot write evidence");sink.assign(n,0.);
         if(mode=="replay")external.open(prefix+".matrix");
+        ingress.assign(n,0);credit=v.in;
+        for(int b=0;b<B;b++)for(int i=first[b];i+1<first[b+1];i++)
+            credit[b]=std::max(credit[b],v.out[i]);
         for(int b=0;b<B;b++) for(int i=first[b];i<first[b+1];i++)category[i]=b;
         log<<std::setprecision(14);decisions<<std::setprecision(14);
     }
@@ -106,7 +117,7 @@ struct Engine{
         }
         check(scan<=scanCap(j)+1e-8,"scan bandwidth");
         cpuError=std::max(cpuError,std::abs(std::min(limit-maxscan+std::min(scanCap(j),maxscan),v.cores[j])-used));
-        check(cpuError<1.e-7,"CPU capacity");
+        if(cpuError>=1.e-7)throw std::runtime_error("CPU capacity residual "+std::to_string(cpuError)+" at "+std::to_string(now));
     }
     void run(Job*q){
         int j=q->j,i=q->i;
@@ -234,6 +245,7 @@ struct Engine{
         const double t=now-q->time;
         st.total+=t;st.cost[q->b]+=t;st.served[q->b]++;st.done++;
         st.longest=std::max(st.longest,t);st.samples.push_back(t);
+        reserved-=credit[q->b];
         st.over+=(t>1);occupancy--;delete q;
     }
     void dispatch(Job*q){
@@ -275,14 +287,27 @@ struct Engine{
         if(!a.type){
             st.source+=now-q->time;
             hashadd(st.uploaded,q->id);hashadd(st.uploaded,uint64_t(now*1.e8));
-            dispatch(q);
+            ingress[q->entry]+=v.in[q->b];
+            check(ingress[q->entry]+sink[q->entry]<=1920000,"ingress journal capacity");
+            spool.push_back(q);
         }else if(a.type==2){
             ioArea+=now-q->since;commits++;sink[q->entry]+=w.archive;
-            check(sink[q->entry]<=1920000,"archive sink capacity");
+            check(sink[q->entry]+ingress[q->entry]<=1920000,"archive sink capacity");
             dispatch(q);
         }else{
             st.wire+=now-q->since;q->since=now;
             if(q->i==first[q->b+1])finish(q);else run(q);
+        }
+    }
+    void release(){
+        while(!spool.empty()){
+            auto q=spool.front();
+            if(reserved+credit[q->b]>8192*Mi)break;
+            spool.pop_front();reserved+=credit[q->b];
+            peakCredit=std::max(peakCredit,reserved);
+            ingress[q->entry]-=v.in[q->b];
+            blockedArea+=now-q->upload;delayed+=now>q->upload;
+            dispatch(q);
         }
     }
 
@@ -360,7 +385,7 @@ struct Engine{
         check(st.done>0,"no requests");
         double aErr=std::abs(double(st.area-st.total))/std::max(1.,double(st.total));
         check(commits==st.counts[7]&&tileReads==st.counts[5],"I/O count");
-        double tErr=std::abs(double(st.total-st.cpu-st.source-st.boot-st.wire-ioArea))/std::max(1.,double(st.total));
+        double tErr=std::abs(double(st.total-st.cpu-st.source-st.boot-st.wire-ioArea-blockedArea))/std::max(1.,double(st.total));
         double wErr=0;
         for(int j=0;j<n;j++)wErr=std::max(wErr,std::abs(calc[j]-calcUsed[j])/std::max(1.,calc[j]));
         for(size_t e=0;e<bytes.size();e++)wErr=std::max(wErr,std::abs(bytes[e]-bytesUsed[e])/std::max(1.,bytes[e]));
@@ -373,6 +398,7 @@ struct Engine{
          <<",\"io\":"<<ioArea<<",\"ioMB\":"<<ioMB<<",\"cpu_balance\":"<<cpuError
          <<",\"evicted\":"<<evicted<<",\"memwait_in_compute\":"<<memwait<<",\"peak_wait\":"<<waitingPeak
          <<",\"pre_MB\":"<<preMB<<",\"pre_install\":"<<preInstall
+         <<",\"admission\":"<<blockedArea<<",\"delayed\":"<<delayed<<",\"peak_credit_MB\":"<<peakCredit
          <<",\"commits\":"<<commits<<",\"tile_reads\":"<<tileReads
          <<",\"boot\":"<<st.boot<<",\"p95\":"<<st.pct(.95)<<",\"p99\":"<<st.pct(.99)
          <<",\"p999\":"<<st.pct(.999)<<",\"max\":"<<st.longest<<",\"over1s\":"<<st.over
@@ -408,6 +434,7 @@ struct Engine{
             check(t>=now,"negative time");st.area+=(t-now)*occupancy;now=t;
             if(ev==0)boundary();else if(ev==1)generate();else if(ev==2)finishNet();
             else if(ev==3)signal();else finishCPU(idx);
+            if(!spool.empty())release();
         }
         result(std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count(),prep);
     }

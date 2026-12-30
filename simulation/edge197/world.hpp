@@ -115,10 +115,10 @@ struct CPU {
                 rate[a]=std::sqrt(std::max(1.e-22,w[a]));s+=rate[a];
             }
             while(s>0){
-                double k=available/s;bool clipped=false;
+                double k=available/s;bool clipped=false;s=0;
                 for(size_t a=0;a<w.size();a++)if(active(a)&&rate[a]>0&&k*rate[a]>par[q[a]->i]){
-                    s-=rate[a];available-=par[q[a]->i];rate[a]=-par[q[a]->i];clipped=true;
-                }
+                    available-=par[q[a]->i];rate[a]=-par[q[a]->i];clipped=true;
+                }else if(active(a)&&rate[a]>0)s+=rate[a];
                 if(!clipped){for(size_t a=0;a<w.size();a++)if(active(a)&&rate[a]>0)rate[a]*=k;break;}
             }
         };

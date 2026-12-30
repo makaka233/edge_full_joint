@@ -36,7 +36,7 @@ def _contention(load):
     return load * load / np.maximum(1.0 - load, 0.01)
 
 
-def placement(spec, mode):
+def placement(spec, mode, *, exhaust=False):
     """Return a uint8 stage-by-host matrix using only nominal inputs.
 
     Compare equal traffic shares across chain copies. Estimate unloaded
@@ -147,7 +147,7 @@ def placement(spec, mode):
         if not choices:
             break
         best = min(choices, key=lambda c: c[0])
-        if best[0] >= -1e-12:
+        if not exhaust and best[0] >= -1e-12:
             break
         add(best)
     return x

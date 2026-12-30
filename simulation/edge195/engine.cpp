@@ -71,6 +71,9 @@ struct Env {
     Route start;
     std::vector<Route> path;
     std::mt19937_64 external,traffic;
+    bool historical=false, lookahead=false;
+    uint32_t ext32, traffic32, signature32=0, schedule32=0;
+    Vec inverse,suffix,nextCost;
     std::array<double,types> variation{},rate{};
     std::array<int,types> hot{};
     double global=0,now=0,frame=0,arrival=inf,total=0;
@@ -87,7 +90,7 @@ struct Env {
     bool changing=false;
     Scheduler choose;
     // See METRICS in world195.py. Per-node and per-link arrays follow the scalar ledger.
-    std::array<double,38> m{};
+    std::array<double,40> m{};
     std::array<double,types> byType{},cost{};
     Vec demand,offered,transferred,dispatch;
     std::vector<uint64_t> histogram;
@@ -103,7 +106,9 @@ struct Env {
         par=take(stages);input=take(stages);output=take(stages);w=take(stages*n);
         lambda=take(types);
         for(double x:take(types+1)) start.push_back(int(x));
-        auto cfg=take(5);up=cfg[0];down=cfg[1];rtt=cfg[2];read=cfg[3];
+        auto cfg=take(7);up=cfg[0];down=cfg[1];rtt=cfg[2];read=cfg[3];
+        historical=cfg[5]!=0;lookahead=cfg[6]!=0;
+        ext32=uint32_t(seed);traffic32=ext32+723151u;
         links=take(int(cfg[4]));flowCount.resize(links.size());transferred.resize(links.size());
         score.resize(n);
         for(int a=0;a<places*places;a++) {
@@ -115,9 +120,22 @@ struct Env {
             path.push_back(std::move(p));
         }
         require(len==0,"unused system parameters");
+        if(lookahead){
+            suffix.resize(n);nextCost.resize(n);
+            for(const auto& p:path){
+                double c=inf;
+                for(int h:p)c=std::min(c,links[h]);
+                inverse.push_back(1/c);
+            }
+        }
         for(auto& h:hot)h=int(uniform(external)*sites);
     }
-    static double uniform(std::mt19937_64& gen){
+    double uniform(std::mt19937_64& gen){
+        if(historical){
+            uint32_t& z=(&gen==&external ? ext32 : traffic32);
+            z=z*1664525u+1013904223u;
+            return (z+.5)/4294967296.;
+        }
         return ((gen()>>12)+.5)*0x1p-52;
     }
     void nextArrival(){
@@ -137,14 +155,16 @@ struct Env {
     void spawn(){
         int b=0; double a=uniform(traffic)*total;
         while(b<types-1 && a>=rate[b])a-=rate[b++];
+        double size=historical ? .75+.5*uniform(traffic):0;
         int s=uniform(traffic)<.4 ? hot[b] : int(uniform(traffic)*sites);
-        Job q{now,.75+.5*uniform(traffic),b,start[b],s+n,s+n};
+        Job q{now,historical?size:.75+.5*uniform(traffic),b,start[b],s+n,s+n};
         double d=rtt/2+8*input[q.i]*q.size/up;
         timer.push({now+d,seq++,q});
         m[0]++;m[5]+=d;m[6]=std::max(m[6],m[0]-m[1]);
         demand[s*types+b]++;byType[b]++;
         signature=signature*0x9e3779b97f4a7c15ULL+uint64_t((now+d)*1e7);
         signature=signature*31+uint64_t(q.size*1e8)+s*types+b;
+        signature32=signature32*31u+uint32_t(uint64_t((now+d)*1e5+.5))+b*sites+q.src+uint32_t(1e4*q.size);
         nextArrival();
     }
     void bill(double t) {
@@ -189,6 +209,34 @@ struct Env {
         m[15]=std::max(m[15],allocate(links,net.routes,net.work,net.rate));
         net.schedule();
     }
+    // R1 diagnostic S. Uses only current occupancy and the remaining chain.
+    // Static path costs for future transfers include the response to ingress.
+    void continuation(const Job& q){
+        bool any=false;
+        int last=start[q.b+1]-1;
+        for(int i=last;i>=q.i;--i){
+            bool here=false;
+            for(int j=0;j<n;++j){
+                if(!live[i*n+j]){nextCost[j]=inf;continue;}
+                here=true;
+                double after=0, bits=8*output[i]*q.size;
+                if(i==last){
+                    int p=j*places+q.src;
+                    after=bits*inverse[p]+.00005*path[p].size();
+                }else if(any){
+                    after=inf;
+                    for(int k=0;k<n;++k)if(suffix[k]!=inf){
+                        int p=j*places+k;
+                        after=std::min(after,suffix[k]+bits*inverse[p]+.00005*path[p].size());
+                    }
+                }
+                double load=1.+(i==q.i?1.:.3)*(hosts[j].jobs.size()+waiting[j].size());
+                nextCost[j]=after+w[i*n+j]*q.size*std::max(1/par[i],load/cap[j]);
+            }
+            any=here;
+            suffix.swap(nextCost);
+        }
+    }
     void route(Job q){
         int from=q.at,to=q.src;
         double mb;
@@ -196,12 +244,14 @@ struct Env {
             int i=q.i;
             std::fill(score.begin(),score.end(),inf);
             double best=inf;
+            if(lookahead)continuation(q);
             for(int j=0;j<n;j++)if(live[i*n+j]){
                 double bottleneck=0;
                 auto& p=path[from*places+j];
                 for(auto h:p)bottleneck=std::max(bottleneck,(1.+flowCount[h])/links[h]);
                 double load=1.+hosts[j].jobs.size()+waiting[j].size();
                 double v=q.size*(w[i*n+j]*std::max(1/par[i],load/cap[j])+8*input[i]*bottleneck)+.00005*p.size();
+                if(lookahead)v=suffix[j]+8*q.size*input[i]*bottleneck+.00005*p.size();
                 score[j]=v;
                 if(v<best){best=v;to=j;}
             }
@@ -209,6 +259,7 @@ struct Env {
             if(choose)to=choose(q.b,i,from,n,q.size,score.data());
             require(to>=0&&to<n&&live[i*n+to],"S returned unavailable node");
             pins[i*n+to]++;dispatch[i*n+to]++;m[16]++;
+            schedule32=schedule32*33u+to+i*n;
             offered[to]+=w[i*n+to]*q.size;
             mb=input[i]*q.size;
             if(i!=start[q.b]){
@@ -329,6 +380,7 @@ struct Env {
         }
         m[28]=now;m[29]=changing;m[30]=commands.size();m[31]=signature>>32;
         m[32]=signature&0xffffffffULL;
+        m[38]=signature32;m[39]=schedule32;
         m[33]=std::accumulate(offered.begin(),offered.end(),0.);
         if(!drain)return;
         require(m[0]==m[1]&&!changing&&commands.empty()&&m[8]==0&&m[10]==0,"unfinished work");

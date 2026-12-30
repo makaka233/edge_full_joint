@@ -18,16 +18,18 @@ METRICS = """requests completed area outstanding wired access peak cpu on_cpu ac
 waiting residence longest over_1s cores_done dual_gap jobs stage_MB off_host_MB
 backbone_MB bits_done_Mbit offered_Mbit switches new_replicas read_GiB commits
 initial_setup_s events time switching pending source_hi source_lo offered_cores
-p95 p99 p999 ge_1000s""".split()
+p95 p99 p999 ge_1000s r1_upload schedule_hash""".split()
 PTR = ct.c_void_p
 I = ct.c_int
 D = ct.c_double
 SELECT = ct.CFUNCTYPE(I, I, I, I, I, D, ct.POINTER(D))
 
 
-@lru_cache(maxsize=1)
-def native():
-    folder = OUT / 'native'
+@lru_cache(maxsize=2)
+def native(round_id='REBUILD195'):
+    if round_id not in ('REBUILD195','REBUILD196'):
+        raise ValueError(round_id)
+    folder = OUT.parent / round_id / 'native'
     folder.mkdir(parents=True, exist_ok=True)
     zig = OUT.parent / 'REBUILD173/toolchain/ziglang/zig.exe'
     cmd = [str(zig), 'c++'] if zig.is_file() else [os.getenv("CXX") or shutil.which("g++") or "c++"]
@@ -66,7 +68,7 @@ def validate(spec, x):
     return np.ascontiguousarray(a,dtype=np.uint8)
 
 
-def payload(s):
+def payload(s, r1_stream=False, lookahead=False):
     n = s['nodes']
     if [i for c in s['chains'] for i in c] != list(range(22)) or len(s['chains']) != 8 or not all(s['chains']):
         raise ValueError('invalid chains')
@@ -81,7 +83,7 @@ def payload(s):
     vals = [s[k] for k in ('upload','download','terminal_rtt','local_read')]+[len(s['links'])]+s['links']
     if not np.all(np.isfinite(vals)) or min(vals)<=0:
         raise ValueError('invalid rates')
-    values.extend(vals)
+    values.extend(vals[:5]+[int(r1_stream),int(lookahead)]+vals[5:])
     for row in s['paths']:
         for p in row:
             values.extend([len(p),*p])
@@ -90,8 +92,9 @@ def payload(s):
 
 class World:
     """step(X) for an external D call, step(None) for T hold. Select S per stage."""
-    def __init__(self, spec, seed, scheduler=None):
-        self.spec, self.lib = spec, native()
+    def __init__(self, spec, seed, scheduler=None, *, lookahead=False, r1_stream=False,
+                 round_id='REBUILD195'):
+        self.spec, self.lib = spec, native(round_id)
         self.failed = None
         self.closed = self.finished = self.initialized = False
 
@@ -105,7 +108,7 @@ class World:
                 self.failed = exc
                 return -1
         self.fn = SELECT(select) if scheduler is not None else None
-        v = payload(spec)
+        v = payload(spec,r1_stream,lookahead)
         n = spec['nodes']
         self.ptr = self.lib.open195(n,seed,v.ctypes.data,len(v),self.fn)
         if not self.ptr:

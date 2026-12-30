@@ -233,7 +233,10 @@ inline double solve(const std::vector<std::vector<int>>& paths,
     a.base.resize(n);
     double best = inf;
     bool dropped = false;
-    for (int iter = 0; iter < 192; ++iter) {
+    // Preserve the original search up to its stopping point. When a rare
+    // near-degenerate active set misses the registered 1e-7 certificate,
+    // continue improving the same dual instead of accepting a loose bound.
+    for (int iter = 0; iter < 32768; ++iter) {
         // Re-solve on the reduced active set before allowing a just-dropped
         // row to acquire another tiny price and limit every Newton step.
         if (!dropped) for (int j : a.order) detail::coordinate(a, a.links[j], paths);
@@ -276,7 +279,7 @@ inline double solve(const std::vector<std::vector<int>>& paths,
             best = gap;
             for (int i = 0; i < n; ++i) rates[i] = a.x[i] * a.scale[i];
         }
-        if (best <= 1e-10) break;
+        if (best <= 1e-10 || (iter >= 191 && best <= 1e-7)) break;
         if (iter >= 1) detail::accelerate(a, paths, dropped);
     }
     return best;

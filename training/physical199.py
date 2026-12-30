@@ -123,16 +123,21 @@ def save(path,info):
             if n==9:raise
             sleep(min(.005 * 2**n, .5))
 
-def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None):
+def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,profile='base'):
     start=perf_counter()
     sha=sha or revision()
     out.mkdir(exist_ok=True,parents=True)
     stem=out/f'{seed}_{name}'
     if stem.with_suffix('.json').exists():raise FileExistsError(stem)
     path=ROOT/dll
-    w=make(seed,int(np.ceil(seconds/86400)))
+    factory=make
+    if profile=='delivery':
+        from simulation.products199 import make as factory
+    elif profile!='base':
+        raise ValueError(profile)
+    w=factory(seed,int(np.ceil(seconds/86400)))
     h=Engine(w,seed*29+17,path)
-    info=dict(seed=seed,arm=name,cold=cold,sha=sha,seconds=seconds,
+    info=dict(seed=seed,arm=name,profile=profile,cold=cold,sha=sha,seconds=seconds,
               dll=hashlib.sha256(path.read_bytes()).hexdigest(),n=len(w['ram']))
     xs=[];series={k:[] for k in h.rec if k!='hist'}
     last=np.zeros_like(w['demand'][0])
@@ -154,7 +159,7 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None):
                 h.run(x if slot==t else None,until,warm=not cold and not slot,drain=until==seconds)
                 if until<t1 and (not t or until%3600==0):
                     save(stem.with_suffix('.progress'),dict(info,progress=until,wall_s=perf_counter()-start,
-                        arrivals=int(h.rec['stats'][:,0].sum()),open=h.rec['meta'][1],peak=h.rec['meta'][2],
+                        arrivals=int(h.rec['stats'][:,0].sum()),done=int(h.rec['stats'][:,1].sum()),open=h.rec['meta'][1],peak=h.rec['meta'][2],
                         area_ms=h.rec['meta'][0]*1000/max(1,h.rec['stats'][:,0].sum()),gap=h.rec['meta'][9]))
             elapsed_events+=perf_counter()-before
             for k in series:series[k].append(h.rec[k].copy())
@@ -191,10 +196,11 @@ def main(argv=None):
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--cold',action='store_true')
     p.add_argument('--dll',default='physical199.dll')
+    p.add_argument('--profile',choices=('base','delivery'),default='base')
     a=p.parse_args(argv)
     assert Path(a.label).name==a.label and a.seconds>0
     rev=revision()
-    todo=[(s,arm,a.seconds,ROOT/a.label,a.cold,a.dll,rev) for s in a.seeds for arm in a.arms]
+    todo=[(s,arm,a.seconds,ROOT/a.label,a.cold,a.dll,rev,a.profile) for s in a.seeds for arm in a.arms]
     if a.jobs==1:
         for job in todo:worker(job)
     else:

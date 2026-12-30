@@ -86,8 +86,16 @@ def audit(base, w, seed, arm, source):
     drain = max(0., m[-1,18]-seconds)
     require(ms["time"]>=seconds and drain == j["meta"]["drain_s"], "drain time")
     require(ms["gap_exceeds"]==0 and ms["max_gap"]<=1e-7, "KKT tolerance")
-    close(a["offered"]-a["served"], a["backlog"], "in-flight CPU", 5e-6)
-    stable = ms["boundary"] <= 10000 and drain <= 900
+    stock = np.abs(a["offered"] - a["served"] - a["backlog"])
+    stock_rel = np.max(stock / np.maximum(1., a["offered"]))
+    require(stock_rel <= 1e-7, "CPU conservation at a host and checkpoint")
+    if j["sha"] == "d7d02844ce93b357518d1353d8c8ed10f26887c0":
+        require((m[:,21:25] >= 0).all() and (np.diff(m[:,21:25], axis=0)>=0).all(),
+                "completion rounding unaccounted")
+        require(m[-1,22] < 2e-7 and m[-1,24] < 2e-5, "large event residue")
+        for k, i in enumerate(("cpu_round_sum", "cpu_round_max", "wire_round_sum", "wire_round_max")):
+            require(j["meta"][i] == m[-1,21+k], "rounding trace")
+    stable = bool(ms["boundary"] <= 10000 and drain <= 900)
     require(stable == j["stable"], "stability flag")
     require((hist >= 0).all() and (hist == np.floor(hist)).all(), "histogram bins")
     exact(hist.sum(), count, "histogram size")
@@ -101,6 +109,10 @@ def audit(base, w, seed, arm, source):
           [A[STAT.index(key)]*1000./count for key in PARTS], "JSON delay components")
     require((last[:, 23] <= last[:, 2]+1e-6).all(), "physical floor exceeds cost")
     checks = {
+        "stock_max_relative_to_work":float(stock_rel),
+        "stock_max_abs_core_s":float(stock.max()),
+        "cpu_completion_residue_core_s":float(m[-1,21]),
+        "wire_completion_residue_mib":float(m[-1,23]),
         "decomposition": close(last[:, 2], last[:, 3:7].sum(1), "time"),
         "wire": close(last[:, 5], last[:, 19:22].sum(1), "path"),
         "integral": close(A[2], ms["area"], "area"),

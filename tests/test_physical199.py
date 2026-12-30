@@ -45,5 +45,39 @@ def test_system():
     for k in a: np.testing.assert_array_equal(a[k],f[k])
     print("PASS prefix, legality, accounting, clock segmentation, upload invariance, isolation",a['seen'].sum())
 
+def test_live_redeployment():
+    """An extreme legal cutover with no common target elements, not a score."""
+    seed=1993002
+    w=make(seed,1)
+    old=np.eye(22,len(w['ram']),dtype=np.int32)
+    new=np.roll(old,1,axis=1)
+    assert not (old & new).any()
+    def once(switch):
+        h=Engine(w,seed*29+17)
+        try:
+            t=h.run(old,.50,warm=True)
+            assert t['meta'][1]>0 and t['visits'].sum()>0
+            before=t['visits'].copy()
+            if switch:
+                t=h.run(new,.50)
+                assert t['meta'][5]==22 and t['meta'][16]>0
+                assert np.array_equal(t['visits'],before)
+            t=h.run(None,1.,drain=True)
+            info=summary(t,1.,w)
+            assert info['meta']['numeric_pass'] and info['meta']['open']==0
+            assert t['meta'][11]==22*(1+switch)
+            assert np.array_equal(t['target'],new if switch else old)
+            if switch:
+                assert np.array_equal(t['visits'][old>0],before[old>0])
+                assert info['ms']['wait']>0 and t['visits'][new>0].sum()>0
+            return t
+        finally:
+            h.close()
+    a,b=once(False),once(True)
+    np.testing.assert_array_equal(a['meta'][6:8],b['meta'][6:8])
+    np.testing.assert_array_equal(a['seen'],b['seen'])
+    np.testing.assert_array_equal(a['stats'][:,3],b['stats'][:,3])
+
 if __name__=="__main__":
     test_system()
+    test_live_redeployment()

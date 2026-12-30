@@ -36,16 +36,19 @@ def _upload_msec(mib):
     return 8. + mib * 2**20 * 8 / 1000. * (np.log(3.) / 80.)
 
 
-def audit(seed):
-    w = make(seed, 14)
+def audit(seed, factory=make):
+    w = factory(seed, 14)
     n = len(w["ram"])
     m = len(w["nominal_bw"])
     off, biz = w["offset"], w["biz"]
     duration = 14 * DAY
     assert w["demand"].shape == (14 * 96, n, 8)
     assert w["bw"].shape == (14 * 288, m)
-    assert np.allclose([w["ref_work"].sum(), w["ref_s"].sum(), w["ref_r"].sum()],
-                       [5.232, 1262.25, 193.5])
+    assert np.isclose(w["ref_work"].sum(),5.232)
+    if factory is make:
+        assert np.allclose([w["ref_s"].sum(), w["ref_r"].sum()],[1262.25, 193.5])
+    assert np.allclose(w["ref_r"]*w["scale"][biz],w["r"])
+    assert np.allclose(w["ref_s"]*w["scale"][biz],w["s"])
     assert np.array_equal(biz, np.repeat(np.arange(8), np.diff(off)))
     assert n >= len(biz) and w["s"].max() <= w["ssd"].min() and w["r"].max() <= w["ram"].min()
     assert np.allclose(w["routes"][:, :, 2*n:-1] @ w["edge_km"] * 5.e-6, w["prop"])
@@ -132,8 +135,7 @@ def audit(seed):
     first = np.zeros(len(biz), dtype=bool)
     first[off[:-1]] = True
     cheap = (w["ref_r"] <= 4) & (w["ref_s"] <= 4)
-    # Descriptive post-screen only: identify the complete chains with
-    # large aggregate CPU and traffic shares that fit every host individually.
+    # Same three services in the matched tests, regardless of their new size.
     bgh = np.isin(biz, [1, 6, 7])
     groups = dict(all_stages=footprint(np.ones(len(biz), bool)),
                   first=footprint(first), prefix=footprint(inter), cheap=footprint(cheap),
@@ -174,10 +176,10 @@ def audit(seed):
                 hardware=hardware, transactions=transactions, mean_demand=rate_zb)
 
 
-def main():
-    dest = Path("runs/results/REBUILD199/supply")
+def main(factory=make, label="supply"):
+    dest = Path("runs/results/REBUILD199") / label
     dest.mkdir(parents=True, exist_ok=True)
-    rows = [audit(seed) for seed in SEEDS]
+    rows = [audit(seed,factory) for seed in SEEDS]
     def save(name, data):
         (dest / name).write_text(json.dumps(data, default=_native, ensure_ascii=False,
                                             allow_nan=False, indent=2) + "\n", encoding="utf-8")

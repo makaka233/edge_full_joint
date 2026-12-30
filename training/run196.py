@@ -28,7 +28,9 @@ def evaluate(folder, case):
     t = time.perf_counter()
     try:
         with World(s,seed,lookahead=horizon,r1_stream=source=='legacy',round_id='REBUILD196') as w:
-            rows = [w.step(x)]
+            rows = [w.step(x,seconds=900 if span=='frame' else STEP)]
+            if span=='frame':
+                span=1
             for _ in range(1,span):
                 rows.append(w.step())
             rows.append(w.settle())
@@ -71,6 +73,13 @@ def scenarios(panel, count, first):
 def cases(args,folder):
     for s,seed,source in scenarios(args.panel,args.systems,args.first):
         write(folder/f"env_{s['seed']}.json",s)
+        if args.panel=='moves':
+            from training.moves196 import changes
+            for label,x,meta in changes(s):
+                if label.endswith('_00'):
+                    write(folder/f"choice_{s['seed']}_{label}.json",meta)
+                yield s,seed,source,False,label,x,'frame'
+            continue
         for family in args.families:
             for kind in args.signals:
                 x=control(s,family,kind=='rank',flat=kind=='flat')
@@ -101,7 +110,7 @@ def check(data):
 def main(argv):
     p=argparse.ArgumentParser()
     p.add_argument('--name',required=True)
-    p.add_argument('--panel',choices=['r1','cross','modern','holdout'],required=True)
+    p.add_argument('--panel',choices=['r1','cross','modern','holdout','moves'],required=True)
     p.add_argument('--first',type=int,default=195010)
     p.add_argument('--systems',type=int,default=8)
     p.add_argument('--workers',type=int,default=4)
@@ -110,6 +119,12 @@ def main(argv):
     p.add_argument('--signals',nargs='+',choices=['rank','true','flat'],default=['rank','true'])
     p.add_argument('--horizons',nargs='+',type=int,choices=[0,1],default=[0,1])
     a=p.parse_args(argv)
+    if a.panel=='moves':
+        if a.steps!=1:
+            p.error('moves is a single 900 s frame with drain')
+        a.families=['adjacent','identity']
+        a.signals=['physical']
+        a.horizons=[0]
     if not a.name.replace('_','').isalnum() or min(a.steps,a.systems,a.workers)<1:
         p.error('bad arguments')
     if a.panel in ('r1','cross') and a.systems>8:

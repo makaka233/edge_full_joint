@@ -33,12 +33,14 @@ struct Engine{
     double preMB=0;
     long long preInstall=0;
     std::ifstream external;
-    // If all in-flight payloads converge on one host it must still have space.
-    // A deliberately conservative lossless admission check. Raw requests wait
-    // on the persistent ingress log after upload. Report its activation.
-    std::deque<Job*> spool;
-    double reserved=0,peakCredit=0;
-    Real ingress,credit;
+    // A producer retains its output locally until the selected receiver can
+    // reserve a staging buffer. Before stage 0 the producer is the gateway.
+    struct Pending{Job* q;int dest;};
+    std::vector<std::array<std::deque<Pending>,3>> spool;
+    std::vector<int> wake;
+    std::vector<bool> marked;
+    Real ingress,reserved;
+    double peakCredit=0,largest=0;
     long double blockedArea=0;
     long long delayed=0;
     std::vector<std::vector<Instance>> ins;
@@ -66,9 +68,12 @@ struct Engine{
         suffix(n,Rows(I,Real(n))),category(I),end(w.frames*step),prefix(p){
         check(log.good()&&decisions.good(),"cannot write evidence");sink.assign(n,0.);
         if(mode=="replay")external.open(prefix+".matrix");
-        ingress.assign(n,0);credit=v.in;
-        for(int b=0;b<B;b++)for(int i=first[b];i+1<first[b+1];i++)
-            credit[b]=std::max(credit[b],v.out[i]);
+        ingress.assign(n,0);reserved.assign(n,0);
+        spool.resize(n);marked.assign(n,false);
+        for(double size:v.in)largest=std::max(largest,size);
+        for(double size:v.out)largest=std::max(largest,size);
+        largest=std::max(largest,w.archive);
+        check(3*largest<8192*Mi,"insufficient forwarding space");
         for(int b=0;b<B;b++) for(int i=first[b];i<first[b+1];i++)category[i]=b;
         log<<std::setprecision(14);decisions<<std::setprecision(14);
     }
@@ -124,10 +129,6 @@ struct Engine{
         auto& a=ins[j][i];
         if(!a.ready){a.queue.push_back(q);queueDisk[j]+=payload(q)/Mi;audit(j);return;}
         st.boot+=now-q->since;q->since=now;
-        if(i==15&&!q->read){
-            q->read=true;tileReads++;ioMB+=w.tile;
-            send({q,j,i,false,1},{w.readIO[j]},w.tile);return;
-        }
         if(!backlog[j].empty()||buffer[j]+v.scratch[i]+payload(q)/Mi>2048.){
             backlog[j].push_back(q);waitingWork[j]+=v.cpu[i][j]*q->scale;
             queueDisk[j]+=payload(q)/Mi;waitingPeak=std::max(waitingPeak,int(backlog[j].size()));audit(j);return;
@@ -136,10 +137,17 @@ struct Engine{
     }
     void enter(Job*q){
         int j=q->j,i=q->i;
+        if(!q->read)buffer[j]+=v.scratch[i]+payload(q)/Mi;
+        audit(j);
+        if(i==15&&!q->read){
+            st.cpu+=now-q->since;q->since=now;
+            q->read=true;tileReads++;ioMB+=w.tile;
+            send({q,j,i,false,1},{w.readIO[j]},w.tile);return;
+        }
         auto& h=host[j];h.tick(now,calcUsed[j]);
         double work=v.cpu[i][j]*q->scale;calc[j]+=work;
         h.backlog+=work;h.q.push_back(q);h.w.push_back(work);
-        buffer[j]+=v.scratch[i]+payload(q)/Mi; audit(j);
+        q->read=false;
         cpuSolve(j);st.jobs++;
     }
     double payload(Job*q)const{
@@ -187,7 +195,7 @@ struct Engine{
             a.queue.clear();advance(f.j);
         }else if(f.io){
             Job* q=f.q;ioArea+=now-q->since;q->since=now;
-            if(f.io==1)run(q);
+            if(f.io==1)enter(q);
             else {
                 alarm(q,now+v.lat[f.j][q->entry],2);
             }
@@ -245,7 +253,6 @@ struct Engine{
         const double t=now-q->time;
         st.total+=t;st.cost[q->b]+=t;st.served[q->b]++;st.done++;
         st.longest=std::max(st.longest,t);st.samples.push_back(t);
-        reserved-=credit[q->b];
         st.over+=(t>1);occupancy--;delete q;
     }
     void dispatch(Job*q){
@@ -256,6 +263,39 @@ struct Engine{
         if(!last){
             auto& a=ins[k][q->i];check(a.wanted,"S outside X");a.pins++;a.lru=now;
             st.chosen++;hashadd(st.assigned,q->id*65537+q->i*256+k);
+        }
+        q->since=now;
+        if(last){relinquish(q);forward(q,k);return;}
+        int depth=q->i-first[q->b];
+        if(!spool[k][depth].empty()||!fits(q,k))spool[k][depth].push_back({q,k});
+        else forward(q,k);
+    }
+    void relinquish(Job*q){
+        int j=q->reserved_at;
+        if(j>=0){
+            reserved[j]-=q->reserved_mb;q->reserved_at=-1;q->reserved_mb=0;
+            if(!marked[j]&&(!spool[j][0].empty()||!spool[j][1].empty()||!spool[j][2].empty())){
+                marked[j]=true;wake.push_back(j);
+            }
+        }else ingress[q->entry]-=v.in[q->b];
+    }
+    double needed(Job*q)const{
+        return std::max(payload(q),q->i==21?w.archive:v.out[q->i]);
+    }
+    bool fits(Job*q,int k)const{
+        // Leave a single packet-equivalent object for each deeper stage.
+        // All remaining bytes are pooled and there is no task-count cap.
+        double headroom=(2-(q->i-first[q->b]))*largest;
+        return reserved[k]+needed(q)-(q->reserved_at==k?q->reserved_mb:0.)+headroom<=8192*Mi;
+    }
+    void forward(Job*q,int k){
+        const int prev=q->j;bool last=q->i==first[q->b+1];
+        if(!last){
+            blockedArea+=now-q->since;delayed+=now>q->since;
+            relinquish(q);
+            q->reserved_at=k;q->reserved_mb=needed(q);reserved[k]+=q->reserved_mb;
+            peakCredit=std::max(peakCredit,reserved[k]);
+            check(reserved[k]<=8192*Mi+1.e-6,"staging credit");
         }
         q->j=k;q->since=now;
         if(k==prev){if(last)finish(q);else run(q);return;}
@@ -289,7 +329,7 @@ struct Engine{
             hashadd(st.uploaded,q->id);hashadd(st.uploaded,uint64_t(now*1.e8));
             ingress[q->entry]+=v.in[q->b];
             check(ingress[q->entry]+sink[q->entry]<=1920000,"ingress journal capacity");
-            spool.push_back(q);
+            dispatch(q);
         }else if(a.type==2){
             ioArea+=now-q->since;commits++;sink[q->entry]+=w.archive;
             check(sink[q->entry]+ingress[q->entry]<=1920000,"archive sink capacity");
@@ -300,14 +340,16 @@ struct Engine{
         }
     }
     void release(){
-        while(!spool.empty()){
-            auto q=spool.front();
-            if(reserved+credit[q->b]>8192*Mi)break;
-            spool.pop_front();reserved+=credit[q->b];
-            peakCredit=std::max(peakCredit,reserved);
-            ingress[q->entry]-=v.in[q->b];
-            blockedArea+=now-q->upload;delayed+=now>q->upload;
-            dispatch(q);
+        while(!wake.empty()){
+            int j=wake.back();wake.pop_back();
+            for(int level=2;level>=0;--level){
+                auto& lane=spool[j][level];
+                while(!lane.empty()&&fits(lane.front().q,j)){
+                    auto item=lane.front();lane.pop_front();
+                    forward(item.q,item.dest);
+                }
+            }
+            marked[j]=false;
         }
     }
 
@@ -382,6 +424,10 @@ struct Engine{
         long long expected=0;
         for(int b=0;b<B;b++)expected+=(first[b+1]-first[b])*st.counts[b];
         check(st.done==st.created&&st.served==st.counts&&occupancy==0&&st.jobs==expected&&st.chosen==expected,"request ledger");
+        for(int j=0;j<n;++j){
+            check(std::abs(ingress[j])<1.e-4&&std::abs(reserved[j])<1.e-4&&
+                  std::abs(queueDisk[j])<1.e-4&&std::abs(buffer[j])<1.e-4,"residual staging");
+        }
         check(st.done>0,"no requests");
         double aErr=std::abs(double(st.area-st.total))/std::max(1.,double(st.total));
         check(commits==st.counts[7]&&tileReads==st.counts[5],"I/O count");
@@ -434,7 +480,7 @@ struct Engine{
             check(t>=now,"negative time");st.area+=(t-now)*occupancy;now=t;
             if(ev==0)boundary();else if(ev==1)generate();else if(ev==2)finishNet();
             else if(ev==3)signal();else finishCPU(idx);
-            if(!spool.empty())release();
+            if(!wake.empty())release();
         }
         result(std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count(),prep);
     }

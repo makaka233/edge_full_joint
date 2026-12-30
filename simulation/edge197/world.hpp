@@ -86,6 +86,8 @@ struct Job {
     uint64_t id;
     double time,upload,scale,since,base;
     bool read=false;
+    int reserved_at=-1;
+    double reserved_mb=0;
 };
 struct Instance {
     bool resident=false,loading=false,ready=false,wanted=false,cached=false;

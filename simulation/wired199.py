@@ -31,7 +31,7 @@ def one(folder, seed, arm, w, label):
         rx=d['sent'][-1,n:n*2].sum()-d['sent'][-1,-1]
         tx=d['sent'][-1,:n].sum()
     assert np.isclose(tx,a[9],rtol=1e-7) and np.isclose(rx,a[9],rtol=1e-7)
-    if label in ('delivery','exit','exit_long','delivery_long'):
+    if label != 'port':
         peer=ROOT/'port'/path.with_suffix('.npz').name
         with np.load(peer) as ref:
             np.testing.assert_array_equal(hash_trace,ref['meta'][:len(x),6:8])
@@ -51,7 +51,8 @@ def one(folder, seed, arm, w, label):
         traffic=float(a[9]),internal=float(a[10]),sent=float(a[12]),
         visited_edges=int(a[14]-a[0]),remote=int(a[13]),forced=sum(diffs),
         broken=sum(separate),whole_site=sum(served),
-        by_b=z[:,[0,2,5,19,20,21,10,12,13]].tolist(),stable=j['stable'])
+        by_b=z[:,[0,2,5,19,20,21,10,12,13]].tolist(),stable=j['stable'],
+        numeric_pass=bool(j['meta']['numeric_pass'] and j['gap']<=1.e-7))
 
 
 def pool(rows):
@@ -64,8 +65,10 @@ def pool(rows):
         stage=ms('stage_wire'),result=ms('result'),ingress=ms('ingress'),
         shared_minus_start=ms('wire')-ms('solo_wire'),compute=ms('compute'),
         installed_wait=ms('before_ready'),air=ms('upload'),unstable=sum(not r['stable'] for r in rows),
+        mean_pass=bool(200<=ms('cost')<=400),wire_pass=bool(.15<=total('wire')/total('cost')<=.40),
+        numerical_pass=all(r['numeric_pass'] for r in rows),
         all_checks=bool(200<=ms('cost')<=400 and .15<=total('wire')/total('cost')<=.40
-                        and all(r['stable'] for r in rows)),
+                        and all(r['stable'] and r['numeric_pass'] for r in rows)),
         actual_mib=total('traffic')/n, intermediate_mib=total('internal')/n,
         remote_mib=total('sent')/n,remote_fraction=total('sent')/total('internal'),
         remote_edges=total('remote')/total('visited_edges'),
@@ -79,24 +82,29 @@ def pool(rows):
 
 def main():
     ap=argparse.ArgumentParser()
-    ap.add_argument('--label',choices=['port','delivery','delivery_long','exit','exit_long'],required=True)
+    ap.add_argument('--label',choices=['port','delivery','delivery_long','exit','exit_long','route','route_long'],required=True)
     label=ap.parse_args().label
     folder=ROOT/label
     comparison=read(folder/'comparison.json')
     assert comparison['complete'] and tuple(comparison['seeds'])==MAIN
     ((sha,dll,seconds,cold),)=comparison['versions']
-    assert not cold and seconds==(86400 if label in ('delivery','exit') else 14*86400)
-    binary='exit199.dll' if label.startswith('exit') else 'physical199.dll'
+    assert not cold and seconds==(86400 if label in ('delivery','exit','route') else 14*86400)
+    binary={'exit':'exit199.dll','route':'route199.dll'}.get(label.split('_')[0],'physical199.dll')
     assert sha256((ROOT/binary).read_bytes()).hexdigest()==dll
     groups={}
     best={}
+    stable_best={}
     for seed in MAIN:
         w=(base if label=='port' else delivery)(seed,1)
         items={arm:one(folder,seed,arm,w,label) for arm in ARMS}
         best[seed]=min(SIMPLE,key=lambda k:items[k]['cost'])
+        stable_best[seed]=min((k for k in SIMPLE if items[k]['stable']),
+                              key=lambda k:items[k]['cost'],default=None)
         groups[seed]=items
     table={arm:pool([g[arm] for g in groups.values()]) for arm in ARMS}
     table['oracle']=pool([g[best[s]] for s,g in groups.items()])
+    if all(stable_best.values()):
+        table['stable_oracle']=pool([g[stable_best[s]] for s,g in groups.items()])
     gains={}
     for arm in ('joint','dynamic'):
         gains[arm]={k:table['oracle'][k]-table[arm][k] for k in
@@ -104,11 +112,13 @@ def main():
     for k,v in table.items():
         print(k,' '.join(f'{v[a]:.5g}' for a in ('ms','share','wired','stage','result','compute','remote_fraction','unstable')))
     out=dict(version=sha,dll=dll,seconds=seconds,label=label,table=table,oracle=best,
+        stable_oracle=stable_best,engineering_pass=comparison['engineering_pass'],
         ms_saved_vs_best_simple=gains,groups=groups,notes=[
           'The best simple comparator is retrospective. All requests and systems included.',
           'Conditional visit bounds fix actual placement marginals. They do not bound a different scheduler.',
           'Wired includes input to first stage, inter-stage and return to ingress. No wireless or deployment waiting.',
-          'The three physical checks exclude the separate relative-gain test.'])
+          'Both retrospective benchmarks are listed if each system has a stable simple strategy.',
+          'The physical and numerical checks exclude the separate relative-gain test.'])
     (folder/'wire.json').write_text(json.dumps(out,indent=1,allow_nan=False),encoding='utf8')
 
 

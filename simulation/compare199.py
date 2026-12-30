@@ -85,7 +85,10 @@ def audit(base, w, seed, arm, source):
             ms["ready"] == ms["requested"], "not drained")
     drain = max(0., m[-1,18]-seconds)
     require(ms["time"]>=seconds and drain == j["meta"]["drain_s"], "drain time")
-    require(ms["gap_exceeds"]==0 and ms["max_gap"]<=1e-7, "KKT tolerance")
+    # Keep the completed physical measurements visible on a solver miss.
+    # Eligibility is a separate hard gate; never silently replace this row.
+    require((ms["gap_exceeds"]==0) == (ms["max_gap"]<=1e-7), "KKT counter")
+    require(j['meta']['numeric_pass']==(ms['gap_exceeds']==0), "KKT pass flag")
     stock = np.abs(a["offered"] - a["served"] - a["backlog"])
     stock_rel = np.max(stock / np.maximum(1., a["offered"]))
     require(stock_rel <= 1e-7, "CPU conservation at a host and checkpoint")
@@ -93,8 +96,9 @@ def audit(base, w, seed, arm, source):
         require((m[:,21:25] >= 0).all() and (np.diff(m[:,21:25], axis=0)>=0).all(),
                 "completion rounding unaccounted")
         require(m[-1,22] < 2e-7 and m[-1,24] < 2e-5, "large event residue")
-        for k, i in enumerate(("cpu_round_sum", "cpu_round_max", "wire_round_sum", "wire_round_max")):
-            require(j["meta"][i] == m[-1,21+k], "rounding trace")
+        for column, i in enumerate(("cpu_round_sum", "cpu_round_max", "wire_round_sum", "wire_round_max")):
+            require(j["meta"][i] == m[-1,21+column], "rounding trace")
+    require(k == len(x), "deployment interval count")
     stable = bool(ms["boundary"] <= 10000 and drain <= 900)
     require(stable == j["stable"], "stability flag")
     require((hist >= 0).all() and (hist == np.floor(hist)).all(), "histogram bins")
@@ -319,7 +323,9 @@ def report(path, seeds=None):
         errors["version"] = "mixed source SHA, DLL hash, duration or cold mode"
     if len(set(v["profile"] for v in details.values()))>1:
         errors["profile"] = "mixed transaction definitions"
+    misses = {name:v["gap"] for name,v in details.items() if v["exceeds"] or v["gap"]>1e-7}
     result = dict(
+        numeric_failures=misses, engineering_pass=not errors and not missing and not misses,
         seeds=seeds, versions=sorted(versions), complete_systems=list(records),
         complete=not errors and not missing, pending_files_present=missing, invalid=errors,
         scope="all requested systems" if not missing and not errors else "incomplete panel",
@@ -357,6 +363,8 @@ def main():
     for k, v in result["all_arms"].items():
         if v:
             print(k, v["requests"], round(v["delay_ms"], 4), "ms; unstable", v["unstable"])
+    if result["numeric_failures"]:
+        raise SystemExit("DESCRIPTIVE ONLY. KKT threshold violation: "+str(result["numeric_failures"]))
 
 
 if __name__ == "__main__":

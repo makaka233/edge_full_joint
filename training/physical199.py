@@ -136,6 +136,11 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
     elif profile!='base':
         raise ValueError(profile)
     w=factory(seed,int(np.ceil(seconds/86400)))
+    challenge=name in ('balance','plus')
+    if challenge:
+        from simulation.capacity199 import balanced
+        if profile!='delivery' or seconds!=86400 or cold or dll not in ('exit199.dll','route199.dll'):
+            raise ValueError('unregistered challenge setting')
     h=Engine(w,seed*29+17,path)
     info=dict(seed=seed,arm=name,profile=profile,cold=cold,sha=sha,seconds=seconds,
               dll=hashlib.sha256(path.read_bytes()).hexdigest(),n=len(w['ram']))
@@ -149,12 +154,18 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
             last[:]=h.rec['seen']
             before=perf_counter()
             obs=observation(w,t,h,hist)
-            if not h.rec['meta'][5]:
+            if challenge:
+                if x is None:x=balanced(obs,split=name=='plus')
+            elif not h.rec['meta'][5]:
                 x=choose(name,obs,x)
             xs.append(x.copy())
             elapsed_d+=perf_counter()-before
             before=perf_counter()
             for slot in range(t,t1,900):
+                if challenge and slot and perf_counter()-start>=1800:
+                    info.update(stopped_at=slot,open=float(h.rec['meta'][1]),area_s=float(h.rec['meta'][0]))
+                    np.savez_compressed(stem.with_suffix('.unfinished.npz'),x=xs,**h.rec)
+                    raise TimeoutError('Supplementary diagnostic budget exceeded before drainage')
                 until=min(slot+900,t1)
                 h.run(x if slot==t else None,until,warm=not cold and not slot,drain=until==seconds)
                 if until<t1 and (not t or until%3600==0):
@@ -192,7 +203,7 @@ def main(argv=None):
     p.add_argument('--label',required=True)
     p.add_argument('--seconds',type=int,default=14*86400)
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=POLICIES,default=POLICIES)
+    p.add_argument('--arms',nargs='+',choices=POLICIES+('balance','plus'),default=POLICIES)
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--cold',action='store_true')
     p.add_argument('--dll',default='physical199.dll')

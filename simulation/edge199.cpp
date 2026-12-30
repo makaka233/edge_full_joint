@@ -53,7 +53,7 @@ struct Sim{
     const double *ram,*ssd,*cp,*bw,*prop,*demand,*r,*s,*p,*work,*data,*inputs;
     const int* off;
     vector<vector<int>> paths;
-    vector<double> capacity,inv,tail,tailProp,used,rateVec,demVec;
+    vector<double> capacity,inv,tail,used,rateVec,demVec;
     vector<int> component;
     vector<unsigned char> tags,visited;
     vector<double> sq,edgeSum,outSum;
@@ -77,7 +77,7 @@ struct Sim{
       cp((double*)a[2]),bw((double*)a[3]),prop((double*)a[4]),demand((double*)a[5]),
       r((double*)a[6]),s((double*)a[7]),p((double*)a[8]),work((double*)a[9]),
       data((double*)a[10]),inputs((double*)a[11]),off((int*)a[12]),
-      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n*n),tailProp(ST*n*n),used(m),tags(m),edgeSum(m),outSum(3*n),
+      paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n),used(m),tags(m),edgeSum(m),outSum(4*m),
       hosts(n),target(ST*n),ref(ST*n),ready(ST*n),loading(ST*n),rng{seed},
       dist(n*8),seen(n*8),offered(n),serviced(n),traffic(m),sent(m),visits(ST*n) {
         auto z=(int*)a[13];
@@ -94,28 +94,10 @@ struct Sim{
             inv[k]=paths[k].empty()?0:1/a;
         }
     }
-    // For each remaining chain and destination, dynamic programming with
-    // current no-contention costs. Never reads the future of the arrival tape.
     void refresh(int b){
         for(int i=off[b];i<off[b+1];++i){
             copies[i].clear();
             for(int j=0;j<n;++j)if(target[i*n+j]&&ready[i*n+j])copies[i].push_back(j);
-        }
-        for(int i=off[b+1]-1;i>=off[b];--i)for(int j:copies[i]){
-            double* dst=&tail[(i*n+j)*n];
-            double* pp=&tailProp[(i*n+j)*n];
-            fill(pp,pp+n,0.);
-            if(i==off[b+1]-1){
-                for(int h=0;h<n;++h){pp[h]=prop[j*n+h];dst[h]=inv[j*n+h]*data[i]+pp[h];}
-            }else{
-                fill(dst,dst+n,INF);
-                for(int k:copies[i+1]){
-                    double c=inv[j*n+k]*data[i]+prop[j*n+k]+work[(i+1)*n+k]/min(p[i+1],cpu()[k]);
-                    auto row=&tail[((i+1)*n+k)*n];
-                    for(int h=0;h<n;++h)if(c+row[h]<dst[h]){dst[h]=c+row[h];pp[h]=prop[j*n+k]+tailProp[((i+1)*n+k)*n+h];}
-                }
-                if(copies[i+1].empty())fill(dst,dst+n,0.);
-            }
         }
     }
     void advanceCpu(int j){
@@ -317,24 +299,16 @@ struct Sim{
         notes.push({time+prop[f.path],f.id<0?-1-f.id:f.id,f.id<0?2:1});
     }
 
-    // Account for the first departure from the proposed site, including a
-    // possible result transmission after more locally executed stages.
-    // Once the job leaves, use the original isolated suffix estimate.
-    double leave(int j,int i,int last,int h,double size,int z)const{
-        const double bytes=data[i]*size;
-        double port=(bytes+outSum[z*n+j])/capacity[j];
-        if(i==last)return j==h?0.:max(port,inv[j*n+h]*bytes)+prop[j*n+h];
-        if(copies[i+1].empty())return 0.;
-        double v=INF;
-        for(int k:copies[i+1]){
-            int next=((i+1)*n+k)*n+h;
-            double t=size*work[(i+1)*n+k]/min(cpu()[k],p[i+1]);
-            if(j==k)t+=leave(j,i+1,last,h,size,z+1);
-            else t+=max(port,inv[j*n+k]*bytes)+prop[j*n+k]
-                +tail[next]*size+tailProp[next]*(1-size);
-            v=min(v,t);
-        }
-        return v;
+    // The same online dispatcher sees active work on the full route at
+    // every stage. No reservations. Only the next action is executed.
+    double transit(int from,int to,double bytes,int layer)const{
+        if(from==to)return 0.;
+        const int path=from*n+to;
+        double t=bytes*inv[path];
+        const double* busy=outSum.data()+layer*m;
+        for(int e:paths[path])if(busy[e]>0.)
+            t=max(t,(bytes+busy[e])/capacity[e]);
+        return t+prop[path];
     }
     void choose(int id){
         auto& q=pool[id];
@@ -343,43 +317,44 @@ struct Sim{
         stats[q.k][6]+=time-q.stamp;
         int dest=-1;
         double best=INF;
-        const double x=q.size; // current work noise is unobserved
-        // The next transfer is still a forecast. Only price the output port
-        // when that port is unavoidable, using the current live transfers.
+        const double x=q.size;
         const int last=off[q.k+1]-1;
-        // Reuse each link's live backlog across all candidate paths.
+        // Layer 0 knows the incoming size, later ones use conditional means.
+        double volume[4]={q.bytes};
+        for(int z=i;z<=last;++z)volume[1+z-i]=data[z]*x;
         for(auto& f:flows){
             double left=max(0.,f.left-f.rate*(time-flowTime));
-            int source=f.path/n;
-            if(source<n)for(int z=0;z<=last-i;++z)
-                outSum[z*n+source]+=min(left,sqrt(data[i+z]*x*left));
-            double v=min(left,sqrt(q.bytes*left));
-            for(int e:paths[f.path])edgeSum[e]+=v;
-        }
-        for(int j:copies[i]){
-            int path=q.node*n+j;
-            double w=work[i*n+j]*x, cap=cpu()[j];
-            double d=max(w/p[i],(w+hosts[j].remaining(time))/cap);
-            // Only the chosen incoming edge is observed. Suffix costs use
-            // conditional mean bytes and work at current capacities.
-            int di=(i*n+j)*n+q.home;
-            double rem=tail[di]*x+tailProp[di]*(1-x);
-            if(outSum[j]>0.)rem=leave(j,i,last,q.home,x,0);
-            d+=rem;
-            if(j!=q.node){
-                double duration=q.bytes*inv[path];
-                // Estimate the current shared-route cost, without charging
-                // an entire large transfer ahead of the new request.
-                if(!flows.empty())for(int e:paths[path])
-                    duration=max(duration,(q.bytes+edgeSum[e])/capacity[e]);
-                d+=duration+prop[path];
+            for(int z=0;z<=last-i+1;++z){
+                double charge=min(left,sqrt(volume[z]*left));
+                for(int e:paths[f.path])outSum[m*z+e]+=charge;
             }
-            if(d<best){best=d;dest=j;}
         }
-        for(auto& f:flows){
-            for(int e:paths[f.path])edgeSum[e]=0;
-            if(f.path/n<n)for(int z=0;z<=last-i;++z)outSum[z*n+f.path/n]=0;
+        // Backward shortest remaining time over all currently ready copies.
+        // Recompute after each step. An empty downstream layer leaves its
+        // unknown suffix unpriced until an actual stage becomes available.
+        for(int r=last;r>=i;--r){
+            const int z=r-i;
+            for(int j:copies[r]){
+                double w=work[r*n+j]*x;
+                double base=max(w/p[r],(w+hosts[j].remaining(time))/cpu()[j]);
+                double rest=0.;
+                if(r==last)rest=transit(j,q.home,volume[z+1],z+1);
+                else if(!copies[r+1].empty()){
+                    rest=INF;
+                    for(int k:copies[r+1]){
+                        double sub=tail[(r+1)*n+k];
+                        if(sub<rest)rest=min(rest,sub+transit(j,k,volume[z+1],z+1));
+                    }
+                }
+                tail[r*n+j]=base+rest;
+                if(r==i){
+                    double eta=base+rest+transit(q.node,j,q.bytes,0);
+                    if(eta<best){best=eta;dest=j;}
+                }
+            }
         }
+        for(auto& f:flows)for(int e:paths[f.path])
+            for(int z=0;z<=last-i+1;++z)outSum[m*z+e]=0.;
         require(dest>=0,"S no valid decision");
         ++stats[q.k][14]; ++visits[i*n+dest]; ++ref[i*n+dest];
         if(dest==q.node)issue(id);else transfer(id,q.node,dest);

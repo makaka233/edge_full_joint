@@ -1,48 +1,64 @@
-# REBUILD199 reproduction
+# REBUILD199 可复现命令
 
-Run from project root. Python, NumPy and SciPy generate inputs and choose non-learning placements. The experiment uses a standalone C++17 shared library. Build products stay under runs/results/REBUILD199. Windows commands in PowerShell
+项目根目录运行，源代码及结果位于当前工作树。请在未生成同名结果的复现环境运行。已有原始记录时直接走文末只读核算。正式版本一次只运行一个标签，旧检查点、历史场景、训练数据与旧策略均不使用。本轮无模型。原始数据在 runs/results/REBUILD199，未打包外发。
 
-```powershell
-python -B -m pip install --no-compile --target runs/results/REBUILD199/compiler ziglang==0.13.0
-$base=Resolve-Path runs/results/REBUILD199; $env:ZIG_GLOBAL_CACHE_DIR="$base/zig_cache"; $env:ZIG_LOCAL_CACHE_DIR="$base/zig_local"; $env:TEMP=$base; $env:TMP=$base; & "$base/compiler/ziglang/zig.exe" c++ -O3 -std=c++17 -shared simulation/edge199.cpp -o "$base/edge199.dll"; if ($LASTEXITCODE -ne 0) {throw 'build failed'}
-$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1;
-& "$base/compiler/ziglang/zig.exe" c++ -O3 -std=c++17 tests/test_wire199.cpp -o "$base/test_wire199.exe"
-& "$base/test_wire199.exe"
-python -B -m pytest -q tests/test_physical199.py -p no:cacheprovider
-python -B -m simulation.supply199
-python -B -m training.deployment physical199 --label main --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --jobs 12
-python -B -m simulation.compare199 --label main
-```
+## 版本边界
 
-Use a fresh label per run. Each seed and arm has its own independent event process state and writes one progress file, a final json and an NPZ containing the complete sequence of placements and cumulative accounts. Keys and column definitions appear in training/physical199.py. RAM, installed sizes in GiB, traffic in MiB, work in core seconds, time in seconds. Traffic counts every link and NIC actually used, including deployment transfers. Profile and source hashes must match before pooling. No training commands.
+|版本|结果目录|范围|
+|---|---|---|
+|d4ece3d95debf2881258ad5b02f8509777d6f803|main|原始端口估计失败，部分运行，保留反例|
+|d7d02844ce93b357518d1353d8c8ed10f26887c0|port|14天基准，physical199.dll，另有首日 factor 与冷起点下界 cold_port|
+|efaed37bb3dfe09fc018e071ecc5e52404b6ad3d|delivery|完整数据交付与端口规划，physical199.dll，暴露后缀拥塞|
+|35af04daf72a88040c9eab30ab60cdb3abe71ee2|exit|同一硬件和工作负载，全本地后缀出口估价，exit199.dll|
+|761619ae41cb4c6e1047774e639d326547647a2a|precision|基准调度配合延长未通过数值迭代，单独复核|
 
-Calibration checks used 199070 through 199096 for baseline capacity logic and 1993001 through 1993003 for event throughput. smokeA,B,C preceded corrections to event grouping and reporting. Never use those in the main comparison. smokeD and the pytest regression check the local solver clocks. The strong placement scores are heuristics evaluated outside the simulation, without help from the future arrival tape. The simulator accepts every complete legal binary target, with transient old-stage references protected.
+## 复现
 
-## 正式版复核
-
-上面的 edge199.dll 和 main 对应 d4ece3d95debf2881258ad5b02f8509777d6f803 的首轮反例，不用于正式结论。下面按正式源 d7d02844ce93b357518d1353d8c8ed10f26887c0 和同目录分析工具重放。需使用新的本地结果目录，保留既有证据。命令从项目根运行。第一行仅在未安装本地编译器时需要。复现时使用归档的原版仿真与策略源和随交接提交的只读分析工具，新的构建、Git 提交和硬件可能改变二进制摘要，禁止把不同运行混合。
+在后续分析工具版本，从上表提交导出同一轮对应的数值核心到结果目录临时编译。不切换分支，不增加项目源码副本。首次准备需要 Python、NumPy、SciPy、pytest 与 Zig 0.13.0。PowerShell 脚本仅执行本地仿真。已有编译器时不需第一行。若需要复现早期失败，只按相应提交与命令重放。正式评估不依赖失败标签。二进制摘要、FMA、时钟舍入可能跨硬件有差别，必须独立汇总。物理程序记录运行时 HEAD 与被加载的 DLL 摘要，复现 HEAD 可能是含报告的新提交。
 
 ```powershell
 python -B -m pip install --no-compile --target runs/results/REBUILD199/compiler ziglang==0.13.0
-$base=Resolve-Path runs/results/REBUILD199; $env:ZIG_GLOBAL_CACHE_DIR="$base/zig_cache"; $env:ZIG_LOCAL_CACHE_DIR="$base/zig_local"; $env:TEMP=$base; $env:TMP=$base; & "$base/compiler/ziglang/zig.exe" c++ -O3 -std=c++17 -shared simulation/edge199.cpp -o "$base/physical199.dll"; if ($LASTEXITCODE -ne 0) {throw 'build failed'}
-$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1;
-& "$base/compiler/ziglang/zig.exe" c++ -O3 -std=c++17 tests/test_wire199.cpp -o "$base/test_wire199.exe"
-& "$base/test_wire199.exe"
+& ./research/REBUILD199/build.ps1
+$env:OMP_NUM_THREADS=1
+$env:OPENBLAS_NUM_THREADS=1
+$env:MKL_NUM_THREADS=1
 python -B -m pytest -q tests/test_physical199.py -p no:cacheprovider
 python -B -m simulation.supply199
 python -B -m simulation.packing199
 python -B -m simulation.cold199
 python -B -m training.deployment physical199 --label port --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --jobs 12
+python -B -m simulation.factor199 --jobs 2
+python -B -m simulation.exposure199
+python -B -m simulation.trace199
+python -B -m training.deployment physical199 --label delivery --profile delivery --seconds 86400 --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --jobs 4
+python -B -m training.deployment physical199 --label exit --dll exit199.dll --profile delivery --seconds 86400 --seeds 1994101 1994102 1994103 1994104 1994105 1994106 1994107 1994108 --jobs 4
+& ./research/REBUILD199/numeric.ps1
+```
+
+simulation.exposure199 生成 supply_delivery。第一次未按交付量规划端口的解析反例 supply_products 可调用 simulation.products199.unprovisioned 和 simulation.supply199.main(factory, 'supply_products') 单独核算。旧版 delivery 严重积压，复核 exit 无需先运行 delivery。四组 factor 是首日解释性对照，不截取未完成的长期成本。首次运行 cold199 后如需重算带 --reuse-check。
+
+并行加速辅助工具 parallel199 只适用于本机已冻结摘要，不是复现依赖。对未开始的编号向前分发相同任务，校验源与 DLL，一次独立运行先写 exit_parallel，向 exit 发布完成的同一份文件。原排队程序遇到已有结果会拒绝重复写入，即使只因 FileExistsError 返回非零，也须逐个核对 .json、.npz、.failure、版本和账本，不可把拒绝重复启动视为物理通过。复现直接运行上面的单个 exit 命令即可。
+
+## 独立核算
+
+```powershell
 python -B -m simulation.compare199 --label port
 python -B -m simulation.floor199 --label port
 python -B -m simulation.decision199
-python -B -m simulation.factor199 --jobs 2
+python -B -m simulation.wired199 --label port
 python -B -m simulation.factor199 --report
+python -B -m simulation.compare199 --label exit
+python -B -m simulation.floor199 --label exit
+python -B -m simulation.wired199 --label exit
 ```
 
-重复核算冷启动时带 --reuse-check。四组归因可与主表并行执行，但必须在主表完成后再用 --report 核对首日主表部署与上传摘要。待全部证据写完后才读取汇总。主运行期间 .progress 的 progress、open、arrivals、area_ms、peak 与 wall_s 在当前时刻计算。done、elapsed_D_s、elapsed_events_s 只在完整决策间隔处刷新。最终计数以 JSON 和 NPZ 为准。
+compare199 对缺失单元逐个列出，只汇总七组全部完成的系统。对任一网络相对原对偶间隙超过 1e−7 的情况，另将 engineering_pass 置为 false 并非零退出。保留描述性原表及独立 precision 复测，禁止静默替换。decision199 和 wired199 要求全部样本已齐。核对 SHA、时域、DLL 和生成器标签。最后的 .json 及 .npz 是正式记录，.progress 只是心跳。旧版 port 每 4h 刷新 done、elapsed_D_s 及 elapsed_events_s，其余时点的在途量以 open 为准。空档不得推算完成数或平均时延。
 
-原版反例的重现仅需首个系统、第一天的外源以及一次固定 joint 选择。在同一工作树分别构建本轮日期的旧版与新版动态库后，分别使用下列两个文件作为 dll 参数。31500 时刻为冲突检查点，不是截短主评估的规则。
+## 计量
+
+每个种子及策略独立建站，外源与部署无关。NPZ 中 x 与 target 为部署及执行目标，meta、stats、visits、served、sent、seen 等按 4 小时累计，变量顺序见 training/physical199.py。CPU 为核秒，带宽和流量为 MiB/s、MiB，安装与内存为 GiB，时间为秒。网络每份传输在每个经过的资源各计一次流量，端到端成本只计一次时间。全系统驻留积分等于所有已结清时延总和。百分位用每倍频程 128 个直方图桶报告区间。
+
+第一版 31500 秒出口诊断可用原版和修正版分别重放。主表没有这个终止条件。
 
 ```python
 from training.physical199 import Engine, ROOT, make, choose, observation
@@ -51,10 +67,8 @@ x = choose("joint", observation(w))
 for dll in ["edge199.dll", "physical199.dll"]:
     h = Engine(w, 1994101*29+17, ROOT/dll)
     try:
-        for t in range(60,31501,60):
-            r = h.run(x,t,warm=t==60)
-            if t in (30900,31440,31500):
-                print(dll,t,r['meta'][1],r['meta'][6:8],max(r['traffic']-r['sent']))
+        r = h.run(x,31500,warm=True)
+        print(dll,r['meta'][1],r['meta'][6:8],max(r['traffic']-r['sent']))
     finally:
         h.close()
 ```

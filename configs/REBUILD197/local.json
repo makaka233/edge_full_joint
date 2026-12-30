@@ -1,0 +1,1135 @@
+{
+  "stages": [
+    {
+      "name": "decode_rgb",
+      "service": "media",
+      "operation": "JPEG decode and RGB packing",
+      "output": "1080x1920x3 uint8 RGB",
+      "working_mib": 26,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 6220800,
+      "samples1": [
+        {
+          "n": 25,
+          "wall": 0.321724,
+          "cpu": 0.3125
+        },
+        {
+          "n": 25,
+          "wall": 0.32809950000000004,
+          "cpu": 0.3125
+        },
+        {
+          "n": 25,
+          "wall": 0.3229867,
+          "cpu": 0.265625
+        }
+      ],
+      "wall1": 0.012919468,
+      "cpu1": 0.0125,
+      "samples4": [
+        {
+          "n": 25,
+          "wall": 0.32100850000000003,
+          "cpu": 0.3125
+        },
+        {
+          "n": 25,
+          "wall": 0.32030040000000004,
+          "cpu": 0.3125
+        },
+        {
+          "n": 25,
+          "wall": 0.31995070000000003,
+          "cpu": 0.328125
+        }
+      ],
+      "wall4": 0.012812016000000002,
+      "cpu4": 0.0125
+    },
+    {
+      "name": "resize_sharpen",
+      "service": "media",
+      "operation": "Lanczos resize and unsharp mask",
+      "output": "720x1280x3 uint8 RGB",
+      "working_mib": 32,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 2764800,
+      "samples1": [
+        {
+          "n": 7,
+          "wall": 0.3392405,
+          "cpu": 0.328125
+        },
+        {
+          "n": 7,
+          "wall": 0.33996790000000005,
+          "cpu": 0.328125
+        },
+        {
+          "n": 7,
+          "wall": 0.33957410000000005,
+          "cpu": 0.34375
+        }
+      ],
+      "wall1": 0.04851058571428572,
+      "cpu1": 0.046875,
+      "samples4": [
+        {
+          "n": 7,
+          "wall": 0.33658390000000005,
+          "cpu": 0.34375
+        },
+        {
+          "n": 7,
+          "wall": 0.34668580000000004,
+          "cpu": 0.34375
+        },
+        {
+          "n": 7,
+          "wall": 0.3448522,
+          "cpu": 0.34375
+        }
+      ],
+      "wall4": 0.0492646,
+      "cpu4": 0.049107142857142856
+    },
+    {
+      "name": "webp_delivery",
+      "service": "media",
+      "operation": "WebP Q80 encode",
+      "output": "WebP bitstream",
+      "working_mib": 26,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 213042,
+      "samples1": [
+        {
+          "n": 2,
+          "wall": 0.3182303,
+          "cpu": 0.3125
+        },
+        {
+          "n": 2,
+          "wall": 0.3199503,
+          "cpu": 0.3125
+        },
+        {
+          "n": 2,
+          "wall": 0.3183094,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.1591547,
+      "cpu1": 0.15625,
+      "samples4": [
+        {
+          "n": 2,
+          "wall": 0.32753400000000005,
+          "cpu": 0.328125
+        },
+        {
+          "n": 2,
+          "wall": 0.31584310000000004,
+          "cpu": 0.296875
+        },
+        {
+          "n": 2,
+          "wall": 0.3172856,
+          "cpu": 0.3125
+        }
+      ],
+      "wall4": 0.1586428,
+      "cpu4": 0.15625
+    },
+    {
+      "name": "page_threshold",
+      "service": "document",
+      "operation": "PNG decode and adaptive box threshold",
+      "output": "2200x1700 uint8 binary page",
+      "working_mib": 52,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 3740000,
+      "samples1": [
+        {
+          "n": 7,
+          "wall": 0.33497200000000005,
+          "cpu": 0.34375
+        },
+        {
+          "n": 7,
+          "wall": 0.3357454,
+          "cpu": 0.328125
+        },
+        {
+          "n": 7,
+          "wall": 0.33870490000000003,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.04796362857142857,
+      "cpu1": 0.046875,
+      "samples4": [
+        {
+          "n": 7,
+          "wall": 0.33518420000000004,
+          "cpu": 0.34375
+        },
+        {
+          "n": 7,
+          "wall": 0.33661460000000004,
+          "cpu": 0.328125
+        },
+        {
+          "n": 7,
+          "wall": 0.336994,
+          "cpu": 0.34375
+        }
+      ],
+      "wall4": 0.04808780000000001,
+      "cpu4": 0.049107142857142856
+    },
+    {
+      "name": "line_extraction",
+      "service": "document",
+      "operation": "Row projection, connected runs and line resizing",
+      "output": "N lines x 32 x 384 uint8",
+      "working_mib": 7,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 540672,
+      "samples1": [
+        {
+          "n": 63,
+          "wall": 0.3231024,
+          "cpu": 0.3125
+        },
+        {
+          "n": 63,
+          "wall": 0.3186741,
+          "cpu": 0.328125
+        },
+        {
+          "n": 63,
+          "wall": 0.32015970000000005,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.005081900000000001,
+      "cpu1": 0.00496031746031746,
+      "samples4": [
+        {
+          "n": 65,
+          "wall": 0.33297400000000005,
+          "cpu": 0.328125
+        },
+        {
+          "n": 65,
+          "wall": 0.3282395,
+          "cpu": 0.328125
+        },
+        {
+          "n": 65,
+          "wall": 0.3293452,
+          "cpu": 0.328125
+        }
+      ],
+      "wall4": 0.005066849230769231,
+      "cpu4": 0.005048076923076923
+    },
+    {
+      "name": "line_logits",
+      "service": "document",
+      "operation": "Three convolutional blocks, batch 8, character probabilities",
+      "output": "44 lines x 96 positions x 96 classes fp16",
+      "working_mib": 50,
+      "resident_mib": 0.4007568359375,
+      "resident_bytes": 420224,
+      "out_bytes": 811008,
+      "samples1": [
+        {
+          "n": 2,
+          "wall": 0.442255,
+          "cpu": 0.421875
+        },
+        {
+          "n": 2,
+          "wall": 0.445604,
+          "cpu": 0.421875
+        },
+        {
+          "n": 2,
+          "wall": 0.4494483,
+          "cpu": 0.4375
+        }
+      ],
+      "wall1": 0.222802,
+      "cpu1": 0.2109375,
+      "samples4": [
+        {
+          "n": 5,
+          "wall": 0.33654470000000003,
+          "cpu": 1.125
+        },
+        {
+          "n": 5,
+          "wall": 0.31849930000000004,
+          "cpu": 1.09375
+        },
+        {
+          "n": 5,
+          "wall": 0.31431010000000004,
+          "cpu": 1.15625
+        }
+      ],
+      "wall4": 0.06369986000000001,
+      "cpu4": 0.225
+    },
+    {
+      "name": "encode_query",
+      "service": "retrieval",
+      "operation": "384-wide four-layer transformer mean pooling",
+      "output": "384 fp32",
+      "working_mib": 10,
+      "resident_mib": 39.076171875,
+      "resident_bytes": 40974336,
+      "out_bytes": 1536,
+      "samples1": [
+        {
+          "n": 21,
+          "wall": 0.3386424,
+          "cpu": 0.34375
+        },
+        {
+          "n": 21,
+          "wall": 0.3374496,
+          "cpu": 0.328125
+        },
+        {
+          "n": 21,
+          "wall": 0.3368756,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.016069028571428574,
+      "cpu1": 0.015625,
+      "samples4": [
+        {
+          "n": 47,
+          "wall": 0.30215980000000003,
+          "cpu": 0.859375
+        },
+        {
+          "n": 47,
+          "wall": 0.30739700000000003,
+          "cpu": 0.828125
+        },
+        {
+          "n": 47,
+          "wall": 0.30879290000000004,
+          "cpu": 0.890625
+        }
+      ],
+      "wall4": 0.0065403617021276604,
+      "cpu4": 0.018284574468085107
+    },
+    {
+      "name": "dense_search",
+      "service": "retrieval",
+      "operation": "Exhaustive inner products for 65536 documents and top-32 snippet fetch",
+      "output": "query, 32 int32 IDs, 32 fp32 scores and 32x96 int32 tokens",
+      "working_mib": 3,
+      "resident_mib": 120.0,
+      "resident_bytes": 125829120,
+      "out_bytes": 13056,
+      "samples1": [
+        {
+          "n": 71,
+          "wall": 0.3088289,
+          "cpu": 0.3125
+        },
+        {
+          "n": 71,
+          "wall": 0.3272816,
+          "cpu": 0.3125
+        },
+        {
+          "n": 71,
+          "wall": 0.32164190000000004,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.004530167605633803,
+      "cpu1": 0.0044014084507042256,
+      "samples4": [
+        {
+          "n": 115,
+          "wall": 0.3235159,
+          "cpu": 1.0
+        },
+        {
+          "n": 115,
+          "wall": 0.3234134,
+          "cpu": 1.09375
+        },
+        {
+          "n": 115,
+          "wall": 0.3202376,
+          "cpu": 1.015625
+        }
+      ],
+      "wall4": 0.002812290434782609,
+      "cpu4": 0.008831521739130434
+    },
+    {
+      "name": "cross_rerank",
+      "service": "retrieval",
+      "operation": "Two-layer cross encoder over 32x224 tokens, batch 8",
+      "output": "10 int32 IDs and fp32 scores",
+      "working_mib": 38,
+      "resident_mib": 5.513187408447266,
+      "resident_bytes": 5780996,
+      "out_bytes": 80,
+      "samples1": [
+        {
+          "n": 5,
+          "wall": 0.3298572,
+          "cpu": 0.34375
+        },
+        {
+          "n": 5,
+          "wall": 0.3324827,
+          "cpu": 0.328125
+        },
+        {
+          "n": 5,
+          "wall": 0.3275485,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.06597144,
+      "cpu1": 0.065625,
+      "samples4": [
+        {
+          "n": 16,
+          "wall": 0.3657787,
+          "cpu": 1.234375
+        },
+        {
+          "n": 16,
+          "wall": 0.36974300000000004,
+          "cpu": 1.359375
+        },
+        {
+          "n": 16,
+          "wall": 0.3632094,
+          "cpu": 1.1875
+        }
+      ],
+      "wall4": 0.02286116875,
+      "cpu4": 0.0771484375
+    },
+    {
+      "name": "subgraph",
+      "service": "graph",
+      "operation": "Two-hop expansion and induced edges",
+      "output": "int32 global IDs, local seeds, and COO row/col indices",
+      "working_mib": 9,
+      "resident_mib": 8.0,
+      "resident_bytes": 8388608,
+      "out_bytes": 442088,
+      "samples1": [
+        {
+          "n": 106,
+          "wall": 0.2765685,
+          "cpu": 0.28125
+        },
+        {
+          "n": 106,
+          "wall": 0.29732010000000003,
+          "cpu": 0.296875
+        },
+        {
+          "n": 106,
+          "wall": 0.2858017,
+          "cpu": 0.28125
+        }
+      ],
+      "wall1": 0.0026962424528301884,
+      "cpu1": 0.0026533018867924527,
+      "samples4": [
+        {
+          "n": 120,
+          "wall": 0.31227330000000003,
+          "cpu": 0.3125
+        },
+        {
+          "n": 120,
+          "wall": 0.3098725,
+          "cpu": 0.3125
+        },
+        {
+          "n": 120,
+          "wall": 0.3182081,
+          "cpu": 0.328125
+        }
+      ],
+      "wall4": 0.0026022775000000002,
+      "cpu4": 0.0026041666666666665
+    },
+    {
+      "name": "graph_diffusion",
+      "service": "graph",
+      "operation": "CSR construction and 12 personalized random walk rounds including dangling nodes",
+      "output": "node IDs, seed indices and fp32 diffusion scores",
+      "working_mib": 6,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 130416,
+      "samples1": [
+        {
+          "n": 123,
+          "wall": 0.28853660000000003,
+          "cpu": 0.296875
+        },
+        {
+          "n": 123,
+          "wall": 0.28268950000000004,
+          "cpu": 0.28125
+        },
+        {
+          "n": 123,
+          "wall": 0.2818096,
+          "cpu": 0.265625
+        }
+      ],
+      "wall1": 0.002298288617886179,
+      "cpu1": 0.0022865853658536584,
+      "samples4": [
+        {
+          "n": 146,
+          "wall": 0.3299724,
+          "cpu": 0.328125
+        },
+        {
+          "n": 146,
+          "wall": 0.3338411,
+          "cpu": 0.328125
+        },
+        {
+          "n": 146,
+          "wall": 0.33212630000000004,
+          "cpu": 0.34375
+        }
+      ],
+      "wall4": 0.002274837671232877,
+      "cpu4": 0.002247431506849315
+    },
+    {
+      "name": "attribute_join",
+      "service": "graph",
+      "operation": "128-wide entity join and seed similarity weighted by graph rank",
+      "output": "64 int32 IDs and fp32 scores",
+      "working_mib": 21,
+      "resident_mib": 64.0,
+      "resident_bytes": 67108864,
+      "out_bytes": 512,
+      "samples1": [
+        {
+          "n": 56,
+          "wall": 0.28061590000000003,
+          "cpu": 0.28125
+        },
+        {
+          "n": 56,
+          "wall": 0.28157540000000003,
+          "cpu": 0.28125
+        },
+        {
+          "n": 56,
+          "wall": 0.2976784,
+          "cpu": 0.296875
+        }
+      ],
+      "wall1": 0.005028132142857143,
+      "cpu1": 0.005022321428571429,
+      "samples4": [
+        {
+          "n": 184,
+          "wall": 0.2901745,
+          "cpu": 0.859375
+        },
+        {
+          "n": 184,
+          "wall": 0.28483400000000003,
+          "cpu": 1.046875
+        },
+        {
+          "n": 184,
+          "wall": 0.276569,
+          "cpu": 1.015625
+        }
+      ],
+      "wall4": 0.0015480108695652176,
+      "cpu4": 0.005519701086956522
+    },
+    {
+      "name": "mel_features",
+      "service": "audio",
+      "operation": "Inflate, STFT 25ms Hann, 10ms hop, 80 log-mel bands",
+      "output": "80 x 1001 fp32",
+      "working_mib": 9,
+      "resident_mib": 0.0799560546875,
+      "resident_bytes": 83840,
+      "out_bytes": 320320,
+      "samples1": [
+        {
+          "n": 107,
+          "wall": 0.3154079,
+          "cpu": 0.328125
+        },
+        {
+          "n": 107,
+          "wall": 0.31475030000000004,
+          "cpu": 0.296875
+        },
+        {
+          "n": 107,
+          "wall": 0.3109288,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.002941591588785047,
+      "cpu1": 0.0029205607476635513,
+      "samples4": [
+        {
+          "n": 160,
+          "wall": 0.33773960000000003,
+          "cpu": 0.671875
+        },
+        {
+          "n": 160,
+          "wall": 0.3342337,
+          "cpu": 0.421875
+        },
+        {
+          "n": 160,
+          "wall": 0.33000480000000004,
+          "cpu": 0.5625
+        }
+      ],
+      "wall4": 0.002088960625,
+      "cpu4": 0.003515625
+    },
+    {
+      "name": "acoustic_encoder",
+      "service": "audio",
+      "operation": "Stride-4 convolution and 4 transformer layers",
+      "output": "251x256 fp32",
+      "working_mib": 12,
+      "resident_mib": 12.4423828125,
+      "resident_bytes": 13046784,
+      "out_bytes": 257024,
+      "samples1": [
+        {
+          "n": 20,
+          "wall": 0.3301951,
+          "cpu": 0.328125
+        },
+        {
+          "n": 20,
+          "wall": 0.3249983,
+          "cpu": 0.3125
+        },
+        {
+          "n": 20,
+          "wall": 0.32690050000000004,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.016345025000000003,
+      "cpu1": 0.01640625,
+      "samples4": [
+        {
+          "n": 49,
+          "wall": 0.3288824,
+          "cpu": 1.09375
+        },
+        {
+          "n": 49,
+          "wall": 0.3308531,
+          "cpu": 1.03125
+        },
+        {
+          "n": 49,
+          "wall": 0.32567110000000005,
+          "cpu": 1.09375
+        }
+      ],
+      "wall4": 0.006711885714285715,
+      "cpu4": 0.022321428571428572
+    },
+    {
+      "name": "phoneme_scores",
+      "service": "audio",
+      "operation": "Two bidirectional LSTM layers and output projection",
+      "output": "251x128 fp16",
+      "working_mib": 9,
+      "resident_mib": 3.14111328125,
+      "resident_bytes": 3293696,
+      "out_bytes": 64256,
+      "samples1": [
+        {
+          "n": 62,
+          "wall": 0.3248393,
+          "cpu": 0.328125
+        },
+        {
+          "n": 62,
+          "wall": 0.31979250000000004,
+          "cpu": 0.3125
+        },
+        {
+          "n": 62,
+          "wall": 0.3281916,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.005239343548387097,
+      "cpu1": 0.005292338709677419,
+      "samples4": [
+        {
+          "n": 17,
+          "wall": 0.32010500000000003,
+          "cpu": 0.48437500000000006
+        },
+        {
+          "n": 17,
+          "wall": 0.31597990000000004,
+          "cpu": 0.4375
+        },
+        {
+          "n": 17,
+          "wall": 0.3282271,
+          "cpu": 0.359375
+        }
+      ],
+      "wall4": 0.018829705882352943,
+      "cpu4": 0.025735294117647058
+    },
+    {
+      "name": "terrain_tile",
+      "service": "raster",
+      "operation": "Resident terrain tile inflate, scale and Gaussian smooth",
+      "output": "1024x1024 fp32 elevation",
+      "working_mib": 14,
+      "resident_mib": 1.4150056838989258,
+      "resident_bytes": 1483741,
+      "out_bytes": 4194304,
+      "samples1": [
+        {
+          "n": 14,
+          "wall": 0.3611866,
+          "cpu": 0.34375
+        },
+        {
+          "n": 14,
+          "wall": 0.4062257,
+          "cpu": 0.40625
+        },
+        {
+          "n": 14,
+          "wall": 0.3979915,
+          "cpu": 0.390625
+        }
+      ],
+      "wall1": 0.028427964285714286,
+      "cpu1": 0.027901785714285716,
+      "samples4": [
+        {
+          "n": 12,
+          "wall": 0.3279899,
+          "cpu": 0.328125
+        },
+        {
+          "n": 12,
+          "wall": 0.3095636,
+          "cpu": 0.3125
+        },
+        {
+          "n": 12,
+          "wall": 0.30059040000000004,
+          "cpu": 0.296875
+        }
+      ],
+      "wall4": 0.025796966666666667,
+      "cpu4": 0.026041666666666668
+    },
+    {
+      "name": "terrain_gradient",
+      "service": "raster",
+      "operation": "Finite differences, slope and aspect",
+      "output": "Two 1024x1024 uint8 bands",
+      "working_mib": 28,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 2097152,
+      "samples1": [
+        {
+          "n": 12,
+          "wall": 0.3480384,
+          "cpu": 0.359375
+        },
+        {
+          "n": 12,
+          "wall": 0.34750220000000004,
+          "cpu": 0.328125
+        },
+        {
+          "n": 12,
+          "wall": 0.33904120000000004,
+          "cpu": 0.34375
+        }
+      ],
+      "wall1": 0.02895851666666667,
+      "cpu1": 0.028645833333333332,
+      "samples4": [
+        {
+          "n": 12,
+          "wall": 0.33558970000000005,
+          "cpu": 0.328125
+        },
+        {
+          "n": 12,
+          "wall": 0.3351074,
+          "cpu": 0.328125
+        },
+        {
+          "n": 12,
+          "wall": 0.3197283,
+          "cpu": 0.328125
+        }
+      ],
+      "wall4": 0.027925616666666667,
+      "cpu4": 0.02734375
+    },
+    {
+      "name": "region_mask",
+      "service": "raster",
+      "operation": "Slope and orientation screening, morphology and connected regions",
+      "output": "PNG binary mask",
+      "working_mib": 19,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 41388,
+      "samples1": [
+        {
+          "n": 13,
+          "wall": 0.3217647,
+          "cpu": 0.328125
+        },
+        {
+          "n": 13,
+          "wall": 0.35805750000000003,
+          "cpu": 0.34375
+        },
+        {
+          "n": 13,
+          "wall": 0.34542880000000004,
+          "cpu": 0.34375
+        }
+      ],
+      "wall1": 0.026571446153846157,
+      "cpu1": 0.026442307692307692,
+      "samples4": [
+        {
+          "n": 14,
+          "wall": 0.34052970000000005,
+          "cpu": 0.34375
+        },
+        {
+          "n": 14,
+          "wall": 0.3296255,
+          "cpu": 0.328125
+        },
+        {
+          "n": 14,
+          "wall": 0.33405100000000004,
+          "cpu": 0.328125
+        }
+      ],
+      "wall4": 0.023860785714285716,
+      "cpu4": 0.0234375
+    },
+    {
+      "name": "channelizer",
+      "service": "spectrum",
+      "operation": "Inflate, overlapped complex FFT, log power",
+      "output": "511x1024 fp32",
+      "working_mib": 19,
+      "resident_mib": 0.00390625,
+      "resident_bytes": 4096,
+      "out_bytes": 2093056,
+      "samples1": [
+        {
+          "n": 43,
+          "wall": 0.32082350000000004,
+          "cpu": 0.3125
+        },
+        {
+          "n": 43,
+          "wall": 0.3147591,
+          "cpu": 0.328125
+        },
+        {
+          "n": 43,
+          "wall": 0.31314250000000005,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.007319979069767443,
+      "cpu1": 0.007267441860465116,
+      "samples4": [
+        {
+          "n": 50,
+          "wall": 0.30744750000000004,
+          "cpu": 0.421875
+        },
+        {
+          "n": 50,
+          "wall": 0.30915590000000004,
+          "cpu": 0.46875000000000006
+        },
+        {
+          "n": 50,
+          "wall": 0.300576,
+          "cpu": 0.34375
+        }
+      ],
+      "wall4": 0.006148950000000001,
+      "cpu4": 0.0084375
+    },
+    {
+      "name": "spectral_events",
+      "service": "spectrum",
+      "operation": "Local median noise, peaks and connected region boxes",
+      "output": "N x 4 int32 event boxes",
+      "working_mib": 15,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 16,
+      "samples1": [
+        {
+          "n": 3,
+          "wall": 0.3245711,
+          "cpu": 0.328125
+        },
+        {
+          "n": 3,
+          "wall": 0.3217747,
+          "cpu": 0.328125
+        },
+        {
+          "n": 3,
+          "wall": 0.32241590000000003,
+          "cpu": 0.3125
+        }
+      ],
+      "wall1": 0.10747196666666668,
+      "cpu1": 0.109375,
+      "samples4": [
+        {
+          "n": 3,
+          "wall": 0.32246030000000003,
+          "cpu": 0.328125
+        },
+        {
+          "n": 3,
+          "wall": 0.3226525,
+          "cpu": 0.328125
+        },
+        {
+          "n": 3,
+          "wall": 0.3217222,
+          "cpu": 0.3125
+        }
+      ],
+      "wall4": 0.10748676666666668,
+      "cpu4": 0.109375
+    },
+    {
+      "name": "verify_delta",
+      "service": "archive",
+      "operation": "Check packet digest, inflate and delta-column transpose",
+      "output": "12 x 65536 int32 deltas",
+      "working_mib": 15,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 3145728,
+      "samples1": [
+        {
+          "n": 21,
+          "wall": 0.338339,
+          "cpu": 0.3125
+        },
+        {
+          "n": 21,
+          "wall": 0.3334147,
+          "cpu": 0.34375
+        },
+        {
+          "n": 21,
+          "wall": 0.33224380000000003,
+          "cpu": 0.328125
+        }
+      ],
+      "wall1": 0.015876890476190477,
+      "cpu1": 0.015625,
+      "samples4": [
+        {
+          "n": 20,
+          "wall": 0.3187914,
+          "cpu": 0.3125
+        },
+        {
+          "n": 20,
+          "wall": 0.3214711,
+          "cpu": 0.328125
+        },
+        {
+          "n": 20,
+          "wall": 0.3196661,
+          "cpu": 0.3125
+        }
+      ],
+      "wall4": 0.015983305,
+      "cpu4": 0.015625
+    },
+    {
+      "name": "xz_archive",
+      "service": "archive",
+      "operation": "XZ preset 3 and object digest, no disk I/O",
+      "output": "32 byte digest and uint64 archived size",
+      "working_mib": 45,
+      "resident_mib": 0.0,
+      "resident_bytes": 0,
+      "out_bytes": 40,
+      "samples1": [
+        {
+          "n": 1,
+          "wall": 0.26069770000000003,
+          "cpu": 0.265625
+        },
+        {
+          "n": 1,
+          "wall": 0.2582118,
+          "cpu": 0.25
+        },
+        {
+          "n": 1,
+          "wall": 0.2609684,
+          "cpu": 0.265625
+        }
+      ],
+      "wall1": 0.26069770000000003,
+      "cpu1": 0.265625,
+      "samples4": [
+        {
+          "n": 1,
+          "wall": 0.2560402,
+          "cpu": 0.25
+        },
+        {
+          "n": 1,
+          "wall": 0.25815560000000004,
+          "cpu": 0.265625
+        },
+        {
+          "n": 1,
+          "wall": 0.2612146,
+          "cpu": 0.25
+        }
+      ],
+      "wall4": 0.25815560000000004,
+      "cpu4": 0.25,
+      "persist_bytes": 844608
+    }
+  ],
+  "inputs": [
+    626113,
+    204618,
+    512,
+    256,
+    315642,
+    12,
+    1005484,
+    1681564
+  ],
+  "input_layouts": [
+    {
+      "service": "media",
+      "bytes": 626113,
+      "layout": "1920x1080 JPEG Q88, synthetic multiscale luma with sensor noise"
+    },
+    {
+      "service": "document",
+      "bytes": 204618,
+      "layout": "200 dpi US Letter, 44 synthetic invoice rows, 8-bit gray PNG"
+    },
+    {
+      "service": "retrieval",
+      "bytes": 512,
+      "layout": "128 int32 client token IDs"
+    },
+    {
+      "service": "graph",
+      "bytes": 256,
+      "layout": "64 int32 entity IDs"
+    },
+    {
+      "service": "audio",
+      "bytes": 315642,
+      "layout": "10 s 16 kHz mono synthetic chirp and noise, zlib signed PCM16"
+    },
+    {
+      "service": "raster",
+      "bytes": 12,
+      "layout": "int32 local terrain tile ID, fp32 vertical scale and cell size"
+    },
+    {
+      "service": "spectrum",
+      "bytes": 1005484,
+      "layout": "262144 signed int16 I/Q pairs, synthetic noisy sweep, zlib"
+    },
+    {
+      "service": "archive",
+      "bytes": 1681564,
+      "layout": "65536 records x 12 int32 counters, zlib level 1 and SHA256"
+    }
+  ],
+  "seed": 1970411,
+  "elapsed_seconds": 48.029201700002886,
+  "host": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 24,
+  "versions": {
+    "python": "3.11.7",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "torch": "2.11.0+cpu",
+    "pillow": "12.3.0"
+  },
+  "method": [
+    "Synthetic operators, random untrained dense weights, CPU inference only. No semantic accuracy claim.",
+    "Warm single transaction repeated n times. Median seconds per transaction across three blocks.",
+    "samples1/4 show whole-block seconds. Process CPU from process_time_ns, not wall times threads.",
+    "Windows process accounting observed 15.625ms ticks. Blocks target at least 250ms process CPU.",
+    "1/4 sets Torch intra-op limit, inter-op and other library thread limits 1. Serial codecs stay serial.",
+    "Packed payload bytes without transport framing. Setup, object transport and disk I/O excluded.",
+    "working_mib is an engineering estimate of live buffers and workspace, not measured process RSS.",
+    "resident_bytes counts explicit parameters, index or tile only, excluding library and framework state.",
+    "No inference from this single host to hardware classes or target wall clock without calibration."
+  ]
+}

@@ -55,7 +55,10 @@ def system(seed,profile):
       logical_gbits=(rate[idx]@w['data'])*8*2**20/1.e9,
       nominal_upload=entry,split_compute=ms(part),colocated_compute=ms(whole),
       free_split=cuts(each),free_whole=cuts(fit[idx]),
-      room_at_20pct=0.8*(ms(whole)+entry)-max(200.,(ms(part)+entry)/.85))
+      partial_cpu_share=(rate@partial@capacity)/(rate.sum()*capacity.sum()),
+      # A diagnostic for compulsory coexecution ONLY. Our actual S can switch
+      # replicas, so this statistic can never qualify an environment.
+      colocated_slack_ms=0.8*(ms(whole)+entry)-max(200.,(ms(part)+entry)/.85))
 
 
 def run(profile):
@@ -66,11 +69,12 @@ def run(profile):
               *[total(k) for k in ('hosts','empty','selective','partial','positions')],
               min(min(r['complete_per_node']) for r in block),min(min(r['hosts_per_service']) for r in block),
               round(100*total('empty_cpu')/total('cores'),2))
-        print('upload split colocated free_split free_whole room@20',*[round(sum(r[k]*r['req_s'] for r in block)/total('req_s'),2)
-              for k in ('nominal_upload','split_compute','colocated_compute','free_split','free_whole','room_at_20pct')])
+        print('upload split colocated free_split free_whole same_site_slack partial_cpu_share',*[round(sum(r[k]*r['req_s'] for r in block)/total('req_s'),4)
+              for k in ('nominal_upload','split_compute','colocated_compute','free_split','free_whole','colocated_slack_ms','partial_cpu_share')])
     return rows
 
 
 if __name__=='__main__':
-    rows={p:run(p) for p in ('matched','products','abstract')}
-    (ROOT/'scope_audit.json').write_text(json.dumps(rows,indent=2,allow_nan=False),encoding='utf8')
+    rows={p:run(p) for p in ('matched','products','abstract','separated')}
+    with (ROOT/'scope_joint.json').open('x',encoding='utf8') as output:
+        json.dump(rows,output,indent=2,allow_nan=False)

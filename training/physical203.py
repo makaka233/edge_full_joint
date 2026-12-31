@@ -276,7 +276,7 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and profile in ('matched','products','abstract') and arm in ('whole_service','layers','easy'):
+            if x is None and profile in ('matched','products','abstract','separated') and arm in ('whole_service','layers','easy'):
                 x,info['open_probe_ms']=compare_open(w,seed,arm)
             elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
@@ -323,7 +323,7 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)

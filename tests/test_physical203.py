@@ -185,3 +185,21 @@ def test_product_dimensions_and_scope():
             fits=np.logical_and.reduce([np.add.reduceat(w[k],w['offset'][:-1])[:,None]<=w[c]
                          for k,c in [('r','ram'),('s','ssd')]])
             assert fits.any(axis=1).all()
+
+
+def test_abstract_system_feasibility_in_both_directions():
+    for seed in [*range(2034401,2034409),*range(2034501,2034509)]:
+        base=make(seed,1,'matched')
+        for profile in ('abstract','separated'):
+            w=make(seed,1,profile)
+            for name in ('demand','cpu','bw','routes','prop','ram','ssd','terminals'):
+                np.testing.assert_allclose(w[name],base[name],rtol=1e-14,atol=0)
+            lo=w['offset'][:-1]
+            ram,disk=[np.add.reduceat(w[k],lo) for k in ('r','s')]
+            fit=(ram[:,None]<=w['ram'])&(disk[:,None]<=w['ssd'])
+            assert fit.sum(0).min()>=2
+            assert fit.any(1).all()
+            assert np.all(w['s']>=w['r'])
+            assert np.all(w['work']>0)
+            assert np.all(w['data'][w['offset'][1:]-1]==0)
+            assert np.all(w['data'][np.setdiff1d(np.arange(len(w['r'])),w['offset'][1:]-1)]>0)

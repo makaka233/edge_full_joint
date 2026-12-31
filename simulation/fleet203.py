@@ -179,7 +179,7 @@ def products(w):
     return calibrated(w)
 
 
-def abstract(seed, days):
+def abstract(seed, days, separated=False):
     """One random system. No catalogue, application identifiers or outcome filter."""
     from simulation.world203 import _demand
     from scipy.special import ndtr as ndtr_local
@@ -228,6 +228,32 @@ def abstract(seed, days):
         widths.extend(g.integers(2,5,count))
         data.extend(block[i]*g.uniform(4.,16.,count-1))
         data.append(0.)
+    if separated:
+        # Deployment units follow the access and transform boundaries of
+        # the abstract API. Either order is possible. No hardware IDs enter.
+        role=_stream(seed,721)
+        for i,count in enumerate(counts):
+            s=slice(off[i],off[i+1])
+            access=role.permutation(count)<role.integers(1,count)
+            # Reduce or transform a working block, transferring its interface
+            # representation. Dense input/output processing is part of GEMM.
+            def fractions(mask):
+                weights=role.uniform(.5,1.5,count)*mask
+                return weights/weights.sum()
+            chunks=fractions(access)
+            transforms=fractions(~access)
+            cold=role.dirichlet(np.full(count,2.))
+            hot=(chunks+cold)/2
+            stage_ram[s]=ram[i]*hot
+            stage_disk[s]=ram[i]*hot+(storage[i]-ram[i])*cold
+            # One 2--4 GiB working block including both inputs of a binary
+            # aggregate. Access code also has scalar work. Transform stages
+            # access their local objects, including the interface arrays.
+            tiles=block[i]+1.
+            read[s]=(tiles*1024*chunks+128*transforms)
+            mat[s]=dense[i]*transforms
+            widths[s]=np.where(access,2,role.integers(2,5,count))
+            data[off[i]:off[i+1]-1]=tiles*role.uniform(4.,12.,count-1)
     w=dict(q=q,xy=xy,ram_fraction=share,nominal_cpu=np.ones(n),ram=share.copy(),
            cpu=.7+.2*ndtr_local(_ou(_stream(seed,51),frames,cpu_tau,5.,n)),
            bw=net['nominal_bw']*(.6+.4*ndtr_local(_ou(_stream(seed,52),frames,bw_tau,5.,len(bw_tau)))),

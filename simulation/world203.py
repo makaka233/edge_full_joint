@@ -317,6 +317,9 @@ def make(seed: int, days: int = 1, profile="distributed") -> dict:
     """
     if not isinstance(days, (int, np.integer)) or days <= 0:
         raise ValueError("days must be a positive integer")
+    if profile in ('fabric0','fabric1'):
+        from simulation.fabric203 import fabric
+        return fabric(seed,days,int(profile[-1]))
     if profile in ("sized","diverse"):
         from simulation.fleet203 import sized
         return sized(seed,days,diverse=profile=="diverse")

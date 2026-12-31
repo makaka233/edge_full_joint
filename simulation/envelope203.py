@@ -192,7 +192,7 @@ def floor(w,weights,layouts,price,arrival):
         estimates.append(out)
     return np.maximum(*estimates).sum(1)+arrival,estimates[0].sum(1)+arrival
 
-def ledger(seed,w,arm,label):
+def ledger(seed,w,arm,label,profile='diverse'):
     folder=ROOT/label
     stem=folder/f'{seed}_{arm}'
     raw=json.loads(stem.with_suffix('.json').read_text())
@@ -201,7 +201,7 @@ def ledger(seed,w,arm,label):
     x=rec['target']
     verify(w,x)
     a=summary(rec,14400,w)
-    assert raw['profile']=='diverse' and raw['seconds']==14400 and raw['seed']==seed
+    assert raw['profile']==profile and raw['seconds']==14400 and raw['seed']==seed
     assert raw['arm']==arm and raw['bound']==(arm=='whole_service')
     assert raw['catalogue_sha']==hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest()
     assert a['meta']['numeric_pass'] and abs(a['delay_ms']-raw['delay_ms'])<1.e-8

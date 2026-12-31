@@ -291,7 +291,15 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('search','row','linked','parallel'):
+            if x is None and arm in ('swap_linked','swap_family'):
+                # Read only an independently selected legal matrix. Never
+                # invoke a new D selection or reuse a trace or a queue.
+                other=folder.parent/str(1-int(folder.name))
+                with np.load(other/f'{seed}_{arm[5:]}.npz') as tape:
+                    x=tape['target'][0].copy()
+                verify(w,x)
+                info['open_probe_ms']=dict(selected=-1,probes=0)
+            elif x is None and arm in ('search','row','linked','parallel'):
                 from simulation.search203 import search
                 def progress(row):
                     save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
@@ -309,7 +317,7 @@ def simulate(task):
                 expected=dict(obs,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
                 x=options(expected,robust=True)[-1]
                 info['open_probe_ms']=dict(selected=5,criterion='capacity_only')
-            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse') and arm in ('whole_service','layers','easy','routed','pooled','separate'):
+            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse','fabric0','fabric1') and arm in ('whole_service','layers','easy','routed','pooled','separate'):
                 x,info['open_probe_ms']=compare_open(w,seed,arm)
             elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
@@ -355,12 +363,34 @@ def simulate(task):
         h.close()
 
 
+def fabric_pair(task):
+    """Two fresh systems. Only target matrices cross, no resources or history."""
+    seed,arm,hours,path,sha,profile,certify=task
+    for k in (0,1):
+        simulate((seed,arm,hours,path/str(k),sha,'fabric'+str(k),certify))
+    if arm in ('family','linked'):
+        for k in (0,1):
+            simulate((seed,'swap_'+arm,hours,path/str(k),sha,'fabric'+str(k),certify))
+
+
+def run_fabric(a,path,sha,pool,as_completed):
+    if a.hours!=4 or a.certify_open or not set(a.arms)<=set(['whole_service','scalar','family','linked']):
+        raise ValueError('P19 requires matched four-hour trials')
+    path.mkdir(parents=True,exist_ok=False)
+    for k in ('0','1'):(path/k).mkdir()
+    tasks=[(s,arm,a.hours,path,sha,a.profile,False) for s in a.seeds for arm in a.arms]
+    with pool(max_workers=a.jobs) as executor:
+        jobs=[executor.submit(fabric_pair,t) for t in tasks]
+        errors=[f.exception() for f in as_completed(jobs) if f.exception()]
+    if errors:raise RuntimeError(errors)
+
+
 def main(argv=None):
     from concurrent.futures import ProcessPoolExecutor,as_completed
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
@@ -371,6 +401,8 @@ def main(argv=None):
             or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label
+    if a.profile=='fabric_pair':
+        return run_fabric(a,path,revision(),ProcessPoolExecutor,as_completed)
     path.mkdir(parents=True,exist_ok=True)
     sha=revision()
     tasks=[(s,arm,a.hours,path,sha,a.profile,a.certify_open) for s in a.seeds for arm in a.arms]

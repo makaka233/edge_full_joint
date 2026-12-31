@@ -241,3 +241,23 @@ def test_abstract_system_feasibility_in_both_directions():
             assert np.all(w['work']>0)
             assert np.all(w['data'][w['offset'][1:]-1]==0)
             assert np.all(w['data'][np.setdiff1d(np.arange(len(w['r'])),w['offset'][1:]-1)]>0)
+
+
+def test_joint_factors_and_estimates_match_direct_path_sum():
+    from simulation.joint203 import RoutedLoad, Shared
+    from simulation.control203 import balanced, verify
+    w=observation(make(2034401,1,'sized'))
+    x=balanced(w,True)
+    model=RoutedLoad(w)
+    # Independent single-layout sum, including access and later stages.
+    old=Shared(w)
+    z=np.zeros_like(w['cpu'])
+    h=np.zeros_like(w['bw'])
+    for y in (x,model.improve(x,sweeps=1)):
+        verify(w,y)
+        cpu,bw,visits,volumes,prop=old.flows(y,z,h)
+        solo,net=old.rates(z,h)
+        area=(solo*visits).sum()+(volumes*net).sum()+prop.sum()
+        np.testing.assert_allclose(model.state(y).sum(0),np.r_[area,cpu,bw],
+                                   rtol=1.e-11,atol=1.e-11)
+        assert model.score(y)<=model.score(x)+1.e-8

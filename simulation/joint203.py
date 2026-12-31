@@ -363,3 +363,156 @@ class Shared(_Network):
         surcharge=burden*(1.+2.*usage)/self.speed**2
         np.add.at(tx.ravel(),self.rows,surcharge[self.links])
         return times,tx
+
+
+class RoutedLoad:
+    """One forecast per full placement, using only pre-decision information.
+
+    Vectorised forward/backward sums over the actual source -> stage paths.
+    Each row is [solo residence rate, CPU shares, directed bandwidth shares].
+    Used only in a non-learning physical comparator, never to allocate rates.
+    """
+    def __init__(self,w):
+        from scipy.sparse import csr_matrix
+        self.n=len(w['cpu'])
+        self.w=w
+        self.incidence=csr_matrix(w['routes'].reshape(self.n**2,-1).T,dtype=float)
+        self.parts=[]
+        self.offset=w['offset']
+        serial=(w['routes']/w['bw']).max(2)
+        solo=w['work']/np.minimum(w['p'][:,None],w['cpu'])
+        cpu=w['work']/w['cpu']
+        for b,(l,r) in enumerate(zip(self.offset,self.offset[1:])):
+            # Same stage uncertainty scale as the reference flow model.
+            tau=.15/np.sqrt(3)*np.linalg.norm(solo[l:r].mean(1))
+            weights=np.exp(np.maximum(-75.,(solo[l:r].min(1)[:,None]-solo[l:r])/tau))
+            sizes=np.r_[w['inputs'][b],w['data'][l:r-1]]
+            wire=sizes[:,None,None]*serial+w['prop']
+            self.parts.append((slice(l,r),weights,np.exp(np.maximum(-75.,-wire/tau)),
+                               w['demand'][:,b],sizes,solo[l:r],cpu[l:r],wire))
+
+    def contribution(self,b,layouts):
+        _,weight,kernel,demand,sizes,solo,cpu,wire=self.parts[b]
+        m=len(weight)
+        # Matrix columns index layout alternatives. The backward messages
+        # condition even the first-hop split on ALL later stage locations.
+        z=weight[:,:,None]*layouts.transpose(1,2,0)
+        right=[None]*m
+        right[-1]=z[-1]
+        for j in range(m-2,-1,-1):
+            right[j]=z[j]*(kernel[j+1]@right[j+1])
+        left=demand[:,None]/(kernel[0]@right[0])
+        v=np.zeros((len(layouts),self.n))
+        t=np.zeros(len(layouts))
+        traffic=np.zeros((len(layouts),self.n,self.n))
+        for j in range(m):
+            flow=(left.T[:,:,None]*kernel[j])*right[j].T[:,None,:]
+            traffic+=sizes[j]*flow
+            visits=flow.sum(1)
+            v+=visits*cpu[j]
+            t+=visits@solo[j]+np.einsum('kij,ij->k',flow,wire[j])
+            left=z[j]*(kernel[j].T@left)
+        usage=(self.incidence@traffic.reshape(len(traffic),-1).T).T/self.w['bw']
+        return np.column_stack((t,v,usage))
+
+    @staticmethod
+    def rank(total):
+        # Third-order expansion of the excess occupancy u^2/(1-u).
+        # Additive across resources as a congestion ranking, not a delay
+        # identity. The simulator always charges the end-to-end flow once.
+        u=total[...,1:]
+        return total[...,0]+np.sum(u*u*(1.+u),axis=-1)
+
+    def state(self,x):
+        return np.vstack([self.contribution(b,x[None,part[0]])[0]
+                          for b,part in enumerate(self.parts)])
+
+    def score(self,x):
+        return self.rank(self.state(x).sum(0))
+
+    def alternatives(self,x,a,b,round_id):
+        # All individual insertions/removals, plus paired host exchanges of
+        # whole business masks and pairs of individual stage placements.
+        ia,ib=self.parts[a][0],self.parts[b][0]
+        stages=np.r_[np.arange(ia.start,ia.stop),np.arange(ib.start,ib.stop)]
+        split=ia.stop-ia.start
+        k=len(stages)
+        n=self.n
+        orig=x[stages]
+        flip=np.tile(orig,(k*n,1,1))
+        flip[np.arange(k*n),np.repeat(np.arange(k),n),np.tile(np.arange(n),k)]^=1
+        # Rotate host partners systematically, without reference to any seed
+        # used by the environment. Each feasible joint move is rescored whole.
+        i,j=np.where(orig)
+        left,right=np.where((i[:,None]<split)&(i[None,:]>=split)&(j[:,None]!=j[None,:]))
+        swap=np.tile(orig,(len(left),1,1))
+        rows=np.arange(len(left))
+        for origin,dest in ((left,right),(right,left)):
+            src,other=j[origin],j[dest]
+            stage=i[origin]
+            swap[rows,stage,src]=orig[stage,other]
+            swap[rows,stage,other]=1
+        src,dst=np.triu_indices(n,1)
+        # Include moves to empty hosts. Bounded chunk of the complete
+        # cyclic list per sweep to keep the non-learning benchmark tractable.
+        order=(np.arange(min(len(src),2*n))+round_id*2*n)%len(src)
+        src,dst=src[order],dst[order]
+        moves=np.tile(orig,(len(src),1,1))
+        moves[np.arange(len(src)),:,src]=orig[:,dst].T
+        moves[np.arange(len(src)),:,dst]=orig[:,src].T
+        # Move an existing stage to another host, or open two neighbouring
+        # stages together when their simultaneous opening fits.
+        u,d=np.where(orig[i]==0)
+        relocate=np.tile(orig,(len(u),1,1))
+        relocate[np.arange(len(u)),i[u],j[u]]=0
+        relocate[np.arange(len(u)),i[u],d]=1
+        pairs=np.setdiff1d(np.arange(k-1),split-1)
+        double=np.tile(orig,(len(pairs)*n,1,1))
+        for step in (0,1):
+            double[np.arange(len(double)),np.repeat(pairs+step,n),np.tile(np.arange(n),len(pairs))]=1
+        y=np.concatenate([flip,swap,moves,relocate,double])
+        ok=(y.sum(2)>0).all(1)&(y!=orig).any((1,2))
+        for key,cap in [('r','ram'),('s','ssd')]:
+            remaining=self.w[cap]-self.w[key]@x
+            ok&=(np.einsum('i,kij->kj',self.w[key][stages],y-orig)<=remaining+1.e-9).all(1)
+        return y[ok],stages,split
+
+    def improve(self,initial,sweeps=4):
+        x=np.array(initial,dtype=np.int32,copy=True)
+        state=self.state(x)
+        start=self.rank(state.sum(0))
+        for rnd in range(sweeps):
+            changed=False
+            order=np.argsort(-np.linalg.norm(state[:,1:],axis=1))
+            remaining=set(map(int,order))
+            for idx in order:
+                a=int(idx)
+                if a not in remaining:continue
+                remaining.remove(a)
+                # Pair by shared compute and path pressure; rotate to avoid
+                # examining only the most heavily competing two businesses.
+                candidates=sorted(remaining or (set(range(len(state)))-{a}))
+                common=state[candidates,1:]@state[a,1:]
+                b=candidates[np.argsort(-common)[rnd%len(candidates)]]
+                remaining.discard(b)
+                y,stages,split=self.alternatives(x,a,b,rnd)
+                other=state.sum(0)-state[a]-state[b]
+                best=self.rank(state.sum(0))
+                move=None
+                for first in range(0,len(y),48):
+                    batch=y[first:first+48]
+                    sa=self.contribution(a,batch[:,:split])
+                    sb=self.contribution(b,batch[:,split:])
+                    cost=self.rank(other+sa+sb)
+                    q=int(np.argmin(cost))
+                    if cost[q]<best-1.e-9:
+                        best=cost[q]
+                        move=(batch[q],sa[q],sb[q])
+                if move is not None:
+                    x[stages],state[a],state[b]=move
+                    changed=True
+            if not changed:break
+        verify(self.w,x)
+        if not np.isfinite(start) or not self.score(x)<=start+1e-6:
+            raise ArithmeticError('invalid joint cost recomputation')
+        return x

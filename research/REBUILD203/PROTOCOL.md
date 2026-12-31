@@ -34,3 +34,9 @@ P203-2 已完整结清。全部 87 条链在 staged 都保留整链选择。按�
 混合 [EPYC 9124](https://www.amd.com/en/products/processors/server/epyc/4th-generation-9004-and-8004-series/amd-epyc-9124.html) 与 [Xeon Gold 6430](https://www.intel.com/content/www/us/en/products/sku/231737/intel-xeon-gold-6430-processor-60m-cache-2-10-ghz/specifications.html) 两类指令和内存子系统，设备数和占比随机。分别为 12 通道及 4/8 通道，单条 16 GiB，参考 [Intel 配置](https://lenovopress.lenovo.com/lp2000-balanced-memory-configurations-4th-5th-gen-2s-intel-processors) 和 [AMD 配置](https://lenovopress.lenovo.com/lp1702-balanced-memory-configurations-with-4th-generation-amd-epyc-processors)。核数、基频、通道和峰值来自设备规格。实效比例和每个算子签名为情景假设。所有设备可跑所有算子。端口 2.5/10 GbE，现场可用份额沿用同一随机过程。不上调延或按指标选链路。
 
 按相同六方案预算各自构造部署。chains 为整链，layers 允许独立构造各阶段。用决策当下的公开供需和另一个独立随机流做 12 秒结清估价，选择估价时延最小的合法候选。无评分样本、未来帧或阈值输入。外部物理比较工具，不属于仿真或训练规则。先核算供需和全部 300 秒同起点自然结清，若通过再 4 小时检验。短帧无 900 秒边界，stable 字段没有承载判定效力。报告计算节省、入口和中间传输增量、净收益、各类受限节点的实际执行份额。约束必须同样施加于整链；相同部署空间内搜索误差不等价于物理最优差距。
+
+## P203-7　独立检验与强简单分阶段对照
+
+冻结 03d06002 的 portfolio 生成、引擎、chains 与 layers。新面板为 2034501–08 八个独立系统，整组不按结果筛选。新增 easy 仅为研究比较器，放开任何阶段独立放置，提供按压力带路径与不带路径、整链均衡补余量、阶段贪心、整链均衡与拓扑贪心六个候选。也在共同外源估价 12 秒并选择全请求均时延最低的合法候选。保留真实 S 的所有选择与连续数值优化。部署计算复杂度不同，估价和评测请求预算相同。审查相比简单分阶段对照还剩多少增益，不能把全部整链差额归给高阶关系。
+
+独立面板先全部 300 秒检查，先看总体时延、有线份额及相对整链的计算换通信，即便差距不足仍保留负证据。若首帧存在整链或其他策略无法充分承载的迹象，标记该系统，避免对积压作稳定收益解释。完整 4 小时面板需所有单元自然结清才可报告，禁止混合时域。批量测试参数与主要判断不根据结果追调。不得训练。

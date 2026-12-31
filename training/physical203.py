@@ -140,7 +140,7 @@ def save(path,info):
             if n==9:raise
             sleep(min(.005 * 2**n, .5))
 
-def at_open(w, whole, seed):
+def at_open(w, whole, seed, simple=False):
     """Diagnostics only. Same budget and arrivals for both placement spaces.
 
     Use only current rates, not later frames or marks of the evaluation.
@@ -152,7 +152,10 @@ def at_open(w, whole, seed):
     starts=[distribute(obs,whole,aware) for aware in (True,False)]
     starts+=([balanced(obs),greedy('topo',obs)] if whole else
              [balanced(obs,True),greedy('joint',obs)])
-    starts.extend([choose(obs,whole=whole,common=True),independent(obs,whole)])
+    if simple:
+        starts.extend([balanced(obs),greedy('topo',obs)])
+    else:
+        starts.extend([choose(obs,whole=whole,common=True),independent(obs,whole)])
     if any(x is None or (whole and not _whole(x,w['offset'])) for x in starts):
         raise ValueError('No comparable whole cover')
     scores=[]
@@ -188,8 +191,8 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('chains','layers'):
-                x,info['open_probe_ms']=at_open(w,arm=='chains',seed)
+            if x is None and arm in ('chains','layers','easy'):
+                x,info['open_probe_ms']=at_open(w,arm=='chains',seed,arm=='easy')
             elif x is None and arm in ('free','bundled'):
                 from simulation.joint203 import independent
                 x=independent(obs,arm=='bundled')
@@ -227,7 +230,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     a=p.parse_args(argv)

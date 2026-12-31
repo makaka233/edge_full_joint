@@ -1,0 +1,210 @@
+"""Causal external D/T comparison with a shared continuous-time S and allocator."""
+from __future__ import annotations
+import argparse
+import ctypes as c
+import json
+import hashlib
+import subprocess
+from pathlib import Path
+from time import perf_counter, sleep
+import numpy as np
+from simulation.control203 import verify
+from simulation.world203 import make
+from simulation.joint203 import choose
+
+ROOT=Path('runs/results/REBUILD203')
+KEYS='ram ssd cpu bw prop demand r s p work data inputs offset routes'.split()
+STATS='arrivals done time upload cpu wire ingress_mib solo_cpu work wire_mib logical_mib solo_wire remote_mib remote_count stages longest ge1 ge10 ge128 ingress middle transfers uplink_mib floor'.split()
+META='area open peak boundary time bound_slots hash_hi hash_lo net_solves max_gap gap_exceeds _11 _12 deployments _14 requested _16 _17 last_request_s common_solves general_solves cpu_round_sum cpu_round_max wire_round_sum wire_round_max'.split()
+def pointers(x):
+    return (c.c_void_p * len(x))(*(a.ctypes.data for a in x))
+
+def library(path):
+    h=c.CDLL(str(path.resolve()))
+    h.create203.restype=c.c_void_p
+    h.create203.argtypes=[c.c_void_p,c.c_int,c.c_int,c.c_int,c.c_uint64]
+    h.create203.argtypes += [c.c_int,c.c_int]
+    h.step203.argtypes=[c.c_void_p,c.c_void_p,c.c_double,c.c_int,c.c_void_p]
+    h.step203.restype=c.c_char_p
+    h.drop203.argtypes=[c.c_void_p]
+    h.drop203.restype=None
+    return h
+
+class Engine:
+    def __init__(self,w,seed,path=ROOT/'physical203.dll'):
+        self.w=w
+        self.dll=library(path)
+        n,m=len(w['ram']),w['bw'].shape[1]
+        b,i=len(w['offset'])-1,len(w['r'])
+        if not (1<=b<=16 and b<=i<=3*b):
+            raise ValueError('catalogue incompatible with engine')
+        if (w['routes'].shape!=(n,n,m) or w['prop'].shape!=(n,n) or
+                w['bw'].shape[0]!=len(w['cpu']) or w['cpu'].shape[1]!=n or
+                w['ssd'].shape!=(n,) or w['offset'][0] or w['offset'][-1]!=i or
+                not np.isin(np.diff(w['offset']),[1,2,3]).all() or
+                w['demand'].shape!=(len(w['cpu'])//3,n,b) or
+                w['work'].shape!=(i,n) or len(w['inputs'])!=b or
+                any(w[k].shape!=(i,) for k in ['s','p','data'])):
+            raise ValueError('mismatched shapes in physical catalogue')
+        arrays=[w[k] for k in KEYS]
+        for index,a in enumerate(arrays):
+            assert a.flags.c_contiguous and a.dtype==(np.int32 if index>=12 else np.float64)
+        self.handle=self.dll.create203(pointers(arrays),n,m,len(w['cpu']),seed,b,i)
+        if not self.handle:
+            raise ValueError('invalid engine configuration')
+        self.rec=dict(meta=np.zeros(32),stats=np.zeros((b,24)),hist=np.zeros(4096),
+                      backlog=np.zeros(n),seen=np.zeros((n,b)),offered=np.zeros(n),
+                      served=np.zeros(n),traffic=np.zeros(m),sent=np.zeros(m),
+                      visits=np.zeros((i,n)),target=np.zeros((i,n),np.int32),refs=np.zeros((i,n),np.int32))
+        self.out=pointers(list(self.rec.values()))
+
+    def close(self):
+        if self.handle:
+            self.dll.drop203(self.handle)
+            self.handle=None
+
+    def run(self,x,until,drain=False):
+        if x is not None:
+            verify(self.w,x)
+            x=np.ascontiguousarray(x,np.int32)
+        error=self.dll.step203(self.handle,None if x is None else x.ctypes.data,
+                               until,2*int(drain),self.out)
+        if error:raise RuntimeError(error.decode())
+        if x is not None and not np.array_equal(self.rec['target'],x):
+            raise RuntimeError('requested and executed matrix differ')
+        return self.rec
+
+def observation(w,t=0,engine=None,history=None):
+    obs={k:w[k] for k in KEYS if k not in ('demand','cpu','bw')}
+    for k in ('cpu','bw'):obs[k]=w[k][int(t//300)]
+    obs['backlog']=np.zeros_like(w['ram']) if engine is None else engine.rec['backlog'].copy()
+    obs['demand']=w['demand'][0] if history is None else history
+    if engine is not None:obs["pinned"]=engine.rec["refs"].copy()>0
+    return obs
+
+def pct(hist,q):
+    k=np.searchsorted(hist.cumsum(),hist.sum()*q)
+    a=2.**(k//128-12)
+    return [a*(1+k%128/128),a*(1+(1+k%128)/128)]
+
+def summary(rec,seconds,w):
+    st=rec['stats']
+    a=st.sum(0)
+    meta=dict(zip(META,rec['meta'].tolist()))
+    checks={}
+    def balance(name,x,y):
+        e=float(np.abs(x-y).sum()/max(np.abs(x).sum(),1))
+        checks[name]=e
+        if e>1e-7:raise ValueError((name,e))
+    if not (np.array_equal(st[:,0],st[:,1]) and np.array_equal(st[:,14],st[:,1]*np.diff(w['offset']))
+            and np.array_equal(np.repeat(st[:,1],np.diff(w['offset'])),rec['visits'].sum(1))
+            and a[1]==rec['hist'].sum()==rec['seen'].sum()):
+        raise ValueError("integer conservation")
+    balance('arrivals',st[:,0],st[:,1])
+    balance('stages',st[:,0]*np.diff(w['offset']),st[:,14])
+    balance('stage_rows',np.repeat(st[:,1],np.diff(w['offset'])),rec['visits'].sum(1))
+    balance('account',st[:,2],st[:,3:6].sum(1))
+    balance('wire_parts',st[:,5],st[:,19:21].sum(1))
+    balance('integral',np.array(a[2]),meta['area'])
+    balance('core_s',rec['offered'],rec['served'])
+    balance('link_mib',rec['traffic'],rec['sent'])
+    balance('histogram',a[1],rec['hist'].sum())
+    balance('volume',st[:,9],st[:,6]+st[:,12])
+    n=len(w['ram'])
+    for group in (rec['sent'][:n],rec['sent'][n:2*n]):balance('ports',np.array(group.sum()),a[9])
+    if meta['open'] or rec['refs'].any():raise ValueError('not empty')
+    if not np.isfinite(a).all():raise ValueError('nonfinite')
+    meta.update(drain_s=max(0.,meta['last_request_s']-seconds),total_drain_s=meta['time']-seconds,
+                numeric_pass=meta['gap_exceeds']==0 and meta['max_gap']<=1e-7)
+    return dict(meta=meta,all_requests=int(a[0]),delay_ms=a[2]*1000/a[0],
+                stable=meta['drain_s']<=900 and meta['boundary']<=10000,
+                longest_s=float(st[:,15].max()),checks=checks,
+                ms={k:float(a[STATS.index(k)]*1e3/a[0]) for k in
+                    'upload cpu wire solo_cpu solo_wire ingress middle floor'.split()},
+                percentiles_s=[pct(rec['hist'],q) for q in (.95,.99,.999)],
+                businesses=[dict(zip(STATS,s.tolist())) for s in st])
+
+def revision():
+    return subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+
+def save(path,info):
+    tmp=path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(info,indent=1,allow_nan=False),encoding='utf8')
+    # A Windows progress reader may briefly hold the current file without
+    # FILE_SHARE_DELETE. Keep each snapshot atomic and retry only sharing errors.
+    for n in range(10):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if n==9:raise
+            sleep(min(.005 * 2**n, .5))
+
+def simulate(task):
+    seed,arm,hours,folder,sha,profile=task
+    start=perf_counter()
+    w=make(seed,(hours+23)//24,profile)
+    stem=folder/f'{seed}_{arm}'
+    lib=ROOT/'physical203.dll'
+    h=Engine(w,seed*29+17,lib)
+    info=dict(seed=seed,arm=arm,profile=profile,sha=sha,seconds=hours*3600,n=len(w['ram']),
+              dll=hashlib.sha256(lib.read_bytes()).hexdigest(),names=w['names'].tolist(),
+              catalogue_sha=hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest())
+    try:
+        history=None
+        previous=np.zeros_like(w['demand'][0])
+        rows={key:[] for key in h.rec if key!='hist'}
+        x=None
+        elapsed=0.
+        for t in range(0,hours*3600,14400):
+            obs=observation(w,t,h,history)
+            before=perf_counter()
+            if x is None or arm=='dynamic':
+                x=choose(obs,x,whole=arm=='whole',common=True)
+            elapsed+=perf_counter()-before
+            for k in range(t,t+14400,900):
+                rec=h.run(x if k==t else None,k+900,drain=k+900==hours*3600)
+                st=rec['stats'].sum(0)
+                info.update(progress=k+900,open=rec['meta'][1],arrivals=int(st[0]),done=int(st[1]),
+                    area_ms=rec['meta'][0]*1000/max(st[0],1),wall_s=perf_counter()-start,
+                    gap=rec['meta'][9],elapsed_D_s=elapsed)
+                save(stem.with_suffix('.progress'),info)
+            for key in rows: rows[key].append(rec[key].copy())
+            history=(rec['seen']-previous)/14400
+            previous[:]=rec['seen']
+        np.savez_compressed(stem.with_suffix('.npz'),hist=rec['hist'],**rows)
+        info.update(summary(rec,info['seconds'],w))
+        save(stem.with_suffix('.json'),info)
+        print(seed,arm,info['all_requests'],round(info['delay_ms'],3),
+              round(info['ms']['middle'],3),info['stable'],round(info['wall_s']),flush=True)
+    except BaseException as exc:
+        info.update(error=repr(exc))
+        save(stem.with_suffix('.failure'),info)
+        raise
+    finally:
+        h.close()
+
+
+def main(argv=None):
+    from concurrent.futures import ProcessPoolExecutor,as_completed
+    p=argparse.ArgumentParser()
+    p.add_argument('--label',required=True)
+    # Explicit opt-in for the archive physical comparison. No learning.
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid'])
+    p.add_argument('--seeds',nargs='+',type=int,required=True)
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic'],default=['whole','staged'])
+    p.add_argument('--jobs',type=int,default=1)
+    p.add_argument('--hours',type=int,required=True)
+    a=p.parse_args(argv)
+    if (a.hours<1 or a.hours%4 or a.jobs<1 or not a.label.replace('_','').isalnum()
+            or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
+        p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
+    path=ROOT/a.label
+    path.mkdir(parents=True,exist_ok=True)
+    sha=revision()
+    tasks=[(s,arm,a.hours,path,sha,a.profile) for s in a.seeds for arm in a.arms]
+    if any(any(path.glob(f'{s}_{arm}.*')) for s,arm,*_ in tasks):raise FileExistsError(path)
+    with ProcessPoolExecutor(max_workers=a.jobs) as pool:
+        futures=[pool.submit(simulate,t) for t in tasks]
+        errors=[f.exception() for f in as_completed(futures) if f.exception()]
+    if errors:raise RuntimeError(errors)

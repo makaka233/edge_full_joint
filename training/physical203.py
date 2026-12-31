@@ -297,6 +297,11 @@ def simulate(task):
                     save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
                 x,info['open_probe_ms']=search(w,seed,progress,one_row=arm in ('row','parallel'),
                                               grouped=arm in ('linked','parallel'))
+            elif x is None and arm in ('scalar','family'):
+                from simulation.simple203 import simple
+                def rule_progress(row):
+                    save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
+                x,info['open_probe_ms']=simple(w,seed,arm=='family',rule_progress)
             elif x is None and arm=='capacity':
                 # Independent existence check. Same deterministic sixth whole-
                 # service candidate in every system, with no future inputs.
@@ -357,7 +362,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')

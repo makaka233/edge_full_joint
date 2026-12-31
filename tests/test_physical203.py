@@ -1,0 +1,104 @@
+"""Physical invariants. No trained policy, calls only the 203 event API."""
+from pathlib import Path
+import numpy as np
+import pytest
+from training.physical203 import Engine, summary, observation, choose, make, ROOT
+
+pytestmark=pytest.mark.skipif(not (ROOT/'physical203.dll').exists(),reason='compile edge203.cpp first')
+
+
+def pair():
+    # A small test fixture with one business, two stages and two nodes.
+    # Its only directed path crosses a TX port, a fibre and an RX port.
+    w=make(555,1,'hybrid')
+    routes=np.zeros((2,2,6),np.int32)
+    routes[0,1,[0,3,4]]=1
+    routes[1,0,[1,2,5]]=1
+    w.update(ram=np.full(2,16.),ssd=np.full(2,48.),cpu=np.full((288,2),4.),
+             bw=np.full((288,6),100.),prop=np.array([[0.,.002],[.002,0.]]),
+             demand=np.zeros((96,2,1)),r=np.ones(2),s=np.full(2,4.),p=np.ones(2),
+             work=np.full((2,2),.18),data=np.array([2.,0.]),inputs=np.array([.1]),
+             offset=np.array([0,2],np.int32),routes=routes)
+    w['demand'][0,0,0]=8.
+    return w
+
+
+def run(w,x,steps=(20.,)):
+    h=Engine(w,17)
+    try:
+        for t in steps:
+            rec=h.run(x,t,t==steps[-1])
+        assert summary(rec,steps[-1],w)['meta']['numeric_pass']
+        return rec
+    finally:
+        h.close()
+
+
+def test_no_final_transfer_or_deployment_cost():
+    w=pair()
+    x=np.eye(2,dtype=int)
+    a=run(w,x)
+    w['data'][-1]=1.e10
+    b=run(w,x)
+    for k in a:
+        assert np.array_equal(a[k],b[k])
+    st=a['stats'][0]
+    assert st[0]>0 and st[0]==st[13]==st[21]
+    assert st[19]==0 and st[20]>0
+    assert st[12]==pytest.approx(st[10])
+    assert a['sent'][4]==pytest.approx(st[10]) and a['sent'][5]==0
+    local=run(w,np.array([[1,0],[1,0]]))
+    assert not local['sent'].any() and not local['stats'][0,5]
+    np.testing.assert_array_equal(a['meta'][6:8],local['meta'][6:8])
+    np.testing.assert_array_equal(a['stats'][:,[0,3,10,22]],local['stats'][:,[0,3,10,22]])
+    assert local['stats'][0,10]>0 and local['stats'][0,12]==0
+
+
+def test_switch_and_inflight():
+    w=pair()
+    h=Engine(w,17)
+    try:
+        x=np.eye(2,dtype=int)
+        a=h.run(x,5)
+        assert a['meta'][1]>0 and a['refs'].sum()>0
+        old={k:v.copy() for k,v in a.items()}
+        y=1-x
+        b=h.run(y,5)
+        for k in ['stats','refs','offered','traffic','seen','served','sent','visits']:
+            np.testing.assert_array_equal(old[k],b[k])
+        assert b['meta'][13]==2
+        summary(h.run(None,20,True),20,w)
+    finally:
+        h.close()
+
+
+def test_no_state_leak_or_clock_reset():
+    w=pair()
+    x=np.eye(2,dtype=int)
+    a=run(w,x,(901.,))
+    b=run(w,x,(.02,5.,27.,299.,600.,900.,901.))
+    for k in a:
+        np.testing.assert_allclose(a[k],b[k],rtol=1e-11,atol=1e-10)
+
+
+def test_policy_ignores_last_output():
+    w=make(2034101,1,'hybrid')
+    assert not w['data'][w['offset'][1:]-1].any()
+    a=choose(observation(w),common=True)
+    w['data'][w['offset'][1:]-1]=1.e10
+    np.testing.assert_array_equal(a,choose(observation(w),common=True))
+
+
+def test_empty_switch_and_rejection():
+    w=pair()
+    w['demand'][:]=0
+    h=Engine(w,81)
+    try:
+        with pytest.raises(ValueError):
+            h.run(np.zeros((2,2),int),0)
+        h.run(np.eye(2,dtype=int),0)
+        rec=h.run(np.ones((2,2),int),900,True)
+        assert rec['meta'][0]==0 and rec['meta'][13]==2
+        assert not rec['stats'].any() and not rec['traffic'].any()
+    finally:
+        h.close()

@@ -272,6 +272,66 @@ def choose(w, prev=None, whole=False, common=False):
 
 
 
+def distribute(w, whole, route_cost=True):
+    """Independent group placement. No physical state mutation.
+
+    Assign the next replica of the group with the largest nominal pressure.
+    Estimate host work from its share of group capacity. Price transmission
+    to deployed neighbours only. No preallocation of chain locations.
+    """
+    n=len(w['cpu'])
+    off=w['offset']
+    lo=off[:-1] if whole else np.arange(len(w['work']))
+    high=off[1:] if whole else lo+1
+    family=np.searchsorted(off[1:],lo,side='right')
+    rate=w['demand'].sum(0)[family]
+    r,s,work=[np.add.reduceat(w[k],lo,axis=0) for k in ('r','s','work')]
+    t=np.add.reduceat(w['work']/np.minimum(w['p'][:,None],w['cpu']),lo,axis=0)
+    service=w['cpu']/work
+    x=np.zeros_like(work,dtype=bool)
+    per=(w['routes']/w['bw']).max(-1)
+    raw=w['inputs'][family,None]*((w['demand'].T@per)[family]/np.maximum(rate[:,None],1e-12))
+    while True:
+        can=(~x)&(r[:,None]<=w['ram']-r@x)&(s[:,None]<=w['ssd']-s@x)
+        if not can.any(): break
+        supply=(service*x).sum(1)
+        pressure=rate/np.maximum(supply,1.e-12)
+        missing=supply==0
+        if missing.any():
+            if (missing&~can.any(1)).any():
+                return _pack(w,whole)
+            i=min(np.flatnonzero(missing),key=lambda a:(can[a].sum(),-rate[a]*work[a].mean()))
+        else:
+            i=int(np.argmax(np.where(can.any(1),pressure,-np.inf)))
+        other=pressure@x-pressure[i]*x[i]
+        rho=other+rate[i]/(supply[i]+service[i])
+        cost=t[i]+work[i]/w['cpu']*(rho+rho*rho)
+        if route_cost:
+            if lo[i]==off[family[i]]:
+                cost+=raw[i]
+            elif x[i-1].any():
+                cost+=w['data'][lo[i]-1]*per[x[i-1]].min(0)
+            if high[i]!=off[family[i]+1] and x[i+1].any():
+                cost+=w['data'][lo[i]]*per[:,x[i+1]].min(1)
+        x[i,np.where(can[i],cost,np.inf).argmin()]=True
+    out=np.repeat(x,high-lo,axis=0).astype(np.int32)
+    verify(w,out)
+    return out
+
+
+def independent(w,whole):
+    model=Shared(w,whole)
+    options=[distribute(w,whole,net) for net in (True,False)]
+    if whole:
+        options.extend((balanced(w),reference('topo',w)))
+    else:
+        options.extend((balanced(w,True),reference('joint',w)))
+    options=[a for a in options if a is not None and (not whole or _whole(a,w['offset']))]
+    if not options: raise WholeInfeasible()
+    start=min(options,key=lambda a:model.cost(a)[0])
+    return choose(w,start,whole,True)
+
+
 class Shared(_Network):
     def cut_floor(self,x):
         # Host sets equal to actual stage supports, no fixed neighbourhood.

@@ -16,3 +16,7 @@
 P203-1 机制清理。2034101–08 八个工程系统的十秒读数只检查传输稀释。distributed 和 archive 作为分别保留的工作集和接口假设；前者同机免传普遍存在，后者使用特征张量与独立索引，带宽条件相同。二者都未通过比例。P203-2 对 hybrid 的挑战在于检验异构计算与内存访问能否产生有价值的分离。保留 archive 全部服务、网络、调用和流量。依据 [Xeon D](https://www.intel.com/content/www/us/en/products/platforms/details/ice-lake-d.html)、[5418Y](https://www.intel.com/content/www/us/en/products/sku/232379/intel-xeon-gold-5418y-processor-45m-cache-2-00-ghz/specifications.html)、[6430](https://www.intel.com/content/www/us/en/products/sku/231737/intel-xeon-gold-6430-processor-60m-cache-2-10-ghz/specifications.html) 的硬件参数构造混合服务器。RAM 按装机 DIMM、核数和通道计算带宽指数，不能当作实测。五个候选检索算子读取已驻留分区中的一份（16 分区），跨机仍只传实际接口数据。业务的热表、调用率、计算标定、市场构成、分区数、AMX 算术项 4 倍和分配效率为情景假设。不能由硬件参数推定实测服务时间。
 
 主检验另用 2034201–08 各连续四小时，whole 与 staged。两组共享四个整链起点和每轮最多八次完整复估、最多六轮的放置比较。whole 的 S 仍然可跨副本混合。staged 可增删同机多业务的任意阶段子集。若差异很小，核查搜索路径对结论的限制，不把比较器没找到更优解说成不存在。P203-3 按系统配对、全请求计账。工程检查及未结清单元不作为整版结论。
+
+## P203-4　放置起点反证
+
+P203-2 已完整结清。全部 87 条链在 staged 都保留整链选择。按同一 hybrid 面板、时域、求解和静态观察，另以 bundled 与 free 各四种起点独立构造。双方均有带路径和不带路径的负荷分配起点。前者粒度为整链，后者粒度为阶段。另两个为相应粒度已有贪心和均衡起点。仍用同一前瞻代价最小值选择起点与同一复估预算。检查自由起点是否真能给出更佳实际配置。保留 P203-2 最佳整链作额外强对照，不用相对弱方法的优势替代强对照。此为开发面板上的解释性复验，阈值不变。

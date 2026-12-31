@@ -159,7 +159,10 @@ def simulate(task):
         for t in range(0,hours*3600,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None or arm=='dynamic':
+            if x is None and arm in ('free','bundled'):
+                from simulation.joint203 import independent
+                x=independent(obs,arm=='bundled')
+            elif x is None or arm=='dynamic':
                 x=choose(obs,x,whole=arm=='whole',common=True)
             elapsed+=perf_counter()-before
             for k in range(t,t+14400,900):
@@ -192,7 +195,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True)
     a=p.parse_args(argv)

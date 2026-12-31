@@ -10,12 +10,14 @@ from simulation.joint200 import choose as joint
 from simulation.control199 import choose as reference
 
 ROOT = Path('runs/results/REBUILD200')
-ARMS = ('balance','plus','chain','coupled','adaptive') + POLICIES
+ARMS = ('balance','plus','chain','coupled','adaptive','packed','shared') + POLICIES
 
 
 def decision(name, obs, prev=None):
     if prev is not None and name not in ('dynamic','adaptive'):
         return prev
+    if name in ('packed','shared'):
+        return joint(obs,whole=name=='packed',common=True)
     if name in ('chain','coupled','adaptive'):
         return joint(obs, prev, whole=name=='chain')
     if name in ('balance','plus'):

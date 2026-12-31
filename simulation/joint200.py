@@ -121,6 +121,9 @@ class _Network:
 
     def flows(self, x, load, usage, moves=False):
         times, tx = self.rates(load, usage)
+        if moves and hasattr(self, 'marginal'):
+            traffic = self.flows(x,load,usage)[3].sum(0)
+            times,tx = self.marginal(load,usage,traffic)
         visits = np.empty_like(times)
         volumes = np.zeros((len(self.parts), self.n, self.n))
         propagation = np.zeros(len(self.parts))
@@ -229,12 +232,15 @@ class _Network:
         return [(j, delta[p[j],:,j]+delta[q[j],:,j]) for j in order if val[j]>1.e-10]
 
 
-def choose(w, prev=None, whole=False):
+def choose(w, prev=None, whole=False, common=False):
     """Return the legal target directly. No event rollout or future frame."""
     model = _Network(w, whole)
+    if common:
+        from simulation.social200 import Shared
+        model=Shared(w,whole)
     if prev is None:
         starts = [balanced(w), reference("topo", w)]
-        if whole:
+        if whole or common:
             starts.extend([reference("demand", w), reference("speed", w)])
             starts = [a for a in starts if _whole(a, w["offset"])]
             if not starts:

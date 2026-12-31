@@ -276,6 +276,7 @@ def simulate(task):
               catalogue_sha=hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest())
     try:
         history=None
+        if 'supply_audit' in w:info['supply']=w['supply_audit']
         previous=np.zeros_like(w['demand'][0])
         rows={key:[] for key in h.rec if key!='hist'}
         x=None
@@ -290,7 +291,7 @@ def simulate(task):
                 expected=dict(obs,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
                 x=options(expected,robust=True)[-1]
                 info['open_probe_ms']=dict(selected=5,criterion='capacity_only')
-            elif x is None and profile in ('matched','products','abstract','separated') and arm in ('whole_service','layers','easy'):
+            elif x is None and profile in ('matched','products','abstract','separated','sized') and arm in ('whole_service','layers','easy'):
                 x,info['open_probe_ms']=compare_open(w,seed,arm)
             elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
@@ -341,7 +342,7 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)

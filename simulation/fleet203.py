@@ -267,3 +267,106 @@ def abstract(seed, days, separated=False):
     w.update(_demand(seed,days,xy,span))
     w['terminals']=w['sources']
     return portfolio(seed,days,w,generated=True)
+
+
+def sized(seed,days):
+    """Dimension the random infrastructure before drawing a scored trace.
+
+    The catalogue and regional demand law are independent of hardware sizing.
+    No future arrival, trial placement score, delay or learning signal is read.
+    """
+    from scipy.special import ndtr
+    w=abstract(seed,days,True)
+    lo=w['offset'][:-1]
+    regions=len(w['ram'])
+    # BF16 payload for a batch undergoing one or more square transforms.
+    # F=2*n*k*k per transform and B=2*n*k. Rounded to a whole number of rows.
+    g=_stream(seed,722)
+    widths=16*g.integers(128,257,len(lo))
+    for b,(start,end) in enumerate(zip(lo,w['offset'][1:])):
+        ids=start+np.flatnonzero(w['mat_gflop'][start:end])
+        k=int(widths[b])
+        rows=max(1,round(1e9*w['mat_gflop'][ids].sum()/(2*k*k*len(ids))))
+        data=2*rows*k/2**20
+        w['data'][start:end-1]=data
+        w['mat_gflop'][ids]=2*rows*k*k/1.e9
+        w['scan_mib'][ids]=2*data+2*k*k/2**20
+    # Absolute envelope of the conditional intensity, not of Poisson counts.
+    peak=w['baseline'].sum(0)*(1+w['day_amp'])*(1+w['week_amp'])*1.25*(1+w['demand_sd'])
+    ingress=float(peak@w['inputs'])*8*2**20/1.e9
+    access=next(speed for speed in (10.,25.,50.) if speed*.6>ingress)
+    # Initial sites and additional service hosts are generated without
+    # consulting request marks, hotspots, or the results of either policy.
+    supply=_stream(seed,723)
+    ram=np.add.reduceat(w['r'],lo)
+    disk=np.add.reduceat(w['s'],lo)
+    xy=w['xy'].tolist()
+    q=w['q'].tolist()
+    hardware=list(zip(w['sku'],w['channels'],w['ram_fraction'],w['disk_gb']))
+    mix=supply.uniform(.35,.65)
+    # Provisioning proof only. Occupancy is never installed in the simulator.
+    # Each service gets a positive fraction of capacity on one or more
+    # complete instances in this packing. Unrelated services can share a host.
+    def size():
+        sku,ch,frac,gb=map(np.array,zip(*hardware))
+        zen=sku==9124
+        core=np.where(zen,16.,32.)
+        w.update(sku=sku,channels=ch,nominal_cpu=core,physical_ram=16.*ch,
+          ram_fraction=frac,ram=16.*ch*frac,disk_gb=gb,ssd=gb*1e9/2**30,
+          v_cpu=np.where(zen,3.,2.1)/2.,v_mem=ch*np.where(zen,4800.,4400.)*8e-3/core/(4*2933*8.e-3/16))
+        calibrated(w)
+        cpu=.7*core
+        mem=w['ram'].copy()
+        vol=w['ssd'].copy()
+        work=np.add.reduceat(w['work'],lo,axis=0)
+        support=np.zeros_like(work)
+        for b in np.argsort(-np.maximum(ram/np.median(mem),disk/np.median(vol))):
+            left=max(peak[b],1.e-12)
+            fit=(ram[b]<=mem)&(disk[b]<=vol)
+            for j in np.argsort(-cpu/work[b]):
+                if not fit[j] or cpu[j]<=0:continue
+                served=min(left,cpu[j]/work[b,j])
+                mem[j]-=ram[b]
+                vol[j]-=disk[b]
+                cpu[j]=max(0.,cpu[j]-served*work[b,j])
+                support[b,j]=served
+                left-=served
+                if left<=1.e-10:break
+            else:return None
+        return support
+    support=size()
+    while support is None:
+        site=supply.integers(regions)
+        xy.append((w['xy'][site]+supply.normal(0.,.02,2)).tolist())
+        q.append(supply.uniform(.25,.75))
+        zen=supply.random()<mix
+        hardware.append((9124 if zen else 6430,12 if zen else 8,
+                         supply.uniform(.8,.9),480.*2**supply.binomial(2,q[-1])))
+        support=size()
+    n=len(xy)
+    # Verify the proof independently of the incremental residual counters.
+    footprint=support>0
+    work=np.add.reduceat(w['work'],lo,axis=0)
+    if not (np.all(footprint.any(1)) and np.all(ram@footprint<=w['ram']+1e-8)
+            and np.all(disk@footprint<=w['ssd']+1e-8)
+            and np.all((support*work).sum(0)<=.7*w['nominal_cpu']+1e-8)
+            and np.allclose(support.sum(1),peak,atol=1e-8,rtol=0)):
+        raise ValueError('whole-service sizing certificate failed')
+    xy=np.array(xy)
+    q=np.array(q)
+    nic=np.full(n,access)
+    net=_network(seed,q,xy,nic)
+    speed=net['nominal_bw']*8*2**20/1e9
+    speed[2*n:]=np.maximum(access,np.where(speed[2*n:]<5,10.,25.))
+    net['nominal_bw']=speed*(1e9/(8*2**20))
+    w.update(net)
+    frames=288*days
+    tau=_stream(seed,724)
+    w.update(xy=xy,q=q,nic_gbps=nic,
+        cpu=w['nominal_cpu']*(.7+.2*ndtr(_ou(_stream(seed,51),frames,tau.uniform(30,180,n),5.,n))),
+        bw=w['nominal_bw']*(.6+.4*ndtr(_ou(_stream(seed,52),frames,tau.uniform(15,120,len(speed)),5.,len(speed)))))
+    w['demand']=np.pad(w['demand'],((0,0),(0,n-regions),(0,0)))
+    w['supply_audit']=dict(regions=regions,hosts=n,peak_rps=float(peak.sum()),
+        peak_core_s=float((support*work).sum()),min_core_s=float(.7*w['nominal_cpu'].sum()),
+        ingress_upper_gbps=ingress,min_link_gbps=float(.6*speed.min()),whole_cover=True)
+    return w

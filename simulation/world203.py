@@ -317,6 +317,9 @@ def make(seed: int, days: int = 1, profile="distributed") -> dict:
     """
     if not isinstance(days, (int, np.integer)) or days <= 0:
         raise ValueError("days must be a positive integer")
+    if profile=="sized":
+        from simulation.fleet203 import sized
+        return sized(seed,days)
     if profile in ("abstract","separated"):
         from simulation.fleet203 import abstract
         return abstract(seed,days,profile=="separated")

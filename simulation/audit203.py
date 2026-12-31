@@ -66,7 +66,7 @@ def compare(label,first,second,seeds):
                interval=np.percentile(delta,[2.5,97.5]).tolist())
     print(json.dumps(out,ensure_ascii=False))
     path=d/(f'audit_{first}.json' if first in ('easy','whole_service') else 'audit.json')
-    if a['profile'] in ('matched','products','abstract','separated'):
+    if a['profile'] in ('matched','products','abstract','separated','sized'):
         path=d/f'audit_{min(seeds)}_{first}.json'
     path.write_text(json.dumps(dict(totals=out,cells=rows),indent=2,allow_nan=False),encoding='utf8')
 

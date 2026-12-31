@@ -74,7 +74,44 @@ def run(profile):
     return rows
 
 
+def sized_audit():
+    from training.physical203 import observation
+    result=[]
+    for start in (2034401,2034501):
+     for seed in range(start,start+8):
+      w=make(seed,1,'sized')
+      t=w['supply_audit']
+      n=len(w['ram'])
+      lo=w['offset'][:-1]
+      fit=np.logical_and.reduce([np.add.reduceat(w[k],lo)[:,None]<=w[c] for k,c in [('r','ram'),('s','ssd')]])
+      each=np.logical_and.reduce([w[k][:,None]<=w[c] for k,c in [('r','ram'),('s','ssd')]])
+      partial=(~fit)&np.minimum.reduceat(each,lo,axis=0)
+      rate=w['demand'][:16].mean(0).sum(0)
+      peer=make(seed,1,'separated')
+      np.testing.assert_array_equal(peer['demand'],w['demand'][:,:t['regions']])
+      assert (fit.any(1).all() and fit.any(0).all() and (w['s']>=w['r']).all() and
+              t['ingress_upper_gbps']<t['min_link_gbps'] and t['peak_core_s']<=t['min_core_s']+1.e-7 and
+              np.all(w['demand'].sum((1,2))<=t['peak_rps']+1.e-7))
+      assert not any(k in observation(w) for k in ('supply_audit','baseline','subscriptions'))
+      t.update(seed=seed,types=len(lo),stages=len(each),subscribers=int(w['terminals'].sum()),
+         combinations=fit.size,partial=int(partial.sum()),minimum=int(fit.sum(0).min()),places=int(fit.sum(1).min()),
+         selective=int((~fit.all(0)).sum()),actual_rps=rate.sum(),
+         gbps_logical=rate[w['biz']]@w['data']*8*2**20/1e9,
+         cpu_fraction=(rate[w['biz']]@w['work'].min(1))/w['cpu'][:48].mean(0).sum())
+      result.append(t)
+      print(seed,t['regions'],n,t['minimum'],t['places'],t['selective'],t['partial'],round(t['actual_rps']),round(t['gbps_logical']),round(t['cpu_fraction'],3),flush=True)
+    path=ROOT/'supply12.json'
+    if path.exists():
+        assert json.loads(path.read_text())==result
+    else:
+        with path.open('x') as f:json.dump(result,f,indent=2,allow_nan=False)
+
+
 if __name__=='__main__':
+    import sys
+    if sys.argv[1:]==['sized']:
+        sized_audit()
+        sys.exit(0)
     rows={p:run(p) for p in ('matched','products','abstract','separated')}
     with (ROOT/'scope_joint.json').open('x',encoding='utf8') as output:
         json.dump(rows,output,indent=2,allow_nan=False)

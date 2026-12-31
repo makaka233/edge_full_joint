@@ -123,7 +123,8 @@ def save(path,info):
             if n==9:raise
             sleep(min(.005 * 2**n, .5))
 
-def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,profile='base'):
+def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,profile='base',
+             generator=None,policy=None):
     start=perf_counter()
     sha=sha or revision()
     out.mkdir(exist_ok=True,parents=True)
@@ -131,14 +132,16 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
     if stem.with_suffix('.json').exists():raise FileExistsError(stem)
     path=ROOT/dll
     factory=make
-    if profile=='delivery':
+    if generator is not None and policy is not None:
+        factory=generator
+    elif profile=='delivery':
         from simulation.products199 import make as factory
     elif profile=='interfaces':
         from simulation.products199 import interfaces as factory
     elif profile!='base':
         raise ValueError(profile)
     w=factory(seed,int(np.ceil(seconds/86400)))
-    challenge=name in ('balance','plus')
+    challenge=policy is None and name in ('balance','plus')
     if challenge:
         from simulation.capacity199 import balanced
         if profile not in ('delivery','interfaces') or seconds!=86400 or cold or dll not in ('exit199.dll','route199.dll'):
@@ -156,7 +159,10 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
             last[:]=h.rec['seen']
             before=perf_counter()
             obs=observation(w,t,h,hist)
-            if challenge:
+            if policy is not None:
+                if not h.rec['meta'][5]:
+                    x=policy(name,obs,x)
+            elif challenge:
                 if x is None:x=balanced(obs,split=name=='plus')
             elif not h.rec['meta'][5]:
                 x=choose(name,obs,x)

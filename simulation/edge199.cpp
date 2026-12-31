@@ -336,7 +336,36 @@ struct Sim{
             const int z=r-i;
             for(int j:copies[r]){
                 double w=work[r*n+j]*x;
+#ifdef REBUILD200
+                // Estimate the work competing with this job. A predecessor
+                // cannot consume more than its remaining work, its own cap
+                // over our horizon, or its relative sqrt-weight entitlement.
+                const auto& h=hosts[j];
+                double c=cpu()[j], base=w/min(p[r],c);
+                if(!h.tasks.empty()){
+                    double remaining=0,peaks=0;
+                    double lead=0.;
+                    for(int k=i;k<r;++k)lead+=minWork[k]*x;
+                    for(auto& a:h.tasks){
+                        double l=max(0.,a.left-(time-h.stamp+lead)*a.rate);
+                        remaining+=min(l,sqrt(w*l));
+                        if(l>0.)peaks+=a.peak;
+                    }
+                    if(peaks+p[r]>c){
+                        double upper=(w+remaining)/c;
+                        if(upper>base){
+                            double claim=0.;
+                            for(auto& a:h.tasks){
+                                double l=max(0.,a.left-(time-h.stamp+lead)*a.rate);
+                                claim+=min(min(l,sqrt(w*l)),upper*a.peak);
+                            }
+                            base=max(base,(w+claim)/c);
+                        }
+                    }
+                }
+#else
                 double base=max(w/p[r],(w+hosts[j].remaining(time))/cpu()[j]);
+#endif
                 double rest=0.;
                 if(r==last)rest=transit(j,q.home,volume[z+1],z+1);
                 else if(!copies[r+1].empty()){

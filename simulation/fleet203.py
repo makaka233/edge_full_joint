@@ -100,3 +100,73 @@ def calibrated(w):
     scalar = w['scalar_ms'][:,None]*.001/w['v_cpu']
     w.update(gbps_core=bw,mat_rate=arithmetic,work=np.ascontiguousarray(read+multiply+scalar))
     return w
+
+
+def products(w):
+    """Dense work of a request from the shapes of its application tensors.
+
+    Only replaces the ungrounded count of independent 1024-cube calls.
+    Resident data, scan work, link payloads and demand do not depend on D.
+    """
+    def encoder(tokens):
+        # 12 layers, q/k/v/out and two expansion projections, two attention products.
+        d=768
+        return 12*(24*tokens*d*d + 4*tokens*tokens*d)
+
+    def block(points,d):
+        return 4*points*d*(4*d)  # d -> 4d -> d
+
+    def residual(side,channels):
+        return 2*2*side**2*9*channels**2  # pair of 3x3 convolutions
+
+    # Family, local stage -> multiply/add FLOPs per nominal request.
+    ops={
+        (0,0):2*encoder(512),                  # two text windows
+        (1,1):residual(2048//2,64),           # spectral maps
+        (2,2):block(4*65536,192),             # four sets of matching features
+        (3,0):encoder(512),                   # page query
+        (3,2):block(128*1030,128),            # page token scoring
+        (4,1):block(32768*10,128),           # neighbourhood messages
+        (5,1):block(8192,768),                # reranking
+        (6,1):encoder((512//16)**2),          # fused multispectral crop
+        (7,1):8*residual(256,64),             # time slices
+        (7,2):residual(256,128),              # field refinement
+        (8,0):block(65536,384),               # point descriptors
+        (9,1):encoder((128//16)**3),          # volume patches
+        (10,1):residual(1024,64),             # spatial cost map
+        (11,1):2*256*128*64*27*32*32,         # 3D array convolution
+    }
+    values=[ops.get((int(b),j),0) for b,count in zip(w['family'],np.diff(w['offset']))
+            for j in range(count)]
+    assert np.array_equal(np.array(values)>0, w['mat_gflop']>0)
+    w['mat_gflop']=np.asarray(values,dtype=float)/1.e9
+    # Process a physical block of records rather than a fixed scan cost for
+    # unrelated data products. The rates and all resource supplies stay fixed.
+    family=w['family'][w['biz']]
+    stage=np.arange(len(family))-w['offset'][w['biz']]
+    ids=10*family+stage
+    pop=w['terminals'].sum()/10000.
+    scale=w['scale'][w['biz']]
+    # A fixed document corpus and a fixed FFT grid are not per-user records.
+    # Their counts are independent of the number of client terminals.
+    for key, hot in [(1,21015324*768*4), (10,2048**3*8)]:
+        pick=ids==key
+        w['r'][pick]=hot/2**30
+        w['s'][pick]=w['r'][pick]
+    w['data'][ids==10]=2048**2*8/2**20
+    # A fixed index and a tenant index; only the latter scales with the
+    # population. E reads sampled neighbours, H reads a week.
+    for key, partitions in [(1,64),(50,16*np.sqrt(pop))]:
+        pick=ids==key
+        w['scan_mib'][pick]=w['r'][pick]*1024/partitions
+    blocks={
+        10:64*2048**2*8, 21:2**20*512*2, 31:4096*1030*128*4,
+        40:32768*25*10*128*2, 60:16*1024**2*13*2*2,
+        70:7*8*1440*721*13*4, 81:256*65536*36*4,
+        90:64*128**3*4, 100:64*1024**2*4*4, 110:32*256*128*16*8
+    }
+    for key, size in blocks.items():
+        w['scan_mib'][ids==key]=size/2**20
+    w['ref_r']=w['r']/scale
+    w['ref_s']=w['s']/scale
+    return calibrated(w)

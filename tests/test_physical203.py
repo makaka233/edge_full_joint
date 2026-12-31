@@ -170,3 +170,18 @@ def test_matched_physics():
     again,log=compare_open(w,2034506,'whole_service')
     np.testing.assert_array_equal(first,again)
     assert info==log
+
+
+def test_product_dimensions_and_scope():
+    for start in (2034401,2034501):
+        for seed in range(start,start+8):
+            w=make(seed,1,'products')
+            matched=make(seed,1,'matched')
+            for key in ('cpu','bw','routes','demand','ram','ssd','mat_rate','p','gbps_core'):
+                np.testing.assert_array_equal(w[key],matched[key])
+            assert np.all(w['scan_mib']/1024<=w['r'])
+            assert np.all(w['r']<=w['s'])
+            assert np.all(w['work']>0)
+            fits=np.logical_and.reduce([np.add.reduceat(w[k],w['offset'][:-1])[:,None]<=w[c]
+                         for k,c in [('r','ram'),('s','ssd')]])
+            assert fits.any(axis=1).all()

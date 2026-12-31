@@ -261,3 +261,23 @@ def test_joint_factors_and_estimates_match_direct_path_sum():
         np.testing.assert_allclose(model.state(y).sum(0),np.r_[area,cpu,bw],
                                    rtol=1.e-11,atol=1.e-11)
         assert model.score(y)<=model.score(x)+1.e-8
+
+
+def test_path_price_matches_full_enumeration():
+    from simulation.paths203 import best_path
+    from itertools import product
+    g=np.random.default_rng(42)
+    for k in [2,3]:
+        for _ in range(250):
+            n=5
+            price=g.random((k,n))
+            tx=g.random((k-1,n,n))
+            size=g.uniform(.1,1,(k,2,n))
+            room=g.uniform(.2,2,(2,n))
+            fits=lambda *ids:(sum(size[i] for i in ids)<=room).all(0)
+            for i in range(k):price[i,~fits(i)]=np.inf
+            f=lambda path:sum(price[i,a] for i,a in enumerate(path))+sum(tx[i,a,b] for i,(a,b) in enumerate(zip(path,path[1:])))
+            feasible=lambda path:all(fits(*(i for i,a in enumerate(path) if a==j))[j] for j in set(path))
+            opt=min((f(p) for p in product(range(n),repeat=k) if feasible(p)),default=np.inf)
+            p=best_path(price.copy(),tx,fits)
+            assert p is None and opt==np.inf or p is not None and feasible(p) and abs(f(p)-opt)<1e-9,(p,opt)

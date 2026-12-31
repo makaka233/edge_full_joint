@@ -6,7 +6,7 @@ import json,sys
 
 def explain(label,first,second):
     d=ROOT/label
-    suffix='_easy' if first=='easy' else ''
+    suffix='_'+first if first in ('easy','whole_service') else ''
     audit=json.loads((d/f'audit{suffix}.json').read_text())
     rows=[]
     for cell in audit['cells']:

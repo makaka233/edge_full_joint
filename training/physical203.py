@@ -225,7 +225,15 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('chains','layers','easy'):
+            if x is None and arm=='whole_service':
+                from simulation.whole203 import options
+                from simulation.control203 import choose as greedy
+                starts=options(obs)+[greedy('topo',obs)]
+                for candidate in starts:
+                    if not np.array_equal(candidate,np.repeat(candidate[w['offset'][:-1]],np.diff(w['offset']),axis=0)):
+                        raise ValueError('partial service in whole-service comparison')
+                x,info['open_probe_ms']=certify_open(w,seed,starts)
+            elif x is None and arm in ('chains','layers','easy'):
                 x,info['open_probe_ms']=at_open(w,arm=='chains',seed,arm=='easy',certify)
             elif x is None and arm in ('free','bundled'):
                 from simulation.joint203 import independent
@@ -264,7 +272,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')

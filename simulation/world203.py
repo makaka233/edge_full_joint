@@ -184,6 +184,76 @@ def _archive(rows):
         rows[i,3]=max(rows[i,3],rows[i,2])
 
 
+def _materialized(w, rows, indices, size):
+    """Native (uncompressed) application assets, explicit per-call kernels.
+
+    The processor service time is an estimate from operation counts. Never
+    use a deployment, a latency target, or a rollout to construct products.
+    """
+    # One hot and one installed array per operator. E already holds its
+    # CSR, attributes and label vectors. G already contains two dates.
+    Gi=2**30
+    # A unquantised front index, B paired real/imaginary coefficients,
+    # C keypoint descriptors, D page embeddings, F BF16 search codes,
+    # H 3-hourly inputs, I FP32 spatial descriptors, J volume and label,
+    # K vertex costs, L complex sensor cubes and calibration maps.
+    store={
+        0:8_000_000*768*4,
+        2:2048*2048*2048*2*2,
+        6:20_000_000*512*2,
+        9:65536*1030*128*4,
+        19:90*8*1440*721*13*4,
+        22:2048*65536*36*4,
+        25:4096*128**3*4,
+        27:8192*128**3*2,
+        29:1536*1024*1024*4*4,
+        30:4096*256*128*16*8,
+        32:2048*256*128*64*4,
+    }
+    # F uses a secondary table of independent 128-dimensional ranking
+    # features. Partition by item identity over a 20M-item hot catalogue.
+    store[14]=20_000_000*768*2
+    store[15]=20_000_000*2*128*4
+    for i,b in store.items():
+        rows[i,2]=b/Gi
+        rows[i,3]=max(rows[i,3],rows[i,2])
+    # Representation at the API follows the selected precision.
+    rows[2,6]=2048*2048*2*2/2**20
+    rows[9,6]=128*1030*128*4/2**20
+    rows[25,6]=128**3*4/2**20
+    # Kernel signature: sequential MiB touched, matrix multiply in
+    # units of 2*1024**3 operations, scalar work (reference core ms).
+    # Operators on different products do not have a common split point.
+    spec=np.array([
+        [128,24,60],[1024,0,32],
+        [1024,0,32],[128,32,64],[128,0,40],
+        [512,0,80],[512,0,48],[128,24,60],
+        [64,2,20],[1024,0,32],[192,20,60],
+        [1024,0,40],[192,32,60],[128,0,32],
+        [1536,0,60],[256,24,72],
+        [1024,0,36],[256,32,64],[256,0,40],
+        [1024,0,40],[256,16,36],[128,16,40],
+        [192,24,48],[1024,0,32],[128,0,64],
+        [1024,0,40],[256,32,64],[192,0,48],
+        [1024,0,48],[192,16,60],
+        [512,0,64],[192,24,56],[256,0,44]
+    ],dtype=float)
+    read,ops,cost=spec[indices].T
+    # Projection of the per-core streaming bandwidth at populated-channel
+    # throughput. Matrix speed scale relative to CPU FP32 effective throughput.
+    bw=4*2933*8.e-3/16*w['v_mem']*.65
+    arithmetic=64.0*w['v_cpu']*np.where(w['sku']>=12,8.,1.)
+    reads=(read*size*2**20)[:,None]/(bw*1e9)
+    multiply=(ops*2*1024**3)[:,None]/(arithmetic*1e9)
+    scalar=cost[:,None]*.001/w['v_cpu']
+    w.update(scan_mib=read*size,mat_gflop=ops*2*1024**3/1.e9,scalar_ms=cost)
+    ref=read*2**20/(4*2933*8.e-3/16*.65*1e9)+ops*2*1024**3/64e9+cost*.001
+    rows[indices,0]=ref*1000
+    rows[indices,4]=1-read*2**20/(4*2933*8.e-3/16*.65*1e9)/ref
+    rows[indices,5]=ops>0
+    return reads+multiply+scalar
+
+
 def _services(seed, w, ids, profile):
     more = _more()
     desc = 2048*520/2**20
@@ -198,7 +268,7 @@ def _services(seed, w, ids, profile):
     items=40_000_000
     rows[11:16,2]=np.array([v*128+4*e+8*(v+1),v*128*2,v*64,
                             items*768,items*2*128*2])/2**30
-    if profile in ('distributed','archive','hybrid'):
+    if profile in ('distributed','archive','hybrid','native'):
         # Two dates of co-registered multispectral scenes, one per endpoint.
         tile=10980**2*4*2/2**30
         rows[[16,18],2]=25*tile
@@ -208,7 +278,7 @@ def _services(seed, w, ids, profile):
         rows[[19,21],2]=[360*grid,365*grid]
         rows[[19,21],3]=[1460*grid,365*grid]
     base=rows[:,6].copy()
-    if profile in ('archive','hybrid'):
+    if profile in ('archive','hybrid','native'):
         _archive(rows)
     extra=np.maximum(0.,rows[:,6]-base)
     extra=extra+np.r_[0.,extra[:-1]]
@@ -230,6 +300,9 @@ def _services(seed, w, ids, profile):
         scan=np.zeros(len(rows))
         scan[[1,6,9,14,23]]=rows[[1,6,9,14,23],2]/16
         latency+=scan[indices,None]*size[:,None]*2**30/(w['v_mem']*(4*2933*8.e-3/16)*1e9)
+    if profile=='native':
+        latency=_materialized(w,rows,indices,size)
+        work,p,r,s,alpha,kernel,mid=rows[indices].T
     w.update(offset=np.r_[0,np.cumsum(lengths)].astype(np.int32),
              biz=np.repeat(np.arange(len(ids)),lengths), scale=scale,
              ref_work=.001*work,work=latency,p=p,r=r*size,s=s*size,
@@ -250,13 +323,13 @@ def make(seed: int, days: int = 1, profile="distributed") -> dict:
     span = np.sqrt(n / density)
     xy = rng.uniform(0., span, (n, 2))
     q = rng.uniform(.25, .75, n)
-    if profile not in ("distributed","clean","archive","hybrid"): raise ValueError(profile)
+    if profile not in ("distributed","clean","archive","hybrid","native"): raise ValueError(profile)
     memory = 16. * (2 + rng.binomial(4, q))
     disk = 240. * 2**rng.binomial(3, q)
     nic = np.array([1., 2.5, 10.])[rng.binomial(2, q)]
     ram_fraction = rng.uniform(.8, .9, n)
     sku=_stream(seed,11).integers(12,size=n)
-    if profile=='hybrid':
+    if profile in ('hybrid','native'):
         # Two procurement families. No device is tied to a stage.
         fleet=_stream(seed,13)
         fast=fleet.random(n)<fleet.uniform(.35,.65)

@@ -142,12 +142,13 @@ def save(path,info):
 
 def simulate(task):
     seed,arm,hours,folder,sha,profile=task
+    seconds=hours*3600 if hours else 300
     start=perf_counter()
-    w=make(seed,(hours+23)//24,profile)
+    w=make(seed,max(1,(hours+23)//24),profile)
     stem=folder/f'{seed}_{arm}'
     lib=ROOT/'physical203.dll'
     h=Engine(w,seed*29+17,lib)
-    info=dict(seed=seed,arm=arm,profile=profile,sha=sha,seconds=hours*3600,n=len(w['ram']),
+    info=dict(seed=seed,arm=arm,profile=profile,sha=sha,seconds=seconds,n=len(w['ram']),
               dll=hashlib.sha256(lib.read_bytes()).hexdigest(),names=w['names'].tolist(),
               catalogue_sha=hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest())
     try:
@@ -156,7 +157,7 @@ def simulate(task):
         rows={key:[] for key in h.rec if key!='hist'}
         x=None
         elapsed=0.
-        for t in range(0,hours*3600,14400):
+        for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
             if x is None and arm in ('free','bundled'):
@@ -165,10 +166,11 @@ def simulate(task):
             elif x is None or arm=='dynamic':
                 x=choose(obs,x,whole=arm=='whole',common=True)
             elapsed+=perf_counter()-before
-            for k in range(t,t+14400,900):
-                rec=h.run(x if k==t else None,k+900,drain=k+900==hours*3600)
+            for k in range(t,min(seconds,t+14400),900):
+                until=min(k+900,seconds)
+                rec=h.run(x if k==t else None,until,drain=until==seconds)
                 st=rec['stats'].sum(0)
-                info.update(progress=k+900,open=rec['meta'][1],arrivals=int(st[0]),done=int(st[1]),
+                info.update(progress=until,open=rec['meta'][1],arrivals=int(st[0]),done=int(st[1]),
                     area_ms=rec['meta'][0]*1000/max(st[0],1),wall_s=perf_counter()-start,
                     gap=rec['meta'][9],elapsed_D_s=elapsed)
                 save(stem.with_suffix('.progress'),info)
@@ -193,13 +195,13 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
-    p.add_argument('--hours',type=int,required=True)
+    p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     a=p.parse_args(argv)
-    if (a.hours<1 or a.hours%4 or a.jobs<1 or not a.label.replace('_','').isalnum()
+    if (a.hours<0 or a.hours%4 or a.jobs<1 or not a.label.replace('_','').isalnum()
             or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label

@@ -140,7 +140,7 @@ def save(path,info):
             if n==9:raise
             sleep(min(.005 * 2**n, .5))
 
-def at_open(w, whole, seed, simple=False):
+def at_open(w, whole, seed, simple=False, certify=False):
     """Diagnostics only. Same budget and arrivals for both placement spaces.
 
     Use only current rates, not later frames or marks of the evaluation.
@@ -158,6 +158,8 @@ def at_open(w, whole, seed, simple=False):
         starts.extend([choose(obs,whole=whole,common=True),independent(obs,whole)])
     if any(x is None or (whole and not _whole(x,w['offset'])) for x in starts):
         raise ValueError('No comparable whole cover')
+    if certify:
+        return certify_open(w,seed,starts)
     scores=[]
     for layout in starts:
         # 12 s, well inside the current 300 s frame. No future input is read.
@@ -171,8 +173,40 @@ def at_open(w, whole, seed, simple=False):
     return starts[int(np.argmin(scores))],scores
 
 
+def certify_open(w,seed,starts):
+    """Same six initial candidates and comparison, with exact early exclusion.
+
+    For fixed marked arrivals, cumulative area can never decrease. The first
+    complete probe gives both the denominator and an attainable upper bound.
+    A strictly larger prefix integral cannot yield a better final cost.
+    This is used only inside D's estimate, never for the physical score.
+    """
+    best=np.inf
+    key=(np.inf,len(starts))
+    selected=len(starts)
+    scores=[None]*len(starts)
+    for i in (4,2,5,0,3,1):
+        h=Engine(w,seed*41+1000000007)
+        try:
+            for k in range(1,49):
+                end=k*.25
+                rec=h.run(starts[i] if k==1 else None,end,k==48)
+                if k<48 and rec['meta'][0]>best+1.e-7*max(1.,best):
+                    scores[i]=dict(area_lower_s=float(rec['meta'][0]),prefix_s=end)
+                    break
+            else:
+                val=summary(rec,12.,w)
+                scores[i]=dict(delay_ms=val['delay_ms'],area_s=val['meta']['area'])
+                if (val['delay_ms'],i)<key:
+                    key=(val['delay_ms'],i)
+                    best,selected=val['meta']['area'],i
+        finally:
+            h.close()
+    return starts[selected],dict(selected=selected,candidates=scores)
+
+
 def simulate(task):
-    seed,arm,hours,folder,sha,profile=task
+    seed,arm,hours,folder,sha,profile,certify=task
     seconds=hours*3600 if hours else 300
     start=perf_counter()
     w=make(seed,max(1,(hours+23)//24),profile)
@@ -192,7 +226,7 @@ def simulate(task):
             obs=observation(w,t,h,history)
             before=perf_counter()
             if x is None and arm in ('chains','layers','easy'):
-                x,info['open_probe_ms']=at_open(w,arm=='chains',seed,arm=='easy')
+                x,info['open_probe_ms']=at_open(w,arm=='chains',seed,arm=='easy',certify)
             elif x is None and arm in ('free','bundled'):
                 from simulation.joint203 import independent
                 x=independent(obs,arm=='bundled')
@@ -233,6 +267,7 @@ def main(argv=None):
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
+    p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')
     a=p.parse_args(argv)
     if (a.hours<0 or a.hours%4 or a.jobs<1 or not a.label.replace('_','').isalnum()
             or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
@@ -240,7 +275,7 @@ def main(argv=None):
     path=ROOT/a.label
     path.mkdir(parents=True,exist_ok=True)
     sha=revision()
-    tasks=[(s,arm,a.hours,path,sha,a.profile) for s in a.seeds for arm in a.arms]
+    tasks=[(s,arm,a.hours,path,sha,a.profile,a.certify_open) for s in a.seeds for arm in a.arms]
     if any(any(path.glob(f'{s}_{arm}.*')) for s,arm,*_ in tasks):raise FileExistsError(path)
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:
         futures=[pool.submit(simulate,t) for t in tasks]

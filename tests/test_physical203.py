@@ -102,3 +102,51 @@ def test_empty_switch_and_rejection():
         assert not rec['stats'].any() and not rec['traffic'].any()
     finally:
         h.close()
+
+
+def test_portfolio_rates_and_fixed_input():
+    w=make(2034402,1,'portfolio')
+    other=make(2034402,2,'portfolio')
+    for k in ('cpu','bw','demand'):
+        np.testing.assert_allclose(w[k],other[k][:len(w[k])],rtol=1e-12,atol=1e-12)
+    np.testing.assert_allclose(w['baseline'],w['subscriptions']*w['call_hz'])
+    assert w['routes'].shape[0]==w['routes'].shape[1]==len(w['ram'])
+    assert not w['data'][w['offset'][1:]-1].any()
+    assert np.all(w['work']>0)
+    assert np.all(w['ssd']>0)
+    assert np.all(w['s']+1.e-9>=w['r'])
+    # A new system is independent.
+    peer=make(2034403,1,'portfolio')
+    assert not np.array_equal(w['xy'],peer['xy'])
+    assert not np.shares_memory(w['demand'],peer['demand'])
+
+
+def test_old_binding_is_protected_until_release():
+    w=pair()
+    w['ram'][:]=1.
+    h=Engine(w,17)
+    try:
+        x=np.eye(2,dtype=int)
+        a=h.run(x,5)
+        assert a['refs'].sum()>0
+        with pytest.raises(RuntimeError,match='illegal target'):
+            h.run(1-x,5)
+        assert np.array_equal(h.rec['target'],x)
+        summary(h.run(None,20,True),20,w)
+    finally:
+        h.close()
+
+
+def test_probe_certificate():
+    from training.physical203 import at_open
+    w=make(2034402,1,'portfolio')
+    full,scores=at_open(w,True,2034402)
+    certified,evidence=at_open(w,True,2034402,certify=True)
+    assert np.array_equal(full,certified)
+    assert evidence['selected']==int(np.argmin(scores))
+    best=evidence['candidates'][evidence['selected']]['area_s']
+    for k,c in enumerate(evidence['candidates']):
+        if 'prefix_s' in c:
+            assert c['area_lower_s']>best and scores[k]>min(scores)
+        else:
+            assert c['delay_ms']==pytest.approx(scores[k],rel=1e-12)

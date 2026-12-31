@@ -6,7 +6,8 @@ import json,sys
 
 def explain(label,first,second):
     d=ROOT/label
-    audit=json.loads((d/'audit.json').read_text())
+    suffix='_easy' if first=='easy' else ''
+    audit=json.loads((d/f'audit{suffix}.json').read_text())
     rows=[]
     for cell in audit['cells']:
         seed=cell['seed']
@@ -46,7 +47,7 @@ def explain(label,first,second):
                net=a['total']-b['total'],gain_pct=t['gain_pct'])
     assert abs(out['net']-(out['save_cpu']-out['extra_entry']-out['extra_middle']))<1.e-6
     print(json.dumps(out))
-    (d/'exchange.json').write_text(json.dumps(dict(result=out,systems=rows),indent=2),encoding='utf8')
+    (d/f'exchange{suffix}.json').write_text(json.dumps(dict(result=out,systems=rows),indent=2),encoding='utf8')
 
 if __name__=='__main__':
     explain(*sys.argv[1:])

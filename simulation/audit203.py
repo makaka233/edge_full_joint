@@ -65,7 +65,8 @@ def compare(label,first,second,seeds):
     out.update(gain_pct=100*(1-new.sum()/ref.sum()),wins=int((new<ref).sum()),
                interval=np.percentile(delta,[2.5,97.5]).tolist())
     print(json.dumps(out,ensure_ascii=False))
-    (d/'audit.json').write_text(json.dumps(dict(totals=out,cells=rows),indent=2,allow_nan=False),encoding='utf8')
+    path=d/('audit_easy.json' if first=='easy' else 'audit.json')
+    path.write_text(json.dumps(dict(totals=out,cells=rows),indent=2,allow_nan=False),encoding='utf8')
 
 if __name__=='__main__':
     compare(*sys.argv[1:4],list(map(int,sys.argv[4:])))

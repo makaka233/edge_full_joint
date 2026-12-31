@@ -82,7 +82,7 @@ def group(rows,old):
     def values(k,stat='ms'):
         return np.array([np.mean([a['arms'][k][stat] for a in r['sides']]) for r in rows])
     def ref(k):return np.array([old[r['seed']]['arms'][k]['ms'] for r in rows])
-    out=dict(requests=int(2*n.sum()),pairs=len(rows),arms={},comparisons={},cross={},
+    out=dict(requests=int(len(rows[0]['sides'])*n.sum()),pairs=len(rows),arms={},comparisons={},cross={},
              free_lb=avg([np.mean([s['bound_ms'][0] for s in r['sides']]) for r in rows]))
     arms=out['arms']
     for k in ARMS:
@@ -111,7 +111,7 @@ def group(rows,old):
     delta=values('family')-y-(ref('family')-ref('linked'))
     out['vs_old']=dict(net_ms=avg(delta),net_ci=interval(delta),family_ms=avg(values('family')-ref('family')),
              linked_ms=avg(y-ref('linked')),old_gap=avg(ref('family')-ref('linked')))
-    out['basic']=bool(all(a['stable']==2*len(rows) for a in arms.values()) and
+    out['basic']=bool(all(a['stable']==sum(len(r['sides']) for r in rows) for a in arms.values()) and
         200<=avg(y)<=400 and 15<=arms['linked']['share']<=40 and out['comparisons']['whole_service']['pct']>=20)
     f=out['comparisons']['family']
     c=out['cross']['linked']

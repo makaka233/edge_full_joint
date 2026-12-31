@@ -1,0 +1,76 @@
+"""System-wide audit of the prior and abstract physical laws, no new traffic."""
+import json
+import numpy as np
+from training.physical203 import ROOT,make
+
+
+def system(seed,profile):
+    w=make(seed,1,profile)
+    base=make(seed,1,'matched')
+    for k in ('ram','ssd','cpu','bw','demand','routes','prop','subscriptions','terminals'):
+        if k in ('bw','cpu'):
+            np.testing.assert_allclose(w[k],base[k],rtol=1e-14,atol=0)
+        else:
+            np.testing.assert_array_equal(w[k],base[k])
+    start=w['offset'][:-1]
+    idx=w['biz']
+    demand=w['demand'][:16].mean(0)
+    rate=demand.sum(0)
+    capacity=w['cpu'][:48].mean(0)
+    solo=w['work']/w['p'][:,None]
+    fit=np.logical_and.reduce([np.add.reduceat(w[k],start)[:,None]<=w[c]
+                               for k,c in [('r','ram'),('s','ssd')]])
+    each=np.logical_and.reduce([w[k][:,None]<=w[c] for k,c in [('r','ram'),('s','ssd')]])
+    partial=(~fit)&np.minimum.reduceat(each,start,axis=0)
+    count=fit.sum(0)
+    part=np.add.reduceat(np.where(each,solo,np.inf).min(1),start)
+    whole=np.where(fit,np.add.reduceat(solo,start,axis=0),np.inf).min(1)
+    # The following are physical opportunity measures. No D or S policy
+    # is selected and there is no contention or reuse of future information.
+    up=0.008+w['inputs']*8*2**20*np.log(3)/80e6
+    def weighted(a):return float(np.average(a,weights=rate))
+    def ms(a):return weighted(a)*1e3
+    entry=ms(up)
+    def cuts(allowed):
+        link=(w['routes']/w['bw'][:48].mean(0)).max(-1)
+        best=[]
+        for b,lo in enumerate(start):
+            tail=np.zeros(len(capacity))
+            for i in range(w['offset'][b+1]-1,lo-1,-1):
+                size=w['data'][i-1] if i>lo else w['inputs'][b]
+                cost=np.where(allowed[i],solo[i]+tail,np.inf)
+                tail=(link*size+w['prop']+cost).min(1)
+            best.append(tail@demand[:,b]/rate[b])
+        return ms(best)+entry
+    min_read=rate@np.add.reduceat(w['scan_mib'],start)*2**20/1.e9
+    min_math=rate@np.add.reduceat(w['mat_gflop'],start)
+    return dict(seed=seed,profile=profile,service_count=len(rate),stages=len(idx),hosts=len(count),
+      complete_per_node=count.tolist(),hosts_per_service=fit.sum(1).tolist(),
+      empty=int((count==0).sum()),empty_cpu=capacity[count==0].sum(),cores=capacity.sum(),
+      selective=int(((count>0)&(count<len(rate))).sum()),positions=fit.size,whole=int(fit.sum()),
+      partial=int(partial.sum()),terminals=int(w['terminals'].sum()),subscriptions=int(w['subscriptions'].sum()),
+      req_s=rate.sum(),whole_ram_gib=float(w['r'].sum()),whole_ssd_gib=float(w['s'].sum()),
+      ram_gib=w['ram'].sum(),disk_gib=w['ssd'].sum(),read_gbs=min_read,math_gflops=min_math,
+      mark_work=(rate[idx]@w['work'].min(1))/capacity.sum(),
+      logical_gbits=(rate[idx]@w['data'])*8*2**20/1.e9,
+      nominal_upload=entry,split_compute=ms(part),colocated_compute=ms(whole),
+      free_split=cuts(each),free_whole=cuts(fit[idx]),
+      room_at_20pct=0.8*(ms(whole)+entry)-max(200.,(ms(part)+entry)/.85))
+
+
+def run(profile):
+    rows=[system(seed,profile) for start in [2034401,2034501] for seed in range(start,start+8)]
+    for block in (rows[:8],rows[8:]):
+        def total(k):return sum(r[k] for r in block)
+        print(profile,block[0]['seed'],'hosts,zero,selective,partial,pairs,min_count,min_hosts,unusable_cpu%',
+              *[total(k) for k in ('hosts','empty','selective','partial','positions')],
+              min(min(r['complete_per_node']) for r in block),min(min(r['hosts_per_service']) for r in block),
+              round(100*total('empty_cpu')/total('cores'),2))
+        print('upload split colocated free_split free_whole room@20',*[round(sum(r[k]*r['req_s'] for r in block)/total('req_s'),2)
+              for k in ('nominal_upload','split_compute','colocated_compute','free_split','free_whole','room_at_20pct')])
+    return rows
+
+
+if __name__=='__main__':
+    rows={p:run(p) for p in ('matched','products','abstract')}
+    (ROOT/'scope_audit.json').write_text(json.dumps(rows,indent=2,allow_nan=False),encoding='utf8')

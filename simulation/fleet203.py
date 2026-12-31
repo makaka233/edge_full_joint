@@ -8,7 +8,7 @@ from scipy.spatial.distance import cdist
 from simulation.world203 import _stream, _ou, _network
 
 
-def portfolio(seed, days, w):
+def portfolio(seed, days, w, generated=False):
     n=len(w['ram'])
     devices=_stream(seed,601)
     # A random mix of servers with two different compute/memory ratios.
@@ -49,6 +49,13 @@ def portfolio(seed, days, w):
     demand=baseline[None,:,:]*regional[:,:,None]*(1+w['demand_sd']*np.tanh(field))
     w.update(subscribe_p=take,local_p=preference,subscriptions=contracts,
              baseline=baseline,demand=demand)
+
+    if generated:
+        out=calibrated(w)
+        out={k:np.ascontiguousarray(v,dtype=np.int32 if np.asarray(v).dtype.kind in 'iu' else np.float64)
+             for k,v in out.items()}
+        out['names']=np.array([f'S{j:02d}' for j in ids])
+        return out
 
     # Size of the indexed population relative to a 10k-terminal domain.
     # Only data assets scale with the covered population. Query tensors
@@ -170,3 +177,67 @@ def products(w):
     w['ref_r']=w['r']/scale
     w['ref_s']=w['s']/scale
     return calibrated(w)
+
+
+def abstract(seed, days):
+    """One random system. No catalogue, application identifiers or outcome filter."""
+    from simulation.world203 import _demand
+    from scipy.special import ndtr as ndtr_local
+    rng=_stream(seed,10)
+    n=int(rng.integers(22,43))
+    span=np.sqrt(n/rng.uniform(.04,.25))
+    xy=rng.uniform(0.,span,(n,2))
+    q=rng.uniform(.25,.75,n)
+    rng.binomial(4,q)
+    rng.binomial(3,q)
+    rng.binomial(2,q)
+    share=rng.uniform(.8,.9,n)
+    # Preserve the original demand, hardware and background streams by key.
+    cpu_tau=rng.uniform(30.,180.,n)
+    net=_network(seed,q,xy,np.ones(n))
+    bw_tau=rng.uniform(15.,120.,len(net['nominal_bw']))
+    frames=288*days
+    d=_stream(seed,301)
+    ids=d.permutation(12)[:d.integers(9,13)]
+    b=len(ids)
+    g=_stream(seed,720)
+    counts=g.integers(2,4,b)
+    off=np.r_[0,np.cumsum(counts)]
+    biz=np.repeat(np.arange(b),counts)
+    # Randomised stratified marginal for the range of tenant footprints.
+    # No host, demand or solution information is consulted here.
+    ram=24.+88.*(g.permutation(b)+g.random(b))/b
+    storage=ram*g.uniform(2.,6.,b)
+    # Latent reference data volume. Neither operation type binds to a host.
+    block=g.uniform(1.,3.,b)
+    dense=g.uniform(64.,224.,b)
+    entry=g.uniform(16.,256.,b)/1024
+    stage_ram=[]; stage_disk=[]; read=[]; mat=[]; scalar=[]; widths=[]; data=[]
+    for i,count in enumerate(counts):
+        # Each service has an ordering of data and arithmetic work.
+        # Assign each share independently. The maxima can coincide.
+        stream=g.dirichlet(np.full(count,.5))
+        math=g.dirichlet(np.full(count,.5))
+        assets=g.dirichlet(np.ones(count))
+        resident=(stream+assets)/2
+        stage_ram.extend(ram[i]*resident)
+        stage_disk.extend(ram[i]*resident+(storage[i]-ram[i])*assets)
+        read.extend(block[i]*1024*stream)
+        mat.extend(dense[i]*math)
+        scalar.extend(g.uniform(24.,64.,count))
+        widths.extend(g.integers(2,5,count))
+        data.extend(block[i]*g.uniform(4.,16.,count-1))
+        data.append(0.)
+    w=dict(q=q,xy=xy,ram_fraction=share,nominal_cpu=np.ones(n),ram=share.copy(),
+           cpu=.7+.2*ndtr_local(_ou(_stream(seed,51),frames,cpu_tau,5.,n)),
+           bw=net['nominal_bw']*(.6+.4*ndtr_local(_ou(_stream(seed,52),frames,bw_tau,5.,len(bw_tau)))),
+           nominal_bw=net['nominal_bw'],offset=off,biz=biz,inputs=entry,
+           p=np.asarray(widths,float),data=np.asarray(data),r=np.asarray(stage_ram),
+           s=np.asarray(stage_disk),scan_mib=np.asarray(read),mat_gflop=np.asarray(mat),
+           scalar_ms=np.asarray(scalar),family=ids)
+    r=_stream(seed,401)
+    r.uniform(1/8,1/4,12)
+    w['call_hz']=r.uniform(.008,.012,12)[ids]
+    w.update(_demand(seed,days,xy,span))
+    w['terminals']=w['sources']
+    return portfolio(seed,days,w,generated=True)

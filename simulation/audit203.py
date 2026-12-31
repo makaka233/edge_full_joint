@@ -66,7 +66,72 @@ def compare(label,first,second,seeds):
                interval=np.percentile(delta,[2.5,97.5]).tolist())
     print(json.dumps(out,ensure_ascii=False))
     path=d/(f'audit_{first}.json' if first in ('easy','whole_service') else 'audit.json')
+    if a['profile'] in ('matched','products'):
+        path=d/f'audit_{min(seeds)}_{first}.json'
     path.write_text(json.dumps(dict(totals=out,cells=rows),indent=2,allow_nan=False),encoding='utf8')
 
+def panel(label, start):
+    """Two comparisons with a single actual scoring trajectory per arm."""
+    import hashlib
+    from training.physical203 import KEYS
+    d=ROOT/label
+    arms=('whole_service','layers','easy')
+    rows=[]
+    units=set()
+    for seed in range(start,start+8):
+        for arm in arms:
+            stem=d/f'{seed}_{arm}'
+            a=json.loads(stem.with_suffix('.json').read_text())
+            units.add((a['profile'],a['sha'],a['dll']))
+            assert a['arm']==arm and a['seconds']==14400 and a['seed']==seed
+            w=make(seed,1,a['profile'])
+            assert a['catalogue_sha']==hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest()
+            with np.load(stem.with_suffix('.npz')) as z:
+                x=z['target'][0]
+                verify(w,x)
+                st=z['stats'][-1].sum(0)
+                lo=w['offset'][:-1]
+                if arm=='whole_service':
+                    np.testing.assert_array_equal(x,x[lo][w['biz']])
+                eff=np.logical_and.reduce([np.add.reduceat(w[k],lo)[:,None]<=w[c]
+                                           for k,c in [('r','ram'),('s','ssd')]])
+                visits=z['visits'][-1]
+                assert not visits[~x.astype(bool)].any()
+                use=visits[~eff[w['biz']]].sum()
+                rows.append(dict(seed=seed,arm=arm,n=int(st[0]),ms=a['delay_ms'],
+                        cpu=a['ms']['cpu'],solo=a['ms']['solo_cpu'],wire=a['ms']['wire'],
+                        middle=a['ms']['middle'],wire_solo=a['ms']['solo_wire'],
+                        actual=st[12],logical=st[10],stages=visits.sum(),restricted=use,
+                        over1=int(st[16]),longest=a['longest_s'],max_open=a['meta']['boundary'],
+                        stable=a['stable'],init_s=a['elapsed_D_s'],wall_s=a['wall_s']))
+    assert len(units)==1
+    result=dict(version=sorted(units),systems=rows,panel={})
+    for arm in arms:
+        part=[a for a in rows if a['arm']==arm]
+        def tot(k):return sum(r[k] for r in part)
+        def avg(k):return sum(r[k]*r['n'] for r in part)/tot('n')
+        result['panel'][arm]=dict(requests=tot('n'),mean=avg('ms'),cpu=avg('cpu'),solo=avg('solo'),
+          wire=avg('wire'),wire_pct=100*avg('wire')/avg('ms'),inter=avg('middle'),
+          inter_pct=100*avg('middle')/avg('ms'),wire_wait=avg('wire')-avg('wire_solo'),
+          actual_mib=tot('actual')/tot('n'),logical_mib=tot('logical')/tot('n'),
+          restricted_pct=100*tot('restricted')/tot('stages'),over1=tot('over1'),
+          max_open=max(r['max_open'] for r in part),max_time=max(r['longest'] for r in part),
+          stable=sum(r['stable'] for r in part),initial_s=tot('init_s'),wall_s=tot('wall_s'))
+    for first in ('whole_service','easy'):
+        compare(label,first,'layers',list(range(start,start+8)))
+        audit=json.loads((d/f'audit_{start}_{first}.json').read_text())['totals']
+        result[first]=audit
+        assert audit[first]['numeric']==8 and audit['layers']['numeric']==8
+    joint=result['panel']['layers']
+    result['gate']=dict(stability=all(x['stable']==8 for x in result['panel'].values()),
+                         latency=200<=joint['mean']<=400,wire=15<=joint['wire_pct']<=40,
+                         gain=result['whole_service']['gain_pct']>=20,
+                         simple=result['easy']['gain_pct']>0)
+    (d/f'panel_{start}.json').write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf8')
+
+
 if __name__=='__main__':
-    compare(*sys.argv[1:4],list(map(int,sys.argv[4:])))
+    if sys.argv[1]=='panel':
+        panel(sys.argv[2],int(sys.argv[3]))
+    else:
+        compare(*sys.argv[1:4],list(map(int,sys.argv[4:])))

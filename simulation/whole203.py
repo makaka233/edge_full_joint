@@ -1,8 +1,7 @@
 """Service-as-a-whole comparison. All replicas contain the entire service.
 
-No solver for the deployment; no change to event execution or actual S.
-The planning load assumes each request stays on one host. Real dispatch
-continues to be free to switch hosts at each stage.
+Each whole-service request selects a complete instance at its first stage.
+Planning and real execution keep all stages of the request on that host.
 """
 import numpy as np
 from simulation.control203 import verify, balanced

@@ -31,7 +31,7 @@ def library(path):
     return h
 
 class Engine:
-    def __init__(self,w,seed,path=ROOT/'physical203.dll'):
+    def __init__(self,w,seed,path=ROOT/'physical203bound.dll',*,whole=False):
         self.w=w
         self.dll=library(path)
         n,m=len(w['ram']),w['bw'].shape[1]
@@ -52,6 +52,12 @@ class Engine:
         self.handle=self.dll.create203(pointers(arrays),n,m,len(w['cpu']),seed,b,i)
         if not self.handle:
             raise ValueError('invalid engine configuration')
+        if whole:
+            self.dll.bindWhole203.argtypes=[c.c_void_p]
+            self.dll.bindWhole203.restype=c.c_int
+            if self.dll.bindWhole203(self.handle)!=1:
+                self.close()
+                raise RuntimeError('whole-service mode unavailable')
         self.rec=dict(meta=np.zeros(32),stats=np.zeros((b,24)),hist=np.zeros(4096),
                       backlog=np.zeros(n),seen=np.zeros((n,b)),offered=np.zeros(n),
                       served=np.zeros(n),traffic=np.zeros(m),sent=np.zeros(m),
@@ -159,11 +165,11 @@ def at_open(w, whole, seed, simple=False, certify=False):
     if any(x is None or (whole and not _whole(x,w['offset'])) for x in starts):
         raise ValueError('No comparable whole cover')
     if certify:
-        return certify_open(w,seed,starts)
+        return certify_open(w,seed,starts,whole=whole)
     scores=[]
     for layout in starts:
         # 12 s, well inside the current 300 s frame. No future input is read.
-        h=Engine(w,seed*41+1000000007)
+        h=Engine(w,seed*41+1000000007,whole=whole)
         try:
             rec=h.run(layout,12.,True)
             metrics=summary(rec,12.,w)
@@ -173,7 +179,7 @@ def at_open(w, whole, seed, simple=False, certify=False):
     return starts[int(np.argmin(scores))],scores
 
 
-def certify_open(w,seed,starts):
+def certify_open(w,seed,starts,*,whole=False):
     """Same six initial candidates and comparison, with exact early exclusion.
 
     For fixed marked arrivals, cumulative area can never decrease. The first
@@ -186,7 +192,7 @@ def certify_open(w,seed,starts):
     selected=len(starts)
     scores=[None]*len(starts)
     for i in (4,2,5,0,3,1):
-        h=Engine(w,seed*41+1000000007)
+        h=Engine(w,seed*41+1000000007,whole=whole)
         try:
             for k in range(1,49):
                 end=k*.25
@@ -244,7 +250,7 @@ def compare_open(w, seed, arm):
             probe[k]=np.repeat(probe[k],3,axis=0)
         costs=[]
         for x in starts:
-            e=Engine(probe,seed*41+1000000007)
+            e=Engine(probe,seed*41+1000000007,whole=arm=='whole_service')
             try:
                 score=summary(e.run(x,12.,True),12.,probe)
                 costs.append(score['delay_ms'])
@@ -262,9 +268,10 @@ def simulate(task):
     start=perf_counter()
     w=make(seed,max(1,(hours+23)//24),profile)
     stem=folder/f'{seed}_{arm}'
-    lib=ROOT/'physical203.dll'
-    h=Engine(w,seed*29+17,lib)
-    info=dict(seed=seed,arm=arm,profile=profile,sha=sha,seconds=seconds,n=len(w['ram']),
+    lib=ROOT/'physical203bound.dll'
+    bound=arm in ('whole_service','whole','bundled','chains')
+    h=Engine(w,seed*29+17,lib,whole=bound)
+    info=dict(seed=seed,arm=arm,profile=profile,sha=sha,seconds=seconds,n=len(w['ram']),bound=bound,
               dll=hashlib.sha256(lib.read_bytes()).hexdigest(),names=w['names'].tolist(),
               catalogue_sha=hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest())
     try:
@@ -285,7 +292,7 @@ def simulate(task):
                 for candidate in starts:
                     if not np.array_equal(candidate,np.repeat(candidate[w['offset'][:-1]],np.diff(w['offset']),axis=0)):
                         raise ValueError('partial service in whole-service comparison')
-                x,info['open_probe_ms']=certify_open(w,seed,starts)
+                x,info['open_probe_ms']=certify_open(w,seed,starts,whole=True)
             elif x is None and arm in ('chains','layers','easy'):
                 x,info['open_probe_ms']=at_open(w,arm=='chains',seed,arm=='easy',certify)
             elif x is None and arm in ('free','bundled'):
@@ -306,6 +313,10 @@ def simulate(task):
             history=(rec['seen']-previous)/14400
             previous[:]=rec['seen']
         np.savez_compressed(stem.with_suffix('.npz'),hist=rec['hist'],**rows)
+        if bound:
+            np.testing.assert_array_equal(rec['visits'],rec['visits'][w['offset'][:-1]][w['biz']])
+            if rec['stats'][:,[12,13,20]].any() or rec['refs'].any():
+                raise RuntimeError('whole-service binding violation')
         info.update(summary(rec,info['seconds'],w))
         save(stem.with_suffix('.json'),info)
         print(seed,arm,info['all_requests'],round(info['delay_ms'],3),

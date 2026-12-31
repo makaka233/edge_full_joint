@@ -4,7 +4,45 @@ import numpy as np
 import pytest
 from training.physical203 import Engine, summary, observation, choose, make, ROOT
 
-pytestmark=pytest.mark.skipif(not (ROOT/'physical203.dll').exists(),reason='compile edge203.cpp first')
+pytestmark=pytest.mark.skipif(not (ROOT/'physical203bound.dll').exists(),reason='compile edge203.cpp first')
+
+
+def test_whole_service_is_one_choice_using_both_stages():
+    w=pair()
+    w['work'][:]=[[.005,.09],[.60,.005]]
+    w['demand'][0,0,0]=2.
+    x=np.ones((2,2),int)
+    staged=run(w,x)
+    h=Engine(w,17,whole=True)
+    try:
+        result=h.run(x,20.,True)
+        assert summary(result,20.,w)['meta']['numeric_pass']
+        # First stage alone would pick node zero, full service picks one.
+        assert result['visits'][0,1]>0 and staged['stats'][0,13]>0
+        np.testing.assert_array_equal(result['visits'][0],result['visits'][1])
+        assert not result['stats'][0,[12,13,20]].any()
+        assert result['stats'][0,19]>0 and not result['refs'].any()
+        np.testing.assert_array_equal(result['meta'][6:8],staged['meta'][6:8])
+    finally:
+        h.close()
+
+
+def test_whole_request_keeps_old_replica_through_switch():
+    w=pair()
+    h=Engine(w,17,whole=True)
+    try:
+        with pytest.raises(RuntimeError,match='incomplete whole service'):
+            h.run(np.eye(2,dtype=int),.01)
+        old=np.array([[1,0],[1,0]])
+        new=1-old
+        first=h.run(old,2.)
+        assert first['refs'][0,0]>0 and first['refs'][0,0]==first['refs'][1,0]
+        second=h.run(new,20.,True)
+        assert not second['refs'].any() and second['visits'][0].min()>0
+        np.testing.assert_array_equal(second['visits'][0],second['visits'][1])
+        assert not second['stats'][0,13]
+    finally:
+        h.close()
 
 
 def pair():

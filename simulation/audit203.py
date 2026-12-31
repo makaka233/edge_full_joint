@@ -96,6 +96,11 @@ def panel(label, start):
                 eff=np.logical_and.reduce([np.add.reduceat(w[k],lo)[:,None]<=w[c]
                                            for k,c in [('r','ram'),('s','ssd')]])
                 visits=z['visits'][-1]
+                if 'bound' in a:
+                    assert a['bound']==(arm=='whole_service')
+                    if a['bound']:
+                        np.testing.assert_array_equal(visits,visits[lo][w['biz']])
+                        assert not st[[12,13,20]].any() and not z['refs'][-1].any()
                 assert not visits[~x.astype(bool)].any()
                 use=visits[~eff[w['biz']]].sum()
                 rows.append(dict(seed=seed,arm=arm,n=int(st[0]),ms=a['delay_ms'],

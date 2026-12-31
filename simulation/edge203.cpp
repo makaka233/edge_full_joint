@@ -75,6 +75,7 @@ struct Sim{
     double time=0,arr=INF,flowTime=0,wireEnd=INF,hostEnd=INF,rate=0;
     int frame=-1,finishHost=-1,finishWire=-1;
     long long open=0;
+    bool whole=false; // Set only at construction of a whole-service baseline.
     Sim(void** a,int n_,int m_,int frames_,uint64_t seed,int businesses,int stages):
       BU(businesses),ST(stages),
       n(n_),m(m_),frames(frames_),ram((double*)a[0]),ssd((double*)a[1]),
@@ -176,12 +177,21 @@ struct Sim{
         auto& q=pool[id];
         stats[q.k][4]+=time-q.stamp;
         int a=q.i*n+j;
-        --ref[a];
-        require(ref[a]>=0,"negative reference");
-        if(q.i+1==off[q.k+1]){finish(id);return;}
+        if(!whole) require(--ref[a]>=0,"negative reference");
+        if(q.i+1==off[q.k+1]){
+            // A bound request keeps its entire instance through completion,
+            // including when D changes the new-request target in between.
+            if(whole) for(int r=off[q.k];r<=q.i;++r)
+                require(--ref[r*n+j]>=0,"negative whole-service reference");
+            finish(id);return;
+        }
         q.bytes=data[q.i]*q.size*q.factor[q.i-off[q.k]];
         q.stamp=time;
-        ++q.i; stats[q.k][10]+=q.bytes; choose(id);
+        ++q.i; stats[q.k][10]+=q.bytes;
+        if(whole){
+            ++stats[q.k][14]; ++visits[q.i*n+j];
+            issue(id);
+        }else choose(id);
     }
     void advanceWire(){
         double dt=time-flowTime;
@@ -341,7 +351,8 @@ struct Sim{
                 if(!h.tasks.empty()){
                     double remaining=0,peaks=0;
                     double lead=0.;
-                    for(int k=i;k<r;++k)lead+=minWork[k]*x;
+                    for(int k=i;k<r;++k)
+                        lead+=(whole?work[k*n+j]/min(p[k],c):minWork[k])*x;
                     for(auto& a:h.tasks){
                         double l=max(0.,a.left-(time-h.stamp+lead)*a.rate);
                         remaining+=min(l,sqrt(w*l));
@@ -360,7 +371,8 @@ struct Sim{
                     }
                 }
                 double rest=0.;
-                if(r<last){
+                if(whole && r<last)rest=tail[(r+1)*n+j];
+                else if(r<last){
                     rest=INF;
                     for(int k:copies[r+1]){
                         double sub=tail[(r+1)*n+k];
@@ -377,7 +389,8 @@ struct Sim{
         for(auto& f:flows)for(int e:paths[f.path])
             for(int z=0;z<=last-i;++z)outSum[m*z+e]=0.;
         require(dest>=0,"S no valid decision");
-        ++stats[q.k][14]; ++visits[i*n+dest]; ++ref[i*n+dest];
+        ++stats[q.k][14]; ++visits[i*n+dest];
+        for(int r=i;r<=(whole?last:i);++r)++ref[r*n+dest];
         if(dest==q.node)issue(id);else transfer(id,q.node,dest);
     }
     void finish(int id){
@@ -408,7 +421,10 @@ struct Sim{
         }
     }
     void install(const int* x){
-        if(equal(target.begin(),target.end(),x))return;
+        if(whole)for(int b=0;b<BU;++b)
+            for(int i=off[b]+1;i<off[b+1];++i)
+                require(equal(x+off[b]*n,x+(off[b]+1)*n,x+i*n),"incomplete whole service");
+        if(frame>=0 && equal(target.begin(),target.end(),x))return;
         for(int i=0;i<ST;++i){
             int cover=0;
             for(int j=0;j<n;++j){
@@ -527,6 +543,11 @@ struct Sim{
             ((double*)out[8])[e]+=min(f.left,f.rate*(time-flowTime));
     }
 };
+}
+API int bindWhole203(sim::Sim* h){
+    if(!h||h->frame!=-1)return 0;
+    h->whole=true;
+    return 1;
 }
 API void* create203(void** a,int n,int m,int frames,uint64_t seed,int businesses,int stages){
     if(!a||!a[12]||businesses<1||businesses>sim::MAX_BU||

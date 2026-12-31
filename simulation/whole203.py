@@ -66,7 +66,7 @@ def _edits(y,r,s,ram,disk):
     return np.concatenate((y[None],add,remove,switch,swap))
 
 
-def options(w):
+def options(w,robust=False):
     lo=w['offset'][:-1]
     lengths=np.diff(w['offset'])
     r,s,work=[np.add.reduceat(w[k],lo,axis=0) for k in ('r','s','work')]
@@ -78,13 +78,16 @@ def options(w):
     if not seeds:raise ValueError('no whole-service layout')
     # Give the stronger benchmark its previous starts as well as exchanges.
     result=list(seeds)
-    for peak in (False,True):
+    for peak in ((False,True,'capacity') if robust else (False,True)):
+        # The last start minimises shared pressure alone. Final selection
+        # still uses actual, independently sampled end-to-end delays.
+        current_time=np.ones_like(time) if peak=='capacity' else time
         y=np.stack(seeds)[:,lo,:].astype(bool)
         for _ in range(24):
-            j=np.argmin(_score(y,mu,rate,time,peak))
+            j=np.argmin(_score(y,mu,rate,current_time,peak))
             if len(y)>len(seeds) and j==0:break
             y=_edits(y[j],r,s,w['ram'],w['ssd'])
-        x=np.repeat(y[np.argmin(_score(y,mu,rate,time,peak))],lengths,axis=0).astype(np.int32)
+        x=np.repeat(y[np.argmin(_score(y,mu,rate,current_time,peak))],lengths,axis=0).astype(np.int32)
         verify(w,x)
         result.append(x)
     return result

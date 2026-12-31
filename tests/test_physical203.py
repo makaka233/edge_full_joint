@@ -150,3 +150,23 @@ def test_probe_certificate():
             assert c['area_lower_s']>best and scores[k]>min(scores)
         else:
             assert c['delay_ms']==pytest.approx(scores[k],rel=1e-12)
+
+
+def test_matched_physics():
+    from training.physical203 import compare_open
+    w=make(2034506,1,'matched')
+    old=make(2034506,1,'portfolio')
+    for k in ('r','s','p','data','inputs','cpu','bw','routes','demand','subscriptions','ram','ssd'):
+        np.testing.assert_array_equal(w[k],old[k])
+    assert w['mat_rate'].min()==192. and 990<w['mat_rate'].max()<1010
+    np.testing.assert_allclose(w['work'],w['mat_gflop'][:,None]/w['mat_rate']
+        +w['scan_mib'][:,None]*2**20/(w['gbps_core']*1e9)
+        +w['scalar_ms'][:,None]*.001/w['v_cpu'])
+    first,info=compare_open(w,2034506,'whole_service')
+    assert np.all(first==first[w['offset'][:-1]][w['biz']])
+    assert np.asarray(info['by_supply']).shape==(2,6)
+    for k in ('bw','cpu','demand'):
+        w[k][1:]*=1.5
+    again,log=compare_open(w,2034506,'whole_service')
+    np.testing.assert_array_equal(first,again)
+    assert info==log

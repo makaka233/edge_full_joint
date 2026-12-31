@@ -77,3 +77,26 @@ def portfolio(seed, days, w):
     w.update(work=read+mat+scalar)
     return {k:np.ascontiguousarray(v,dtype=np.int32 if v.dtype.kind in 'iu' else v.dtype)
             for k,v in w.items()}
+
+
+def calibrated(w):
+    """Common BF16 1024-cube kernel and published streaming throughput.
+
+    Per-core sustained rates are architecture transfers, not local timings.
+    See P203-9 for the figure coordinates, units and transfer limitations.
+    """
+    zen = w['sku'] == 9124
+    # Fig. 2, solid oneDNN bars. Axis lengths in source PDF coordinates.
+    gflops = np.where(zen, (371.6451-245.5454)*5000/(370.2364-245.5454),
+                      (755.2213-651.1454)*60000/(767.7636-651.1454))
+    measured = gflops / np.where(zen,16.,56.)
+    clock = np.where(zen,3.,2.1)
+    chip = measured * clock / np.where(zen,4.5,2.0)
+    arithmetic = np.minimum(chip, clock*np.where(zen,64.,1024.))
+    # STREAM Triad socket GB/s. The 4-channel configuration is a projection.
+    bw = np.where(zen,266.,419./2 * w['channels']/8) / w['nominal_cpu']
+    read = w['scan_mib'][:,None]*2**20/(bw*1.e9)
+    multiply = w['mat_gflop'][:,None]/arithmetic
+    scalar = w['scalar_ms'][:,None]*.001/w['v_cpu']
+    w.update(gbps_core=bw,mat_rate=arithmetic,work=np.ascontiguousarray(read+multiply+scalar))
+    return w

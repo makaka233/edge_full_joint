@@ -317,6 +317,9 @@ def make(seed: int, days: int = 1, profile="distributed") -> dict:
     """
     if not isinstance(days, (int, np.integer)) or days <= 0:
         raise ValueError("days must be a positive integer")
+    if profile=="matched":
+        from simulation.fleet203 import calibrated
+        return calibrated(make(seed,days,"portfolio"))
     if profile=="portfolio":
         from simulation.fleet203 import portfolio
         return portfolio(seed,days,make(seed,days,'native'))

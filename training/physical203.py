@@ -205,6 +205,57 @@ def certify_open(w,seed,starts):
     return starts[selected],dict(selected=selected,candidates=scores)
 
 
+def compare_open(w, seed, arm):
+    """Use the same current and stationary supply scenarios in all arms.
+
+    The three methods are non-learning comparators. They see no future
+    arrivals, demand frames or background samples from the scored simulation.
+    """
+    from simulation.whole203 import options
+    from simulation.control203 import balanced, choose as greedy
+    from simulation.joint203 import distribute, independent, _whole
+    now=observation(w)
+    expected=dict(now,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
+    if arm=='whole_service':
+        starts=options(expected,robust=True)
+    elif arm=='easy':
+        starts=[distribute(expected,False,net) for net in (True,False)]
+        starts += [balanced(expected,True),greedy('joint',expected),
+                   balanced(expected),greedy('topo',expected)]
+    else:
+        full=options(expected,robust=True)
+        starts=[independent(expected,False),choose(expected,whole=False,common=True),
+                distribute(expected,False,True),balanced(expected,True),
+                choose(expected,prev=full[-1],common=True),full[-1]]
+    if len(starts)!=6:raise ValueError('unmatched budget')
+    for x in starts:
+        verify(w,x)
+        if arm=='whole_service' and not _whole(x,w['offset']):
+            raise ValueError('incomplete service')
+    total=np.zeros(6)
+    details=[]
+    for obs in [now,expected]:
+        probe=dict(w)
+        for k in ('cpu','bw'):
+            probe[k]=np.ascontiguousarray(obs[k][None,:])
+        probe['demand']=np.ascontiguousarray(obs['demand'][None,:,:])
+        # Constructor requires three 300 s supply frames per demand frame.
+        for k in ('cpu','bw'):
+            probe[k]=np.repeat(probe[k],3,axis=0)
+        costs=[]
+        for x in starts:
+            e=Engine(probe,seed*41+1000000007)
+            try:
+                score=summary(e.run(x,12.,True),12.,probe)
+                costs.append(score['delay_ms'])
+            finally:
+                e.close()
+        total+=np.array(costs)/2
+        details.append(costs)
+    j=int(total.argmin())
+    return starts[j],dict(selected=j,by_supply=details,candidates=total.tolist())
+
+
 def simulate(task):
     seed,arm,hours,folder,sha,profile,certify=task
     seconds=hours*3600 if hours else 300
@@ -225,7 +276,9 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm=='whole_service':
+            if x is None and profile=='matched' and arm in ('whole_service','layers','easy'):
+                x,info['open_probe_ms']=compare_open(w,seed,arm)
+            elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
                 from simulation.control203 import choose as greedy
                 starts=options(obs)+[greedy('topo',obs)]
@@ -270,7 +323,7 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)

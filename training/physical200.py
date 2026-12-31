@@ -24,14 +24,16 @@ def decision(name, obs, prev=None):
 
 
 def run(args):
-    seed, name, hours, folder, sha = args
+    seed, name, hours, folder, sha, profile = args
+    from simulation.mixed200 import make as mixed
     return simulate(seed, name, hours*3600, folder, dll=(ROOT/'physical200.dll').resolve(),
-                    sha=sha, profile='system200', generator=make, policy=decision)['delay_ms']
+                    sha=sha, profile=profile, generator=make if profile=='system200' else mixed, policy=decision)['delay_ms']
 
 
 def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
+    p.add_argument('--profile',choices=['system200','mixed200'],default='system200')
     p.add_argument('--hours',type=int,required=True)
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=ARMS,required=True)
@@ -43,7 +45,7 @@ def main(argv=None):
     sha=revision()
     out=ROOT/a.label
     out.mkdir(parents=True,exist_ok=True)
-    todo=[(seed,arm,a.hours,out,sha) for seed in a.seeds for arm in a.arms]
+    todo=[(seed,arm,a.hours,out,sha,a.profile) for seed in a.seeds for arm in a.arms]
     for seed,arm,*_ in todo:
         if any(out.glob(f'{seed}_{arm}.*')):
             raise FileExistsError(f'{seed}_{arm}')

@@ -135,8 +135,58 @@ def panel(label, start):
     (d/f'panel_{start}.json').write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf8')
 
 
+def complete(label):
+    """A release decision requires every scheduled system and strategy."""
+    path=ROOT/label
+    seeds=[*range(2034401,2034409),*range(2034501,2034509)]
+    arms=('whole_service','layers','easy')
+    missing=[f'{s}_{a}' for s in seeds for a in arms
+             if not (path/f'{s}_{a}.json').exists() or not (path/f'{s}_{a}.npz').exists()]
+    if missing:
+        raise RuntimeError(f'not accepted, {len(missing)} incomplete cells: {missing}')
+    panels=[]
+    for first in (2034401,2034501):
+        panel(label,first)
+        panels.append(json.loads((path/f'panel_{first}.json').read_text()))
+    assert panels[0]['version']==panels[1]['version']
+    systems=[]
+    for seed in seeds:
+        obj={a:json.loads((path/f'{seed}_{a}.json').read_text()) for a in arms}
+        base,split,simple=map(obj.get,arms)
+        assert base['bound'] and not split['bound'] and not simple['bound']
+        if base['profile']=='sized':
+            supply=make(seed,1,'sized')['supply_audit']
+            assert all(o['supply']==supply for o in obj.values())
+            assert supply['whole_cover'] and supply['ingress_upper_gbps']<supply['min_link_gbps']
+        assert base['ms']['middle']==0.0
+        delay=split['delay_ms']
+        share=100*split['ms']['wire']/delay
+        saving=base['ms']['cpu']-split['ms']['cpu']
+        extra=split['ms']['wire']-base['ms']['wire']
+        net=base['delay_ms']-delay
+        np.testing.assert_allclose(saving-extra,net,rtol=1.e-7,atol=1.e-6)
+        systems.append(dict(seed=seed,requests=base['all_requests'],
+           stable=all(o['stable'] for o in obj.values()),whole_ms=base['delay_ms'],split_ms=delay,
+           easy_ms=simple['delay_ms'],wire_pct=share,inter_ms=split['ms']['middle'],
+           cpu_saved_ms=saving,wire_extra_ms=extra,net_ms=net,
+           beats_easy_ms=simple['delay_ms']-delay,
+           both=200<=delay<=400 and 15<=share<=40))
+    n=sum(r['requests'] for r in systems)
+    means={k:sum(r[k]*r['requests'] for r in systems)/n for k in
+        ('whole_ms','split_ms','easy_ms','inter_ms','cpu_saved_ms','wire_extra_ms','net_ms','beats_easy_ms')}
+    means['wire_pct']=sum(r['wire_pct']*r['split_ms']*r['requests'] for r in systems)/n/means['split_ms']
+    report=dict(versions=panels[0]['version'],all_requests=n,means=means,
+        groups=[g['gate'] for g in panels],both=sum(r['both'] for r in systems),
+        stable=sum(r['stable'] for r in systems),systems=systems,
+        registered_pass=all(all(g['gate'].values()) for g in panels))
+    (path/'complete.json').write_text(json.dumps(report,indent=2,allow_nan=False),encoding='utf8')
+    print(json.dumps({k:v for k,v in report.items() if k!='systems'}))
+
+
 if __name__=='__main__':
-    if sys.argv[1]=='panel':
+    if sys.argv[1]=='complete':
+        complete(sys.argv[2])
+    elif sys.argv[1]=='panel':
         panel(sys.argv[2],int(sys.argv[3]))
     else:
         compare(*sys.argv[1:4],list(map(int,sys.argv[4:])))

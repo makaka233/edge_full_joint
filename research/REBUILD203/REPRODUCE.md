@@ -1,5 +1,38 @@
 # REBUILD203 复核说明
 
+## P203-11 及之后
+
+运行时库已更名，P203-11 不覆盖历史运行中的 physical203.dll。源码 99bccb88933b2d7caf94c0545bd8fa7cae38ec45 的物理运行命令见 [P11](P11.md)。统计用当前 audit203，已补抽象分布的分组文件名。原有标签禁止覆盖。如需在本地复算请改用新标签。当前版仅限物理对照。
+
+```powershell
+$base=(New-Item -ItemType Directory -Force runs/results/REBUILD203).FullName
+$cc=Resolve-Path runs/results/REBUILD199/compiler/ziglang/zig.exe
+$env:ZIG_GLOBAL_CACHE_DIR=(Resolve-Path runs/results/REBUILD200/zig_cache).Path
+$env:ZIG_LOCAL_CACHE_DIR="$base/zig_local"
+$env:TEMP=$base
+$env:TMP=$base
+& $cc c++ -O3 -std=c++17 -shared simulation/edge203.cpp -o "$base/physical203bound.dll"
+if($LASTEXITCODE -ne 0){throw "compile failure"}
+Get-FileHash "$base/physical203bound.dll"
+$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; python -B -m pytest -p no:cacheprovider -q tests/test_physical203.py
+python -B -m simulation.scope203
+```
+
+scope203 对已存在的 scope_joint.json 拒绝覆写。记录的 DLL SHA256 为 3B09FC3AB7CE2F4BCFCA8AF971D7833686795E44659F08DCD5BAA23D277BF3A6。编译路径或工具链变化可能改变二进制摘要。保留原库并从有版本记录的源码复核。
+
+## 仅为复核旧结果
+
+以下两组的服务整体部署均允许分阶段跨完整副本执行，不符合现行定义。复现需各自源码和当时的原库，切勿把现行绑定规则下的复跑当作历史结果。
+
+```powershell
+# 665c476a0decc51b9c79b36423075be3c19f1f2b
+$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; python -B -m training.deployment physical203 --label p9 --profile matched --seeds 2034506 2034507 2034501 2034401 2034402 2034403 2034404 2034405 2034406 2034407 2034408 2034502 2034503 2034504 2034505 2034508 --arms whole_service layers easy --hours 4 --jobs 6
+# 26b49bce1ded270ef6041b928465d6690cd3142d
+$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; python -B -m training.deployment physical203 --label p10 --profile products --seeds 2034506 2034507 2034501 2034401 2034402 2034403 2034404 2034405 2034406 2034407 2034408 2034502 2034503 2034504 2034505 2034508 --arms whole_service layers easy --hours 4 --jobs 5
+```
+
+## 早期记录
+
 在项目根用 PowerShell。默认实验路径拒绝覆盖旧单元。以下列出复现命令，在同一机器复现时用不同 label，并在对应审计命令使用相同新名称。无需网络、历史检查点或任何训练入口。physical203 是项目主程序分派的纯物理子命令。
 
 ## 构建和验证

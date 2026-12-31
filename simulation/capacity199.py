@@ -1,4 +1,4 @@
-"""Capacity-aware non-learning physical challengers, REBUILD199 only."""
+"""Capacity-aware non-learning physical challengers."""
 import numpy as np
 from simulation.control199 import _Planner, verify
 
@@ -16,16 +16,19 @@ def balanced(w,split=False):
     tx=w['data'][w['offset'][1:]-1]
     t=np.add.reduceat(plan.time,lo,axis=0)
     inv=plan.wire[:-1]
-    weight=plan.d.T/rate[:,None]
+    weight=np.divide(plan.d.T,rate[:,None],out=np.zeros_like(plan.d.T,dtype=float),
+                     where=rate[:,None]>0)
     tx_time=(weight@inv.T)*tx[:,None]
     burden=np.maximum(jobs/plan.cpu,tx[:,None]/w['bw'][:n])
     speed=1./burden
     whole=np.minimum.reduceat(plan.x,lo,axis=0)
-    rm=np.add.reduceat(plan.r,lo)
-    sm=np.add.reduceat(plan.s,lo)
+    # Split coverage can be unavoidable. A partially resident chain
+    # requires only its missing stages to open a whole copy here.
+    rm=np.add.reduceat(plan.r[:,None]*(~plan.x),lo,axis=0)
+    sm=np.add.reduceat(plan.s[:,None]*(~plan.x),lo,axis=0)
     while True:
         r,s=plan.room()
-        feasible=(~whole)&(rm[:,None]<=r)&(sm[:,None]<=s)
+        feasible=(~whole)&(rm<=r)&(sm<=s)
         if not feasible.any():break
         # Load under capacity-proportional whole-chain assignment.
         den=np.maximum((whole*speed).sum(1),1.e-12)

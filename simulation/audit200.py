@@ -36,7 +36,7 @@ def _read(path):
     return json.loads(path.read_text(encoding="utf8"))
 
 
-def read_cell(directory, seed, arm):
+def read_cell(directory, seed, arm, *, stages=STAGES):
     """Recompute one cell from cumulative snapshots, using the final totals once."""
     name = directory / f"{seed}_{arm}"
     if name.with_suffix(".failure").exists():
@@ -55,11 +55,11 @@ def read_cell(directory, seed, arm):
     m = (seconds + 14399) // 14400
     a, meta, seen, x = d["stats"], d["meta"], d["seen"], d["x"]
     links = d["traffic"].shape[-1]
-    require(a.shape == (m, len(STAGES), 24) and meta.ndim == 2 and
+    require(a.shape == (m, len(stages), 24) and meta.ndim == 2 and
             meta.shape[0] == m and meta.shape[1] >= 19 and
-            seen.shape == (m, n, len(STAGES)) and links > 2*n and
+            seen.shape == (m, n, len(stages)) and links > 2*n and
             d["hist"].shape == (4096,) and
-            x.shape == d["visits"].shape == (m, int(STAGES.sum()), n) and
+            x.shape == d["visits"].shape == (m, int(stages.sum()), n) and
             all(d[k].shape == (m, n) for k in ("backlog", "offered", "served")) and
             all(d[k].shape == (m, links) for k in ("traffic", "sent")), "array shapes")
     require(np.array_equal(x, d["target"]) and ((x == 0) | (x == 1)).all() and
@@ -78,8 +78,8 @@ def read_cell(directory, seed, arm):
             last[15] == last[16] == x[-1].sum() and not d["backlog"][-1].any() and
             last[4] >= seconds and last[4] >= last[18], "incomplete drainage")
     require(np.array_equal(z[:, 0], z[:, 1]) and
-            np.array_equal(z[:, 14], z[:, 0]*STAGES) and
-            np.array_equal(d["visits"][-1].sum(axis=1), np.repeat(z[:, 0], STAGES)),
+            np.array_equal(z[:, 14], z[:, 0]*stages) and
+            np.array_equal(d["visits"][-1].sum(axis=1), np.repeat(z[:, 0], stages)),
             "per-business request or stage conservation")
     require(0 <= sums[12] <= sums[10]*(1+TOL) and sums[10] > 0 and sums[2] > 0,
             "intermediate bytes or delay")

@@ -7,7 +7,7 @@ only. The real S and continuous allocator remain unchanged.
 import numpy as np
 
 from simulation.capacity199 import balanced
-from simulation.control199 import choose as reference, verify, _Planner
+from simulation.control199 import choose as reference, verify, _Planner, _pack
 
 
 class WholeInfeasible(ValueError):
@@ -20,38 +20,16 @@ def _whole(x, offsets):
 
 
 def _whole_start(w):
-    """Exact eight-item cover, only if greedy whole-chain starts all failed.
+    """Exact business cover, only if greedy whole-chain starts all failed.
 
     A legal whole-chain layout implies a packing of one copy per business
     by discarding surplus copies. The reverse implication is immediate.
     """
-    lo = w["offset"][:-1]
-    need = np.stack([np.add.reduceat(w[k], lo) for k in ("r", "s")], 1)
-    room = np.stack([w["ram"], w["ssd"]], 1)
-    x = np.zeros((len(lo), len(room)), dtype=np.int32)
-
-    def pack(left):
-        if not left:
-            return True
-        fit = (need[:, None] <= room+1.e-10).all(2)
-        b = min(left, key=lambda i: fit[i].sum())
-        seen = set()
-        for j in np.flatnonzero(fit[b]):
-            key = tuple(room[j])
-            if key in seen:
-                continue
-            seen.add(key)
-            room[j] -= need[b]
-            if pack([i for i in left if i != b]):
-                x[b,j] = 1
-                return True
-            room[j] = key
-        return False
-
-    if not pack(list(range(len(lo)))):
+    x = _pack(w, whole=True)
+    if x is None:
         raise WholeInfeasible("No complete-chain cover fits the RAM and SSD budgets")
     plan = _Planner("topo", w)
-    plan.x[:] = np.repeat(x, np.diff(w["offset"]), axis=0)
+    plan.x[:] = x
     plan.fill()
     return plan.x.astype(np.int32)
 
@@ -242,9 +220,17 @@ def choose(w, prev=None, whole=False, common=False):
         starts = [balanced(w), reference("topo", w)]
         if whole or common:
             starts.extend([reference("demand", w), reference("speed", w)])
-            starts = [a for a in starts if _whole(a, w["offset"])]
-            if not starts:
-                starts = [_whole_start(w)]
+            complete = [a for a in starts if _whole(a, w["offset"])]
+            if not complete:
+                try:
+                    complete = [_whole_start(w)]
+                except WholeInfeasible:
+                    if whole:
+                        raise
+                    # Only when a common whole start provably does not
+                    # exist may the unrestricted comparator start split.
+                    complete = starts
+            starts = complete
         else:
             starts.extend([balanced(w,True), reference("joint",w)])
     else:

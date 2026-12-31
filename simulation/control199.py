@@ -9,6 +9,42 @@ import numpy as np
 POLICIES = ("speed", "demand", "topo", "prefix", "split", "joint", "dynamic")
 
 
+def _pack(w, whole):
+    """Find a one-copy cover, or prove that no such packing exists.
+
+    Discarding extra copies preserves feasibility. Hosts with identical
+    residual RAM and SSD are interchangeable for this existence check.
+    """
+    lo = w["offset"][:-1]
+    need = np.stack([w["r"], w["s"]], axis=1)
+    if whole:
+        need = np.add.reduceat(need, lo, axis=0)
+    room = np.stack([w["ram"], w["ssd"]], axis=1).astype(float)
+    x = np.zeros((len(need), len(room)), dtype=bool)
+
+    def pack(left):
+        if not left:
+            return True
+        fit = (need[:, None] <= room+1.e-10).all(2)
+        b = min(left, key=lambda i: fit[i].sum())
+        seen = set()
+        for j in np.flatnonzero(fit[b]):
+            key = tuple(room[j])
+            if key in seen:
+                continue
+            seen.add(key)
+            room[j] -= need[b]
+            if pack([i for i in left if i != b]):
+                x[b, j] = True
+                return True
+            room[j] = key
+        return False
+
+    if (need.sum(0) > room.sum(0)+1.e-9).any() or not pack(list(range(len(need)))):
+        return None
+    return np.repeat(x, np.diff(w["offset"]), axis=0) if whole else x
+
+
 def verify(w, x):
     """Reject illegal requests, never change the chosen matrix."""
     if x.shape != w["work"].shape or not np.all((x == 0) | (x == 1)):
@@ -59,9 +95,11 @@ class _Planner:
         return self.R - self.r @ self.x, self.S - self.s @ self.x
 
     def cover(self):
-        # Scarce whole chains first. Every stage fits any empty server.
-        # Reserving one empty host per still uncovered stage certifies
-        # completion even if no further whole chains fit.
+        # Reserve an empty host per uncovered stage only when that
+        # certificate applies. Otherwise a greedy dead end requires an
+        # independent packing check before declaring infeasibility.
+        reserve = (self.m <= self.n and self.r.max() <= self.R.min()
+                   and self.s.max() <= self.S.min())
         def prior(i):
             sl = self.parts[i]
             k = np.count_nonzero((self.R >= sum(self.r[sl])) &
@@ -78,7 +116,7 @@ class _Planner:
                     v = slice(start, end)
                     allowed = (R >= self.r[v].sum()) & (S >= self.s[v].sum())
                     unplaced = (~self.x.any(1)).sum() - (end - start)
-                    if free.sum() <= unplaced:
+                    if reserve and free.sum() <= unplaced:
                         allowed &= ~free
                     if not allowed.any():
                         continue
@@ -95,7 +133,21 @@ class _Planner:
                     start = end
                     break
                 else:
-                    raise ValueError("Stage cannot fit on an empty host")
+                    cover = _pack(self.w, whole=True)
+                    if cover is None:
+                        cover = _pack(self.w, whole=False)
+                    if cover is None:
+                        raise ValueError("No stage cover fits the RAM and SSD budgets")
+                    self.x[:] = cover
+                    break
+            if self.x.any(1).all():
+                break
+        if not reserve and self.chain and any(
+                not self.x[sl].all(0).any() for sl in self.parts):
+            # A split greedy start is not proof that whole placement fails.
+            cover = _pack(self.w, whole=True)
+            if cover is not None:
+                self.x[:] = cover
         if self.mode == "prefix":
             # Reference comparator only. Try every inexpensive stage at
             # every server. S remains free to ignore any replica.

@@ -14,7 +14,12 @@ using namespace std;
 #endif
 namespace sim {
 constexpr double INF=1e99;
-constexpr int ST=22, NSTAT=24, NBINS=4096;
+constexpr int NSTAT=24, NBINS=4096;
+#ifdef REBUILD201
+constexpr int MAX_BU=16, MAX_ST=48;
+#else
+constexpr int BU=8, ST=22, MAX_BU=BU, MAX_ST=ST;
+#endif
 void require(bool ok,const char* s){if(!ok) throw runtime_error(s);}
 struct RNG{
     uint64_t x;
@@ -49,6 +54,11 @@ struct Host{
 };
 struct Flow{int id,path;double left,rate;}; // negative id for image
 struct Sim{
+#ifdef REBUILD201
+    // Per-instance extents, including for the demand stride and packed outputs.
+    // A single DLL can serve different catalogues concurrently.
+    const int BU,ST;
+#endif
     int n,m,frames;
     const double *ram,*ssd,*cp,*bw,*prop,*demand,*r,*s,*p,*work,*data,*inputs;
     const int* off;
@@ -62,24 +72,29 @@ struct Sim{
     vector<Flow> flows;
     vector<Request> pool;
     vector<int> freeIds,target,ref,ready,loading;
-    vector<int> copies[ST],wait[ST];
+    vector<int> copies[MAX_ST],wait[MAX_ST];
     priority_queue<Note> notes;
     RNG rng;
     uint64_t digest=0;
-    double stats[8][NSTAT]={},hist[NBINS]={},summary[32]={};
+    double stats[MAX_BU][NSTAT]={},hist[NBINS]={},summary[32]={};
     vector<double> dist,seen,offered,serviced,traffic,sent,visits;
     double time=0,arr=INF,flowTime=0,wireEnd=INF,hostEnd=INF,rate=0;
     int frame=-1,finishHost=-1,finishWire=-1,pending=0;
     long long open=0;
     bool pre=false;
+#ifdef REBUILD201
+    Sim(void** a,int n_,int m_,int frames_,uint64_t seed,int businesses,int stages):
+      BU(businesses),ST(stages),
+#else
     Sim(void** a,int n_,int m_,int frames_,uint64_t seed):
+#endif
       n(n_),m(m_),frames(frames_),ram((double*)a[0]),ssd((double*)a[1]),
       cp((double*)a[2]),bw((double*)a[3]),prop((double*)a[4]),demand((double*)a[5]),
       r((double*)a[6]),s((double*)a[7]),p((double*)a[8]),work((double*)a[9]),
       data((double*)a[10]),inputs((double*)a[11]),off((int*)a[12]),
       paths((n+1)*n),capacity(m),inv(paths.size()),tail(ST*n),used(m),tags(m),edgeSum(m),outSum(4*m),
       hosts(n),target(ST*n),ref(ST*n),ready(ST*n),loading(ST*n),rng{seed},
-      dist(n*8),seen(n*8),offered(n),serviced(n),traffic(m),sent(m),visits(ST*n) {
+      dist(n*BU),seen(n*BU),offered(n),serviced(n),traffic(m),sent(m),visits(ST*n) {
         auto z=(int*)a[13];
         for(int i=0;i<(int)paths.size();++i)for(int e=0;e<m;++e)
             if(z[i*m+e]) paths[i].push_back(e);
@@ -473,14 +488,14 @@ struct Sim{
             summary[14]=time;
             pre=false;time=flowTime=0;
         }
-        for(int b=0;b<8;++b)refresh(b);
+        for(int b=0;b<BU;++b)refresh(b);
     }
     void nextArrival(){
         arr=rate>0?time-log(rng.u())/rate:INF;
     }
     void takeArrival(){
         int slot=int(upper_bound(dist.begin(),dist.end(),rng.u()*rate)-dist.begin());
-        int b=slot%8,h=slot/8;
+        int b=slot%BU,h=slot/BU;
         ++seen[slot];++open;
         summary[2]=max(summary[2],double(open));
         int id;
@@ -505,7 +520,7 @@ struct Sim{
         digest=(digest^bits^uint64_t(slot)^rng.x)*0x100000001b3ULL;
         nextArrival();
     }
-    double minWork[ST];
+    double minWork[MAX_ST];
     void tick(){
         ++frame;
         for(int j=0;j<n;++j)advanceCpu(j);
@@ -513,10 +528,10 @@ struct Sim{
         updateCap(frame);
         for(int j=0;j<n;++j)solveCpu(j);
         solveWire();
-        for(int b=0;b<8;++b)refresh(b);
+        for(int b=0;b<BU;++b)refresh(b);
         if(frame%3==0){
             rate=0;
-            for(int i=0;i<8*n;++i){rate+=demand[(frame/3)*8*n+i];dist[i]=rate;}
+            for(int i=0;i<BU*n;++i){rate+=demand[(frame/3)*BU*n+i];dist[i]=rate;}
             nextArrival();
         }
         if(frame==0)for(int i=0;i<ST;++i)
@@ -562,7 +577,7 @@ struct Sim{
         summary[16]=double(count(ready.begin(),ready.end(),1));
         summary[17]=double(count(loading.begin(),loading.end(),1));
         memcpy(out[0],summary,sizeof(summary));
-        memcpy(out[1],stats,sizeof(stats));
+        memcpy(out[1],stats,BU*sizeof(stats[0]));
         memcpy(out[2],hist,sizeof(hist));
         for(int j=0;j<n;++j)((double*)out[3])[j]=hosts[j].remaining(time);
         copy(seen.begin(),seen.end(),(double*)out[4]);
@@ -579,9 +594,23 @@ struct Sim{
     }
 };
 }
+#ifdef REBUILD201
+API void* create199(void** a,int n,int m,int frames,uint64_t seed,int businesses,int stages){
+    if(!a||!a[12]||businesses<1||businesses>sim::MAX_BU||
+       stages<businesses||stages>sim::MAX_ST)return nullptr;
+    const auto* off=static_cast<const int*>(a[12]);
+    if(off[0]!=0||off[businesses]!=stages)return nullptr;
+    // Three paired work/size draws per request, including shorter chains.
+    // Validate before indexing Request::eps/factor or the S lookahead buffers.
+    for(int b=0;b<businesses;++b)
+        if(off[b+1]<=off[b]||off[b+1]>off[b]+3)return nullptr;
+    return new sim::Sim(a,n,m,frames,seed,businesses,stages);
+}
+#else
 API void* create199(void** a,int n,int m,int frames,uint64_t seed){
     return new sim::Sim(a,n,m,frames,seed);
 }
+#endif
 API const char* step199(sim::Sim* h,const int* x,double t,int flags,void** o){
     try{h->step(x,t,flags,o);return nullptr;}
     catch(const exception& e){static thread_local string msg;msg=e.what();return msg.c_str();}

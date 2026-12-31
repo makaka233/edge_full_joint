@@ -19,10 +19,14 @@ META='area open peak boundary time pending hash_hi hash_lo net_solves max_gap ga
 def pointers(x):
     return (c.c_void_p * len(x))(*(a.ctypes.data for a in x))
 
-def library(path):
+def library(path, variable=False):
     h=c.CDLL(str(path.resolve()))
     h.create199.restype=c.c_void_p
     h.create199.argtypes=[c.c_void_p,c.c_int,c.c_int,c.c_int,c.c_uint64]
+    if variable:
+        if path.name!='physical201.dll':
+            raise ValueError('variable catalogue requires the dynamic ABI')
+        h.create199.argtypes += [c.c_int,c.c_int]
     h.step199.argtypes=[c.c_void_p,c.c_void_p,c.c_double,c.c_int,c.c_void_p]
     h.step199.restype=c.c_char_p
     h.drop199.argtypes=[c.c_void_p]
@@ -32,16 +36,28 @@ def library(path):
 class Engine:
     def __init__(self,w,seed,path=ROOT/'physical199.dll'):
         self.w=w
-        self.dll=library(path)
+        variable=path.name=='physical201.dll'
+        self.dll=library(path,variable)
         n,m=len(w['ram']),w['bw'].shape[1]
+        b,i=len(w['offset'])-1,len(w['r'])
+        if (not variable and (b,i)!=(8,22)) or not (1<=b<=16 and b<=i<=3*b):
+            raise ValueError('catalogue incompatible with engine')
+        if (w['offset'][0] or w['offset'][-1]!=i or
+                not np.isin(np.diff(w['offset']),[1,2,3]).all() or
+                w['demand'].shape!=(len(w['cpu'])//3,n,b) or
+                w['work'].shape!=(i,n) or len(w['inputs'])!=b or
+                any(w[k].shape!=(i,) for k in ['s','p','data'])):
+            raise ValueError('mismatched shapes in physical catalogue')
         arrays=[w[k] for k in KEYS]
-        for i,a in enumerate(arrays):
-            assert a.flags.c_contiguous and a.dtype==(np.int32 if i>=12 else np.float64)
-        self.handle=self.dll.create199(pointers(arrays),n,m,len(w['cpu']),seed)
-        self.rec=dict(meta=np.zeros(32),stats=np.zeros((8,24)),hist=np.zeros(4096),
-                      backlog=np.zeros(n),seen=np.zeros((n,8)),offered=np.zeros(n),
+        for index,a in enumerate(arrays):
+            assert a.flags.c_contiguous and a.dtype==(np.int32 if index>=12 else np.float64)
+        self.handle=self.dll.create199(pointers(arrays),n,m,len(w['cpu']),seed,*((b,i) if variable else ()))
+        if not self.handle:
+            raise ValueError('invalid engine configuration')
+        self.rec=dict(meta=np.zeros(32),stats=np.zeros((b,24)),hist=np.zeros(4096),
+                      backlog=np.zeros(n),seen=np.zeros((n,b)),offered=np.zeros(n),
                       served=np.zeros(n),traffic=np.zeros(m),sent=np.zeros(m),
-                      visits=np.zeros((22,n)),target=np.zeros((22,n),np.int32))
+                      visits=np.zeros((i,n)),target=np.zeros((i,n),np.int32))
         self.out=pointers(list(self.rec.values()))
 
     def close(self):
@@ -149,6 +165,10 @@ def simulate(seed,name,seconds,out,cold=False,dll='physical199.dll',sha=None,pro
     h=Engine(w,seed*29+17,path)
     info=dict(seed=seed,arm=name,profile=profile,cold=cold,sha=sha,seconds=seconds,
               dll=hashlib.sha256(path.read_bytes()).hexdigest(),n=len(w['ram']))
+    if 'names' in w:
+        info.update(names=w['names'].tolist(),offset=w['offset'].tolist(),
+                    catalogue_sha=hashlib.sha256(b''.join(w[k].tobytes() for k in
+                              ('names','offset','r','s','work','p','data','inputs'))).hexdigest())
     xs=[];series={k:[] for k in h.rec if k!='hist'}
     last=np.zeros_like(w['demand'][0])
     x=None;elapsed_d=0; elapsed_events=0

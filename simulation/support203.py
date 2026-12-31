@@ -87,5 +87,92 @@ def main():
         (d/'fixed_support.json').write_text(json.dumps(rows,indent=2),encoding='utf8')
 
 
+def fluid(w, x):
+    """Exact minimax load for divisible nominal traffic along the allowed paths.
+
+    One variable per adjacent origin/destination pair and service stage.
+    Source constraints fix arrival rates and each intermediate balances flow.
+    """
+    from scipy.sparse import coo_matrix
+    n = len(w['ram'])
+    nresources = n + len(w['nominal_bw'])
+    offers = w['demand'][:16].transpose(0,2,1).reshape(16,-1)
+    rhs = list(offers.T)
+    rows, cols, weights = [], [], []
+    cons, variables, coeff = [], [], []
+    column = 0
+    for b, (lo, hi) in enumerate(zip(w['offset'][:-1],w['offset'][1:])):
+        previous = {node:b*n+node for node in range(n)}
+        for i in range(lo,hi):
+            current = {}
+            volume = w['inputs'][b] if i == lo else w['data'][i-1]
+            for target in np.flatnonzero(x[i]):
+                if i + 1 < hi:
+                    current[target] = len(rhs)
+                    rhs.append(np.zeros(16))
+                for origin, left in previous.items():
+                    rows.append(left)
+                    cols.append(column)
+                    weights.append(1.)
+                    if i + 1 < hi:
+                        rows.append(current[target])
+                        cols.append(column)
+                        weights.append(-1.)
+                    cons.append(target)
+                    variables.append(column)
+                    coeff.append(w['work'][i,target])
+                    for edge in np.flatnonzero(w['routes'][origin,target]):
+                        cons.append(n+edge)
+                        variables.append(column)
+                        coeff.append(volume)
+                    column += 1
+            previous = current
+    A = coo_matrix((weights,(rows,cols)),shape=(len(rhs),column+1)).tocsr()
+    rhs = np.asarray(rhs).T
+    obj = np.zeros(column+1)
+    obj[-1] = 1.
+    capacities = np.hstack((w['cpu'][:48],w['bw'][:48])).reshape(16,3,-1).mean(1)
+    loads = []
+    for cap, demand in zip(capacities,rhs):
+        B = coo_matrix((np.r_[coeff,-cap], (np.r_[cons,np.arange(nresources)],
+                       np.r_[variables,np.full(nresources,column)])),
+                       shape=(nresources,column+1)).tocsr()
+        sol = linprog(obj,A_ub=B,b_ub=np.zeros(nresources),A_eq=A,b_eq=demand,method='highs')
+        if not sol.success:
+            raise RuntimeError(sol.message)
+        assert (B@sol.x).max() < 1.e-6 and abs(A@sol.x-demand).max() < 1.e-6
+        loads.append(float(sol.fun))
+    return loads
+
+
+def investigate():
+    from simulation.control203 import choose
+    d = ROOT / 'check_full'
+    data = json.loads((d/'fixed_support.json').read_text())
+    all_results = {}
+    for seed in [2034506,2034507]:
+        w = make(seed,1,'portfolio')
+        obs = observation(w)
+        group = data[f'{seed}_whole_service']
+        selected = np.asarray(group['layout'])
+        candidates = options(obs)+[choose('topo',obs)]
+        candidates.append(np.asarray(data[f'{seed}_layers']['layout']))
+        all_results[seed] = []
+        for j, x in enumerate(candidates):
+            verify(w, x)
+            load = fluid(w,x)
+            cpu = diagnose(w,x)
+            floors = [cpu[str(i)]['flexible_cpu'] for i in range(16)]
+            assert np.min(np.subtract(load,floors)) >= -1.e-6
+            if j < 6:
+                assert np.allclose(x,x[w['offset'][:-1]][w['biz']])
+                assert min(cpu[str(i)]['achievable_fluid']-load[i] for i in range(16)) > -1.e-6
+            same = np.array_equal(x,selected)
+            print(seed,j,same,round(max(floors),4),round(max(load),4),np.round(load,3) if same else '',flush=True)
+            all_results[seed].append(dict(index=j,selected_whole=same,combined=load,cpu=floors))
+    (d/'incident_support.json').write_text(json.dumps(all_results,indent=2),encoding='utf8')
+
+
 if __name__ == '__main__':
     main()
+    investigate()

@@ -26,14 +26,16 @@ def decision(name, obs, prev=None):
 def run(args):
     seed, name, hours, folder, sha, profile = args
     from simulation.mixed200 import make as mixed
+    from simulation.corpus200 import make as corpus
+    factory = {'system200':make, 'mixed200':mixed, 'corpus200':corpus}[profile]
     return simulate(seed, name, hours*3600, folder, dll=(ROOT/'physical200.dll').resolve(),
-                    sha=sha, profile=profile, generator=make if profile=='system200' else mixed, policy=decision)['delay_ms']
+                    sha=sha, profile=profile, generator=factory, policy=decision)['delay_ms']
 
 
 def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
-    p.add_argument('--profile',choices=['system200','mixed200'],default='system200')
+    p.add_argument('--profile',choices=['system200','mixed200','corpus200'],default='system200')
     p.add_argument('--hours',type=int,required=True)
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=ARMS,required=True)

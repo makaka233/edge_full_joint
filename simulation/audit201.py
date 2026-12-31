@@ -247,13 +247,13 @@ def _summary(rows):
     return g
 
 
-def _world(directory, seed, arms):
+def _world(directory, seed, arms, factory=make):
     for arm in arms:
         path = directory / f"{seed}_{arm}.json"
         if not path.is_file():
             continue
         j = json.loads(path.read_text(encoding="utf8"))
-        w = make(seed, days=(j["seconds"]+86399)//86400, profile=j["profile"])
+        w = factory(seed, days=(j["seconds"]+86399)//86400, profile=j["profile"])
         stages = np.diff(w["offset"])
         names = w["names"].tolist()
         require(8 <= len(names) <= 12 and len(set(names)) == len(names) == len(stages)
@@ -264,19 +264,19 @@ def _world(directory, seed, arms):
     raise ValueError("no completed cells")
 
 
-def audit(label, seeds, arms, repeats=20000, rng_seed=201):
+def audit(label, seeds, arms, repeats=20000, rng_seed=201, *, root=ROOT, factory=make):
     """Keep every named system, including unstable outcomes. Never pool a partial grid."""
     seeds, arms = list(seeds), list(arms)
     require(all(re.fullmatch(r"[A-Za-z0-9_-]+", x) for x in [label, *arms]), "unsafe name")
     require(seeds and arms and len(set(seeds)) == len(seeds) and
             len(set(arms)) == len(arms) and repeats > 0, "duplicate or empty panel")
-    directory = ROOT / label
+    directory = root / label
     systems, versions, issues = {}, [], {}
     cells, ledgers = ({a: [] for a in arms} for _ in range(2))
     for seed in seeds:
         record = systems[str(seed)] = dict(cells={}, same_external=None)
         try:
-            w, spec = _world(directory, seed, arms)
+            w, spec = _world(directory, seed, arms, factory)
             record["catalogue"] = spec
         except ERRORS as exc:
             issues[str(seed)] = str(exc)

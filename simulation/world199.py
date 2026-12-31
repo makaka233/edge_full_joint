@@ -65,7 +65,8 @@ def _demand(seed, days, xy, span):
     totals = base * cycle[:, None] * sources * (1. + .25 * np.tanh(z[:, 0]))
     share = softmax(bias + sigma * z[:, 1:].transpose(0, 2, 1), axis=2)
     rates = np.ascontiguousarray(totals[:, :, None] * share)
-    return dict(demand=rates, sources=sources, base=base, demand_hours=tau, demand_km=ell,
+    return dict(demand=rates, sources=sources, base=base, regional_activity=totals/(base*sources),
+                demand_hours=tau, demand_km=ell,
                 day_amp=day_amp, week_amp=week_amp, day_phase=day_phase, week_phase=week_phase,
                 bias=bias, demand_sd=sigma)
 

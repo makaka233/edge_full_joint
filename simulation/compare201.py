@@ -35,12 +35,17 @@ def _check_worlds(s):
     for label,w in zip(LABELS,(a,b)):
         volume=w['demand'][:16].sum((0,1))*900.
         stages=np.repeat(volume,np.diff(w['offset']))
+        demand=w['demand'][:16].sum(axis=1)
+        per_type=demand*np.add.reduceat(w['ref_work'],w['offset'][:-1])
+        fractions=per_type/per_type.sum(axis=1,keepdims=True)
         route=np.repeat(False,len(stages))
         route[w['offset'][1:]-1]=True
         need[label]=dict(active=''.join(w['names']),stages=len(stages),possible_bits=len(stages)*len(w['ram']),
             ref_core_s=stages@w['ref_work'],logical_middle_mib=stages[~route]@w['data'][~route],
             initial_directory_ram_gib=w['r'].sum(),initial_directory_ssd_gib=w['s'].sum(),
-            expected_requests=volume.sum())
+            expected_requests=volume.sum(),
+            mean_reference_concentration=np.square(fractions).sum(1).mean(),
+            mean_largest_business_reference_cores=per_type.max(1).mean())
     return need
 
 
@@ -95,6 +100,11 @@ def compare():
               p['pooled']['delay_saved_fraction'],p['ci95']['delay_saved_fraction'])
         print('clear',a['max_boundary'],b['max_boundary'],a['longest_s'],b['longest_s'])
     d=dict(systems=summaries,common_requests=int(w.sum()),aggregate_effect_ms=aggregate,
+           load={label:{key:float(np.average([v['supply'][label][key] for v in summaries.values()],
+                                              weights=w))
+                      for key in ('mean_reference_concentration','mean_largest_business_reference_cores')}
+                 for label in LABELS},
+           added_fraction=np.average([v['added_fraction'] for v in summaries.values()],weights=w),
            systems_with_larger_advantage=sum(int(x['effect_ms']['time']['change']>0) for x in summaries.values()),
            notes=['Each case keeps the same supply, per-origin arrivals and baseline product definitions.',
                   'Positive change means increased advantage of staged deployment, in milliseconds.',

@@ -269,7 +269,7 @@ def abstract(seed, days, separated=False):
     return portfolio(seed,days,w,generated=True)
 
 
-def sized(seed,days):
+def sized(seed,days,*,diverse=False):
     """Dimension the random infrastructure before drawing a scored trace.
 
     The catalogue and regional demand law are independent of hardware sizing.
@@ -291,6 +291,19 @@ def sized(seed,days):
         w['data'][start:end-1]=data
         w['mat_gflop'][ids]=2*rows*k*k/1.e9
         w['scan_mib'][ids]=2*data+2*k*k/2**20
+    if diverse:
+        # Vary hot-asset composition, not total RAM, disk, or work. The
+        # streaming and transform steps both serve independent active data.
+        # Cold data remain attached to their original stages.
+        mix_rng=_stream(seed,741)
+        for b,(l,h) in enumerate(zip(lo,w['offset'][1:])):
+            ops=w['mat_gflop'][l:h]
+            stream=np.where(ops==0.,w['scan_mib'][l:h],0.)
+            alpha=mix_rng.uniform(.25,.75)
+            shares=alpha*stream/stream.sum()+(1.-alpha)*ops/ops.sum()
+            hot=w['r'][l:h].sum()*shares
+            w['s'][l:h]+=hot-w['r'][l:h]
+            w['r'][l:h]=hot
     # Absolute envelope of the conditional intensity, not of Poisson counts.
     peak=w['baseline'].sum(0)*(1+w['day_amp'])*(1+w['week_amp'])*1.25*(1+w['demand_sd'])
     ingress=float(peak@w['inputs'])*8*2**20/1.e9
@@ -315,6 +328,20 @@ def sized(seed,days):
           ram_fraction=frac,ram=16.*ch*frac,disk_gb=gb,ssd=gb*1e9/2**30,
           v_cpu=np.where(zen,3.,2.1)/2.,v_mem=ch*np.where(zen,4800.,4400.)*8e-3/core/(4*2933*8.e-3/16))
         calibrated(w)
+        if diverse:
+            # Analyst-specified heterogeneity sensitivity, not per-service
+            # preferences. All stages share the same three host measurements.
+            # Reset the stream to retain each earlier host when sizing grows.
+            eff=_stream(seed,742).uniform(.8,1.2,(len(core),3))
+            clock=np.where(zen,3.,2.1)
+            w['gbps_core']=np.minimum(w['gbps_core']*eff[:,0],
+                                      ch*np.where(zen,4800.,4400.)*.008/core)
+            w['mat_rate']=np.minimum(w['mat_rate']*eff[:,1],clock*np.where(zen,64.,1024.))
+            w['v_cpu']=w['v_cpu']*eff[:,2]
+            w['work']=np.ascontiguousarray(
+                w['scan_mib'][:,None]*2**20/(w['gbps_core']*1.e9)
+                +w['mat_gflop'][:,None]/w['mat_rate']
+                +w['scalar_ms'][:,None]*.001/w['v_cpu'])
         cpu=.7*core
         mem=w['ram'].copy()
         vol=w['ssd'].copy()
@@ -355,6 +382,10 @@ def sized(seed,days):
     xy=np.array(xy)
     q=np.array(q)
     nic=np.full(n,access)
+    if diverse:
+        # Locally provisioned optics. Same site factor as link equipment,
+        # independent endpoint draws. No hardware or demand matching.
+        nic=np.maximum(nic,np.where(_stream(seed,743).random(n)<q,25.,10.))
     net=_network(seed,q,xy,nic)
     speed=net['nominal_bw']*8*2**20/1e9
     speed[2*n:]=np.maximum(access,np.where(speed[2*n:]<5,10.,25.))

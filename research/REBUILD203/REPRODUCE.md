@@ -1,5 +1,49 @@
 # REBUILD203 复核说明
 
+## P203-12 与 P203-13
+
+[系统生成和完整对照](P12.md) 与 [同源联合决策](P13.md)。完成后运行 `python -B -m simulation.audit203 complete p12` 与 `python -B -m simulation.audit203 routed p13 p12`。以下仅复算已保存的 P12 全量账本，未参与策略选择。PowerShell 在项目根执行。
+
+```powershell
+$env:OMP_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; @'
+from training.physical203 import ROOT, make
+import numpy as np,json
+from collections import Counter
+d=ROOT/'p12'
+seeds=[*range(2034401,2034409),*range(2034501,2034509)]
+A=['whole_service','easy','layers']
+tot={a:[] for a in A}
+f=Counter()
+for seed in seeds:
+ w=make(seed,1,'sized')
+ n=len(w['ram'])
+ work=w['work']
+ lo=w['offset'][:-1]
+ fit=np.logical_and.reduce([np.add.reduceat(w[k],lo)[:,None]<=w[c] for k,c in [('r','ram'),('s','ssd')]])
+ f[(np.unique(work.T,axis=0).shape[0],len(np.unique(work.argmin(1))))]+=1
+ for a in A:
+  pr=d/f'{seed}_{a}'
+  j=json.loads(pr.with_suffix('.json').read_text());z=np.load(pr.with_suffix('.npz'))
+  v=z['visits'][0]
+  t=z['stats'][0].sum(0)
+  x=z['target'][0]
+  if a=='easy':other=x
+  m=dict(N=t[0],total=t[2],cpu=t[4],wire=t[5],solo=t[7],extra=t[4]-t[7],ingress=t[19],mid=t[20],wire0=t[11],wirewait=t[5]-t[11],floor=t[23]-t[3],upload=t[3],
+       v=v.sum(),fast=v[work==work.min(1)[:,None]].sum(),closed=v[~fit[w['biz']]].sum(),
+       cores=z['offered'][0].sum(),capacity=w['cpu'][:48].sum()*300,edge=t[14]-t[0],remote=t[13],logical=t[10],sent=t[12],
+       chosen=j['open_probe_ms']['selected'],ram=(x.T@w['r']).sum(),avail=w['ram'].sum(),disk=(x.T@w['s']).sum(),allssd=w['ssd'].sum(),n=int(n),
+       diff=int(np.sum(x!=other)) if a=='layers' else 0)
+  tot[a].append(m)
+print(f)
+for a in A:
+ def S(key):return float(sum(r[key] for r in tot[a]))
+ print(a, {k:round(1e3*S(k)/S('N'),3) for k in 'total upload cpu solo extra wire ingress mid wire0 wirewait floor'.split()})
+ print('ratios', {k:round(100*S(k)/S(y),2) for k,y in [('fast','v'),('closed','v'),('cores','capacity'),('remote','edge'),('sent','logical'),('ram','avail'),('disk','allssd')]})
+ print('choices',Counter(m['chosen'] for m in tot[a]),'diff',int(S('diff')))
+print('systems',[(x['seed'],round(x['beats_easy_ms'],2),round(x['net_ms'],2)) for x in json.loads((d/'complete.json').read_text())['systems']])
+'@ | python -B -
+```
+
 ## P203-11 及之后
 
 运行时库已更名，P203-11 不覆盖历史运行中的 physical203.dll。源码 99bccb88933b2d7caf94c0545bd8fa7cae38ec45 的物理运行命令见 [P11](P11.md)。统计用当前 audit203，已补抽象分布的分组文件名。原有标签禁止覆盖。如需在本地复算请改用新标签。当前版仅限物理对照。

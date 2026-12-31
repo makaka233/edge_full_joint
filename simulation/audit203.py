@@ -5,13 +5,13 @@ import numpy as np
 from training.physical203 import ROOT, STATS, make, summary
 from simulation.control203 import verify
 
-def compare(label,first,second,seeds):
+def compare(label,first,second,seeds,reference=None):
     d=ROOT/label
     rows=[]
     for seed in seeds:
         identity=None
         for arm in (first,second):
-            stem=d/f"{seed}_{arm}"
+            stem=(ROOT/reference if reference and arm==first else d)/f"{seed}_{arm}"
             a=json.loads(stem.with_suffix('.json').read_text())
             z=np.load(stem.with_suffix('.npz'))
             w=make(seed,(a['seconds']+86399)//86400,a['profile'])
@@ -66,8 +66,9 @@ def compare(label,first,second,seeds):
                interval=np.percentile(delta,[2.5,97.5]).tolist())
     print(json.dumps(out,ensure_ascii=False))
     path=d/(f'audit_{first}.json' if first in ('easy','whole_service') else 'audit.json')
-    if a['profile'] in ('matched','products','abstract','separated','sized'):
-        path=d/f'audit_{min(seeds)}_{first}.json'
+    if a['profile'] in ('matched','products','abstract','separated','sized','diverse'):
+        prefix='routed_' if reference==label else ''
+        path=d/f'{prefix}audit_{min(seeds)}_{first}.json'
     path.write_text(json.dumps(dict(totals=out,cells=rows),indent=2,allow_nan=False),encoding='utf8')
 
 def panel(label, start):
@@ -154,8 +155,8 @@ def complete(label):
         obj={a:json.loads((path/f'{seed}_{a}.json').read_text()) for a in arms}
         base,split,simple=map(obj.get,arms)
         assert base['bound'] and not split['bound'] and not simple['bound']
-        if base['profile']=='sized':
-            supply=make(seed,1,'sized')['supply_audit']
+        if base['profile'] in ('sized','diverse'):
+            supply=make(seed,1,base['profile'])['supply_audit']
             assert all(o['supply']==supply for o in obj.values())
             assert supply['whole_cover'] and supply['ingress_upper_gbps']<supply['min_link_gbps']
         assert base['ms']['middle']==0.0
@@ -183,8 +184,64 @@ def complete(label):
     print(json.dumps({k:v for k,v in report.items() if k!='systems'}))
 
 
+def routed(label,control):
+    """Pair the new arm with all frozen controls. Never select by system."""
+    from training.physical203 import KEYS
+    import hashlib
+    root=ROOT/label
+    refs=('whole_service','easy','layers')
+    groups=[]
+    versions=set()
+    for start in (2034401,2034501):
+        seeds=list(range(start,start+8))
+        for seed in seeds:
+            entry=root/f'{seed}_routed'
+            a=json.loads(entry.with_suffix('.json').read_text())
+            assert a['profile'] in ('sized','diverse') and a['arm']=='routed' and not a['bound']
+            assert a['seed']==seed and a['seconds']==14400
+            assert len(a['open_probe_ms']['candidates'])==6
+            w=make(seed,1,a['profile'])
+            assert a['catalogue_sha']==hashlib.sha256(b''.join(w[k].tobytes() for k in KEYS)).hexdigest()
+            assert a['supply']==w['supply_audit']
+            versions.add((a['sha'],a['dll']))
+            with np.load(entry.with_suffix('.npz')) as z:
+                assert not z['visits'][0][~z['target'][0].astype(bool)].any()
+            for name in refs:
+                legacy=json.loads((ROOT/control/f'{seed}_{name}.json').read_text())
+                assert legacy['bound']==(name=='whole_service')
+                assert legacy['seconds']==a['seconds'] and legacy['supply']==a['supply']
+                assert len(legacy['open_probe_ms']['candidates'])==6
+        block=dict(first=start)
+        for ref in refs:
+            compare(label,ref,'routed',seeds,control)
+            prefix='routed_' if control==label else ''
+            report=json.loads((root/f'{prefix}audit_{start}_{ref}.json').read_text())
+            stats=report['totals']
+            before,after=stats[ref],stats['routed']
+            assert before['numeric']==after['numeric']==8
+            saved=before['cpu']-after['cpu']
+            extra=after['wire']-before['wire']
+            np.testing.assert_allclose(saved-extra,before['total']-after['total'],atol=1e-6)
+            block[ref]=dict(percent=stats['gain_pct'],interval=stats['interval'],
+                 wins=stats['wins'],ref_ms=before['total'],cpu_saved=saved,
+                 wire_extra=extra,net_ms=saved-extra,stable=before['stable'],
+                 ref_planner_s=sum(json.loads((ROOT/control/f'{s}_{ref}.json').read_text())['elapsed_D_s'] for s in seeds))
+        block['routed']=after
+        block['planner_s']=sum(json.loads((root/f'{s}_routed.json').read_text())['elapsed_D_s'] for s in seeds)
+        block['base_gate']=bool(after['stable']==8 and all(block[r]['stable']==8 for r in refs)
+            and 200<=after['total']<=400 and 15<=after['share']<=40
+            and block['whole_service']['percent']>=20 and block['easy']['percent']>0)
+        groups.append(block)
+    assert len(versions)==1
+    final=dict(versions=sorted(versions),reference=control,groups=groups)
+    (root/'paired.json').write_text(json.dumps(final,indent=2,allow_nan=False),encoding='utf8')
+    print(json.dumps(final))
+
+
 if __name__=='__main__':
-    if sys.argv[1]=='complete':
+    if sys.argv[1]=='routed':
+        routed(sys.argv[2],sys.argv[3])
+    elif sys.argv[1]=='complete':
         complete(sys.argv[2])
     elif sys.argv[1]=='panel':
         panel(sys.argv[2],int(sys.argv[3]))

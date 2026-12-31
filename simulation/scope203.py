@@ -74,12 +74,12 @@ def run(profile):
     return rows
 
 
-def sized_audit():
+def sized_audit(profile='sized'):
     from training.physical203 import observation
     result=[]
     for start in (2034401,2034501):
      for seed in range(start,start+8):
-      w=make(seed,1,'sized')
+      w=make(seed,1,profile)
       t=w['supply_audit']
       n=len(w['ram'])
       lo=w['offset'][:-1]
@@ -88,6 +88,15 @@ def sized_audit():
       partial=(~fit)&np.minimum.reduceat(each,lo,axis=0)
       rate=w['demand'][:16].mean(0).sum(0)
       peer=make(seed,1,'separated')
+      if profile=='diverse':
+          old=make(seed,1,'sized')
+          for key in ('data','inputs','p','offset','scan_mib','mat_gflop','scalar_ms','terminals','subscriptions'):
+              np.testing.assert_array_equal(w[key],old[key])
+          for key in ('r','s'):
+              np.testing.assert_allclose(np.add.reduceat(w[key],lo),np.add.reduceat(old[key],lo),rtol=1.e-13)
+          ids=np.argmin(w['work'],1)
+          t.update(preferred=int(len(np.unique(ids))),host_vectors=int(len(np.unique(w['work'].T,axis=0))),
+                   ports25=int(np.count_nonzero(w['nic_gbps']==25.)))
       np.testing.assert_array_equal(peer['demand'],w['demand'][:,:t['regions']])
       assert (fit.any(1).all() and fit.any(0).all() and (w['s']>=w['r']).all() and
               t['ingress_upper_gbps']<t['min_link_gbps'] and t['peak_core_s']<=t['min_core_s']+1.e-7 and
@@ -100,7 +109,7 @@ def sized_audit():
          cpu_fraction=(rate[w['biz']]@w['work'].min(1))/w['cpu'][:48].mean(0).sum())
       result.append(t)
       print(seed,t['regions'],n,t['minimum'],t['places'],t['selective'],t['partial'],round(t['actual_rps']),round(t['gbps_logical']),round(t['cpu_fraction'],3),flush=True)
-    path=ROOT/'supply12.json'
+    path=ROOT/('supply14.json' if profile=='diverse' else 'supply12.json')
     if path.exists():
         assert json.loads(path.read_text())==result
     else:
@@ -109,8 +118,8 @@ def sized_audit():
 
 if __name__=='__main__':
     import sys
-    if sys.argv[1:]==['sized']:
-        sized_audit()
+    if sys.argv[1:] in (['sized'],['diverse']):
+        sized_audit(sys.argv[1])
         sys.exit(0)
     rows={p:run(p) for p in ('matched','products','abstract','separated')}
     with (ROOT/'scope_joint.json').open('x',encoding='utf8') as output:

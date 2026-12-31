@@ -317,6 +317,9 @@ def make(seed: int, days: int = 1, profile="distributed") -> dict:
     """
     if not isinstance(days, (int, np.integer)) or days <= 0:
         raise ValueError("days must be a positive integer")
+    if profile=='association':
+        from simulation.association203 import associated
+        return associated(seed,days)
     if profile in ('fabric0','fabric1'):
         from simulation.fabric203 import fabric
         return fabric(seed,days,int(profile[-1]))

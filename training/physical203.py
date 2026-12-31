@@ -291,7 +291,16 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('swap_linked','swap_family'):
+            if x is None and arm in ('swap_linked','swap_family') and profile in ('association','diverse'):
+                from simulation.association203 import transport
+                back=profile=='diverse'
+                origin=folder.parent/'site' if back else ROOT/('p17' if arm=='swap_linked' else 'p18')
+                with np.load(origin/f'{seed}_{arm[5:]}.npz') as source:
+                    other=make(seed,1,'association') if back else w
+                    x=transport(other,source['target'][0],back)
+                verify(w,x)
+                info['open_probe_ms']=dict(selected=-1,probes=0)
+            elif x is None and arm in ('swap_linked','swap_family'):
                 # Read only an independently selected legal matrix. Never
                 # invoke a new D selection or reuse a trace or a queue.
                 other=folder.parent/str(1-int(folder.name))
@@ -317,7 +326,7 @@ def simulate(task):
                 expected=dict(obs,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
                 x=options(expected,robust=True)[-1]
                 info['open_probe_ms']=dict(selected=5,criterion='capacity_only')
-            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse','fabric0','fabric1') and arm in ('whole_service','layers','easy','routed','pooled','separate'):
+            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse','fabric0','fabric1','association') and arm in ('whole_service','layers','easy','routed','pooled','separate'):
                 x,info['open_probe_ms']=compare_open(w,seed,arm)
             elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
@@ -385,12 +394,34 @@ def run_fabric(a,path,sha,pool,as_completed):
     if errors:raise RuntimeError(errors)
 
 
+def association_trial(job):
+    seed,arm,hours,path,sha,profile,certify=job
+    # Archived controls serve only as cross-interventions. The new planner
+    # runs first and receives no file or result from any of the old arms.
+    simulate((seed,arm,hours,path/'site',sha,profile,certify))
+    if arm in ('linked','family'):
+        simulate((seed,'swap_'+arm,hours,path/'site',sha,profile,certify))
+        simulate((seed,'swap_'+arm,hours,path/'back',sha,'diverse',certify))
+
+
+def run_associations(a,path,sha,pool,as_completed):
+    if a.hours!=4 or a.certify_open or not set(a.arms)<=set(['whole_service','scalar','family','linked']):
+        raise ValueError('P20 requires four-hour paired systems')
+    path.mkdir(parents=True,exist_ok=False)
+    for side in ('site','back'):(path/side).mkdir()
+    jobs=[(s,arm,4,path,sha,a.profile,False) for s in a.seeds for arm in a.arms]
+    with pool(max_workers=a.jobs) as executor:
+        tasks=[executor.submit(association_trial,t) for t in jobs]
+        errors=[f.exception() for f in as_completed(tasks) if f.exception()]
+    if errors:raise RuntimeError(errors)
+
+
 def main(argv=None):
     from concurrent.futures import ProcessPoolExecutor,as_completed
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair','association'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
     p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
@@ -401,6 +432,8 @@ def main(argv=None):
             or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label
+    if a.profile=='association':
+        return run_associations(a,path,revision(),ProcessPoolExecutor,as_completed)
     if a.profile=='fabric_pair':
         return run_fabric(a,path,revision(),ProcessPoolExecutor,as_completed)
     path.mkdir(parents=True,exist_ok=True)

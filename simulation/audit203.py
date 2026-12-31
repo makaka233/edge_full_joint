@@ -238,8 +238,89 @@ def routed(label,control):
     print(json.dumps(final))
 
 
+def contrast(label,baseline,extra):
+    """Measure a change of contrast. Preserve both original arms and methods."""
+    base=ROOT/baseline
+    alt=ROOT/label
+    for d in (base,alt):
+        if not (d/'complete.json').exists(): raise ValueError('missing full baseline')
+    for d in (ROOT/extra,alt):
+        if not (d/'paired.json').exists(): raise ValueError('missing common-replica audit')
+    mechanisms=('whole_service','easy','layers','routed')
+    rows=[]
+    for start in (2034401,2034501):
+        for seed in range(start,start+8):
+            cells={}
+            identity=None
+            for profile in ('sized','diverse'):
+                w=make(seed,1,profile)
+                freq=w['work']
+                fit=np.logical_and.reduce([np.add.reduceat(w[k],w['offset'][:-1])[:,None]<=w[c]
+                                           for k,c in [('r','ram'),('s','ssd')]])
+                cells[profile]={}
+                for arm in mechanisms:
+                    directory=(ROOT/extra if arm=='routed' else base) if profile=='sized' else alt
+                    path=directory/f'{seed}_{arm}'
+                    a=json.loads(path.with_suffix('.json').read_text())
+                    assert a['profile']==profile and a['bound']==(arm=='whole_service')
+                    with np.load(path.with_suffix('.npz')) as z:
+                        stats=z['stats'][-1]
+                        regions=a['supply']['regions']
+                        assert not z['seen'][-1,regions:].any()
+                        signature=(z['meta'][-1,6:8].tolist(),z['seen'][-1,:regions].tolist(),stats[:,[0,3,22]].tolist())
+                        if identity is None:
+                            identity=signature
+                            mid=stats[:,10].copy()
+                        assert identity==signature
+                        np.testing.assert_allclose(mid,stats[:,10],rtol=1e-12,atol=1.e-8)
+                        st=stats.sum(0)
+                        v=z['visits'][-1]
+                        x=z['target'][-1]
+                        cells[profile][arm]=dict(n=a['all_requests'],ms=a['delay_ms'],stable=a['stable'],
+                            score_s=a['elapsed_D_s'],wall_s=a['wall_s'],cpu=a['ms']['cpu'],wire=a['ms']['wire'],
+                            middle=a['ms']['middle'],solo=a['ms']['solo_cpu'],floor_cpu=a['ms']['floor']-a['ms']['upload'],
+                            wire_wait=a['ms']['wire']-a['ms']['solo_wire'],stages=int(v.sum()),
+                            fastest=int(v[freq==freq.min(1,keepdims=True)].sum()),selective=int(v[~fit[w['biz']]].sum()),
+                            ram=float(w['r']@x.sum(1)),available_ram=w['ram'].sum(),
+                            disk=float(w['s']@x.sum(1)),available_disk=w['ssd'].sum(),
+                            cpu_s=st[8],capacity_s=300*w['cpu'][:48].sum(),
+                            over1=int(st[16]),over10=int(st[17]),over128=int(st[18]))
+            rows.append(dict(seed=seed,**cells))
+    report={}
+    for name,group in [('first',rows[:8]),('second',rows[8:]),('total',rows)]:
+        counts=np.array([x['sized']['easy']['n'] for x in group])
+        def avg(vec):return float(np.average(vec,weights=counts))
+        def vec(p,a,k='ms'):return np.array([x[p][a][k] for x in group])
+        def total(p,a,k):return float(vec(p,a,k).sum())
+        block=dict(requests=int(counts.sum()))
+        for p in ('sized','diverse'):
+            block[p]={}
+            for arm in mechanisms:
+                rec={k:avg(vec(p,arm,k)) for k in ('ms','cpu','wire','middle','solo','floor_cpu','wire_wait')}
+                for k,m in [('fastest','stages'),('selective','stages'),('cpu_s','capacity_s'),
+                            ('ram','available_ram'),('disk','available_disk')]:
+                    rec[k+'_pct']=100*total(p,arm,k)/total(p,arm,m)
+                for k in ('stable','over1','over10','over128','wall_s','score_s'):
+                    rec[k]=total(p,arm,k)
+                rec['share']=100*rec['wire']/rec['ms']
+                rec['vs_easy']=avg(vec(p,'easy'))-rec['ms']
+                rec['vs_whole_pct']=100*(1-rec['ms']/avg(vec(p,'whole_service')))
+                block[p][arm]=rec
+        ix=np.random.default_rng(3203).integers(len(group),size=(20000,len(group)))
+        for method in ('layers','routed'):
+            difference=(vec('diverse','easy')-vec('diverse',method))-(vec('sized','easy')-vec('sized',method))
+            paired=(difference[ix]*counts[ix]).sum(1)/counts[ix].sum(1)
+            block['contrast_'+method]=dict(ms=avg(difference),wins=int((difference>0).sum()),
+               interval_ms=np.percentile(paired,[2.5,97.5]).tolist())
+        report[name]=block
+    (alt/'contrast.json').write_text(json.dumps(dict(summary=report,systems=rows),indent=2,allow_nan=False),encoding='utf8')
+    print(json.dumps(report['total']))
+
+
 if __name__=='__main__':
-    if sys.argv[1]=='routed':
+    if sys.argv[1]=='contrast':
+        contrast(*sys.argv[2:5])
+    elif sys.argv[1]=='routed':
         routed(sys.argv[2],sys.argv[3])
     elif sys.argv[1]=='complete':
         complete(sys.argv[2])

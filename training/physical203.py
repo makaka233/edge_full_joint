@@ -222,7 +222,10 @@ def compare_open(w, seed, arm):
     from simulation.joint203 import distribute, independent, _whole
     now=observation(w)
     expected=dict(now,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
-    if arm=='whole_service':
+    if arm in ('pooled','separate'):
+        from simulation.paths203 import paths
+        starts=paths(expected,shared=arm=='pooled')
+    elif arm=='whole_service':
         starts=options(expected,robust=True)
     elif arm=='easy':
         starts=[distribute(expected,False,net) for net in (True,False)]
@@ -295,7 +298,7 @@ def simulate(task):
                 expected=dict(obs,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
                 x=options(expected,robust=True)[-1]
                 info['open_probe_ms']=dict(selected=5,criterion='capacity_only')
-            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse') and arm in ('whole_service','layers','easy','routed'):
+            elif x is None and profile in ('matched','products','abstract','separated','sized','diverse') and arm in ('whole_service','layers','easy','routed','pooled','separate'):
                 x,info['open_probe_ms']=compare_open(w,seed,arm)
             elif x is None and arm=='whole_service':
                 from simulation.whole203 import options
@@ -348,7 +351,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')

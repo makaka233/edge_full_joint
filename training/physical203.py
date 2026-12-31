@@ -140,6 +140,34 @@ def save(path,info):
             if n==9:raise
             sleep(min(.005 * 2**n, .5))
 
+def at_open(w, whole, seed):
+    """Diagnostics only. Same budget and arrivals for both placement spaces.
+
+    Use only current rates, not later frames or marks of the evaluation.
+    Each candidate is evaluated in its own independent empty clone.
+    """
+    from simulation.control203 import balanced, choose as greedy
+    from simulation.joint203 import independent, distribute, _whole
+    obs=observation(w)
+    starts=[distribute(obs,whole,aware) for aware in (True,False)]
+    starts+=([balanced(obs),greedy('topo',obs)] if whole else
+             [balanced(obs,True),greedy('joint',obs)])
+    starts.extend([choose(obs,whole=whole,common=True),independent(obs,whole)])
+    if any(x is None or (whole and not _whole(x,w['offset'])) for x in starts):
+        raise ValueError('No comparable whole cover')
+    scores=[]
+    for layout in starts:
+        # 12 s, well inside the current 300 s frame. No future input is read.
+        h=Engine(w,seed*41+1000000007)
+        try:
+            rec=h.run(layout,12.,True)
+            metrics=summary(rec,12.,w)
+            scores.append(metrics['delay_ms'])
+        finally:
+            h.close()
+    return starts[int(np.argmin(scores))],scores
+
+
 def simulate(task):
     seed,arm,hours,folder,sha,profile=task
     seconds=hours*3600 if hours else 300
@@ -160,7 +188,9 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('free','bundled'):
+            if x is None and arm in ('chains','layers'):
+                x,info['open_probe_ms']=at_open(w,arm=='chains',seed)
+            elif x is None and arm in ('free','bundled'):
                 from simulation.joint203 import independent
                 x=independent(obs,arm=='bundled')
             elif x is None or arm=='dynamic':
@@ -195,9 +225,9 @@ def main(argv=None):
     p=argparse.ArgumentParser()
     p.add_argument('--label',required=True)
     # Explicit opt-in for the archive physical comparison. No learning.
-    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native'])
+    p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     a=p.parse_args(argv)

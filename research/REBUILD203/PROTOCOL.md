@@ -26,3 +26,11 @@ P203-2 已完整结清。全部 87 条链在 staged 都保留整链选择。按�
 以 native 显式选择原生数组情景。整套系统的设备、旧外源的生成律、接入、路径和求解器不动。由算子语义决定驻留记录数×字段×精度、API 对象、每次扫描量、矩阵和标量工作。参数源见 world203._materialized。FP32、BF16 为抽象存储及处理契约，非实测。参考 [Intel 对 AVX512 与 AMX 的峰值对比](https://www.intel.com/content/dam/www/central-libraries/us/en/documents/2022-12/accelerate-ai-with-amx-sb.pdf#page=4)，取矩阵项基线 64 GFLOP/s/核，具备 AMX 的相应项按 8 倍情景折算。DRAM 按装配通道理论带宽的 65% 除核数，流式、矩阵和标量按顺序计入一个阶段的核秒。未增设等待、亲和或使用率上限。
 
 2034301–08 物理供需诊断在先。按调用量加权再对系统平均，35.14% 的组合单阶段均可落点而全链放不下。其余允许整链。固定首个决策的 bundled 在 2034305 四小时预期平均流率下，即使允许理想分流且不计链路，算力压力下界约 1.03。非所有动作的不可承载证明。为避免把失稳恢复作为收益，先以独立的 300 秒资源帧作全系统压力检查，全部请求自然结清，比较 bundled、free，同等部署机会。若失败仅作否证，不当作 4 小时验收。对有明显累计积压的长时单元保留原始进度。
+
+## P203-6　联合供需与计算换通信
+
+独立新系统 2034401–08 全量。沿用服务身份、逻辑接口、请求标记和物理执行规则。抽象区域索引资产按覆盖终端数相对一万终端的基准放大，检索探针工作按平方根变化。每业务渗透率 Beta(3,13)，区域渗透率再按条件 Beta(32p,32(1−p)) 抽样，二项抽取订阅者，调用率和活动过程独立生成，无总量归一。既不按部署划分需求也不按结果抽样。供需时延只在完整环境评估。
+
+混合 [EPYC 9124](https://www.amd.com/en/products/processors/server/epyc/4th-generation-9004-and-8004-series/amd-epyc-9124.html) 与 [Xeon Gold 6430](https://www.intel.com/content/www/us/en/products/sku/231737/intel-xeon-gold-6430-processor-60m-cache-2-10-ghz/specifications.html) 两类指令和内存子系统，设备数和占比随机。分别为 12 通道及 4/8 通道，单条 16 GiB，参考 [Intel 配置](https://lenovopress.lenovo.com/lp2000-balanced-memory-configurations-4th-5th-gen-2s-intel-processors) 和 [AMD 配置](https://lenovopress.lenovo.com/lp1702-balanced-memory-configurations-with-4th-generation-amd-epyc-processors)。核数、基频、通道和峰值来自设备规格。实效比例和每个算子签名为情景假设。所有设备可跑所有算子。端口 2.5/10 GbE，现场可用份额沿用同一随机过程。不上调延或按指标选链路。
+
+按相同六方案预算各自构造部署。chains 为整链，layers 允许独立构造各阶段。用决策当下的公开供需和另一个独立随机流做 12 秒结清估价，选择估价时延最小的合法候选。无评分样本、未来帧或阈值输入。外部物理比较工具，不属于仿真或训练规则。先核算供需和全部 300 秒同起点自然结清，若通过再 4 小时检验。短帧无 900 秒边界，stable 字段没有承载判定效力。报告计算节省、入口和中间传输增量、净收益、各类受限节点的实际执行份额。约束必须同样施加于整链；相同部署空间内搜索误差不等价于物理最优差距。

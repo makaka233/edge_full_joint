@@ -8,7 +8,7 @@ from simulation.paths203 import best_path
 from training.physical203 import Engine, observation, summary, compare_open
 
 
-def search(w,seed,progress):
+def search(w,seed,progress,*,one_row=False):
     obs=observation(w)
     # Neither planning nor probe simulation can address any later frame.
     forecasts=[]
@@ -83,19 +83,24 @@ def search(w,seed,progress):
         entry=obs['demand'].T/np.maximum(obs['demand'].sum(0)[:,None],1e-15)
         def candidate(action):
             y=x.copy()
+            focus=None
             # Each proposal starts from the same legal incumbent. A removal
             # is a real comparison of a smaller layout, not a deployment cap.
             for move in range(1 if action<4 else int(rng.integers(2,5))):
                 if action in (0,3,4) or move:
                     priority=hot*y*(y.sum(1)>1)[:,None]
+                    if one_row and focus is not None:
+                        priority[np.arange(len(y))!=focus]=0
                     if priority.sum()>0:
                         i,j=divmod(sample(priority),n)
                         y[i,j]=0
+                        if one_row:focus=i
                         b=who[i]
                         if action==0:continue
                     else:b=sample(bcost)
                 else:
                     b=sample(competition+.1*bcost)
+                if one_row and focus is not None:b=who[focus]
                 l,h=offset[b:b+2]
                 # Optionally trade low-use replicas to make new positions
                 # possible. Only positions in the same proposal can be freed.
@@ -107,7 +112,7 @@ def search(w,seed,progress):
                 price[0]+=entry[b]@(prop+wire*w['inputs'][b])
                 tx=[prop+w['data'][i]*wire for i in range(l,h-1)]
                 room=cap-r@y
-                if action in (2,4,5):
+                if not one_row and action in (2,4,5):
                     # The trade has to be feasible without a later repair.
                     # Only surplus copies of different businesses can leave.
                     can=(y>0)&(y.sum(1)[:,None]>1)&(who!=b)[:,None]
@@ -130,8 +135,13 @@ def search(w,seed,progress):
                 # Force the proposed path to try one previously unopened
                 # location; S remains free to ignore it after installation.
                 new=(1-y[l:h])&np.isfinite(price)
+                if one_row and focus is not None:
+                    new[np.arange(l,h)!=focus]=0
                 if not new.any():continue
                 a=int(rng.choice(np.flatnonzero(new.any(1))))
+                if one_row:
+                    focus=l+a
+                    price[(y[l:h]==0)&(np.arange(l,h)!=focus)[:,None]]=np.inf
                 price[a,y[l+a]>0]=np.inf
                 nodes=best_path(price,tx,fits)
                 if nodes is None:continue
@@ -140,6 +150,8 @@ def search(w,seed,progress):
                     if (add>room[:,j]+1.e-10).any():
                         y[:,j]-=swap[:,j]
                 y[np.arange(l,h),list(nodes)]=1
+            if one_row and np.count_nonzero(np.any(x!=y,axis=1))>1:
+                raise RuntimeError('row ablation violated')
             return y
 
         seen={x.tobytes()}

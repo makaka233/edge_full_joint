@@ -272,7 +272,7 @@ def aggregate(rows):
         a['room_ceiling']=a['ms']-out['any_lb']
         out['arms'][name]=a
     pick=np.random.default_rng(3203).integers(len(n),size=(20000,len(n)))
-    for primary in ('layers','pooled','separate','search'):
+    for primary in ('layers','pooled','separate','search','row'):
         if primary not in names:continue
         for k in names:
             if k==primary:continue
@@ -283,8 +283,8 @@ def aggregate(rows):
             out['differences'][primary+'_vs_'+k]=dict(ms=avg(v),pct=100*avg(v)/avg(costs[k]),
                 wins=int(sum(v>1.e-7)),interval=np.percentile(boot,[2.5,97.5]).tolist(),
                 pct_interval=np.percentile(frac,[2.5,97.5]).tolist())
-    if 'pooled' in costs or 'search' in costs:
-        key='search' if 'search' in costs else 'pooled'
+    if 'pooled' in costs or 'search' in costs or 'row' in costs:
+        key=next(k for k in ('search','row','pooled') if k in costs)
         a=out['arms'][key]
         out['basic']=bool(all(t['stable']==len(n) for t in out['arms'].values()) and
             200<=a['ms']<=400 and 15<=a['share']<=40 and
@@ -309,5 +309,5 @@ def report(label,reference,arms,name):
 if __name__=='__main__':
     import sys
     label,reference,mode=sys.argv[1:]
-    panels={'reference':ARMS[:4],'full':ARMS,'search':ARMS[:4]+('search',)}
+    panels={'reference':ARMS[:4],'full':ARMS,'search':ARMS[:4]+('search',),'row':ARMS[:4]+('row',)}
     report(label,reference,panels[mode],mode)

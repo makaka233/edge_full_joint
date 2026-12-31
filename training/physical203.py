@@ -291,11 +291,12 @@ def simulate(task):
         for t in range(0,seconds,14400):
             obs=observation(w,t,h,history)
             before=perf_counter()
-            if x is None and arm in ('search','row'):
+            if x is None and arm in ('search','row','linked','parallel'):
                 from simulation.search203 import search
                 def progress(row):
                     save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
-                x,info['open_probe_ms']=search(w,seed,progress,one_row=arm=='row')
+                x,info['open_probe_ms']=search(w,seed,progress,one_row=arm in ('row','parallel'),
+                                              grouped=arm in ('linked','parallel'))
             elif x is None and arm=='capacity':
                 # Independent existence check. Same deterministic sixth whole-
                 # service candidate in every system, with no future inputs.
@@ -320,7 +321,7 @@ def simulate(task):
                 x=independent(obs,arm=='bundled')
             elif x is None or arm=='dynamic':
                 x=choose(obs,x,whole=arm=='whole',common=True)
-            elapsed+=perf_counter()-before
+            elapsed+=perf_counter()-before-(info['open_probe_ms']['verification']['elapsed'] if arm in ('linked','parallel') and t==0 else 0.)
             for k in range(t,min(seconds,t+14400),900):
                 until=min(k+900,seconds)
                 rec=h.run(x if k==t else None,until,drain=until==seconds)
@@ -356,7 +357,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')

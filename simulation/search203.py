@@ -1,6 +1,7 @@
 """P16: non-learning, higher-compute deployment witness under fixed P14 physics.
 No training labels, incumbent from file or future evaluation input.
 """
+import hashlib
 import numpy as np
 from scipy.sparse import csr_matrix
 from simulation.control203 import verify
@@ -8,7 +9,7 @@ from simulation.paths203 import best_path
 from training.physical203 import Engine, observation, summary, compare_open
 
 
-def search(w,seed,progress,*,one_row=False):
+def search(w,seed,progress,*,one_row=False,grouped=False):
     obs=observation(w)
     # Neither planning nor probe simulation can address any later frame.
     forecasts=[]
@@ -58,6 +59,7 @@ def search(w,seed,progress,*,one_row=False):
 
     history=[]
     checkpoints=[x.copy()]
+    transitions=[]
     for epoch in range(48):
         model=forecasts[int(epoch%4==3)]
         cpu=model['cpu'][0]
@@ -81,7 +83,7 @@ def search(w,seed,progress,*,one_row=False):
         q=rec['stats']
         competition=(q[:,4]-q[:,7]+q[:,5]-q[:,11]).clip(0)
         entry=obs['demand'].T/np.maximum(obs['demand'].sum(0)[:,None],1e-15)
-        def candidate(action):
+        def candidate(action,one_row=one_row):
             y=x.copy()
             focus=None
             # Each proposal starts from the same legal incumbent. A removal
@@ -154,17 +156,31 @@ def search(w,seed,progress,*,one_row=False):
                 raise RuntimeError('row ablation violated')
             return y
 
-        seen={x.tobytes()}
-        trials=[]
-        for it in range(128):
-            alt=candidate(it%6)
-            key=alt.tobytes()
-            if key in seen:continue
-            seen.add(key)
-            verify(w,alt)
-            val,_=probe(alt,pilot,horizon,model)
-            trials.append((val,alt))
-            if len(trials)==16:break
+        if grouped:
+            from simulation.bundle203 import block,batch
+            def observed(z):
+                verify(w,z)
+                return probe(z,pilot,horizon,model)[0]
+            observed.base=incumbent
+            def propose(it):
+                if one_row or it%3==0:
+                    return candidate((it if one_row else it//3)%6,True),'row'
+                if it%3==1:
+                    return block(model,x,rng,rec,horizon,idle,busy,cost,r,cap,entry,stress,competition),'path'
+                return candidate((2,4,5,3)[(it//3)%4],False),'exchange'
+            trials,kinds=batch(x,r,cap,rng,observed,propose)
+        else:
+            seen={x.tobytes()}
+            trials=[]
+            for it in range(128):
+                alt=candidate(it%6)
+                key=alt.tobytes()
+                if key in seen:continue
+                seen.add(key)
+                verify(w,alt)
+                val,_=probe(alt,pilot,horizon,model)
+                trials.append((val,alt))
+                if len(trials)==16:break
         top=sorted(trials,key=lambda v:v[0])[:3]
         check=seed*10009+1800000011+epoch
         options=[x]+[z for _,z in top]
@@ -172,6 +188,9 @@ def search(w,seed,progress,*,one_row=False):
         combined=(np.array([incumbent]+[v for v,_ in top])+np.array(values))/2
         win=int(combined.argmin())
         history.append([len(trials),int(np.count_nonzero(x!=options[win])),float(combined[0]),float(combined[win])])
+        if grouped:
+            tag=next((k for k,(_,z) in zip(kinds,trials) if z is options[win]),'hold')
+            transitions.append((x,options[win],tag))
         x=options[win]
         if (epoch+1)%8==0:
             checkpoints.append(x.copy())
@@ -179,6 +198,14 @@ def search(w,seed,progress,*,one_row=False):
     final=np.array([[probe(y,seed*10009+1900000011+idx,12.,f)[0] for y in checkpoints]
                     for idx,f in enumerate(forecasts)]).mean(0)
     win=int(final.argmin())
-    return checkpoints[win],dict(selected=win,candidates=final.tolist(),start=first[1],
+    extra={}
+    if grouped:
+        from simulation.bundle203 import factorial
+        calls=attempts
+        extra['verification']=factorial(transitions,win*8,forecasts[0],seed,probe)
+        extra['verification']['calls']=attempts-calls
+        extra['initial_sha']=hashlib.sha256(checkpoints[0].tobytes()).hexdigest()
+        attempts=calls
+    return checkpoints[win],dict(selected=win,candidates=final.tolist(),start=first[1],**extra,
         start_values={name:val for val,name,_ in starts},steps=history,
         changed=int(np.count_nonzero(checkpoints[win]!=checkpoints[0])),probes=attempts+48)

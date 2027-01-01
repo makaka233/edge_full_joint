@@ -308,6 +308,12 @@ def simulate(task):
                     x=tape['target'][0].copy()
                 verify(w,x)
                 info['open_probe_ms']=dict(selected=-1,probes=0)
+            elif x is None and arm in ('slate48','slate192','linked192'):
+                from simulation.search203 import search
+                def record_progress(row):
+                    save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
+                x,info['open_probe_ms']=search(w,seed,record_progress,grouped=True,
+                    slate=arm.startswith('slate'),rounds=48 if arm=='slate48' else 192,audit_prefix=True)
             elif x is None and arm in ('search','row','linked','parallel'):
                 from simulation.search203 import search
                 def progress(row):
@@ -426,7 +432,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair','association'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family','direct_port','direct_load','own_cost','joint_cost','confirm7'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family','direct_port','direct_load','own_cost','joint_cost','confirm7','slate48','slate192','linked192'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')
@@ -436,6 +442,7 @@ def main(argv=None):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label
     from simulation.selector203 import ARMS as selectors
+    selectors=(*selectors,'slate48','slate192','linked192')
     selector_mode=bool(set(a.arms)&set(selectors))
     if selector_mode and (not set(a.arms)<=set(selectors) or a.profile!='association' or a.hours!=4):
         raise ValueError('selectors require a separate four-hour P20 panel')

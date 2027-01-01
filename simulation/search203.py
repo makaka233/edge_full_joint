@@ -9,7 +9,9 @@ from simulation.paths203 import best_path
 from training.physical203 import Engine, observation, summary, compare_open
 
 
-def search(w,seed,progress,*,one_row=False,grouped=False):
+def search(w,seed,progress,*,one_row=False,grouped=False,slate=False,rounds=48,audit_prefix=False):
+    if rounds not in (48,192) or ((slate or audit_prefix) and (not grouped or one_row)):
+        raise ValueError("unsupported physical comparison")
     obs=observation(w)
     # Neither planning nor probe simulation can address any later frame.
     forecasts=[]
@@ -60,7 +62,7 @@ def search(w,seed,progress,*,one_row=False,grouped=False):
     history=[]
     checkpoints=[x.copy()]
     transitions=[]
-    for epoch in range(48):
+    for epoch in range(rounds):
         model=forecasts[int(epoch%4==3)]
         cpu=model['cpu'][0]
         bw=model['bw'][0]
@@ -163,6 +165,11 @@ def search(w,seed,progress,*,one_row=False,grouped=False):
                 return probe(z,pilot,horizon,model)[0]
             observed.base=incumbent
             def propose(it):
+                if slate and it%2==0:
+                    from simulation.slate203 import exchange
+                    mode=(it//2+epoch)%4
+                    return exchange(model,x,rng,rec,horizon,src,idx,idle,entry,mode),'slate'+str(mode)
+                if slate:it//=2
                 if one_row or it%3==0:
                     return candidate((it if one_row else it//3)%6,True),'row'
                 if it%3==1:
@@ -199,7 +206,13 @@ def search(w,seed,progress,*,one_row=False,grouped=False):
                     for idx,f in enumerate(forecasts)]).mean(0)
     win=int(final.argmin())
     extra={}
-    if grouped:
+    if audit_prefix:
+        pick=int(final[:7].argmin())
+        extra.update(prefix_pick=pick,prefix_sha=hashlib.sha256(checkpoints[pick].tobytes()).hexdigest(),
+                     initial_sha=hashlib.sha256(checkpoints[0].tobytes()).hexdigest(),
+                     hashes=[hashlib.sha256(z.tobytes()).hexdigest() for z in checkpoints],
+                     tags=[k for _,_,k in transitions])
+    elif grouped:
         from simulation.bundle203 import factorial
         calls=attempts
         extra['verification']=factorial(transitions,win*8,forecasts[0],seed,probe)

@@ -42,7 +42,27 @@ def describe(d,data):
         # Same 3 s probes for each visited matrix, not the original optimization score.
         trace=[float(probe[ids[t,0]]) for t in e[:-1]]
         opportunity=[float(probe[ids[j:j+48]].min()) for j in e[:-1]]
-        rec.append(dict(seed=seed,n=row['n'],levels=x,ranking=sort,trace_probe=trace,
+        # Score the P22 winner using the exact same pre-deployment price function.
+        # Diagnostic only. It was never offered to the independent P23 planners.
+        simple=json.loads((d/f'{seed}_proxy23.json').read_text())['open_probe_ms']
+        light=json.loads((d/f'{seed}_light23.json').read_text())['open_probe_ms']
+        joint=np.asarray(simple['scores'])[:,1]
+        top=np.asarray(simple['top'])
+        assert len(top)==12 and int(top[0])==simple['selected']
+        assert int(light['selected']) in top
+        price=scores[winner,1]
+        dist=joint-price
+        rivals=row['arms']
+        with np.load(d/f'{seed}_proxy23.npz') as f:
+            area=f['target'][-1]
+        with np.load(d/f'{seed}_light23.npz') as f:
+            bits=int(np.count_nonzero(f['target'][-1]!=area))
+        cross=dict(n=len(joint),p22=float(price),proxy=float(joint.min()),
+                   gap_ms=float(rivals['proxy23']['ms']-rivals['linked192']['ms']),
+                   beats=int((dist< -1.e-7).sum()),ties=int((np.abs(dist)<=1.e-7).sum()),
+                   tied_first=int((np.abs(joint-joint.min())<=1.e-7).sum()),
+                   spread=float(np.ptp(joint[top])),changes=bits,rerank=int(np.flatnonzero(top==light['selected'])[0])+1)
+        rec.append(dict(seed=seed,n=row['n'],levels=x,ranking=sort,cross=cross,trace_probe=trace,
                         round_minimum=opportunity,selected_depth=level[chosen].tolist(),
                         selected_first=epoch[chosen].tolist()))
     def counts(key,sub):

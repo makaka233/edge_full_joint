@@ -33,7 +33,7 @@ def bundles(o,kind,rng):
         pieces.extend(np.arange(a,b) for a,b in zip([l]+cuts,cuts+[u]))
     return pieces
 
-def layout(o,kind,seed,weight=.0):
+def layout(o,kind,seed,weight=.0,*,protect=False):
     gen=np.random.default_rng(seed)
     pieces=bundles(o,kind,gen)
     n=len(o['ram'])
@@ -93,6 +93,15 @@ def layout(o,kind,seed,weight=.0):
                         z=starts[max(t,k)]-1
                         routes=inv[:,y[t]] if t>k else inv[y[t],:].T
                         cost+=weight*o['data'][z]*routes.min(1)
+        if protect:
+            # Extra simultaneous RAM/SSD opportunity cost. Do not consume
+            # the remaining sites of another business without accounting
+            # for the demand those sites could carry. Same arm-independent rule.
+            excludes=ok&((rm+rm[k]>M+1.e-10)|(ss+ss[k]>S+1.e-10))
+            excludes[k]=False
+            potential=cap+(ok/tau).sum(1)
+            loss=np.divide(rate,potential,out=np.zeros_like(rate),where=potential>0)
+            cost=cost+loss@excludes
         j=np.argmin(np.where(ok[k],cost,np.inf))
         if cap[k]>0:total[y[k]]-=rate[k]/cap[k]
         M[j]-=rm[k,j]

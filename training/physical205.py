@@ -15,7 +15,7 @@ def run(args):
     started=time.perf_counter()
     try:
         w=generate(seed,(hours+23)//24)
-        e=Engine(w,seed+500000,whole=(arm=='whole'))
+        e=Engine(w,seed+500000,whole=(arm in ('whole','protect')))
         prev=counts=None
         hist=[]
         plans=[]
@@ -24,7 +24,16 @@ def run(args):
             for t in range(0,hours*3600,7200):
                 obs=observe(w,t//300,prev,counts,e.rec['refs'])
                 p=time.perf_counter()
-                x,log=plan(obs,arm,seed*100+t//7200)
+                if arm=='protect':
+                    from simulation.compare205 import layout
+                    x=layout(obs,'whole',seed*100+t//7200,protect=True)
+                    log=[]
+                    if x is None:
+                        if prev is None:raise ValueError('no opening cover')
+                        x=prev
+                        log=['hold']
+                else:
+                    x,log=plan(obs,arm,seed*100+t//7200)
                 elapsed=time.perf_counter()-p
                 plans.append(dict(seconds=elapsed,probes=log,flip=int(x.sum() if prev is None else (x!=prev).sum()),
                                pinned=int(obs['pinned'].sum())))
@@ -59,7 +68,7 @@ def main(argv=None):
     p.add_argument('--jobs',type=int,default=5)
     p.add_argument('--hours',type=int,default=4)
     p.add_argument('--seeds',nargs='+',type=int,default=list(range(205101,205109)))
-    p.add_argument('--arms',nargs='+',choices=ARMS,default=list(ARMS))
+    p.add_argument('--arms',nargs='+',choices=ARMS+('protect',),default=list(ARMS))
     a=p.parse_args(argv)
     if not a.label.isidentifier() or a.hours<2 or a.hours%2 or len(set(a.arms))!=len(a.arms) or len(set(a.seeds))!=len(a.seeds):
         p.error('unique labels/arms/seeds and complete 2h intervals required')

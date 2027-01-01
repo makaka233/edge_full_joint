@@ -105,16 +105,26 @@ class Draw:
             self.jobs[t] = [pool.submit(simulate,self.seed,d['x'],self.tape,t,
                             str(self.folder/f'{t}_{i}')) for i,d in enumerate(self.data)]
 
-    def basis(self, actor):
+    def score(self,i,d,actor,features):
+        if not getattr(self,'plans',None):
+            res = actor.roll(self.obs,features,0,replay=d['trace'])
+            return res['x'],res['logp'],torch.cat(res['dist'])
+        plan = self.plans[i]
+        lp,dist = plan.replay(actor,plan.encode(features))
+        return plan.x,lp,dist
+
+    def basis(self, actor, vector=False):
+        if vector:
+            from training.replay204 import Plan
+            self.plans = [Plan(self.obs,d['trace']) for d in self.data]
         # Linearity gives all three estimates from one prefix and two tail scores.
         self.error = 0.
         for i,d in enumerate(self.data):
-            res = actor.roll(self.obs,self.features,0,replay=d['trace'])
-            np.testing.assert_array_equal(res['x'],d['x'])
-            lp = res['logp']
+            x,lp,dist = self.score(i,d,actor,self.features)
+            np.testing.assert_array_equal(x,d['x'])
             self.error = max(self.error,float((lp.detach()-d['logp']).abs().max()),
                              abs(float(lp.detach().sum()-d['logp'].sum())),
-                             float((torch.cat(res['dist']).detach()-self.old[i]).abs().max()))
+                             float((dist.detach()-self.old[i]).abs().max()))
             if self.error>1.e-7:
                 raise RuntimeError('probability replay mismatch')
             if i==0:
@@ -122,7 +132,7 @@ class Draw:
                 tail = flat(lp[self.k:].sum(),actor)/2
             else:
                 tail -= flat(lp[self.k:].sum(),actor)/2
-            del lp,res
+            del lp,dist
         self.grad = torch.stack((head,tail))
         self.meta['replay'] = self.error
 
@@ -145,17 +155,17 @@ class Draw:
     def evaluate(self,actor,features,weights):
         ls = []
         kl = 0.
-        for d,ref in zip(self.data,self.old):
-            new = actor.roll(self.obs,features,0,replay=d['trace'])
-            lp = torch.cat(new['dist'])
+        for i,(d,ref) in enumerate(zip(self.data,self.old)):
+            _,logp,lp = self.score(i,d,actor,features)
             kl += (ref.exp()*(ref-lp)).sum().item()
-            ls.append(new['logp'])
+            ls.append(logp)
         head,tail = weights
         return kl, pair(*ls,self.k,head+tail/2,head-tail/2,0.).item()
 
 
 class Trainer:
-    def __init__(self,seed,root):
+    def __init__(self,seed,root,vector=False):
+        self.vector = vector
         self.root = root
         self.seed = seed
         self.batch = self.effective = self.corrected = 0
@@ -244,7 +254,7 @@ class Trainer:
             d.launch(pool)
             print(folder,i,d.meta,flush=True)
         for d in draws:
-            d.basis(self.actor)
+            d.basis(self.actor,self.vector)
             put(d.folder/'checked.json',d.meta)
         coeff_s,coeff_m,rows = [],[],[]
         short_time = 0.
@@ -293,7 +303,10 @@ class Trainer:
             return sum(t[0] for t in vals)/8,sum(t[1] for t in vals)
 
         def supervise():
+            row['actor_wall'] = time.monotonic()-start-row['rollout_wall']
+            mark = time.monotonic()
             row['physical'] = self.fit(rows)
+            row['fit_wall'] = time.monotonic()-mark
         row['step'] = self.step.step(self.actor,self.snap,self.learner,g,evaluate,supervise)
         if audit:
             self.mix.observe(gs[j],gm[j],high,short_time,full_time)
@@ -332,6 +345,8 @@ def main(argv=None):
     parser.add_argument('--label',required=True)
     parser.add_argument('--updates',type=int,default=2048)
     parser.add_argument('--workers',type=int,default=6)
+    parser.add_argument('--vector',action='store_true')
+    parser.add_argument('--certified-meter',type=str)
     opt = parser.parse_args(argv)
     if not opt.label.isidentifier() or opt.updates<=0:
         raise ValueError('new run name and positive update budget required')
@@ -341,9 +356,19 @@ def main(argv=None):
     torch.manual_seed(opt.seed)
     root = ROOT/opt.label
     root.mkdir(exist_ok=False)
-    trainer = Trainer(opt.seed,root)
+    from training import meter204
+    if opt.certified_meter:
+        folder = ROOT/opt.certified_meter
+        if not opt.certified_meter.isidentifier():
+            raise ValueError('invalid independent meter label')
+        for arm in (0,1):
+            record = json.loads((folder/f'verified_{arm}.json').read_text())
+            if not record['identical'] or record['digest']!=hashlib.sha256((folder/'fast.dll').read_bytes()).hexdigest():
+                raise ValueError('missing exact full physical validation')
+        meter204.LIB=folder/'fast.dll'
+    trainer = Trainer(opt.seed,root,opt.vector)
     put(root/'run.json',dict(**vars(opt),version=trainer.version,base=BASE,ref=REF,
-        dll=hashlib.sha256(LIB.read_bytes()).hexdigest(),torch=torch.__version__,numpy=np.__version__,
+        dll=hashlib.sha256(meter204.LIB.read_bytes()).hexdigest(),torch=torch.__version__,numpy=np.__version__,
         pid=os.getpid(),start=time.time(),initialization='scratch'))
     trainer.checkpoint(True)
     with ThreadPoolExecutor(max_workers=opt.workers) as pool:

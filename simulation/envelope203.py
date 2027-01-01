@@ -86,7 +86,7 @@ def marks(seed, w, stats, observed):
     return weights
 
 
-def static_prices(w,allowed):
+def static_prices(w,allowed,*,resident=False):
     """Average-frame relaxation. Only extract nonnegative dual prices.
 
     Each representative flow carries a stage at one node or an adjacent
@@ -118,6 +118,12 @@ def static_prices(w,allowed):
             work=w['work'][i,ids]
             c.extend(work/w['p'][i])
             ur.extend(ids); uk.extend(col); uv.extend(work/cpu[ids])
+            if resident:
+                activation=np.maximum(1./max(lam[b],1.e-12),work/cpu[ids])
+                for qid,(resource,budget) in enumerate([('r','ram'),('s','ssd')]):
+                    ur.extend(n+len(bw)+qid*n+ids)
+                    uk.extend(col)
+                    uv.extend(activation*w[resource][i]/w[budget][ids])
             if i==l:
                 eqr.extend([len(rhs)]*q); eqk.extend(col); eqv.extend(np.ones(q))
                 rhs.append(lam[b])
@@ -138,7 +144,7 @@ def static_prices(w,allowed):
                     eqv.extend(np.ones(len(columns)));eqv.extend(-np.ones(len(flow)))
                     rhs.extend(np.zeros(len(columns)))
             prev=(ids,col)
-    size=n+len(bw)
+    size=n+len(bw)+(2*n if resident else 0)
     eq=coo_matrix((eqv,(eqr,eqk)),shape=(len(rhs),start)).tocsr()
     ub=coo_matrix((uv,(ur,uk)),shape=(size,start)).tocsr()
     res=linprog(c,A_ub=ub,b_ub=np.ones(size),A_eq=eq,b_eq=rhs,method='highs',options={'threads':1})
@@ -146,12 +152,15 @@ def static_prices(w,allowed):
     return np.maximum(0.,-res.ineqlin.marginals)
 
 
-def floor(w,weights,layouts,price,arrival):
+def floor(w,weights,layouts,price,arrival,*,resident=False,wire_discount=0.):
     """Lower bound on total cost in seconds, each frame priced separately.
 
     Enforce individual fits only in the free relaxation. Paths can use a
     different placement for every job, without spending RAM across jobs.
     Ignore ingress, propagation and make all actual marks known in advance.
+    With resident=True, restore fractional occupancy limits and disallow
+    adjacent stages at the same host if their combined footprint is too big.
+    The caller handles the overall ratio constraint for a discounted wire term.
     """
     n=len(w['ram'])
     route=csr_matrix(w['routes'].reshape(n*n,-1))
@@ -161,14 +170,31 @@ def floor(w,weights,layouts,price,arrival):
     for z in range(48):
         np.maximum.at(inverse[z],ids,rate[z,links])
     raw=inverse.reshape(48,n,n)
-    charge=(route@(rate*price[None,n:]).T).T.reshape(48,n,n)
+    if not (0.<=wire_discount<=1. and np.all(price>=0) and np.isfinite(price).all()):
+        raise ValueError('invalid bound prices')
+    end=n+rate.shape[1]
+    if price.shape!=(end+(2*n if resident else 0),):raise ValueError('wrong price dimensions')
+    charge=(route@(rate*price[None,n:end]).T).T.reshape(48,n,n)
     core=w['work']/w['p'][:,None]
     add=w['work'][None,:,:]*price[None,None,:n]/w['cpu'][:48,None,:]
+    if resident:
+        # Make mass include the per-stage work mark, as in the compute term.
+        # At one host the fraction of work routed to a copy is at most one
+        # and the core-seconds there are at most the full frame's supply.
+        mass=np.empty((48,len(core)))
+        for b,(l,h) in enumerate(zip(w['offset'],w['offset'][1:])):
+            bits=np.arange(weights[b].shape[1])[:,None]>>(2*np.arange(h-l))&1
+            mass[:,l:h]=weights[b]@(.85+.3*bits)
+        cost=(w['r'][:,None]*(price[end:end+n]/w['ram'])+
+              w['s'][:,None]*(price[end+n:]/w['ssd']))
+        fraction=np.maximum(300./np.maximum(mass[:,:,None],1.e-12),
+                            w['work'][None,:,:]/w['cpu'][:48,None,:])
+        add=add+cost[None,:,:]*fraction
     # Zero price is legal. Choose a stronger valid bound frame by frame.
     estimates=[]
     for scale in [0.,1.]:
         wc=core[None,:,:]+scale*add
-        tc=raw+scale*charge
+        tc=raw*(1.-wire_discount)+scale*charge
         out=np.full((len(layouts),48),-scale*300*price.sum())
         for b,(l,h) in enumerate(zip(w['offset'],w['offset'][1:])):
             k=h-l
@@ -181,6 +207,10 @@ def floor(w,weights,layouts,price,arrival):
                 for v in range(1,k):
                     iy=np.flatnonzero(layout[l+v])
                     link=tc[:,ix,:][:,:,iy]*w['data'][l+v-1]
+                    if resident:
+                        bad=((w['r'][l+v-1:l+v+1].sum()>w['ram']+1.e-9)|
+                             (w['s'][l+v-1:l+v+1].sum()>w['ssd']+1.e-9))
+                        link[:,(ix[:,None]==iy)&bad[ix,None]]=np.inf
                     # Positive transfer rate for each path, zero for colocated.
                     best=np.empty((48,len(corners),len(iy)))
                     for side,scalar in enumerate([.8,1.2]):
@@ -188,7 +218,9 @@ def floor(w,weights,layouts,price,arrival):
                         best[:,mask]=(prev[:,mask,:,None]+scalar*link[:,None]).min(2)
                     prev=best+wc[:,l+v,iy][:,None,:]*eps[None,:,v,None]
                     ix=iy
-                out[a]+=np.sum(np.minimum(1.,prev.min(2))*weights[b],axis=1)
+                # A crossing request has at least (1-discount) times its
+                # remaining frame duration even if all of it is network.
+                out[a]+=np.sum(np.minimum(1.-wire_discount,prev.min(2))*weights[b],axis=1)
         estimates.append(out)
     return np.maximum(*estimates).sum(1)+arrival,estimates[0].sum(1)+arrival
 

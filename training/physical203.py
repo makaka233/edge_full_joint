@@ -314,6 +314,9 @@ def simulate(task):
                     save(stem.with_suffix('.planning'),dict(info,**row,wall_s=perf_counter()-start))
                 x,info['open_probe_ms']=search(w,seed,progress,one_row=arm in ('row','parallel'),
                                               grouped=arm in ('linked','parallel'))
+            elif x is None and arm in ('direct_port','direct_load','own_cost','joint_cost','confirm7'):
+                from simulation.selector203 import select
+                x,info['open_probe_ms']=select(w,seed,arm)
             elif x is None and arm in ('scalar','family'):
                 from simulation.simple203 import simple
                 def rule_progress(row):
@@ -423,7 +426,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair','association'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family','direct_port','direct_load','own_cost','joint_cost','confirm7'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')
@@ -432,7 +435,11 @@ def main(argv=None):
             or any(len(set(v))!=len(v) for v in (a.seeds,a.arms))):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label
-    if a.profile=='association':
+    from simulation.selector203 import ARMS as selectors
+    selector_mode=bool(set(a.arms)&set(selectors))
+    if selector_mode and (not set(a.arms)<=set(selectors) or a.profile!='association' or a.hours!=4):
+        raise ValueError('selectors require a separate four-hour P20 panel')
+    if a.profile=='association' and not selector_mode:
         return run_associations(a,path,revision(),ProcessPoolExecutor,as_completed)
     if a.profile=='fabric_pair':
         return run_fabric(a,path,revision(),ProcessPoolExecutor,as_completed)

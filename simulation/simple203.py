@@ -8,7 +8,7 @@ from simulation.control203 import verify
 from simulation.joint203 import distribute
 
 
-def simple(w,seed,adaptive,progress):
+def simple(w,seed,adaptive,progress,*,direct=None,proposal_only=False):
     from training.physical203 import Engine,observation,summary
     obs=observation(w)
     expected=dict(obs,cpu=.8*w['nominal_cpu'],bw=.8*w['nominal_bw'])
@@ -76,6 +76,13 @@ def simple(w,seed,adaptive,progress):
             space[j]-=s[i]
         return x.astype(np.int32) if (supply>0).all() else None
 
+    if direct is not None:
+        x=rule(direct)
+        fallback=x is None
+        if fallback:x=fixed
+        verify(w,x)
+        return x,dict(selected=-1,weights=list(direct),fallback=fallback,probes=0,seconds=0)
+
     models=[]
     for v in [obs,expected]:
         model=dict(obs,demand=obs['demand'][None].copy())
@@ -111,11 +118,16 @@ def simple(w,seed,adaptive,progress):
         seen.add(x.tobytes())
         j=len(pool)
         pool.append(x)
+        if proposal_only:
+            scores.append(coeff)
+            if len(pool)==528:break
+            continue
         score=judge(x,0,12.,seed*41+1000000007) if j<24 else judge(x,0,3.,seed*10009+1900000201)
         scores.append(dict(weights=coeff if j else None,ms=score))
         if len(pool)%88==0:progress(dict(rules=len(pool)))
         if len(pool)==528:break
     if len(pool)!=528:raise RuntimeError('not enough distinct low-dimensional offers')
+    if proposal_only:return pool,scores
     # Keep best in each duration, comparing all finalists on fresh marks.
     best=sorted(range(24),key=lambda j:scores[j]['ms'])[:2]
     best+=sorted(range(24,528),key=lambda j:scores[j]['ms'])[:5]

@@ -9,7 +9,8 @@ from simulation.paths203 import best_path
 from training.physical203 import Engine, observation, summary, compare_open
 
 
-def search(w,seed,progress,*,one_row=False,grouped=False,slate=False,rounds=48,audit_prefix=False):
+def search(w,seed,progress,*,one_row=False,grouped=False,slate=False,rounds=48,audit_prefix=False,trace=None):
+    if trace is not None and not grouped:raise ValueError('trace requires grouped proposals')
     if rounds not in (48,192) or ((slate or audit_prefix) and (not grouped or one_row)):
         raise ValueError("unsupported physical comparison")
     obs=observation(w)
@@ -198,6 +199,7 @@ def search(w,seed,progress,*,one_row=False,grouped=False,slate=False,rounds=48,a
         if grouped:
             tag=next((k for k,(_,z) in zip(kinds,trials) if z is options[win]),'hold')
             transitions.append((x,options[win],tag))
+        if trace is not None:trace(x,incumbent,trials,kinds,values,win)
         x=options[win]
         if (epoch+1)%8==0:
             checkpoints.append(x.copy())

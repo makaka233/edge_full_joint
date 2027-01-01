@@ -308,6 +308,12 @@ def simulate(task):
                     x=tape['target'][0].copy()
                 verify(w,x)
                 info['open_probe_ms']=dict(selected=-1,probes=0)
+            elif x is None and arm in ('early23','late23'):
+                from simulation.funnel203 import locked
+                x,info['open_probe_ms']=locked(w,seed,folder,arm)
+            elif x is None and arm in ('dual23','proxy23','light23'):
+                from simulation.forecast203 import select
+                x,info['open_probe_ms']=select(w,seed,arm)
             elif x is None and arm in ('slate48','slate192','linked192'):
                 from simulation.search203 import search
                 def record_progress(row):
@@ -432,7 +438,7 @@ def main(argv=None):
     # Explicit opt-in for the archive physical comparison. No learning.
     p.add_argument('--profile',default='distributed',choices=['distributed','clean','archive','hybrid','native','portfolio','matched','products','abstract','separated','sized','diverse','fabric_pair','association'])
     p.add_argument('--seeds',nargs='+',type=int,required=True)
-    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family','direct_port','direct_load','own_cost','joint_cost','confirm7','slate48','slate192','linked192'],default=['whole','staged'])
+    p.add_argument('--arms',nargs='+',choices=['whole','staged','dynamic','free','bundled','chains','layers','easy','whole_service','capacity','routed','pooled','separate','search','row','linked','parallel','scalar','family','direct_port','direct_load','own_cost','joint_cost','confirm7','slate48','slate192','linked192','trace23','dual23','proxy23','light23'],default=['whole','staged'])
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--hours',type=int,required=True,help="4h multiples, zero only for a 300s feasibility screen")
     p.add_argument('--certify-open',action='store_true',help='prove dominated diagnostic candidates by cumulative area')
@@ -442,7 +448,12 @@ def main(argv=None):
         p.error('positive jobs, multiples of four hours, simple labels and unique cells required')
     path=ROOT/a.label
     from simulation.selector203 import ARMS as selectors
-    selectors=(*selectors,'slate48','slate192','linked192')
+    selectors=(*selectors,'slate48','slate192','linked192','trace23','dual23','proxy23','light23')
+    worker=simulate
+    if 'trace23' in a.arms:
+        from simulation.funnel203 import replay
+        if a.arms!=['trace23'] or path.exists():raise ValueError('P23 requires a fresh dedicated trace folder')
+        worker=replay
     selector_mode=bool(set(a.arms)&set(selectors))
     if selector_mode and (not set(a.arms)<=set(selectors) or a.profile!='association' or a.hours!=4):
         raise ValueError('selectors require a separate four-hour P20 panel')
@@ -455,6 +466,6 @@ def main(argv=None):
     tasks=[(s,arm,a.hours,path,sha,a.profile,a.certify_open) for s in a.seeds for arm in a.arms]
     if any(any(path.glob(f'{s}_{arm}.*')) for s,arm,*_ in tasks):raise FileExistsError(path)
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:
-        futures=[pool.submit(simulate,t) for t in tasks]
+        futures=[pool.submit(worker,t) for t in tasks]
         errors=[f.exception() for f in as_completed(futures) if f.exception()]
     if errors:raise RuntimeError(errors)

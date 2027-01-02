@@ -1,0 +1,242 @@
+"""Causal supervised ranking and independent optimization controls. No RL."""
+import json
+from pathlib import Path
+import time
+import numpy as np
+from simulation.env228 import simulate,check
+from simulation.world228 import generate
+from comparison.placements228 import direct,expand
+
+DIRECT='wholebalance wholejoint wholefit wholenetwork fillbalance fillfit filljoint fillnetwork balance pop fast spread stripe network joint fit cut cutbalance'.split()
+
+
+class Features:
+    def __init__(self,w):
+        self.w=w
+        self.f=.90*w.rated
+        self.n=w.n
+        self.call=w.ap_calls.sum(2)
+        self.ing=self.call.T@(1/w.port[w.n:]) / w.calls[:,None]
+        self.d=w.demand/w.demand.sum()
+        self.prev=w.stage[1:]==w.stage[:-1]
+        self.border=w.out_mb[:-1]*w.pop[w.stage[:-1]]*self.prev
+        self.group=w.group_calls.sum(2)/w.calls
+        self.region=np.eye(w.g)[w.ag].T@self.call/w.calls
+        # Incidence of fixed shortest paths, with independent directions.
+        from scipy.sparse import csr_matrix
+        rows=np.repeat(np.arange(len(w.paths)),list(map(len,w.paths)))
+        self.inc=csr_matrix((np.ones(len(rows)),(rows,np.concatenate(w.paths).astype(int))),
+                            shape=(len(w.paths),len(w.edges)))
+        self.typ=w.ap_calls*w.blocks[w.ag,:,None]*w.dens
+        self.traffic=self.typ.sum(0)[w.stage]*w.profile[:,:,0]
+        self.M=self.traffic/np.maximum(self.traffic.sum(0),1e-9)
+        self.first=w.off[:-1]
+        self.last=w.off[1:]-1
+
+    def compute(self,x,whole):
+        w,f=self.w,self.f
+        power=x*f
+        supply=power.sum(1)
+        count=x.sum(1)
+        z=power/supply[:,None]
+        left=w.capacity-x.T@w.size
+        demand=w.demand
+        features=[self.d@(1/count), self.d@(1/supply)*120,
+                  self.d@(demand/supply), self.d@(120/power.max(1)),
+                  self.d@(count*120/supply),
+                  *np.mean(left/w.capacity,axis=0),
+                  np.mean(left[:,0]<w.size[:,0].min()),
+                  w.pop@((self.ing*z[self.first]).sum(1))]
+        cut=(z[:-1]*x[1:]).sum(1)
+        rev=(z[1:]*x[:-1]).sum(1)
+        feats=[self.border@cut,self.border@rev,self.border@(cut*rev),
+               self.border@(cut==0),self.border@((x[1:]*x[:-1])@f/120)]
+        self.breakpoint=len(features)
+        for it in range(6):
+            load=(demand@z)/f
+            if it in (0,5):
+                features.extend([np.mean(load**2),np.max(load),self.d@((z@load)**2),
+                                 np.mean((load-.8).clip(0)**2)])
+            if it==5:break
+            # Soft assignment for scoring ONLY. S always runs the physical kernel.
+            price=power*np.exp(-np.minimum(5*load,25))[None,:]
+            if not whole:
+                price[self.first]*=np.exp(-self.ing)
+                price[:-1]*=1+x[1:]*w.out_mb[:-1,None]/3.
+                price[1:]*=1+x[:-1]*w.out_mb[:-1,None]/3.
+            z=.6*z+.4*price/price.sum(1)[:,None]
+        group=np.add.reduceat(demand[:,None]*z,w.off[:-1],axis=0)/f
+        for mass in (self.region,self.group):
+            burst=mass@group
+            feats.extend([np.sum(burst**2)/w.n,burst.max(),np.mean(np.sum(burst**2,axis=0)*load)])
+        mix=self.M.T@z
+        feats.extend([np.std(mix,axis=0).sum(),np.sum(mix**2)])
+        near=1/w.port[:w.n]
+        # Estimated edge work under proportional choices with maximum local coupling.
+        src=z[:-1];dst=z[1:]
+        common=np.minimum(src,dst)
+        moved=(src-common).T@((dst-common)*
+                  (w.calls[w.stage[:-1]]*w.out_mb[:-1]*.008/np.maximum(1-common.sum(1),1e-9))[:,None])
+        entry=(self.call*w.blocks[w.ag]*768*8e-9)@z[self.first]
+        traffic=np.vstack((moved,entry))
+        edge=self.inc.T@traffic.ravel()/(w.edges[:,2]*.8742)
+        feats.extend([np.sum(moved*near),moved.sum(),np.sum(entry/w.port[w.n:]),edge.max(),
+                      np.sum(edge**2),np.sum(edge**3),np.sum(edge)])
+        idle=(1-load).clip(.05)
+        feats.extend([self.d@((z@load)**3),self.d@(z@(1/idle)),
+                      self.d@((x@(idle*f))**(-1))*100,
+                      self.d@(1/(1+np.sum(power*(load<.75),axis=1)/120))])
+        return np.array(features+feats)
+
+
+def fit_one(arg):
+    path,seed=arg
+    p=Path(path)/str(seed)
+    if any(not (p/(name+'.json')).exists() for name in DIRECT):raise ValueError('incomplete labels')
+    w=generate(seed)
+    evaluator=Features(w)
+    rows=[]
+    for name in DIRECT:
+        y=json.loads((p/(name+'.json')).read_text())
+        x=np.load(p/(name+'.npy'))
+        rows.append((evaluator.compute(x,y['whole']),y['ms'],y['q']))
+    return rows
+
+
+def fit(p,out,workers,count):
+    from concurrent.futures import ProcessPoolExecutor
+    spec=json.loads((p/'manifest.json').read_text())
+    if not (1<count<=spec['count']):raise ValueError('count')
+    ids=range(spec['seed'],spec['seed']+count)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        batch=list(pool.map(fit_one,[(p,u) for u in ids]))
+    results={}
+    for name,sl in [('single',slice(0,4)),('parts',slice(4,None))]:
+        xx=np.array([[a[0] for a in b[sl]] for b in batch])
+        yy=np.log([[a[1] for a in b[sl]] for b in batch])
+        X=xx-xx.mean(1,keepdims=True)
+        y=yy-yy.mean(1,keepdims=True)
+        X=X.reshape(-1,X.shape[-1])
+        std=np.maximum(X.std(0),.0001)
+        X=X/std
+        for key,n in [('joint',len(std)),('summary',17)]:
+            Z=X[:,:n]
+            coef=np.linalg.solve(Z.T@Z+len(y)*.25*np.eye(n),Z.T@y.ravel())/std[:n]
+            results[name+key]=coef.tolist()
+    results.update(manifest=spec,label_count=count)
+    for name,method in [('parts','fillbalance'),('single','wholebalance')]:
+        stats={}
+        for i in (6,7,8) if name=='parts' else (8,):
+            tag=method if i==8 else method+'-'+str(i)
+            data=[json.loads((p/str(j)/(tag+'.json')).read_text()) for j in ids]
+            stats[i]=sum(r['delay'] for r in data)/sum(r['q'] for r in data)
+        results[name+'scheduler']=min(stats,key=stats.get)
+        results[name+'validation']=stats
+    with out.open('x') as f:json.dump(results,f)
+
+def mutate(w,x,r,whole,portfolio):
+    # Relocate, exchange, re-match and re-pack. All edits operate on the
+    # competitor's own selected layouts, including their full-service seeds.
+    ind=w.off[:-1] if whole else np.arange(w.k)
+    y=x[ind].copy()
+    size=np.add.reduceat(w.size,ind)
+    room=w.capacity-y.T@size
+    load=w.work*w.calls if whole else w.demand
+    steps=r.integers(1,6) if portfolio else r.integers(1,10)
+    for _ in range(steps):
+        util=(load/(y@w.rated))@y
+        a=r.choice(len(ind),p=load/load.sum())
+        j=r.choice(np.flatnonzero(y[a]))
+        if portfolio and r.random()<.7:
+            j=np.argmax(y[a]*util)
+        b=r.integers(len(ind))
+        t=r.choice(np.flatnonzero(y[b]))
+        if a==b or j==t:continue
+        if not y[b,j] and not y[a,t] and (room[t]+size[b]>=size[a]).all() and (room[j]+size[a]>=size[b]).all():
+            y[b,t]=y[a,j]=0;y[b,j]=y[a,t]=1
+            room[t]+=size[b]-size[a]
+            room[j]+=size[a]-size[b]
+        else:
+            ok=np.where((room>=size[a]).all(1)&(y[a]==0))[0]
+            move=r.random()<.8
+            if not len(ok) and y[a].sum()==1:continue
+            if len(ok):
+                t=ok[np.argmax(w.rated[ok]/(.15+util[ok]))] if portfolio else r.choice(ok)
+                y[a,t]=1
+                room[t]-=size[a]
+            if (move or not len(ok)) and y[a].sum()>1:
+                y[a,j]=0
+                room[j]+=size[a]
+    trial=y[w.stage] if whole else y
+    if portfolio or r.random()<.45:
+        trial=expand(w,trial,whole,r.choice(['joint','balance','network','fit']),
+                     weights=np.exp(.4*r.normal(size=len(ind))))
+    return trial
+
+
+def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
+    start=time.process_time()
+    rng=np.random.default_rng([w.seed,628,{'joint':1,'portfolio':2,'summary':3,'entire':4}[arm]])
+    family='single' if whole else 'parts'
+    scheduler=model[family+'scheduler']
+    full=np.array(model[family+'joint'])
+    low=np.array(model[family+'summary'])
+    extractor=Features(w)
+    records=[]
+    unique=set()
+    def score(x,label):
+        key=x.tobytes()
+        if key in unique:return
+        unique.add(key)
+        check(w,x,whole)
+        vec=extractor.compute(x,whole)
+        lite=float(vec[:len(low)]@low)
+        best=float(vec@full)
+        value=lite if arm=='summary' else best
+        if not np.isfinite(value):raise ArithmeticError('score')
+        records.append((value,len(records),label,x,lite))
+    for name in DIRECT:
+        if name.startswith('whole')==whole:score(direct(w,name)[0],name)
+    base=min(records)
+    initial=len(records)
+    while time.process_time()-start<budget:
+        select=sorted(records)
+        if arm in ('portfolio','entire'):
+            if rng.random()<.22:select=sorted(records,key=lambda v:v[-1])
+            parent=select[min(len(select)-1,rng.geometric(.4)-1)]
+            trial=mutate(w,parent[3],rng,whole,True)
+        else:
+            # Population selection and coupled, multi-service crossover.
+            parent=select[rng.integers(min(6,len(records)))]
+            x=parent[3]
+            if rng.random()<.55:
+                other=select[rng.integers(min(12,len(records)))][3]
+                chosen=rng.random(w.s)<rng.uniform(.1,.8)
+                hybrid=np.where(chosen[w.stage,None],x,other)
+                if ((hybrid.T@w.size)<=w.capacity).all():x=hybrid
+            trial=mutate(w,x,rng,whole,False)
+        score(trial,str(parent[1]))
+    decision=time.process_time()-start
+    ranked=sorted(records)
+    shortlist=[ranked[0]]
+    if base!=ranked[0]:shortlist.append(base)
+    for item in ranked:
+        if len(shortlist)>=trial_count:break
+        if all(item[1]!=t[1] for t in shortlist):shortlist.append(item)
+    if len(shortlist)<trial_count:raise ValueError('insufficient distinct actions')
+    log={'cpu':decision,'generated':len(records),'initial':initial,'scheduler':scheduler,
+         'top_rule':base[2],'trials':[]}
+    picked=ranked[0]
+    for i,rec in enumerate(shortlist[:trial_count]):
+        prefix=path/(arm+'-forecast'+str(i))
+        np.save(prefix.with_suffix('.npy'),rec[3])
+        before=time.process_time()
+        # Randomness independent of the real evaluation. Same noise in both arms.
+        z=simulate(w,rec[3],trial_seconds,whole=whole,scheduler=scheduler,
+                   seed=w.seed*101+12,raw=prefix.with_suffix('.bin'))
+        z.update(cpu=time.process_time()-before,source=rec[2],estimate=rec[0])
+        log['trials'].append(z)
+    if trial_count:
+        picked=shortlist[np.argmin([z['ms'] for z in log['trials']])]
+    log.update(chosen=picked[1],label=picked[2])
+    return picked[3],scheduler,log,ranked[0][3]

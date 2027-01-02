@@ -43,10 +43,26 @@ def run(args):
         save(p/'system.json',d)
         results={}
         keys=set()
+        if a.model:
+            from comparison.ranking228 import optimize
+            model=json.loads((ROOT/a.model).read_text())
+        outputs={}
         for method in a.methods:
             before=time.process_time()
             name,_,sched=method.partition('-')
-            x,whole,f=direct(w,name)
+            if name in ('jointsearch','portfolio','summary','entire'):
+                arm='joint' if name=='jointsearch' else name
+                whole=name=='entire'
+                x,sched,log,untried=optimize(w,model,whole,arm,a.budget,a.trials,a.duration,p)
+                save(p/(method+'-budget.json'),log)
+                outputs[name+'zero']=(untried,sched,whole)
+                f=None
+            elif name in outputs:
+                x,sched,whole=outputs[name]
+                f=None
+            else:
+                x,whole,f=direct(w,name)
+                if a.model and not sched:sched=model[('single' if whole else 'parts')+'scheduler']
             elapsed=time.process_time()-before
             np.save(p/(method+'.npy'),x)
             z=simulate(w,x,a.seconds,seed=noise,whole=whole,scheduler=int(sched or a.scheduler) if f is None else 0,
@@ -76,6 +92,11 @@ def main(argv):
     parser.add_argument('--grid',action='store_true')
     parser.add_argument('--raw',action='store_true')
     parser.add_argument('--methods',nargs='+',default=['wholebalance','fillbalance','balance','joint'])
+    parser.add_argument('--fit',help='fit on prior supervised records only')
+    parser.add_argument('--model')
+    parser.add_argument('--budget',type=float,default=1.5)
+    parser.add_argument('--trials',type=int,default=3)
+    parser.add_argument('--duration',type=float,default=180.)
     a=parser.parse_args(argv)
     if not a.tag.isidentifier():parser.error('invalid name')
     a.rev=os.environ.get('EDGE_REV','working tree')
@@ -83,6 +104,9 @@ def main(argv):
     p=ROOT/a.tag
     p.mkdir(parents=True)
     save(p/'manifest.json',vars(a))
+    if a.fit:
+        from comparison.ranking228 import fit
+        return fit(ROOT/a.fit,p/'model.json',a.workers,a.count)
     errors=[]
     with ProcessPoolExecutor(max_workers=a.workers) as pool:
         for row in pool.map(run,((a,i) for i in range(a.count))):

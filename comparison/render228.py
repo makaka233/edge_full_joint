@@ -17,7 +17,7 @@ def view(tag,title):
     h=z['jointsearch']
     order=['jointsearch','portfolio','entire','fillfit','fillbalance','wholefit','wholebalance','summary',
            'jointsearchzero','portfoliozero']
-    out=f'<section><h2>{title}</h2><p>每种方法 {h["q"]:,.0f} 个请求 · 6 个系统 · 每系统 3 小时到达后结清</p>'
+    out=f'<section><h2>{title}</h2><p>每种方法 {h["q"]:,.0f} 个请求 · {a["manifest"]["count"]} 个系统 · 每系统 3 小时到达后结清</p>'
     out+='<p>'+''.join(f'<i style="background:{c}"></i>{k}　' for c,k in zip(COLORS,['上传','入口','计算','阶段间']))+'</p>'
     out+='<table><tr><th>部署方法</th><th>分项时间</th><th>总计 ms</th><th>有线占比</th><th>联合搜索节省 ms</th></tr>'
     peak=max(v['delayMS'] for v in z.values())
@@ -27,7 +27,7 @@ def view(tag,title):
                       for c,k,label in zip(COLORS,KEYS,['上传','入口','计算','阶段间']))
         delta=v['delayMS']-h['delayMS']
         out+=f'<tr><td>{TITLES[m]}</td><td><div>{parts}</div></td><td>{v["delayMS"]:.2f}</td><td>{100*v["wired"]:.2f}%</td><td>{delta:+.2f}</td></tr>'
-    out+='</table><p>每组横条按组内最长总时延等比例显示。悬停查看分项。正值表示联合搜索更快。两批独立判断。</p>'
+    out+='</table><p>每组横条按组内最长总时延等比例显示。悬停查看分项。正值表示联合搜索更快。各批独立判断。</p>'
     out+='<details open><summary>每个系统的请求量及平均时延（ms）</summary><table><tr><th>系统种子</th><th>请求数</th>'
     out+=''.join('<th>'+escape(TITLES[m])+'</th>' for m in order[:4])+'<th>联合搜索最长请求</th></tr>'
     for row in read(d/'diagnosis.json')['systems']:
@@ -53,4 +53,5 @@ i{display:inline-block;width:12px;height:12px;margin-right:5px}summary{cursor:po
 b{color:#9f401f}tr:hover{background:#f2f8fa}</style>
 <h1>分阶段部署能节省多少时延？</h1><p><b>联合验收未通过</b>　所有请求按数量加权，保留积压与排空时间。部署采用监督评分和物理试算，未训练强化学习策略。</p>"""
     body+=view('evaluation','独立评价')+view('transfer','设备配置与订阅群体变化后的迁移评价')
+    body+=view('risk','加入局部承载预估后的未见系统')+view('recovery','积压系统复测（不计入未见系统）')
     return body+'</html>'

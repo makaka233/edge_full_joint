@@ -282,6 +282,7 @@ def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path,risk=False)
     for name in DIRECT:
         if name.startswith('whole')==whole:score(direct(w,name)[0],name)
     base=min(records)
+    top_rule=base[2]
     initial=len(records)
     while time.process_time()-start<budget*(.55 if risk else 1):
         select=sorted(records)
@@ -313,7 +314,7 @@ def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path,risk=False)
         if all(item[1]!=t[1] for t in shortlist):shortlist.append(item)
     if len(shortlist)<trial_count:raise ValueError('insufficient distinct actions')
     log={'fractional_peak':book,'cpu':decision,'generated':len(records),'initial':initial,'scheduler':scheduler,
-         'top_rule':base[2],'trials':[]}
+         'top_rule':top_rule,'trials':[]}
     picked=ranked[0]
     prior=forecast(w)
     for i,rec in enumerate(shortlist[:trial_count]):

@@ -10,6 +10,32 @@ from simulation.build228 import ROOT
 
 
 class Test228(unittest.TestCase):
+    def test_simultaneous_criteria(self):
+        from comparison.gate228 import criteria
+        good=dict(delayMS=200.,wired=.15)
+        self.assertTrue(all(criteria(good,250.,240.,240.).values()))
+        self.assertFalse(criteria(dict(delayMS=199.,wired=.3),300.,300.,300.)['latency'])
+        self.assertFalse(criteria(dict(delayMS=401.,wired=.3),600.,600.,600.)['latency'])
+        self.assertFalse(criteria(good,249.,300.,300.)['whole'])
+        self.assertFalse(criteria(good,300.,235.,300.)['direct'])
+        self.assertFalse(criteria(good,300.,300.,235.)['portfolio'])
+        self.assertFalse(criteria(dict(delayMS=200.,wired=.401),300.,300.,300.)['wired'])
+        self.assertFalse(criteria(dict(delayMS=200.,wired=.149),300.,300.,300.)['wired'])
+
+    def test_pressure_order_and_capacity(self):
+        from comparison.ranking228 import pressure
+        for installed in (False,'coverage'):
+            w=generate(35221,installed=installed)
+            x,share=witness(w)
+            frozen=x.copy()
+            estimate=pressure(w,x,True)
+            actual=(w.service_cost*share).sum(0)/(.90*w.rated)
+            self.assertLessEqual(estimate,actual.max()+1.e-8)
+            self.assertLessEqual(pressure(w,x,False),estimate+1.e-8)
+            expanded=expand(w,x,False)
+            self.assertLessEqual(pressure(w,expanded,False),pressure(w,x,False)+1.e-8)
+            np.testing.assert_array_equal(frozen,x)
+
     def test_blind_forecast(self):
         from comparison.ranking228 import forecast
         w=generate(909)

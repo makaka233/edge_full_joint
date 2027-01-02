@@ -187,7 +187,7 @@ def panel(path, sha, jobs, study):
 
 def main(argv=None):
     parser=argparse.ArgumentParser()
-    parser.add_argument('study',choices=('population','diagnostic'))
+    parser.add_argument('study',choices=('population','diagnostic','fleet','screen','search'))
     parser.add_argument('label')
     parser.add_argument('--jobs',type=int,default=4)
     args = parser.parse_args(argv)
@@ -198,4 +198,10 @@ def main(argv=None):
     sha = revision()
     if args.study=='population':
         return population(path,sha)
+    if args.study=='fleet':
+        from training.fleet208 import inspect
+        return inspect(path,sha,POPULATION)
+    if args.study in ('screen','search'):
+        from training.panel208 import panel as paired
+        return paired(path,sha,args.jobs,args.study)
     return panel(path,sha,args.jobs,args.study)

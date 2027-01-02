@@ -123,6 +123,16 @@ if __name__=='__main__':
     seeds=json.loads((panel/'run.json').read_text())['config']['seeds']
     dest.mkdir(exist_ok=False)
     save(dest/'run.json',dict(sha=revision(),seeds=seeds,panel=panel.name,archive=archive.name))
-    with ProcessPoolExecutor(3) as pool:
-        list(pool.map(run,[(panel,archive,dest,s) for s in seeds]))
+    from time import sleep,monotonic
+    start=monotonic()
+    with ProcessPoolExecutor(2) as pool:
+        jobs={}
+        while len(jobs)<len(seeds):
+            for s in seeds:
+                if s not in jobs and (archive/f'{s}_7200.json').exists():
+                    jobs[s]=pool.submit(run,(panel,archive,dest,s))
+            if len(jobs)<len(seeds):
+                if monotonic()-start>4200:raise TimeoutError('matched replay not ready')
+                sleep(10)
+        for job in jobs.values():job.result()
     collect(dest,seeds)

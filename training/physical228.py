@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from simulation.world228 import generate
 from simulation.env228 import check,simulate
-from comparison.placements228 import direct
+from comparison.placements228 import direct,witness,expand
 
 ROOT=Path('runs/results/REBUILD228')
 
@@ -71,13 +71,31 @@ def run(args):
                 x,sched,whole=outputs[name]
                 f=None
             else:
-                x,whole,f=direct(w,name)
+                x,whole,f=direct(w,'fillbalance' if name=='changing' else name)
                 if a.model and not sched:sched=model[('single' if whole else 'parts')+'scheduler']
             elapsed=time.process_time()-before
             np.save(p/(method+'.npy'),x)
+            actions=[]
+            def change(t,step,current,pins,state):
+                assert np.allclose(state['content'].sum((0,2)),state['calls'])
+                record=dict(step=step,t=t,q=state['calls'].sum(),pins=int(pins.sum()))
+                actions.append(record)
+                if step%2==0:return None
+                # External trigger for the continuity test only. Re-evaluate which
+                # additional replicas fit, accounting for every old commitment.
+                pressure=(state['calls']+1)/(10800*w.calls+1)
+                base=witness(w)[0]
+                active=current.astype(np.int8)
+                if np.any(base>active):raise AssertionError('continuity control')
+                nxt=expand(w,base,False,'joint',pinned=pins,weights=pressure[w.stage])
+                check(w,nxt,False,pins)
+                record['changed']=int((nxt!=active).sum())
+                np.savez(p/(method+str(step)+'.npz'),new=nxt,old=active,pins=pins,
+                         calls=state['calls'],counts=state['counts'],content=state['content'])
+                return nxt
             z=simulate(w,x,a.seconds,seed=noise,whole=whole,scheduler=int(sched or a.scheduler) if f is None else 0,
-                       share=f,raw=p/(method+'.bin') if a.raw else None)
-            z.update(cpu_decision=elapsed,whole=whole,resources=(1-check(w,x).sum(0)/w.capacity.sum(0)).tolist(),
+                       share=f,control=change if name=='changing' else None,raw=p/(method+'.bin') if a.raw else None)
+            z.update(actions=actions,cpu_decision=elapsed,whole=whole,resources=(1-check(w,x).sum(0)/w.capacity.sum(0)).tolist(),
                      copies=x.sum(1).tolist())
             save(p/(method+'.json'),z)
             keys.add(tuple(z[j] for j in ('hash_hi','hash_lo','q')))

@@ -18,6 +18,19 @@ def audit(p,method,z,d,deep):
     assert z['dual_gap']<=2.e-11 and z['link_error']<=1.e-12 and z['cpu_error']<=1.e-12
     x=np.load(p/(method+'.npy'))
     assert x.shape==(d['k'],d['n']) and np.all(x.sum(1)>0) and np.isin(x,[0,1]).all()
+    if z.get('actions'):
+        current=x
+        assert len(z['actions'])+1==len(z['history'])
+        for row,h in zip(z['actions'],z['history']):
+            assert h[0]==row['t'] and h[4]==row['pins']
+            if 'changed' in row:
+                path=p/(method+str(row['step'])+'.npz')
+                with np.load(path) as event:
+                    assert np.array_equal(event['old'],current)
+                    current=event['new']
+                    x=x|current
+            assert h[1]>=h[2]
+        assert sum(row['q'] for row in z['actions'])==z['history'][-2][1]
     file=p/(method+'.bin')
     assert file.stat().st_size==q*RAW.itemsize
     if not deep:return

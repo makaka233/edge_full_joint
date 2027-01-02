@@ -56,7 +56,10 @@ def run(args):
         if a.model:
             from comparison.ranking228 import optimize
             model=json.loads((ROOT/a.model).read_text())
-            if model['manifest'].get('installed',False)!=a.installed:
+            if a.transfer:
+                if not (a.installed=='coverage' and not model['manifest'].get('installed',False)):
+                    raise ValueError('unregistered transfer')
+            elif model['manifest'].get('installed',False)!=a.installed:
                 raise ValueError('distribution mismatch')
         outputs={}
         for method in a.methods:
@@ -179,6 +182,7 @@ def main(argv):
     parser.add_argument('--separate',action='store_true')
     parser.add_argument('--installed',action='store_true')
     parser.add_argument('--coverage',action='store_true')
+    parser.add_argument('--transfer',action='store_true')
     a=parser.parse_args(argv)
     if a.coverage:a.installed='coverage'
     if a.audit or a.inventory:

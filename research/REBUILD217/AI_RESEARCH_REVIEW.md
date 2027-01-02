@@ -1,5 +1,7 @@
 # REBUILD217　收紧共同部署资源后，充分调度还能弥补多少
 
+正文提交 [06431712ec71eef168550968cbd1c911c4d4fee6](https://github.com/makaka233/edge_full_joint/commit/06431712ec71eef168550968cbd1c911c4d4fee6)，本轮只有理论文档与复核记录，无代码或运行产物。
+
 **独立 Agent-D 整体理论设计，P217-A、P209-B、P210-B**　[研究规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md) · [本轮复核协议](PROTOCOL.md) · [防复发检查](../../.agents/skills/edge-research-review/SKILL.md)
 
 ## 1　设计结论

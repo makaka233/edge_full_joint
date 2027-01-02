@@ -1,5 +1,7 @@
 # REBUILD216　充分调度下，哪些部署差异仍会改变全请求时延
 
+正文与复核协议提交 [d3c566e56efa3a140aa0fc0834d6810ae27c323b](https://github.com/makaka233/edge_full_joint/commit/d3c566e56efa3a140aa0fc0834d6810ae27c323b)。本轮仅含研究与工作规范文档，无程序、配置、实验或训练产物。
+
 **独立 Agent-D 整体理论设计，P216-A、P209-B、P210-B**　[研究规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md) · [本轮协议](PROTOCOL.md) · [历史错误检查](../../.agents/skills/edge-research-review/SKILL.md)
 
 ## 1　研究结论与判定范围

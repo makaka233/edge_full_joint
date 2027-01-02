@@ -1,5 +1,7 @@
 # REBUILD215　容量建设、强调度和全请求联合收益的数学边界
 
+理论正文与协议提交 [9fc46d0c3bcd872d430409ad08424eeccf5114ce](https://github.com/makaka233/edge_full_joint/commit/9fc46d0c3bcd872d430409ad08424eeccf5114ce)。交接从 REBUILD214 的 a6eccdb8d81d8a79cfcaea3f8f26369c821b6d78 单独延续，仅涉及研究文档。
+
 **P215-A，延续 P209-B、P210-B。** 根据[统一规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md)和[上轮设计](../REBUILD214/AI_RESEARCH_REVIEW.md)复核。文献和设备物理依据沿用上轮第二节。本文的新增数值均由已给分布及解析不等式推出。未编写程序，未生成环境，未进行实验或训练。[复核协议](PROTOCOL.md)
 
 ## 1　判定

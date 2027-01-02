@@ -1,0 +1,610 @@
+#include "resource221.hpp"
+#include <random>
+#include <queue>
+#include <deque>
+#include <array>
+#include <cstring>
+#include <cstdio>
+#include <cstdint>
+#include <chrono>
+#include <memory>
+#include <limits>
+
+namespace edge221 {
+// Keep the low part of a sum even on platforms where long double is binary64.
+struct Time {
+    double hi,lo;
+    Time(double t=0):hi(t),lo(0){}
+    explicit operator double() const{return hi+lo;}
+    bool operator<(Time b)const{return hi<b.hi||(hi==b.hi&&lo<b.lo);}
+    bool operator>(Time b)const{return b<*this;}
+    bool operator>=(Time b)const{return !(*this<b);}
+    bool operator==(Time b)const{return hi==b.hi&&lo==b.lo;}
+    double operator-(Time b)const{return (hi-b.hi)+(lo-b.lo);}
+    Time operator+(double dt)const{
+        double a=hi+dt,v=a-hi;
+        double b=((hi-(a-v))+(dt-v))+lo;
+        Time t(a+b);t.lo=b-(t.hi-a);return t;
+    }
+};
+constexpr double INF=1e90;
+using U64=uint64_t;
+struct Random {
+    mt19937_64 gen;
+    normal_distribution<double> normal;
+    explicit Random(U64 seed):gen(seed){}
+    double u(){return (double(gen()>>12)+.5)*0x1p-52;}
+    double expTime(double mean){return -mean*log(u());}
+    int index(int n){return int(u()*n);}
+};
+struct Request {
+    U64 id;
+    int user,ap,s,i,j,origin,step;
+    Time birth,up,start,last,end;
+    double w[5],data[5],rem,rate,peak,cpu,ing,inter,cshare,ishare,xshare;
+    int sign[5],dest[5];
+    const List* path;
+    bool received;
+};
+using R=Request*;
+using Active=vector<R>;
+struct Sooner{bool operator()(R a,R b)const{return a->up!=b->up?a->up>b->up:a->id>b->id;}};
+struct User {int g,ap,sub[3];double radio;};
+struct Event {Time t;int id;bool operator<(const Event&b)const{return t>b.t;}};
+struct Signal{double v,mean;};
+struct Node {
+    int g,sg; double rated,F,ram,disk;
+    Active run;
+    Time next=INF;
+    R first=nullptr;
+};
+struct Link {int g,h,sg;double rated,C;Active run;};
+struct Stage {double frac,width,ram,disk;};
+struct Tape {
+    uint64_t id;
+    double birth,delay,upload,ingress,compute,inter,work,bytes,logical,cross,hop;
+    uint32_t user,svc,route,mask;
+};
+static_assert(sizeof(Tape)==112);
+using Callback=int(*)(double,int,double*,double*,double*);
+using Schedule=int(*)(double,int,int,int,double*,double*,double*,double*);
+struct Engine {
+    int n,s,k,m,g,a,l,mode,rule;
+    double lambda,active,stop,period;
+    List off,base;
+    Vec work;
+    vector<User> users;
+    vector<Node> nodes;
+    vector<Link> edges;
+    vector<Stage> st;
+    vector<List> paths,allowed;
+    Vec x,pinned,share,starts,obs,stageObs;
+    vector<Signal> sig;
+    int region,pop,geo,point,common,local,ext;
+    priority_queue<Event> updates,arr;
+    priority_queue<R,Active,Sooner> upload;
+    Vec offline;
+    Random clock,marks,external,policy;
+    deque<Request> pool;
+    Active available,wire;
+    Time now=0,nextWire=INF;
+    R firstWire=nullptr;
+    double *stats,*detail,*history,*service;
+    int step=0;
+    U64 hash=0;
+    Callback change;
+    Schedule choose;
+    FILE* fp;
+    Engine(const double *d,U64 seed,int whole,int sel,double T,double interval,double *out,
+           double *parts,double *hist,double *bySvc,Callback cb,Schedule sc,FILE *file):
+        mode(whole),rule(sel),stop(T),period(interval),clock(seed),marks(seed^0x91572),
+        external(seed^0x452343),policy(seed^0x196746),stats(out),detail(parts),history(hist),
+        service(bySvc),change(cb),choose(sc),fp(file) {
+        auto get=[&](){return *d++;};
+        n=get();s=get();k=get();m=get();g=get();a=get();l=get();lambda=get();
+        need(n>=1&&n<=50&&s>=1&&s<=20&&k<=100&&g>0&&m>0&&stop>0&&period>0,"dimensions");
+        active=lambda/.125;
+        for(int i=0;i<=s;i++)off.push_back(get());
+        for(int i=0;i<s;i++){base.push_back(get());work.push_back(get());}
+        st.resize(k);for(auto &v:st)v={get(),get(),get(),get()};
+        nodes.resize(n);
+        for(auto &v:nodes){v.g=get();v.rated=get();v.ram=get();v.disk=get();}
+        edges.resize(l);
+        for(auto &v:edges){v.g=get();v.h=get();v.rated=get();}
+        paths.resize((n+a)*n);
+        for(auto &path:paths){
+            int len=get();while(len--){int e=get();need(e>=0&&e<l,"path");path.push_back(e);}
+        }
+        users.resize(m);
+        for(auto &u:users){
+            u.g=get();u.ap=get();u.radio=get();
+            for(auto &b:u.sub)b=get();
+        }
+        x.assign(d,d+k*n); d+=k*n;
+        share.assign(d,d+s*n);
+        pinned.resize(k*n);allowed.resize(k);starts.resize(k);
+        obs.resize(3*n+2*l);stageObs.resize(2*g*k+s);
+        region=signals(g,21600);pop=signals(s,64800);geo=signals(g*s,108000);
+        point=signals(a,720);common=signals(k,43200);local=signals(g*k,21600);
+        ext=signals(g,5400);
+        for(auto &v:nodes)v.sg=signals(1,720);
+        for(auto &v:edges)v.sg=signals(1,480);
+        for(int j=0;j<n;j++)nodes[j].F=power(j);
+        for(int e=0;e<l;e++)edges[e].C=band(e);
+        offline.resize(m);
+        for(int u=0;u<m;u++) {
+            double t=clock.u()<active?0:clock.expTime(180*(1-active)/active);
+            offline[u]=t+clock.expTime(180);
+            renew(u,t);
+        }
+    }
+    int signals(int count,double mean){
+        int first=sig.size();
+        for(int i=0;i<count;i++){
+            updates.push({external.expTime(mean),int(sig.size())});
+            sig.push_back({2*external.u()-1,mean});
+        }
+        return first;
+    }
+    double y(int i)const{return sig[i].v;}
+    double power(int j){
+        auto &v=nodes[j];return v.rated*(.90-.04*y(ext+v.g)+.06*y(v.sg));
+    }
+    double band(int e){
+        auto &b=edges[e];return .94*b.rated*(.90-.02*(y(ext+b.g)+y(ext+b.h))+.06*y(b.sg));
+    }
+    void renew(int u,double t){
+        while(t<stop){
+            t+=clock.expTime(1/(.125*1.03*1.02));
+            if(t<offline[u]){if(t<stop)arr.push({t,u});return;}
+            t=offline[u]+clock.expTime(180*(1-active)/active);
+            offline[u]=t+clock.expTime(180);
+        }
+    }
+    void arrive(){
+        int u=arr.top().id;arr.pop();renew(u,double(now));
+        const auto &v=users[u];
+        if(clock.u()*1.03*1.02>(1+.03*y(region+v.g))*(1+.02*y(point+v.ap)))return;
+        double mean=0,taste[3];
+        for(int h=0;h<3;h++){
+            int b=v.sub[h];taste[h]=.5*(y(pop+b)+y(geo+v.g*s+b));mean+=taste[h]/3;
+        }
+        double z=marks.u()*3;int sel=0;
+        while(sel<2&&(z-=1+.05*(taste[sel]-mean))>0)sel++;
+        int b=v.sub[sel],r=base[b]/8;
+        int blocks=base[b]-2*r+marks.index(2*r+1)+marks.index(2*r+1);
+        double data=768.*blocks*8e-9;
+        double speed=230+950/(1+exp(-v.radio-.25*marks.normal(marks.gen)));
+        if(available.empty()){pool.emplace_back();available.push_back(&pool.back());}
+        R q=available.back();available.pop_back();
+        *q=Request{};
+        q->id=++stats[0];q->s=b;q->user=u;q->ap=v.ap;q->birth=now;q->up=now+1000*data/speed;
+        q->i=off[b];q->j=-1;q->step=step;q->data[0]=data;
+        double total=0;
+        for(int i=off[b],h=0;i<off[b+1];i++,h++){
+            int sign=marks.u()<.5+.09375*(y(common+i)+y(local+v.g*k+i))?1:-1;
+            q->sign[h]=sign;
+            q->w[h]=work[b]*blocks/base[b]*st[i].frac*(1.+sign/3.);
+            total+=q->w[h];
+            if(i+1<off[b+1])q->data[h+1]=data*st[i].width/12*(1+sign*.25);
+            hash=(hash^U64(sign+2))*1099511628211ULL;
+        }
+        hash=(hash^U64(u*32+b)^U64(double(q->up)*1e8)^U64(blocks))*1099511628211ULL;
+        stats[10]+=total;stats[11]+=data;
+        if(now<stop-60)stats[39]+=total;
+        upload.push(q);
+    }
+    void state(){
+        for(int j=0;j<n;j++){
+            auto &v=nodes[j];obs[3*j]=v.F;obs[3*j+1]=v.run.size();obs[3*j+2]=0;
+            for(R r:v.run)obs[3*j+2]+=max(0.,r->rem-double(now-r->last)*r->rate);
+        }
+        for(int e=0;e<l;e++){
+            obs[3*n+2*e]=edges[e].C;obs[3*n+2*e+1]=edges[e].run.size();
+        }
+    }
+    void deploy(bool initial=false){
+        bool changed=false;
+        if(!initial&&change){
+            Vec old=x;
+            state();
+            Vec all=obs;
+            all.insert(all.end(),stageObs.begin(),stageObs.end());
+            int act=change(double(now),step,x.data(),pinned.data(),all.data());
+            need(act>=0,"D/T callback");
+            if(!act)x=old;
+            changed=old!=x;
+            stats[24]+=act;stats[25]+=changed;
+        }
+        for(auto &v:allowed)v.clear();
+        int b=0;
+        for(int j=0;j<n;j++){
+            double ram=0,disk=0; b=0;
+            for(int i=0;i<k;i++){
+                if(i==off[b+1])b++;
+                int idx=i*n+j;
+                need(x[idx]==0||x[idx]==1,"nonbinary D");
+                need(pinned[idx]>=0,"negative reference");
+                if(mode)need(x[idx]==x[off[b]*n+j],"partial O");
+                if(x[idx])allowed[i].push_back(j);
+                if(x[idx]||pinned[idx]){
+                    ram+=st[i].ram;disk+=st[i].disk;
+                }
+            }
+            need(ram<=nodes[j].ram&&disk<=nodes[j].disk,"asset overflow");
+        }
+        for(auto &v:allowed)need(!v.empty(),"uncovered stage");
+        fill(stageObs.begin(),stageObs.end(),0);
+    }
+    void pin(R q,int delta){
+        if(!mode)pinned[q->i*n+q->j]+=delta;
+        else for(int i=off[q->s];i<off[q->s+1];i++)pinned[i*n+q->j]+=delta;
+    }
+    void advance(R q,bool cpu){
+        double dt=double(now-q->last),give=q->rate*dt;
+        if(q->end==now){
+            stats[29]=max(stats[29],abs(give-q->rem)/(1e-12+1e-10*q->rem));
+            give=q->rem;
+        }
+        need(give<=q->rem+1.e-12+q->rem*1e-10,"progress");
+        if(cpu){
+            q->cshare+=dt*(1-q->rate/q->peak);stats[12]+=give;
+            detail[q->j]+=give;
+        }else{
+            (q->origin>=n?q->ishare:q->xshare)+=dt*(1-q->rate/q->peak);
+            stats[13]+=give;
+            for(int e:*q->path)detail[2*n+e]+=give;
+        }
+        q->rem-=give;q->last=now;
+    }
+    void cpu(int j){
+        auto &v=nodes[j];v.next=INF;v.first=nullptr;
+        if(v.run.empty())return;
+        double total=0;
+        for(R q:v.run){
+            advance(q,true);
+            need(q->rem>0,"simultaneous CPU finish");
+            q->rate=sqrt(q->rem);total+=q->rate;
+        }
+        double sum=0;
+        for(R q:v.run){
+            q->peak=v.F;q->rate*=v.F/total;
+            q->end=now+q->rem/q->rate;
+            sum+=q->rate;
+            if(q->end<v.next){v.next=q->end;v.first=q;}
+        }
+        stats[19]=max(stats[19],abs(sum/v.F-1));
+        stats[16]++;
+    }
+    static void erase(Active &v,R q){
+        auto it=find(v.begin(),v.end(),q);need(it!=v.end(),"missing activity");*it=v.back();v.pop_back();
+    }
+    void cpuStart(R q){
+        int h=q->i-off[q->s];
+        q->start=q->last=now;q->rem=q->w[h];q->rate=0;q->peak=1;q->end=INF;
+        nodes[q->j].run.push_back(q);cpu(q->j);stats[14]++;
+    }
+    Active affected;
+    List touched;
+    void collect(R root){
+        if(find(affected.begin(),affected.end(),root)!=affected.end())return;
+        auto start=affected.size();affected.push_back(root);
+        for(auto i=start;i<affected.size();i++)for(int e:*affected[i]->path){
+            if(find(touched.begin(),touched.end(),e)!=touched.end())continue;
+            touched.push_back(e);
+            for(R q:edges[e].run)if(find(affected.begin(),affected.end(),q)==affected.end())affected.push_back(q);
+        }
+    }
+    void refresh(){
+        if(!affected.empty()){
+            stats[17]++;
+            for(R q:affected){
+                advance(q,false);
+                need(q->rem>0,"wire residual");
+                q->peak=INF;
+                for(int e:*q->path)q->peak=min(q->peak,edges[e].C);
+                q->rate=q->peak;
+            }
+            bool bottleneck=false;
+            if(affected.size()>1)for(int e:touched){
+                double sum=0;
+                for(R q:edges[e].run)sum+=q->rate;
+                if(sum>edges[e].C)bottleneck=true;
+            }
+            if(bottleneck){
+                Vec w,c,rates;vector<List> adj;
+                for(auto q:affected)w.push_back(q->rem);
+                for(int e:touched)if(!edges[e].run.empty()){
+                    c.push_back(edges[e].C);adj.emplace_back();
+                    for(auto q:edges[e].run)
+                        adj.back().push_back(find(affected.begin(),affected.end(),q)-affected.begin());
+                }
+                double gap;
+                stats[18]+=allocate(w,adj,c,rates,gap);
+                stats[20]=max(stats[20],gap);
+                for(size_t i=0;i<affected.size();i++)affected[i]->rate=rates[i];
+                for(int e:touched){
+                    double sum=0;
+                    for(auto q:edges[e].run)sum+=q->rate;
+                    stats[21]=max(stats[21],sum/edges[e].C-1);
+                }
+            }
+            for(R q:affected)q->end=now+q->rem/q->rate;
+        }
+        affected.clear();touched.clear();
+        firstWire=nullptr;nextWire=INF;
+        for(auto q:wire)if(q->end<nextWire){nextWire=q->end;firstWire=q;}
+    }
+    void wireStart(R q){
+        auto &path=paths[q->origin*n+q->j];
+        q->start=q->last=now;q->end=INF;q->peak=1;q->rate=0;
+        q->path=&path;
+        q->rem=q->data[q->i-off[q->s]];
+        stats[15]++;stats[22]+=q->rem*path.size();
+        if(q->origin<n){stats[23]+=q->rem;stats[33]++;}
+        wire.push_back(q);for(int e:path)edges[e].run.push_back(q);
+        collect(q);refresh();
+    }
+    double linkCost(int u,int j,double d,double crowd)const{
+        if(u==j)return 0;
+        double secs=0;
+        for(int e:paths[u*n+j])secs=max(secs,(1+crowd*edges[e].run.size())/edges[e].C);
+        return d*secs;
+    }
+    // Dynamic program over every legal suffix. Its recommendation expires at the
+    // next stage. Prices use only the current snapshot, never a later arrival.
+    int suffix(R q){
+        int lo=off[q->s],end=off[q->s+1];
+        double load[50]={},cnt[50]={};
+        for(int j=0;j<n;j++){
+            for(R b:nodes[j].run){
+                double rem=max(0.,b->rem-double(now-b->last)*b->rate);
+                load[j]+=rem;
+                for(int z=b->i+1;z<off[b->s+1]&&(mode||x[z*n+j]);z++)
+                    load[j]+=(mode?1.:.65)*b->w[z-off[b->s]];
+                cnt[j]++;
+            }
+        }
+        for(auto b:wire){
+            load[b->j]+=b->w[b->i-off[b->s]];
+            for(int z=b->i+1;z<off[b->s+1]&&(mode||x[z*n+b->j]);z++)
+                load[b->j]+=(mode?1.:.65)*b->w[z-off[b->s]];
+            cnt[b->j]++;
+        }
+        double alpha=rule==6?1.:rule==7?.6:1.35;
+        double tail[2][50];
+        for(int z=end-1;z>=q->i;--z){
+            int h=z-lo;
+            for(int j:allowed[z]){
+                double F=nodes[j].F;
+                double c=q->w[h]/F;
+                double extra=alpha*min(load[j]/F,sqrt(max(0.,load[j]*cnt[j]*q->w[h]))/F);
+                if(z==q->i)extra=alpha*load[j]/F;
+                double value=0;
+                if(z+1<end){
+                    value=INF;
+                    for(int b:allowed[z+1]){
+                        if(mode&&b!=j)continue;
+                        double t=linkCost(j,b,q->data[h+1],.7)+tail[1-(z&1)][b];
+                        value=min(value,t);
+                    }
+                }
+                tail[z&1][j]=c+value+((z==q->i)?extra:(mode?0.:.20*extra));
+            }
+        }
+        double best=INF;int choice=-1;
+        for(int j:allowed[q->i]){
+            double d=linkCost(q->origin,j,q->data[q->i-lo],.7);
+            double t=d+tail[q->i&1][j]-alpha*min(load[j]/nodes[j].F,.7*d);
+            if(t<best){best=t;choice=j;}
+        }
+        return choice;
+    }
+    int pick(R q){
+        int i=q->i,h=i-off[q->s],end=off[q->s+1],u=q->origin;
+        const auto &cand=allowed[i];
+        if(choose){
+            state();double attrs[13]={double(q->s),double(q->user),double(q->id)};
+            copy_n(q->w,5,attrs+3);copy_n(q->data,5,attrs+8);
+            int j=choose(double(now),i,u,mode,attrs,x.data(),pinned.data(),obs.data());
+            need(j>=0&&j<n&&x[i*n+j],"S illegal");return j;
+        }
+        if(cand.size()==1)return cand[0];
+        if(rule>=6)return suffix(q);
+        if(rule==0){
+            double z=policy.u();
+            for(int j:cand)if((z-=share[q->s*n+j])<=0)return j;
+            return cand.back();
+        }
+        double all=accumulate(q->w+h,q->w+h+end-i,0.);
+        double best=INF;int ans=-1;
+        for(int j:cand){
+            auto &v=nodes[j];
+            double d=linkCost(u,j,q->data[h],rule==1?0:rule==3?.85:.55);
+            double workHere=q->w[h];
+            if(mode||rule==1)workHere=all;
+            else if(rule!=3){
+                for(int z=i+1;z<end&&x[z*n+j];z++)workHere+=q->w[h+z-i];
+            }
+            double queue=0,sq=0;
+            if(rule>1)for(R a:v.run){
+                double rem=max(0.,a->rem-double(now-a->last)*a->rate);
+                int length=off[a->s+1]-a->i;
+                if(mode)rem+=accumulate(a->w+a->i-off[a->s]+1,a->w+a->i-off[a->s]+length,0.);
+                queue+=rem;sq+=sqrt(rem*q->w[h]);
+            }
+            double pressure=0;
+            if(rule>1)for(R a:edges[paths[n*n+j].back()].run)
+                pressure+=a->w[a->i-off[a->s]];
+            double extra=max(0.,queue-d*v.F);
+            double loss=rule==2?extra:rule==3?sq:rule==4?.55*extra+.45*sq+.55*pressure:extra+.9*pressure;
+            double value=d+(workHere+loss)/v.F;
+            if(!mode&&workHere<all){
+                int z=i+1;
+                if(rule!=3)while(z<end&&x[z*n+j])z++;
+                if(z<end){
+                    double f=INF,wt=q->w[h+z-i];
+                    for(int b:allowed[z])f=min(f,linkCost(j,b,q->data[h+z-i],.3)+wt*(1+.35*nodes[b].run.size())/nodes[b].F);
+                    value+=f+max(0.,all-workHere-wt)/135;
+                }
+            }
+            if(value<best){best=value;ans=j;}
+        }
+        return ans;
+    }
+    void schedule(R q){
+        int h=q->i-off[q->s];
+        q->origin=h?q->j:n+q->ap;
+        if(h==0){
+            int g0=users[q->user].g;
+            for(int z=q->i;z<off[q->s+1];z++){
+                stageObs[g0*k+z]++;
+                stageObs[g*k+g0*k+z]+=q->sign[z-q->i];
+            }
+            stageObs[2*g*k+q->s]++;
+        }
+        if(!mode||h==0){
+            q->j=pick(q);pin(q,1);stats[26]++;
+        }
+        q->dest[h]=q->j;
+        if(q->origin==q->j)cpuStart(q);else wireStart(q);
+    }
+    void finish(R q){
+        stats[1]++;
+        double t=double(now-q->birth),up=double(q->up-q->birth);
+        stats[2]+=t;stats[3]+=up;stats[4]+=q->ing;stats[5]+=q->cpu;stats[6]+=q->inter;
+        stats[7]+=q->cshare;stats[8]+=q->ishare;stats[9]+=q->xshare;
+        stats[27]=max(stats[27],abs(t-up-q->ing-q->cpu-q->inter));
+        stats[31]=max(stats[31],t);
+        double total=0,logic=0,cross=0,hop=0;unsigned route=0,mask=0;
+        int len=off[q->s+1]-off[q->s];
+        for(int h=0;h<len;h++){
+            total+=q->w[h];route|=unsigned(q->dest[h])<<(6*h);mask|=(q->sign[h]>0)<<h;
+            if(h){logic+=q->data[h];if(q->dest[h]!=q->dest[h-1])cross+=q->data[h];}
+            hop+=q->data[h]*paths[(h?q->dest[h-1]:n+q->ap)*n+q->dest[h]].size();
+        }
+        stats[32]+=logic;
+        double *p=service+q->s*10;
+        p[0]++;p[1]+=t;p[2]+=q->cpu;p[3]+=q->ing;p[4]+=q->inter;p[5]+=logic;p[6]+=cross;
+        p[7]+=total;p[8]+=q->cshare;p[9]+=up;
+        if(fp){
+            Tape row{q->id,double(q->birth),t,up,q->ing,q->cpu,q->inter,total,q->data[0],
+                     logic,cross,hop,unsigned(q->user),unsigned(q->s),route,mask};
+            need(fwrite(&row,sizeof(row),1,fp)==1,"raw output");
+        }
+        available.push_back(q);
+    }
+    void excess(int j){
+        double dt=max(0.,min(now,Time(stop))-startsNode[j]);
+        for(int t=60;t<=192;t++)stats[40+t-60]+=dt*max(0.,nodes[j].F-t);
+    }
+    void perturb(){
+        auto ev=updates.top();updates.pop();int v=ev.id;
+        sig[v].v=2*external.u()-1;
+        updates.push({now+external.expTime(sig[v].mean),v});
+        if(v<ext)return;
+        int regionId=v<ext+g?v-ext:-1;
+        for(int j=0;j<n;j++)if(nodes[j].sg==v||nodes[j].g==regionId){
+            excess(j);
+            auto &z=nodes[j];detail[n+j]+=double(now-startsNode[j])*z.F;startsNode[j]=now;
+            z.F=power(j);cpu(j);
+        }
+        for(int e=0;e<l;e++){
+            auto &z=edges[e];
+            if(z.sg!=v&&z.g!=regionId&&z.h!=regionId)continue;
+            detail[2*n+l+e]+=double(now-startsEdge[e])*z.C;startsEdge[e]=now;
+            z.C=band(e);for(R q:z.run)collect(q);
+        }
+        if(!affected.empty())refresh();
+    }
+    vector<Time> startsNode,startsEdge;
+    void run(){
+        deploy(true);
+        startsNode.resize(n);startsEdge.resize(l);
+        Time boundary=min(period,stop);
+        long double area=0,previous=0;
+        Active ready;
+        vector<int> dirty;
+        while(now<stop||stats[0]>stats[1]){
+            Time next=min({boundary,nextWire,updates.top().t,upload.empty()?Time(INF):upload.top()->up,
+                           arr.empty()?Time(INF):arr.top().t});
+            int j0=-1;
+            for(int j=0;j<n;j++)if(nodes[j].next<next){next=nodes[j].next;j0=j;}
+            need(next>=now&&next<INF,"event order");
+            area+=(next-now)*(stats[0]-stats[1]);
+            now=next;stats[30]++;
+            if(j0>=0||nextWire==now||boundary==now||updates.top().t==now){
+                if(nextWire==now){
+                    for(R q:wire)if(q->end==now){collect(q);ready.push_back(q);}
+                    for(R q:ready){
+                        advance(q,false);
+                        (q->origin>=n?q->ing:q->inter)+=double(now-q->start);
+                        erase(wire,q);erase(affected,q);
+                        for(int e:*q->path)erase(edges[e].run,q);
+                        q->path=nullptr;q->received=true;
+                    }
+                    refresh();
+                }
+                for(int j=0;j<n;j++)if(nodes[j].next==now){
+                    auto &v=nodes[j];dirty.push_back(j);
+                    for(size_t h=0;h<v.run.size();){
+                        R q=v.run[h];
+                        if(q->end!=now){h++;continue;}
+                        v.run[h]=v.run.back();v.run.pop_back();advance(q,true);
+                        q->cpu+=double(now-q->start);
+                        bool done=q->i+1==off[q->s+1];
+                        if(!mode||done)pin(q,-1);
+                        q->i++;
+                        if(done)finish(q);else ready.push_back(q);
+                    }
+                }
+                for(int j:dirty)cpu(j);
+                dirty.clear();
+            }
+            while(updates.top().t==now)perturb();
+            if(boundary==now){
+                auto rec=history+step*7;
+                rec[0]=double(now);rec[1]=stats[0];rec[2]=stats[1];rec[3]=double(area-previous);
+                rec[4]=accumulate(pinned.begin(),pinned.end(),0.);
+                for(auto &v:nodes)for(auto q:v.run)rec[5]+=q->rem-double(now-q->last)*q->rate;
+                for(auto q:wire)rec[6]+=q->rem-double(now-q->last)*q->rate;
+                previous=area;
+                if(now<stop){
+                    ++step;deploy();boundary=min(stop,(step+1)*period);
+                }else boundary=INF;
+            }
+            while(!arr.empty()&&arr.top().t==now)arrive();
+            while(!upload.empty()&&upload.top()->up==now){ready.push_back(upload.top());upload.pop();}
+            if(ready.size()>1)sort(ready.begin(),ready.end(),[](R a,R b){return a->id<b->id;});
+            for(R q:ready){
+                if(q->received){
+                    q->received=false;
+                    // Wire arrivals start computation without invoking S twice.
+                    cpuStart(q);
+                }else schedule(q);
+            }
+            ready.clear();
+            stats[34]=max(stats[34],stats[0]-stats[1]);
+        }
+        need(accumulate(pinned.begin(),pinned.end(),0.)==0,"unreleased replica");
+        stats[28]=double(now);stats[35]=double(area);stats[36]=double(area-previous);
+        stats[37]=unsigned(hash);stats[38]=unsigned(hash>>32);
+        for(int j=0;j<n;j++){excess(j);detail[n+j]+=double(now-startsNode[j])*nodes[j].F;}
+        for(int e=0;e<l;e++)detail[2*n+l+e]+=double(now-startsEdge[e])*edges[e].C;
+    }
+};
+}
+API int run221(const double *data,uint64_t seed,int whole,int sel,double stop,double period,
+               double *out,double *usage,double *history,double *service,edge221::Callback cb,
+               edge221::Schedule sc,const char* file,char* err){
+    FILE* f=nullptr;
+    try{
+        if(file&&*file){f=fopen(file,"wb");need(f,"raw open");}
+        edge221::Engine eng(data,seed,whole,sel,stop,period,out,usage,history,service,cb,sc,f);
+        eng.run();
+        if(f){int status=fclose(f);f=nullptr;need(status==0,"raw flush");}
+        return 0;
+    }catch(const exception &ex){
+        if(f)fclose(f);snprintf(err,255,"%s",ex.what());return -1;
+    }
+}

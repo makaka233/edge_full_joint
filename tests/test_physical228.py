@@ -10,6 +10,18 @@ from simulation.build228 import ROOT
 
 
 class Test228(unittest.TestCase):
+    def test_blind_forecast(self):
+        from comparison.ranking228 import forecast
+        w=generate(909)
+        old=forecast(w)
+        w.intervals[:]=0
+        w.logits[:]=np.inf
+        w.members[:,2]=np.nan
+        trial=forecast(w)
+        for key in ('intervals','logits','members'):
+            np.testing.assert_array_equal(getattr(old,key),getattr(trial,key))
+            self.assertFalse(np.array_equal(getattr(old,key),getattr(w,key)))
+
     def test_wire_monotone(self):
         from ctypes import c_double,c_int
         fn=native().transfer228

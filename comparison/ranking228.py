@@ -129,7 +129,11 @@ def fit(p,out,workers,count):
             Z=X[:,:n]
             coef=np.linalg.solve(Z.T@Z+len(y)*.25*np.eye(n),Z.T@y.ravel())/std[:n]
             results[name+key]=coef.tolist()
-    results.update(manifest=spec,label_count=count)
+    timings={name:sum(batch[j][i][1]*batch[j][i][2] for j in range(count))/
+              sum(batch[j][i][2] for j in range(count)) for i,name in enumerate(DIRECT)}
+    results.update(manifest=spec,label_count=count,direct_ms=timings,
+                   best_direct=min(DIRECT[4:],key=timings.get),
+                   best_whole=min(DIRECT[:4],key=timings.get))
     for name,method in [('parts','fillbalance'),('single','wholebalance')]:
         stats={}
         for i in range(6,12):
@@ -178,6 +182,25 @@ def mutate(w,x,r,whole,portfolio):
         trial=expand(w,trial,whole,r.choice(['joint','balance','network','fit']),
                      weights=np.exp(.4*r.normal(size=len(ind))))
     return trial
+
+
+
+def forecast(w):
+    from copy import copy
+    prior=copy(w)
+    # Redraw activity-source propensities, renewal means and radio quality.
+    # Only deployment-time geometry, contracts and content descriptions transfer.
+    r=np.random.default_rng([w.seed,711])
+    s=w.s
+    prior.logits=(.65*r.normal(size=(1,s,6))+.65*r.normal(size=(w.groups,s,1))
+                  +.55*r.normal(size=(w.groups,s,6)))
+    size=w.groups+w.g
+    prior.intervals=np.concatenate([r.uniform(8,36,w.g*s)*3600,
+       r.uniform(6,24,w.na*s*6)*3600,r.uniform(120,600,size),
+       r.uniform(8,36,size)*3600,r.uniform(8,36,w.groups*s)*3600])
+    prior.members=w.members.copy()
+    prior.members[:,2]=.55*r.normal(size=w.na)[w.ap]+.50*r.normal(size=w.m)
+    return prior
 
 
 def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
@@ -233,12 +256,13 @@ def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
     log={'cpu':decision,'generated':len(records),'initial':initial,'scheduler':scheduler,
          'top_rule':base[2],'trials':[]}
     picked=ranked[0]
+    prior=forecast(w)
     for i,rec in enumerate(shortlist[:trial_count]):
         prefix=path/(arm+'-forecast'+str(i))
         np.save(prefix.with_suffix('.npy'),rec[3])
         before=time.process_time()
         # Randomness independent of the real evaluation. Same noise in both arms.
-        z=simulate(w,rec[3],trial_seconds,whole=whole,scheduler=scheduler,
+        z=simulate(prior,rec[3],trial_seconds,whole=whole,scheduler=scheduler,
                    seed=w.seed*101+12,raw=prefix.with_suffix('.bin'))
         z.update(cpu=time.process_time()-before,source=rec[2],estimate=rec[0])
         log['trials'].append(z)

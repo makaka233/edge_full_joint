@@ -63,6 +63,41 @@ def aggregate(rows):
     return z
 
 
+
+def distribution(worlds,rows):
+    # Light = model and working set fit in 8 GiB and all assets fit in 64GB,
+    # and nominal whole work at 150 units/s fits within 150ms in isolation.
+    all_rows=[]
+    for w,z in zip(worlds,rows):
+        svc=np.asarray(z['by_service'])
+        size=np.asarray(w['size'])
+        light=(size[:,0]<=8*2**30)&(size[:,1]<=64*10**9)&(np.asarray(w['work'])<=22.5)
+        matrix=np.column_stack((np.ones(len(light)),np.diff(w['off']),svc[:,0],svc[:,7],size,
+                                svc[:,5],svc[:,1],svc[:,6],svc[:,4]))
+        all_rows.append([matrix[light].sum(0),matrix.sum(0)])
+    part,total=np.sum(all_rows,axis=0)
+    return dict(zip('services stages q reference_work ram disk logical delay cross inter'.split(),
+                    np.column_stack((part,total,part/np.maximum(total,1e-12))).tolist()))
+
+
+def contribution(data,worlds):
+    z={}
+    for m,rows in data.items():
+        if m=='jointsearch':continue
+        total=0
+        by_kind=np.zeros((20,5))
+        for sys,a,b in zip(worlds,rows,data['jointsearch']):
+            x=np.asarray(a['by_service'])
+            y=np.asarray(b['by_service'])
+            assert np.array_equal(x[:,0],y[:,0])
+            diff=x[:,1:5]-y[:,1:5]
+            assert np.allclose(diff[:,0],diff[:,1:].sum(1),atol=1.e-6)
+            total+=a['q']
+            by_kind[sys['kind']]+=np.column_stack((x[:,0],diff))
+        z[m]=dict(q=total,kind_count_net_cpu_ingress_inter=by_kind.tolist())
+    return z
+
+
 def report(tag,deep=True):
     folder=ROOT/tag
     spec=read(folder/'manifest.json')
@@ -98,6 +133,9 @@ def report(tag,deep=True):
                     sum(t['q'] for t in trials),sum(t['cpu'] for t in trials),
                     sum(t['wire_solves'] for t in trials)])
         assert len(exo)==1
+    if all(m in budgets for m in ('portfolio','jointsearch')):
+        for b,c in zip(budgets['portfolio'],budgets['jointsearch']):
+            assert b[2:4]==c[2:4]
     for m,rows in data.items():
         a=summary[m]=aggregate(rows)
         print(m,int(a['q']),*(round(a[k+'MS'],3) for k in 'delay upload ingress compute inter'.split()),
@@ -114,14 +152,15 @@ def report(tag,deep=True):
                 winning_request_share=sum(z['q'] for z,d in zip(data[m],delta) if d>0)/summary[m]['q'])
     scope={key:np.percentile([w[key] for w in worlds],[0,25,50,75,100],axis=0).tolist()
            for key in ('fit','partial','no_full','conflict','rho','copies','rps','n','s','k')}
-    result=dict(manifest=spec,summary=summary,pairs=pairs,deep=deep,scope=scope,
+    result=dict(light={m:distribution(worlds,r) for m,r in data.items()},manifest=spec,summary=summary,pairs=pairs,deep=deep,scope=scope,
         budget={m:np.sum(b,axis=0).tolist() for m,b in budgets.items()})
     if 'jointsearch' in methods:
+        result['services']=contribution(data,worlds)
         h=summary['jointsearch']
         result['necessary']={'latency':200<=h['delayMS']<=400,'wired':.15<=h['wired']<=.40}
-        for m in ['entire','wholebalance','portfolio','fillbalance']:
-            if m not in pairs:continue
-            result['necessary'][m]=pairs[m]['relative']>=.2 if m in ('entire','wholebalance') else (
+        for m in methods:
+            if m in ('jointsearch','summary','jointsearchzero','portfoliozero'):continue
+            result['necessary'][m]=pairs[m]['relative']>=.2 if m=='entire' or m.startswith('whole') else (
                     pairs[m]['relative']>=.15 and pairs[m]['ms']>=30)
     out=folder/('audit.json' if deep else 'inventory.json')
     with out.open('x') as f:json.dump(result,f,allow_nan=False)

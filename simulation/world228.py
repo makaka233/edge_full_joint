@@ -63,9 +63,9 @@ def fleet(r,w):
         for indexed,idx,k in [(True,order[:w.h],w.kr),(False,order[w.h:],w.scope-w.kr)]:
             idx=idx[np.argsort(-(.65*x[idx]+.55*rm[idx]+.35*rd[idx]))]
             primary=idx[:k]
-            ram[idx]=np.maximum(ram[idx],2 if indexed else 0)
-            ram[primary]=np.maximum(ram[primary],4 if indexed else 1)
-            disk[idx]=np.maximum(disk[idx],1 if indexed else 0)
+            ram[idx]=np.maximum(ram[idx],(3 if w.installed=='coverage' else 2) if indexed else 0)
+            ram[primary]=np.maximum(ram[primary],4 if indexed else (2 if w.installed=='coverage' else 1))
+            disk[idx]=np.maximum(disk[idx],(2 if w.installed=='coverage' else 1) if indexed else 0)
             if indexed:disk[primary]=np.maximum(disk[primary],2)
     ram[order[-1]]=0
     w.capacity=np.column_stack((np.array([8,12,16,24,32,48])[ram]*2**30,

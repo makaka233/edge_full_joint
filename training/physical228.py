@@ -178,7 +178,9 @@ def main(argv):
     parser.add_argument('--inventory',action='store_true')
     parser.add_argument('--separate',action='store_true')
     parser.add_argument('--installed',action='store_true')
+    parser.add_argument('--coverage',action='store_true')
     a=parser.parse_args(argv)
+    if a.coverage:a.installed='coverage'
     if a.audit or a.inventory:
         from comparison.report228 import report
         report(a.tag,a.audit)

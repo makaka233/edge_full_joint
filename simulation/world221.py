@@ -6,6 +6,15 @@ from scipy.special import ndtr, expit
 from scipy.spatial.distance import cdist
 from scipy.sparse.csgraph import minimum_spanning_tree, shortest_path
 
+# REBUILD220 §4.3.  Contract identifiers are independent of service numbering.
+CONTRACTS = (
+    'partition', 'keypoint', 'boundary', 'dense_attribute', 'local_anomaly', 'count',
+    'classify', 'unmix', 'align', 'complete', 'multiscale_consistency', 'relation_graph',
+    'rank_neighbors', 'prototype', 'duplicate', 'correspondence', 'constrained_match',
+    'reference_difference', 'evidence_fusion', 'vote', 'stitch', 'distribution_shift',
+    'confidence_calibration', 'conflict_detection',
+)
+
 
 def strata(r, n):
     return (np.arange(n)+r.random(n))/n
@@ -36,6 +45,7 @@ def catalogue(r, w):
     s = w.s
     kr = s//2 + (s%2)*r.integers(2)
     w.kind = r.permutation(np.r_[r.choice(12,s-kr,False), 12+r.choice(12,kr,False)])
+    w.contract = tuple(CONTRACTS[i] for i in w.kind)
     w.ref = w.kind >= 12
     w.z = np.zeros(s)
     for mask in [w.ref, ~w.ref]:
@@ -45,16 +55,21 @@ def catalogue(r, w):
     w.models = 1+.8*w.ref+1.2*w.z+.2*r.random(s)
     w.items = w.ref*(16+10*w.z+4*r.random(s))
     w.off = [0]
+    w.operations = []
     rows = []
     for a, kind in enumerate(w.kind):
         widths = [r.integers(8,17)]
-        for lo, hi in [(7,12),(12,17),(9,15)]:
+        w.operations.append('encode')
+        for op,(lo, hi) in zip(('local','context','refine'),[(7,12),(12,17),(9,15)]):
             if r.random() < .45:
                 widths.append(r.integers(lo,hi+1))
+                w.operations.append(op)
+        w.operations.append(w.contract[a])
         k = len(widths)+1
         v = np.zeros(k)
         v[-1] = w.items[a]
         if kind >= 18:
+            w.operations[-2] += '+first_reference'
             mix = r.uniform(1,2,2)
             v[-2:] = w.items[a]*mix/mix.sum()
         h = r.uniform(.8,1.2,k)

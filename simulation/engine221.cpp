@@ -202,6 +202,18 @@ struct Engine {
         for(int e=0;e<l;e++){
             obs[3*n+2*e]=edges[e].C;obs[3*n+2*e+1]=edges[e].run.size();
         }
+        obs.resize(3*n+2*l);
+        auto pos=obs.size();obs.push_back(0.);
+        auto expose=[&](R q,int transferring){
+            obs[pos]++;
+            obs.insert(obs.end(),{double(q->id),double(q->user),double(q->s),double(q->i),
+                        double(q->origin),double(q->j),double(transferring),double(now-q->birth),
+                        max(0.,q->rem-double(now-q->last)*q->rate),q->rate});
+            obs.insert(obs.end(),q->w,q->w+5);
+            obs.insert(obs.end(),q->data,q->data+5);
+        };
+        for(auto &v:nodes)for(R q:v.run)expose(q,0);
+        for(R q:wire)expose(q,1);
     }
     void deploy(bool initial=false){
         bool changed=false;
@@ -371,7 +383,7 @@ struct Engine {
                 load[b->j]+=(mode?1.:.65)*b->w[z-off[b->s]];
             cnt[b->j]++;
         }
-        double alpha=rule==6?1.:rule==7?.6:1.35;
+        double alpha=rule==6?1.:rule==7?.6:rule==8?1.35:rule==9?2.:3.;
         double tail[2][50];
         for(int z=end-1;z>=q->i;--z){
             int h=z-lo;

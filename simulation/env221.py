@@ -63,6 +63,8 @@ def simulate(w,x,seconds,*,seed,whole=False,scheduler=4,share=None,control=None,
     check(w,x,whole)
     if not np.isfinite([seconds,period]).all() or seconds<=0 or period<=0:
         raise ValueError('clock')
+    if not callable(scheduler) and scheduler not in range(11):
+        raise ValueError('unknown scheduler')
     n,l,k=w.n,len(w.edges),w.k
     if share is None:
         share=x[w.off[:-1]]*w.rated
@@ -81,10 +83,14 @@ def simulate(w,x,seconds,*,seed,whole=False,scheduler=4,share=None,control=None,
     def view(p,shape):
         return np.ctypeslib.as_array(p,shape=shape).copy()
     def state(p,extended=False):
-        z=view(p,(3*n+2*l+(2*w.g*k+w.s if extended else 0),))
+        pos=3*n+2*l
+        live=int(p[pos])
+        tail=pos+1+20*live
+        z=view(p,(tail+(2*w.g*k+w.s if extended else 0),))
         obs=dict(node=z[:3*n].reshape(n,3),wire=z[3*n:3*n+2*l].reshape(l,2))
+        obs['live']=z[pos+1:tail].reshape(live,20)
         if extended:
-            obs.update(marks=z[3*n+2*l:-w.s].reshape(2,w.g,k),calls=z[-w.s:])
+            obs.update(marks=z[tail:-w.s].reshape(2,w.g,k),calls=z[-w.s:])
         return obs
     def act(t,step,mat,ref,obs):
         try:

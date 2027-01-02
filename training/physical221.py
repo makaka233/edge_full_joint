@@ -11,6 +11,25 @@ import sys
 from simulation.build221 import ROOT, LIB, build
 
 
+def recorded(w,record,seconds,method):
+    """Forensic playback only, never generate a new policy from hindsight."""
+    import numpy as np
+    def decode(bits):
+        return np.unpackbits(np.frombuffer(bytes.fromhex(bits),dtype=np.uint8))[:w.k*w.n].reshape(w.k,w.n)
+    if (record['physical'],record['seed'],record['method'],record['variant'])!=(
+            seconds,w.seed,method,getattr(w,'variant','base')):
+        raise ValueError('different run')
+    initial=decode(record['deployment'])
+    ledger=record['extra'].get('ledger',[])
+    if ledger and not np.array_equal(initial,decode(ledger[0]['deployment'])):
+        raise ValueError('ledger mismatch')
+    def follow(t,i,old,pins,obs):
+        return decode(ledger[i]['deployment'])
+    if len(ledger)>1 and len(ledger)!=len(record['history']):
+        raise ValueError('incomplete replay')
+    return initial,follow if len(ledger)>1 else None
+
+
 def one(task):
     import numpy as np
     from simulation.env221 import simulate, RAW
@@ -39,8 +58,29 @@ def one(task):
         x=base
         cb=None
         extra={}
-        if label=='G':
+        if a.recorded:
+            origin=json.loads((ROOT/f"{a.recorded}_{seed}_{name.replace(':','-')}.json").read_text())
+            if origin['scheduler']==0:
+                raise ValueError('static shares require the original policy')
+            x,cb=recorded(w,origin,a.seconds,name)
+            scheduler=origin['scheduler']
+            extra={'reproduction_only':a.recorded}
+        elif getattr(a,'replay',None):
+            # Fixed initial matrices only. Never replay one contender's policy
+            # or matrix as another contender, and never pass future scores.
+            replay=json.loads((ROOT/f'{a.replay}_{seed}_{method}-8.json').read_text())
+            if replay['variant']!=a.variant or replay['seed']!=seed or replay['method']!=method+':8':
+                raise ValueError('unpaired replay')
+            x=np.unpackbits(np.frombuffer(bytes.fromhex(replay['deployment']),dtype=np.uint8))[:w.k*w.n].reshape(w.k,w.n)
+            extra={'source':a.replay,'ledger':replay['extra'].get('ledger',[])}
+        elif label=='G':
             scheduler=0
+        elif name=='Ocertified':
+            from comparison.routing221 import dispatch
+            x=expand(w,base,True,'balance')
+            shares,cpu,net=dispatch(w,x)
+            scheduler=0
+            extra={'mean_cpu_bound':max(cpu),'mean_wire_bound':max(net)}
         elif label in ['P','H','search','adaptive','full','jointMove','restart','ensemble']:
             from comparison.joint221 import design
             x,cb,extra=design(w,base,label,mode,a)
@@ -62,14 +102,19 @@ def one(task):
         del chunk
         if not (q==res['q'] and delay.min()>0):
             raise ArithmeticError('request ids')
+        if a.recorded:
+            original=np.load(ROOT/f"{a.recorded}_{seed}_{name.replace(':','-')}.npy",mmap_mode='r')
+            if len(delay)!=len(original) or any(not np.array_equal(delay[i:i+500000],original[i:i+500000])
+                                                for i in range(0,q,500000)):
+                raise ArithmeticError('different recorded trajectory')
         if a.full:
             np.save(file.with_suffix('.trace.npy'),raw)
         del raw
         tmp.unlink()
         if results:
             last=results[0]
-            for field in ('q','hash_lo','hash_hi','demand','upload'):
-                if not np.isclose(last[field],res[field],rtol=1e-11):
+            for field in ('q','hash_lo','hash_hi','demand','upload','input','logical'):
+                if not np.isclose(last[field],res[field],rtol=1e-11,atol=0):
                     raise ArithmeticError('exogenous mismatch')
         res.update(method=name,seed=seed,n=w.n,s=w.s,k=w.k,m=w.m,variant=a.variant,
                    physical=a.seconds,call_rate=w.rate,design_s=elapsed,scheduler=scheduler,
@@ -97,9 +142,13 @@ def main(argv=None):
     p.add_argument('--variant',default='base')
     p.add_argument('--budget',type=float,default=.5)
     p.add_argument('--model',default='FitR')
+    group=p.add_mutually_exclusive_group()
+    group.add_argument('--replay',default=None)
+    group.add_argument('--recorded',default=None)
     a=p.parse_args(argv)
     if a.build:build()
-    if not a.tag.isalnum() or not all(x.replace(':','').isalnum() for x in a.methods.split(',')):
+    if not all(t.isalnum() for t in [a.tag,a.model,a.replay or 'x',a.recorded or 'x']) or not all(
+            x.replace(':','').isalnum() for x in a.methods.split(',')):
         p.error('alphanumeric tags and method names required')
     for k in ['OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS']:os.environ[k]='1'
     start=time.monotonic()

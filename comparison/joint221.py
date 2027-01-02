@@ -164,6 +164,7 @@ def design(w,base,label,whole,a):
         def consider(x):
             try:check(w,x,whole,pins)
             except ValueError:return
+            x=np.asarray(x,dtype=np.int8)
             key=np.packbits(x).tobytes()
             if key in scored:return
             v,p=describe(w,x,ob)
@@ -173,7 +174,8 @@ def design(w,base,label,whole,a):
         trial=0
         while True:
             spent=time.perf_counter()-t0
-            if scored and (spent>=budget or time.process_time()-cpu>=budget):
+            # Reserve finalization time on the same clock for both selectors.
+            if scored and (spent>=.90*budget or time.process_time()-cpu>=.90*budget):
                 break
             if trial<len(order):
                 try:
@@ -211,7 +213,8 @@ def design(w,base,label,whole,a):
             if label=='ensemble' and trial>=len(order):break
         best,mat=min(scored.values(),key=lambda pair:pair[0])
         log.append(dict(wall=time.perf_counter()-t0,cpu=time.process_time()-cpu,limit=budget,
-                        proposed=trial,scored=len(scored),best=best,trace=trace,physical_trials=0))
+                        proposed=trial,scored=len(scored),best=best,trace=trace,physical_trials=0,
+                        deployment=np.packbits(mat).tobytes().hex()))
         return mat
     x=improve()
     def control(t,i,old,pins,ob):

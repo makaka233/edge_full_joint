@@ -77,6 +77,8 @@ class Test221(unittest.TestCase):
             base,_=witness(w)
             x=expand(w,base,whole)
             def control(t,i,mat,refs,obs):
+                self.assertEqual(len(obs['live']),obs['node'][:,1].sum()+np.count_nonzero(obs['live'][:,6]))
+                self.assertGreaterEqual(obs['live'][:,8].min(initial=1),0)
                 if i%3==0:return None
                 if i%3==1:return base
                 return x
@@ -91,10 +93,22 @@ class Test221(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"S illegal"):
                 simulate(w,x,5,seed=369,scheduler=lambda *args:-1)
 
+    def test_adaptive_bit_packing(self):
+        from comparison.joint221 import design
+        from types import SimpleNamespace
+        w=generate(4361)
+        x,_=witness(w)
+        mat,controller,extra=design(w,x,"P",False,SimpleNamespace(budget=.025))
+        z=simulate(w,mat,20,seed=902,control=controller,period=5,scheduler=6)
+        self.assertEqual(z['triggers'],3)
+        self.assertEqual(len(extra['ledger']),4)
+
     def test_generation(self):
         for n,s in ((20,8),(20,20),(50,8),(50,20),(31,15)):
             w=generate(231*n+s,n,s)
             self.assertEqual(len(set(w.kind)),s)
+            self.assertEqual(len(set(w.contract)),s)
+            self.assertEqual(len(w.operations),w.k)
             self.assertTrue((w.sub<s).all() and (w.sub>=0).all())
             x,f=witness(w)
             np.testing.assert_allclose(f.sum(1),1)
@@ -107,3 +121,23 @@ class Test221(unittest.TestCase):
                     self.assertEqual(w.edges[e,0],u)
                     u=w.edges[e,1]
                 self.assertEqual(u,j)
+
+    def test_dispatch_and_envelope(self):
+        from comparison.routing221 import dispatch
+        from comparison.revision221 import revise
+        from research.REBUILD221.limits221 import certificate
+        seed=2222005
+        w=generate(seed)
+        revise(w,'reference')
+        x,_=witness(w)
+        x=expand(w,x,True,'balance')
+        shares,cpu,edge=dispatch(w,x)
+        self.assertLess(max(cpu.max(),edge.max()),1.)
+        np.testing.assert_allclose(shares.sum(1),1.)
+        self.assertTrue((shares<=x[w.off[:-1]]).all())
+        np.testing.assert_allclose(((w.pop*w.rate*w.m*w.work)@shares)/(.9*w.rated),cpu)
+        z=simulate(w,x,60,seed=seed+34192717,whole=True,scheduler=0,share=shares)
+        z.update(n=w.n,s=w.s,k=w.k,seed=seed,variant='reference')
+        # With >=15% wire, or by adding just enough residence to meet 15%.
+        cost=max(z['delay'],(z['compute']+z['upload'])/.85)
+        self.assertLessEqual(certificate([z])['lower_ms'],cost*1000/z['q'])

@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path('runs/results/REBUILD221')
-LIB = ROOT/('edge221c.dll' if os.name=='nt' else 'edge221c.so')
+LIB = ROOT/('edge221e.dll' if os.name=='nt' else 'edge221e.so')
 
 
 def build():

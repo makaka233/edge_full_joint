@@ -1,5 +1,7 @@
 # REBUILD219　全系统理论审查
 
+交接补项见[报告第 12.7 节](AI_RESEARCH_REVIEW.md)。对全网忙时间用分层边际与真实供给正部积分核对，有限窗保留 G 与 H 两个不同的尾项。入口及计算合计上界只使用一次，共同上传严格消去。表中所需竞争差均为必要条件，任何方法实际取得的收益不得从表中反推。
+
 [正文](AI_RESEARCH_REVIEW.md) · [验收规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md) · [专项检查](../../.agents/skills/edge-research-review/SKILL.md)
 
 研究基点 0a940fafbfbdc1410bd74c61be7fa5ec8d155fc9。本轮只做手工推导和文档交接，没有编程、实验、抽样、数值求解器运行或训练。没有运行目录或性能曲线。正文的情景换算仅说明硬指标的联合含义。

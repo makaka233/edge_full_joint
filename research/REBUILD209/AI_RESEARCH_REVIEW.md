@@ -2,7 +2,7 @@
 
 **阶段定位**　只设计环境、物理规律、识别方法和验收依据。交付给实现者的首要任务是验证简单规律充分发挥后，完整状态还能支持多少额外决策收益。本轮未更改仿真器，未发起任何仿真、搜索或训练。下文的算例全部为解析核算。
 
-**版本**　[原始推导稿 f8325999f45aa160ba33520f99ee407ac2d47a2a](https://github.com/makaka233/edge_full_joint/commit/f8325999f45aa160ba33520f99ee407ac2d47a2a)。本交接已补入条件价值公式，并复核异步容差、传输竞争、跨帧条件与覆盖界。理论协议基线 [6b945e874910e6b0fbd05b2df59252ced2b45f67](https://github.com/makaka233/edge_full_joint/commit/6b945e874910e6b0fbd05b2df59252ced2b45f67)。项目原检出与原入口保持不变。下文足以独立阅读。[复现与证据协议](PROTOCOL.md)记录版本、独立性和登记规则。[上轮记录](../REBUILD208/AI_RESEARCH_REVIEW.md)只作历史归档。本文没有将旧实验的性能、参数、策略或检查点当作新设计依据。
+**版本**　[复核正文 b0b2dcece46fe54f2a5a2e52f07b6158a3396fe7](https://github.com/makaka233/edge_full_joint/commit/b0b2dcece46fe54f2a5a2e52f07b6158a3396fe7)。[原始推导稿 f8325999f45aa160ba33520f99ee407ac2d47a2a](https://github.com/makaka233/edge_full_joint/commit/f8325999f45aa160ba33520f99ee407ac2d47a2a)。本交接已补入条件价值公式，并复核异步容差、传输竞争、跨帧条件与覆盖界。理论协议基线 [6b945e874910e6b0fbd05b2df59252ced2b45f67](https://github.com/makaka233/edge_full_joint/commit/6b945e874910e6b0fbd05b2df59252ced2b45f67)。项目原检出与原入口保持不变。下文足以独立阅读。[复现与证据协议](PROTOCOL.md)记录版本、独立性和登记规则。[上轮记录](../REBUILD208/AI_RESEARCH_REVIEW.md)只作历史归档。本文没有将旧实验的性能、参数、策略或检查点当作新设计依据。
 
 ## 核心答案
 

@@ -12,9 +12,9 @@ from simulation.control203 import _pack, verify
 
 
 DIRECT = ('demand', 'speed', 'balance', 'cut', 'cutbalance', 'uniform',
-          'alternate', 'fit', 'path', 'resource')
+          'alternate', 'fit', 'path', 'resource', 'colocate')
 _PORTFOLIO = ('resource', 'cutbalance', 'balance', 'path', 'fit', 'demand',
-              'speed', 'uniform', 'alternate', 'cut')
+              'speed', 'uniform', 'alternate', 'cut', 'colocate')
 
 
 def _groups(o, rule, rng):
@@ -89,6 +89,8 @@ def _layout(o, rule, rng, *, shadow=None, weight=1., perturb=0., cover=None):
     service rate. Adding one copy therefore changes the load of every host
     already serving that group. The heuristic never caps replica counts.
     """
+    if rule == 'colocate':
+        rule = 'whole'  # Placement only. Requests retain stage-by-stage choices.
     start = _groups(o, rule, rng)
     sizes = np.diff(np.r_[start, len(o['r'])])
     biz = o['biz'][start]

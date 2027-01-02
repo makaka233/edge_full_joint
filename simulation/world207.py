@@ -34,6 +34,22 @@ CHAINS = {
                     ("pool", "reduce", 0, 0), ("surface", "mlp", 0, 0)),
 }
 MIB, GIB = 2**20, 2**30
+# Number of distinct record fields emitted by each stage. Non-index stages
+# operate on their predecessor's fields and emit one pooled representation.
+VIEWS = {
+    "passage": (2, 8, 4),            # term context, passage spans, query facets
+    "recommend": (4, 4, 4),         # history windows, item fields, preferences
+    "neighbourhood": (2, 4, 1),     # directed edges and vertex attributes
+    "routing": (2, 2, 4),           # orientations, turn types, cost components
+    "spectrum": (1, 4, 2),          # subbands and phase pair
+    "forecast": (8, 1, 1),          # history windows
+    "correspondence": (1, 4, 2),    # image scales and coordinate pair
+    "entity": (4, 4, 2, 1),         # aliases, attributes, relation direction
+    "fraud": (4, 2, 4, 1),
+    "translation": (2, 4, 2),
+    "deduplication": (4, 4, 1),
+    "point_cloud": (4, 2, 1, 1),
+}
 
 
 def catalog(seed):
@@ -122,10 +138,50 @@ def catalog(seed):
     return w
 
 
+def multivector(w):
+    """Derive table storage, traffic, working set and work from the same fields."""
+    v = np.concatenate([VIEWS[name] for name in w['names']])
+    d, n, out = w['width'], w['rows'], w['out_rows']
+    first, last = w['offset'][:-1], w['offset'][1:]-1
+    previous = np.roll(v, 1)
+    previous[first] = 1
+    codes = d//4 + 8
+    hot = w['entries'] * v * codes
+    table = hot + w['entries'] * v * (4*d)
+    data = (out*v*d*4/MIB).astype(float)
+    data[last] = 0.
+    before = np.roll(data, 1)
+    before[first] = w['inputs']
+    # The selected FP32 rows are read exactly once. Scan cost includes the
+    # coarse dot product, not the distinct full-precision refinement.
+    read = np.where(w['entries']>0, out, 0)*v*4*d
+    scan = w['touched'] * v * codes
+    lookup_time = read*1.1235e-10 + scan*1.6007e-10
+    # Each field group is pooled at the next operator, except the final group.
+    final = np.zeros_like(v, dtype=bool)
+    final[last] = True
+    receive = np.where(previous>1, previous, 0)
+    finish = np.where(final & (v>1), v, 0)
+    qkv = (n*receive + out*finish)*6*d*d
+    interactions = (n*receive**2 + out*finish**2)*4*d
+    fast_scan = w['op']=='retrieve'
+    native = np.where(fast_scan, 0., w['ops'])
+    flops = native + (qkv + interactions)/1e9
+    seconds = native/722.67 + (qkv+interactions)/809.53e9 + lookup_time
+    weights = w['weights'] + 12*d*d*((receive>0).astype(int)+(finish>0))
+    arena = np.maximum.reduce([4*n*d*4, 4*previous*n*d*3, 4*v*out*d,
+                               4*finish*out*d*3])
+    disk = table + weights + np.where(w['op']=='fft', 8*d, 0)
+    w.update(views=v, previous_views=previous, hot=hot, table=table, weights=weights,
+             data=data, before=before, ops=flops, gb=(read+scan)/1e9,
+             r=(hot+weights+arena)/GIB, s=disk/GIB, reference_seconds=seconds)
+    return w
+
+
 def generate(seed, days=1):
     if not isinstance(days, int) or days < 1:
         raise ValueError(days)
-    w = catalog(seed)
+    w = multivector(catalog(seed))
     rng = _stream(seed, 702)
     n = int(rng.integers(32, 41))
     g = int(rng.integers(5, 10))
@@ -145,7 +201,7 @@ def generate(seed, days=1):
     # One effective per-node speed for both constituents. Never assign an
     # application-specific multiplier or force a node ranking reversal.
     speed = 2.5**(attribute()-.5)
-    work = (w['ops']/751.319862181426 + w['gb']/8.506583681569436)[:, None] / speed
+    work = w['reference_seconds'][:, None] / speed
     frames = days*288
     def field(key, count, tau, dt, width):
         return _ou(_stream(seed, key), count, tau, dt, width)

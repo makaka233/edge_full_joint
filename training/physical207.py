@@ -15,6 +15,7 @@ from simulation.build207 import LIB, ROOT
 from simulation.compare205 import observe
 from simulation.controls207 import DIRECT, choose, proposals
 from simulation.physical205 import Engine, REQUEST_COLUMNS, summary
+from simulation.support207 import support
 from simulation.world207 import generate
 
 STEP = 7200
@@ -267,7 +268,7 @@ def panel(path, sha, jobs, budget, *, screen, steps, holdout):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=('screen','panel','episode','train'))
+    parser.add_argument('command', choices=('supply','screen','panel','episode','train'))
     parser.add_argument('label')
     parser.add_argument('--method', choices=DIRECT+SEARCH, default='resource')
     parser.add_argument('--agents', choices=('D','S','T','DS','DT','ST','DST'), default='D')
@@ -275,7 +276,7 @@ def main(argv=None):
     parser.add_argument('--steps', type=int, default=2)
     parser.add_argument('--seed', type=int, default=207101)
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--budget', type=int, default=10)
+    parser.add_argument('--budget', type=int, default=11)
     parser.add_argument('--updates', type=int, default=1)
     parser.add_argument('--batch', type=int, default=2)
     parser.add_argument('--eval-every', type=int, default=1)
@@ -285,6 +286,14 @@ def main(argv=None):
         parser.error('use an ASCII run label containing letters, digits or underscores')
     path = ROOT/args.label
     sha = revision()
+    if args.command == 'supply':
+        path.mkdir(parents=True, exist_ok=False)
+        for seed in HOLD if args.holdout else DEV:
+            w = generate(seed)
+            data = support(w)
+            save(path/f'{seed}.json',dict(sha=sha, seed=seed, **data, inventory=inventory(w,900)))
+            print(seed, data['total_pressure'],data['critical_services'],data['critical_ratio'])
+        return
     if args.command == 'train':
         from training.learn207 import train
         return train(path, sha, args.agents, args.seed, args.steps, args.updates,

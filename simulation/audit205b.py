@@ -5,16 +5,31 @@ from simulation.build205 import ROOT
 from simulation.physical205 import summary,pct
 from simulation.control203 import verify
 
-def audit(label,part="all"):
+def audit(label,part="all",*,prefix=""):
     folder=ROOT/label
     run=json.loads((folder/'run.json').read_text())
-    assert run['failures']==[]
+    if not prefix:assert run['failures']==[]
     seeds=run['config']['seeds']
     arms=run['config']['arms']
     assert len(arms)==8 and len(seeds)==12 and arms[-1]=='guided'
     if part!='all':
         seeds=[s for s in seeds if (s<205200)==(part=='development')]
     out=dict(part=part,seeds=seeds,run=run,systems={},methods={},comparisons={})
+    direct=arms[1:5]
+    if prefix:
+        # A separate, explicitly incomplete scorecard. Keep all systems
+        # and account even for unfinished methods using zero residual cost.
+        complete=[k for k in arms if all((folder/f'{s}_{k}.json').exists() for s in run['config']['seeds'])]
+        assert set(arms)-set(complete)<=set(['cut','alternate'])
+        out['incomplete']={}
+        for k in set(arms)-set(complete):
+            finished={s:json.loads((folder/f'{s}_{k}.json').read_text()) for s in seeds
+                      if (folder/f'{s}_{k}.json').exists()}
+            out['incomplete'][k]=dict(complete=list(finished),outstanding=[s for s in seeds if s not in finished],
+                    lower_ms=sum(t['delay_ms']*t['all_requests'] for t in finished.values())/
+                    sum(json.loads((folder/f'{s}_guided.json').read_text())['all_requests'] for s in seeds))
+        arms=complete
+        direct=[k for k in direct if k in arms]
     measures={k:[] for k in arms}
     totals={k:np.zeros(4096) for k in arms}
     for seed in seeds:
@@ -112,7 +127,7 @@ def audit(label,part="all"):
                  sim=a['seconds'].sum(),plan=a['planning'].sum())
         out['methods'][arm]=m
         print(arm,*(round(m[k],3) for k in ('ms','wire_share','cpu','middle','stable','remote','logical','util','boundary','longest')))
-    best=min(arms[1:5],key=lambda k:out['methods'][k]['ms'])
+    best=min(direct,key=lambda k:out['methods'][k]['ms'])
     o=out['methods']
     rng=np.random.default_rng(205987)
     idx=rng.integers(len(seeds),size=(10000,len(seeds)))
@@ -124,7 +139,7 @@ def audit(label,part="all"):
         return dict(ms=float(v-y),relative=float(1-y/v))
     for arm in (*arms[:-1],'best_direct'):
         key=best if arm=='best_direct' else arm
-        x=np.minimum.reduce([avg(k) for k in arms[1:5]]) if arm=='best_direct' else avg(arm)
+        x=np.minimum.reduce([avg(k) for k in direct]) if arm=='best_direct' else avg(arm)
         y=avg('guided')
         p=compare(o[key]['ms'],o['guided']['ms'])
         p.update(ci_ms=np.percentile(x-y,[2.5,97.5]).tolist(),
@@ -136,7 +151,11 @@ def audit(label,part="all"):
     out['joint_ms_ceiling_for_gain']=min(o[best]['ms']-30,.85*o[best]['ms'],
                                 o['portfolio']['ms']-30,.85*o['portfolio']['ms'],.8*o['protect']['ms'])
     print('best',best,out['comparisons']['best_direct'],out['joint_ms_ceiling_for_gain'])
-    (folder/('audit.json' if part=='all' else 'audit_'+part+'.json')).write_text(json.dumps(out,indent=1,allow_nan=False))
+    if prefix:
+        out['direct_certified']=all(v['lower_ms']>o[best]['ms'] for v in out['incomplete'].values())
+        print(out['incomplete'],out['direct_certified'])
+    path=folder/(prefix+('audit.json' if part=='all' else 'audit_'+part+'.json'))
+    path.write_text(json.dumps(out,indent=1,allow_nan=False))
 
 if __name__=='__main__':
     for p in ['development','additional','all']:

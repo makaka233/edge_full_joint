@@ -4,9 +4,9 @@ from pathlib import Path
 import numpy as np
 from simulation.build205 import ROOT
 
-def run(panel):
+def run(panel,prefix=''):
     d=ROOT/panel
-    z=json.loads((d/'audit.json').read_text())
+    z=json.loads((d/(prefix+'audit.json')).read_text())
     guided=z['raw']['guided']
     result={}
     for arm,rows in z['raw'].items():
@@ -99,6 +99,6 @@ def run(panel):
     agg['portfolio_relative_ceiling']=1-agg['merged_floor_ms']/z['methods']['portfolio']['ms']
     print(agg)
     print(result)
-    (d/'value.json').write_text(json.dumps(dict(supply=detail,aggregate=agg,shared=result),indent=1,allow_nan=False))
+    (d/(prefix+'value.json')).write_text(json.dumps(dict(supply=detail,aggregate=agg,shared=result),indent=1,allow_nan=False))
 
 if __name__=='__main__':run(sys.argv[1])

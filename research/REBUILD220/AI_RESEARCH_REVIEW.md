@@ -1,5 +1,7 @@
 # REBUILD220　可实现的联合生成律、稳定分段控制与独立收益的证明边界
 
+理论正文提交 [32c733dce81ab9e599de302c4f9f2f1b52b6b4f1](https://github.com/makaka233/edge_full_joint/commit/32c733dce81ab9e599de302c4f9f2f1b52b6b4f1)。本轮仅做理论和资料复核。
+
 [研究规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md) · [交接与验收协议](PROTOCOL.md) · [修订基点](../REBUILD219/AI_RESEARCH_REVIEW.md)
 
 ## 1　交付决定

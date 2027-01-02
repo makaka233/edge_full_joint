@@ -1,5 +1,7 @@
 # REBUILD218　由可持续供给和实际竞争反推联合需求
 
+正文提交 [48b4ca09f9d09d75329235b2841be35fbbb1011b](https://github.com/makaka233/edge_full_joint/commit/48b4ca09f9d09d75329235b2841be35fbbb1011b)。无运行产物。
+
 **独立 Agent-D 理论研究，P218-A、P209-B、P210-B**　[研究规范](../SIMULATION_RESEARCH_AND_DESIGN_SPEC.md) · [逐项复核](PROTOCOL.md)
 
 ## 1　结论及适用范围

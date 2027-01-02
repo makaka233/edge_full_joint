@@ -74,6 +74,18 @@ class Test228(unittest.TestCase):
                     mask=idx<w.off[a['svc']+1]
                     j=(a['route']>>(6*h))&63
                     self.assertTrue(b[idx[mask],j[mask]].all())
+                factor=np.zeros(len(a))
+                for h in range(5):
+                    r=w.off[a['svc']]+h
+                    ok=r<w.off[a['svc']+1]
+                    typ=a['mask'][ok]>>8
+                    base=a['input'][ok]/(768*8e-9)
+                    nodes=(a['route'][ok]>>(6*h))&63
+                    work=base*w.dens[a['svc'][ok],typ]*w.profile[r[ok],typ,0]
+                    sign=2*((a['mask'][ok]>>h)&1).astype(float)-1
+                    factor[ok]+=work*(1+.2*sign)*w.slow[r[ok],typ,nodes]
+                self.assertAlmostEqual(factor.sum()/res['served'],1.,places=9)
+                self.assertTrue(np.all(factor>=a['work']-1.e-9))
                 return a
             a=trial(x,True,0,1)
             z=trial(y,False,stages,2)
@@ -114,6 +126,7 @@ class Test228(unittest.TestCase):
             self.assertEqual(len(w.operations),w.k)
             self.assertTrue((w.sub<s).all() and (w.sub>=0).all())
             x,f=witness(w)
+            self.assertTrue(((f*w.service_cost).sum(0)<.9*w.rated).all())
             np.testing.assert_allclose(f.sum(1),1)
             np.testing.assert_allclose(w.ap_calls.sum((0,2))/w.calls.sum(),w.pop)
             np.testing.assert_allclose(np.add.reduceat(w.spec[:,0],w.off[:-1]),1)

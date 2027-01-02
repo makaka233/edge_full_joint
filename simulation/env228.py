@@ -38,7 +38,7 @@ def pack(w):
         np.c_[w.base,w.work].ravel(),w.spec.ravel(),
         np.c_[w.ng,w.rated,w.capacity].ravel(),w.edges.ravel(),
         w.serial_paths,w.members.ravel(),w.blocks.ravel(),w.dens.ravel(),
-        w.profile.ravel(),[w.groups],w.logits.ravel()])
+        w.profile.ravel(),w.slow.ravel(),[w.groups],w.logits.ravel()])
 
 
 def check(w,x,whole=False,pinned=None):
@@ -109,7 +109,7 @@ def simulate(w,x,seconds,*,seed,whole=False,scheduler=8,share=None,control=None,
             return -1
     def pick(t,i,u,b,q,mat,ref,obs):
         try:
-            return int(scheduler(t,i,u,bool(b),view(q,(13,)),view(mat,(k,n)),view(ref,(k,n)),state(obs)))
+            return int(scheduler(t,i,u,bool(b),view(q,(14,)),view(mat,(k,n)),view(ref,(k,n)),state(obs)))
         except Exception as ex:
             errors.append(ex)
             return -1
@@ -128,7 +128,7 @@ def simulate(w,x,seconds,*,seed,whole=False,scheduler=8,share=None,control=None,
     # Unfinished pre-cut jobs pay at least 60 s of E2E time apiece.
     grid=np.arange(60,193)
     wmax=5888*.00535*1.25*1.2
-    z.update(early_work=out[39],excess=out[40:].tolist(),max_work=wmax,
+    z.update(reference_demand=float(svc[:,7].sum()),early_work=out[39],excess=out[40:].tolist(),max_work=wmax,
              occupancy_bound_s=float(np.max((out[39]-out[40:])/grid)))
     if not (z['q']==z['done']==svc[:,0].sum() and z['time_error']<1e-8 and
             z['cpu_error']<=1e-12 and z['dual_gap']<=2e-11 and z['link_error']<=1e-12 and

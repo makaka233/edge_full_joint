@@ -21,7 +21,17 @@ def describe(w):
     pairs=total[:,None,:]+total[None,:,:]
     joint=(pairs[:,:,None,:]<=w.capacity).all(3)
     conflict=fits[:,None,:]&fits[None,:,:]&~joint&~np.eye(w.s,dtype=bool)[:,:,None]
-    return dict(n=w.n,s=w.s,k=w.k,m=w.m,rps=float(w.calls.sum()),rho=float(w.demand.sum()/w.rated.sum()),
+    from comparison.placements228 import witness
+    mat,flow=witness(w)
+    traffic=(w.ap_calls.sum(2)*w.blocks[w.ag]*768*8e-9)@flow
+    hops=w.paths[w.n*w.n:]
+    work=np.bincount(np.concatenate(hops).astype(int),weights=np.repeat(traffic.ravel(),list(map(len,hops))),
+                      minlength=len(w.edges))
+    cpu=(flow*w.service_cost).sum(0)/(.90*w.rated)
+    edges=work/(w.edges[:,2]*.94*.93)
+    if max(cpu.max(),edges.max())>=1:raise ArithmeticError(('local overload',cpu.max(),edges.max()))
+    return dict(whole_cpu=cpu.tolist(),whole_link=edges.tolist(),flow=flow.tolist(),
+                gb_s=w.gb_s.tolist(),model_gb=w.model_gb.tolist(),n=w.n,s=w.s,k=w.k,m=w.m,rps=float(w.calls.sum()),rho=float(w.demand.sum()/w.rated.sum()),
                 fit=float(fits.mean()),no_full=int((~fits.any(0)).sum()),
                 partial=float((np.logical_and.reduceat(partial,w.off[:-1])&~fits).mean()),
                 conflict=float(conflict.mean()),copies=(w.capacity.sum(0)/w.size.sum(0)).tolist(),
@@ -97,7 +107,13 @@ def main(argv):
     parser.add_argument('--budget',type=float,default=1.5)
     parser.add_argument('--trials',type=int,default=3)
     parser.add_argument('--duration',type=float,default=180.)
+    parser.add_argument('--audit',action='store_true')
+    parser.add_argument('--inventory',action='store_true')
     a=parser.parse_args(argv)
+    if a.audit or a.inventory:
+        from comparison.report228 import report
+        report(a.tag,a.audit)
+        return
     if not a.tag.isidentifier():parser.error('invalid name')
     a.rev=os.environ.get('EDGE_REV','working tree')
     if a.grid:a.count=403

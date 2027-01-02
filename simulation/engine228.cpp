@@ -77,7 +77,8 @@ struct Engine {
     int n,s,k,m,g,a,l,mode,rule;
     double lambda,active,stop,period;
     List off,base;
-    Vec work;
+    Vec work,slow;
+    double multiplier(R q,int i,int j)const{return slow[(i*6+q->type)*n+j];}
     vector<User> users;
     vector<Node> nodes;
     vector<Link> edges;
@@ -129,6 +130,7 @@ struct Engine {
         blocks0.assign(d,d+g*s); d+=g*s;
         dens.assign(d,d+6*s); d+=6*s;
         profile.assign(d,d+18*k); d+=18*k;
+        slow.assign(d,d+6*k*n);d+=6*k*n;
         int ng=get();
         logits.assign(d,d+6*s*ng); d+=6*s*ng;
         x.assign(d,d+k*n); d+=k*n;
@@ -326,7 +328,7 @@ struct Engine {
     }
     void cpuStart(R q){
         int h=q->i-off[q->s];
-        q->start=q->last=now;q->rem=q->w[h];q->rate=0;q->peak=1;q->end=INF;
+        q->start=q->last=now;q->rem=q->w[h]*multiplier(q,q->i,q->j);stats[10]+=q->rem-q->w[h];q->rate=0;q->peak=1;q->end=INF;
         nodes[q->j].run.push_back(q);cpu(q->j);stats[14]++;
     }
     Active affected;
@@ -406,14 +408,14 @@ struct Engine {
                 double rem=max(0.,b->rem-double(now-b->last)*b->rate);
                 load[j]+=rem;
                 for(int z=b->i+1;z<off[b->s+1]&&(mode||x[z*n+j]);z++)
-                    load[j]+=(mode?1.:.65)*b->est[z-off[b->s]];
+                    load[j]+=(mode?1.:.65)*b->est[z-off[b->s]]*multiplier(b,z,j);
                 cnt[j]++;
             }
         }
         for(auto b:wire){
-            load[b->j]+=b->est[b->i-off[b->s]];
+            load[b->j]+=b->est[b->i-off[b->s]]*multiplier(b,b->i,b->j);
             for(int z=b->i+1;z<off[b->s+1]&&(mode||x[z*n+b->j]);z++)
-                load[b->j]+=(mode?1.:.65)*b->est[z-off[b->s]];
+                load[b->j]+=(mode?1.:.65)*b->est[z-off[b->s]]*multiplier(b,z,b->j);
             cnt[b->j]++;
         }
         double alpha=rule==6?1.:rule==7?.6:rule==8?1.35:rule==9?2.:rule==10?3.:1.55;
@@ -422,12 +424,13 @@ struct Engine {
             int h=z-lo;
             for(int j:allowed[z]){
                 double F=nodes[j].F;
-                double c=q->est[h]/F;
-                double extra=alpha*min(load[j]/F,sqrt(max(0.,load[j]*cnt[j]*q->est[h]))/F);
+                double estimate=q->est[h]*multiplier(q,z,j);
+                double c=estimate/F;
+                double extra=alpha*min(load[j]/F,sqrt(max(0.,load[j]*cnt[j]*estimate))/F);
                 if(z==q->i)extra=alpha*load[j]/F;
                 if(rule==11){
                     // Insert price from current competing work; no future arrival or hidden mark.
-                    double shadow=2*sqrt(load[j]*max(1.,cnt[j])*q->est[h])/F;
+                    double shadow=2*sqrt(load[j]*max(1.,cnt[j])*estimate)/F;
                     extra=.65*extra+.35*shadow;
                 }
                 double value=0;
@@ -454,7 +457,7 @@ struct Engine {
         int i=q->i,h=i-off[q->s],end=off[q->s+1],u=q->origin;
         const auto &cand=allowed[i];
         if(choose){
-            state();double attrs[13]={double(q->s),double(q->user),double(q->id)};
+            state();double attrs[14]={double(q->s),double(q->user),double(q->id)};attrs[13]=q->type;
             copy_n(q->est,5,attrs+3);copy_n(q->pred,5,attrs+8);
             int j=choose(double(now),i,u,mode,attrs,x.data(),pinned.data(),obs.data());
             need(j>=0&&j<n&&x[i*n+j],"S illegal");return j;

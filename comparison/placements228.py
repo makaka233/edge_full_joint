@@ -8,7 +8,10 @@ def witness(w):
     from scipy.optimize import milp,Bounds,LinearConstraint
     from scipy.sparse import csr_matrix,eye,vstack,hstack
     size=np.add.reduceat(w.size,w.off[:-1])
+    if hasattr(w,'verified_seed'):
+        return tuple(v.copy() for v in w.verified_seed)
     load=w.work*w.calls
+    scale=w.service_cost/load[:,None]
     supply=.9*w.rated
     a,b=np.where((size[:,None,:]<=w.capacity).all(2))
     k=len(a)
@@ -34,17 +37,18 @@ def witness(w):
                     if not fit.any():break
                     weight=remain if style%3!=1 else remain*(1+size[:,0]/1e10)
                     i=np.argmax(np.where(fit,weight,-1))
-                    take=min(remain[i],room)
+                    take=min(remain[i],room/scale[i,j])
                     f[i,j]+=take
-                    remain[i]-=take;room-=take;left[j]-=size[i]
+                    remain[i]-=take;room-=take*scale[i,j];left[j]-=size[i]
             if remain.sum()<1e-7:
                 x=(f[w.stage]>0).astype(np.int8)
                 check(w,x,True)
+                w.verified_seed=(x.copy(),f/load[:,None])
                 return x,f/load[:,None]
     # Exact feasibility fallback for difficult multi-resource packings.
     C=vstack([host.multiply((size[a,h]/w.capacity[b,h])[None,:]) for h in range(2)])
     A=vstack([hstack([demand,csr_matrix((w.s,k))]),
-              hstack([host,csr_matrix((w.n,k))]),
+              hstack([host.multiply(scale[a,b][None,:]),csr_matrix((w.n,k))]),
               hstack([csr_matrix(C.shape),C]),
               hstack([eye(k),-eye(k).multiply(limit)])])
     for margin in (.965,.999999):
@@ -58,7 +62,8 @@ def witness(w):
             f[a,b]=np.where(sol.x[k:]>.5,np.maximum(0,sol.x[:k]),0)
             x=(f[w.stage]>0).astype(np.int8)
             check(w,x,True)
-            if not np.allclose(f.sum(1),load) or (f.sum(0)>=supply).any():raise ArithmeticError('flow')
+            if not np.allclose(f.sum(1),load) or ((f*scale).sum(0)>=supply).any():raise ArithmeticError('flow')
+            w.verified_seed=(x.copy(),f/f.sum(1)[:,None])
             return x,f/f.sum(1)[:,None]
     raise ArithmeticError(('whole capacity',w.seed,load.sum()/supply.sum(),sol.message))
 
@@ -78,18 +83,19 @@ def expand(w,x,whole=True,kind='balance',pinned=None,weights=None):
     need=dem[svc]*(1 if whole else w.spec[:,0])
     if weights is not None:need=need*weights
     net=(w.ap_calls.sum(2)/w.calls.sum()).T@(1/w.port[w.n:])/w.pop[:,None]
-    quality=w.rated/140
+    factor=np.add.reduceat(w.stage_cost,blocks,axis=0)/np.add.reduceat(w.demand,blocks)[:,None]
+    quality=w.rated/140/factor
     price=(size[:,0]/2**30/16+size[:,1]/1e9/128)
     nn=np.arange(w.n)
     for iteration in range(w.k*w.n):
         valid=(act==0)&(add[:,:,0]<=left[:,0])&(add[:,:,1]<=left[:,1])
         if not valid.any():break
         count=act.sum(1)[:,None]
-        supply=act@quality
+        supply=(act*quality).sum(1)
         load=(act.T@(need/supply))/126
         score=(need/(supply*(supply+1)))[:,None]*quality/(.35+load)
         if kind=='pop':score=w.pop[svc,None]/count/(1+load)
-        elif kind=='fast':score=quality[None,:]**3*need[:,None]/count
+        elif kind=='fast':score=quality**3*need[:,None]/count
         elif kind=='spread':score=1/count/(1+act.sum(0))
         elif kind=='stripe':score=1/count/(1+(nn[None,:]-blocks[:,None])%w.n)
         elif kind=='fit':score=need[:,None]*quality**2/count**2/(.5+load)
@@ -109,7 +115,36 @@ def expand(w,x,whole=True,kind='balance',pinned=None,weights=None):
     return y
 
 
+
+def free_layout(w,kind,rng):
+    """Separate stage starts, permitting coverage without an intact service."""
+    for _ in range(8):
+        x=np.zeros((w.k,w.n),np.int8)
+        left=w.capacity.copy()
+        load=np.zeros(w.n)
+        eligible=(w.size[:,None,:]<=w.capacity).all(2)
+        order=np.argsort(np.log(eligible.sum(1))-.4*np.log(w.demand)+.55*rng.normal(size=w.k))
+        for i in order:
+            valid=(left>=w.size[i]).all(1)
+            if not valid.any():break
+            value=w.stage_cost[i]/w.rated+load
+            if kind=='network':
+                for prev in (i-1,i+1):
+                    if 0<=prev<w.k and w.stage[prev]==w.stage[i] and x[prev].any():
+                        value+=w.calls[w.stage[i]]*w.out_mb[min(i,prev)]*.008/w.port[x[prev].argmax()]
+            j=np.where(valid,value*np.exp(.22*rng.normal(size=w.n)),np.inf).argmin()
+            x[i,j]=1
+            left[j]-=w.size[i]
+            load[j]+=w.stage_cost[i,j]/w.rated[j]
+        if x.any(1).all():
+            return expand(w,x,False,kind)
+    return expand(w,witness(w)[0],False,kind)
+
+
 def direct(w,name):
+    if name.startswith('free'):
+        k=name[4:]
+        return free_layout(w,k,np.random.default_rng([w.seed,sum(map(ord,k))])),False,None
     base,flow=witness(w)
     if name=='witness':return base,True,flow
     whole=name.startswith('whole')

@@ -40,7 +40,8 @@ def fleet(r,w):
     z,rm,rd,rc=r.normal(size=(4,n))
     x=.35*build+np.sqrt(.8775)*z
     # Installed base, with more memory/storage options in larger markets.
-    w.rated=94+132*ndtr(x)**1.65
+    # Both compute and sustained byte throughput are properties of one device.
+    w.rated=106+150*ndtr(x)**1.65
     mr=ndtr(.45*x+np.sqrt(.7975)*rm)
     dr=ndtr(.35*x+.4*rm+np.sqrt(.7175)*rd)
     ram=np.searchsorted([.35,.55,.77,.92,.985],mr)
@@ -57,6 +58,8 @@ def fleet(r,w):
     ram[order[-1]]=0
     w.capacity=np.column_stack((np.array([8,12,16,24,32,48])[ram]*2**30,
                                 np.array([64,128,256,512,1024])[disk]*10**9))
+    bus=np.where(ram>=4,204.8,np.where(ram<=1,51.2,102.4))
+    w.gb_s=bus*(.65+.2*ndtr(.5*x+np.sqrt(.75)*rd))
     w.nic=np.array([1.,2.5,5,10])[np.searchsorted([.50,.84,.96],
         ndtr(.35*x+.25*rm+np.sqrt(.815)*rc))]
 
@@ -253,7 +256,7 @@ def catalogue(r,w):
     items+=np.rint(-library*np.expm1(np.rint(records)*np.log1p(-1/library)))
     items=w.items=(items*w.ref).astype(np.int64)
     dim=r.choice([768,1024,1280],s)
-    off=[0]; profile=[];sizes=[];ops=[]
+    off=[0]; profile=[];sizes=[];ops=[];traffic=[]
     for b,t in enumerate(w.kind):
         chance=([.85,.35,.65] if t in [1,2,8,13,15] else
                 [.45,.85,.25] if t in [4,5,9,10,16,17,18] else [.55,.55,.45])
@@ -269,6 +272,7 @@ def catalogue(r,w):
         if h>2 and t in [13,14,16,17]:index[-2]=round(items[b]*r.uniform(.35,.65))
         index[-1]=items[b]-index[-2]
         resident=.16+.14*ndtr(.50*zz+np.sqrt(.75)*r.normal(size=h))
+        traffic.extend(2*pars/1.e9)
         ram=2*pars+104*index+np.ceil(resident*2**30).astype(np.int64)
         sizes.extend(np.c_[ram,2*pars+(104+2*dim[b])*index])
         a=r.normal(size=(h,6))
@@ -289,6 +293,14 @@ def catalogue(r,w):
     mass=(units*w.dens).sum(0)
     w.work=mass.sum(1)/w.calls
     w.demand=(w.profile[:,:,0]*mass[w.stage]).sum(1)
+    # Bytes per reference unit at nominal content size, not a second resource queue.
+    w.model_gb=np.array(traffic)
+    t=w.stage
+    arithmetic=w.dens[t]*w.base[t,None]*w.profile[:,:,0]
+    w.slow=np.maximum(1.,(w.model_gb[:,None]/arithmetic)[:,:,None]*
+                      (w.rated/w.gb_s)[None,None,:])
+    w.stage_cost=np.einsum('ik,ikj->ij',w.profile[:,:,0]*mass[t],w.slow)
+    w.service_cost=np.add.reduceat(w.stage_cost,w.off[:-1],axis=0)
     w.out_mb=(w.profile[:,:,1]*w.profile[:,:,2]*units.sum(0)[w.stage]).sum(1)/1e6/w.calls[w.stage]
     w.spec=np.c_[w.demand/(w.work*w.calls)[w.stage],w.out_mb,w.size]
     assert np.isclose(w.calls.sum(),w.rates.sum()) and (w.calls>0).all()

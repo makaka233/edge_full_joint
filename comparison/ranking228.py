@@ -7,7 +7,7 @@ from simulation.env228 import simulate,check
 from simulation.world228 import generate
 from comparison.placements228 import direct,expand
 
-DIRECT='wholebalance wholejoint wholefit wholenetwork fillbalance fillfit filljoint fillnetwork balance pop fast spread stripe network joint fit cut cutbalance'.split()
+DIRECT='wholebalance wholejoint wholefit wholenetwork fillbalance fillfit filljoint fillnetwork balance pop fast spread stripe network joint fit cut cutbalance freebalance freejoint freenetwork freefit'.split()
 
 
 class Features:
@@ -35,7 +35,8 @@ class Features:
 
     def compute(self,x,whole):
         w,f=self.w,self.f
-        power=x*f
+        power=x*f*w.demand[:,None]/w.stage_cost
+        if whole:power=(x[w.off[:-1]]*f*(w.calls*w.work)[:,None]/w.service_cost)[w.stage]
         supply=power.sum(1)
         count=x.sum(1)
         z=power/supply[:,None]
@@ -53,7 +54,7 @@ class Features:
                self.border@(cut==0),self.border@((x[1:]*x[:-1])@f/120)]
         self.breakpoint=len(features)
         for it in range(6):
-            load=(demand@z)/f
+            load=(w.stage_cost*z).sum(0)/f
             if it in (0,5):
                 features.extend([np.mean(load**2),np.max(load),self.d@((z@load)**2),
                                  np.mean((load-.8).clip(0)**2)])
@@ -65,7 +66,7 @@ class Features:
                 price[:-1]*=1+x[1:]*w.out_mb[:-1,None]/3.
                 price[1:]*=1+x[:-1]*w.out_mb[:-1,None]/3.
             z=.6*z+.4*price/price.sum(1)[:,None]
-        group=np.add.reduceat(demand[:,None]*z,w.off[:-1],axis=0)/f
+        group=np.add.reduceat(w.stage_cost*z,w.off[:-1],axis=0)/f
         for mass in (self.region,self.group):
             burst=mass@group
             feats.extend([np.sum(burst**2)/w.n,burst.max(),np.mean(np.sum(burst**2,axis=0)*load)])
@@ -86,6 +87,11 @@ class Features:
         feats.extend([self.d@((z@load)**3),self.d@(z@(1/idle)),
                       self.d@((x@(idle*f))**(-1))*100,
                       self.d@(1/(1+np.sum(power*(load<.75),axis=1)/120))])
+        slowdown=w.stage_cost/w.demand[:,None]
+        typed=w.slow*w.demand[:,None,None]/w.rated
+        feats.extend([self.d@((slowdown*z).sum(1)),self.d@np.min(np.where(x,slowdown,1.e9),axis=1),
+                      (self.traffic*np.min(np.where(x[:,None,:],typed,1.e9),axis=2)).sum()/w.demand.sum(),
+                      self.d@np.max(power,axis=1)])
         return np.array(features+feats)
 
 

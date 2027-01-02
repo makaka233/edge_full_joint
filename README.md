@@ -1,4 +1,10 @@
-# REBUILD192-H10 · 协同边缘计算中的分阶段服务冗余部署
+# REBUILD207 · 协同边缘计算联合仿真
+
+当前研究使用 `python -m training.deployment physical207`。四系统开发对照和跨期工程复核已结清，性能与学习验收尚未通过。下方是早期归档。
+
+[本轮交接](research/REBUILD207/AI_RESEARCH_REVIEW.md) · [物理协议](research/REBUILD207/PROTOCOL.md) · [复现与证据目录](research/REBUILD207/REPRODUCTION.md)
+
+## REBUILD192-H10 · 协同边缘计算中的分阶段服务冗余部署
 
 **阶段性研究归档**　一个从随机初始化开始的 Agent-D 训练种子。固定请求调度与部署触发，保留全部训练回合、失败记录和独立生成的开发评估系统。此版本未获得最终验收。
 

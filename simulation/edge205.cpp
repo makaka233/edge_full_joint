@@ -6,6 +6,7 @@
 #include <cstring>
 #include <string>
 #include <array>
+#include <chrono>
 using namespace std;
 #ifdef _WIN32
 #define API extern "C" __declspec(dllexport)
@@ -31,6 +32,29 @@ struct Request{
     double entry,size,bytes,stamp;
     double eps[5],factor[5];
     int k,i,node;
+    uint64_t arrival;
+    double upload,ingress,compute,middle,lower;
+    int access;
+    array<int,5> execution;
+};
+using Dispatch = int (*)(int,int,const int*,const double*);
+using Features = array<double,10>;
+using Completed = array<double,16>;
+static_assert(sizeof(Features)==10*sizeof(double) && sizeof(Completed)==16*sizeof(double));
+struct Timer{
+    using Clock=chrono::steady_clock;
+    Clock::time_point start;
+    double* total;
+    Timer(bool on,double& dest):total(on?&dest:nullptr){
+        if(total)start=Clock::now();
+    }
+    void stop(){
+        if(total){
+            *total+=chrono::duration<double>(Clock::now()-start).count();
+            total=nullptr;
+        }
+    }
+    ~Timer(){stop();}
 };
 struct Note{
     double due;
@@ -65,6 +89,12 @@ struct Sim{
     vector<Host> hosts;
     vector<Flow> flows;
     vector<Request> pool;
+    Dispatch dispatch=nullptr;
+    vector<Features> features;
+    vector<Completed> completed;
+    bool record=false,profile=false;
+    double minSolo[MAX_ST];
+    uint64_t arrivals=0;
     vector<int> freeIds,target,ref;
     vector<int> copies[MAX_ST];
     priority_queue<Note> notes;
@@ -91,6 +121,19 @@ struct Sim{
         updateCap(0);
     }
     const double* cpu()const{return cp+max(frame,0)*n;}
+    // Offline accounting only. The future peak supplies are never used by
+    // choose(), never exposed to dispatch, and need not occur simultaneously.
+    void offlineFloor(){
+        vector<double> peak(n,0.);
+        for(int k=0;k<frames;++k)
+            for(int j=0;j<n;++j)peak[j]=max(peak[j],cp[k*n+j]);
+        for(int i=0;i<ST;++i){
+            minSolo[i]=INF;
+            for(int j=0;j<n;++j)
+                if(r[i]<=ram[j]+1.e-9 && s[i]<=ssd[j]+1.e-9)
+                    minSolo[i]=min(minSolo[i],work[i*n+j]/peak[j]);
+        }
+    }
     void updateCap(int f){
         copy(bw+f*m,bw+(f+1)*m,capacity.begin());
         for(int k=0;k<(int)paths.size();++k){
@@ -116,6 +159,8 @@ struct Sim{
     void solveCpu(int j){
         Host& h=hosts[j];
         auto& a=h.tasks;
+        Timer timer(profile&&!a.empty(),summary[25]);
+        if(!a.empty())++summary[11];
         double c=cpu()[j],sum=0;
         h.load=0;h.rate=0;h.finish=INF;h.first=-1;
         for(auto& x:a){
@@ -139,6 +184,7 @@ struct Sim{
         auto& q=pool[id];
         int j=q.node;
         require(ref[q.i*n+j]>0,"assignment lost");
+        if(record)q.execution[q.i-off[q.k]]=j;
         double w=work[q.i*n+j]*q.size*q.eps[q.i-off[q.k]];
         stats[q.k][7]+=w/cpu()[j];
         stats[q.k][8]+=w;
@@ -164,6 +210,7 @@ struct Sim{
         solveCpu(j);
         auto& q=pool[id];
         stats[q.k][4]+=time-q.stamp;
+        if(record)q.compute+=time-q.stamp;
         int a=q.i*n+j;
         if(!whole) require(--ref[a]>=0,"negative reference");
         if(q.i+1==off[q.k+1]){
@@ -195,6 +242,7 @@ struct Sim{
         wireEnd=INF;finishWire=-1;
         int count=(int)flows.size();
         if(!count)return;
+        Timer timer(profile,summary[26]);
         ++summary[8];
         component.clear();
         if(changed<0){
@@ -309,6 +357,8 @@ struct Sim{
         return t+prop[path];
     }
     void choose(int id){
+        Timer timer(profile,summary[27]);
+        ++summary[12];
         auto& q=pool[id];
         const int i=q.i;
         require(!copies[i].empty(),"missing stage");
@@ -316,6 +366,7 @@ struct Sim{
         double best=INF;
         const double x=q.size;
         const int last=off[q.k+1]-1;
+        if(dispatch)features.clear();
         // Layer 0 knows the incoming size, later ones use conditional means.
         double volume[5]={q.bytes};
         for(int z=i;z<last;++z)volume[1+z-i]=data[z]*x;
@@ -355,22 +406,39 @@ struct Sim{
                 }
                 tail[r*n+j]=base+rest;
                 if(r==i){
-                    double eta=base+rest+transit(q.node,j,q.bytes,0);
+                    const double inbound=transit(q.node,j,q.bytes,0);
+                    double eta=base+rest+inbound;
+                    if(dispatch)features.push_back({eta,inbound,base,rest,w/c,
+                        h.remaining(time)/c,c,q.bytes,x,double(q.node==j)});
                     if(eta<best){best=eta;dest=j;}
                 }
             }
         }
         for(auto& f:flows)for(int e:paths[f.path])
             for(int z=0;z<=last-i;++z)outSum[m*z+e]=0.;
+        if(dispatch){
+            dest=dispatch(i,int(copies[i].size()),copies[i].data(),features.front().data());
+            require(binary_search(copies[i].begin(),copies[i].end(),dest),
+                    "Agent-S selected an unavailable replica");
+        }
         require(dest>=0,"S no valid decision");
         ++stats[q.k][14]; ++visits[i*n+dest];
         for(int r=i;r<=(whole?last:i);++r)++ref[r*n+dest];
+        timer.stop();
         if(dest==q.node)issue(id);else transfer(id,q.node,dest);
     }
     void finish(int id){
         auto& q=pool[id];
         auto row=stats[q.k];
         double dur=time-q.entry;
+        if(record){
+            completed.push_back({double(q.arrival),double(q.k),q.entry,
+                q.upload,q.ingress,q.compute,q.middle,time,q.lower});
+            auto& row=completed.back();
+            copy(q.execution.begin(),q.execution.end(),row.begin()+9);
+            row[14]=q.access;
+            row[15]=q.size;
+        }
         summary[18]=time;
         ++row[1];row[2]+=dur;row[15]=max(row[15],dur);
         if(dur>=1)++row[16];
@@ -391,6 +459,7 @@ struct Sim{
             auto st=stats[q.k];
             st[5]+=time-q.stamp;
             st[q.i==off[q.k]?19:20]+=time-q.stamp;
+            if(record)(q.i==off[q.k]?q.ingress:q.middle)+=time-q.stamp;
             issue(e.id);
         }
     }
@@ -435,6 +504,16 @@ struct Sim{
         q.bytes=q.size*inputs[b];
         double ul=q.bytes*(8.*1048576.e-6)/(20+60*rng.u());
         q.stamp=time+ul;
+        if(record){
+            q.arrival=arrivals++;
+            q.upload=ul;
+            q.ingress=q.compute=q.middle=0;
+            q.access=h;
+            q.execution.fill(-1);
+            q.lower=ul;
+            for(int i=off[b];i<off[b+1];++i)
+                q.lower+=minSolo[i]*q.size*q.eps[i-off[b]];
+        }
         notes.push({q.stamp,id,0});
         auto st=stats[b];
         ++st[0];st[3]+=ul;st[22]+=q.bytes;
@@ -483,6 +562,7 @@ struct Sim{
             require(nextTime>=time&&nextTime<INF,"time order");
             summary[0]+=open*(nextTime-time);
             time=nextTime;
+            ++summary[14];
             if(!drain&&time==change){
                 if(frame>=0&&(frame+1)%3==0)summary[3]=max(summary[3],double(open));
                 tick();
@@ -524,6 +604,19 @@ struct Sim{
 API int bindWhole205(sim::Sim* h){
     if(!h||h->frame!=-1)return 0;
     h->whole=true;
+    return 1;
+}
+API int configure207(sim::Sim* h,int flags,sim::Dispatch dispatch){
+    if(!h||h->frame!=-1)return 0;
+    h->record=flags&1;
+    h->profile=flags&2;
+    if(h->record)h->offlineFloor();
+    h->dispatch=dispatch;
+    return 1;
+}
+API int requests207(sim::Sim* h,double* dest,size_t elements){
+    if(!h||!h->record||h->completed.size()*16!=elements)return 0;
+    if(elements)memcpy(dest,h->completed.data(),elements*sizeof(double));
     return 1;
 }
 API void* create205(void** a,int n,int m,int frames,uint64_t seed,int businesses,int stages){

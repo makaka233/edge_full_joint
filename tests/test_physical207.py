@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from simulation.world207 import generate
+from simulation.support207 import support
 from training.physical207 import DIRECT, SEARCH, combine, inventory
 
 
@@ -23,6 +24,21 @@ def test_generator_and_independence():
         assert w['data'][b-1]==0
     assert (w['touched'][w['entries']==0]==0).all()
     assert inventory(w,900)['expected_hz']>0
+    assert np.array_equal(w['hot'], w['entries']*w['views']*(w['width']//8+8))
+    assert np.array_equal(w['table']-w['hot'], 2*w['entries']*w['views']*w['width'])
+    np.testing.assert_allclose(w['work']*w['speed'], np.broadcast_to(
+        w['reference_seconds'][:,None], w['work'].shape))
+
+
+def test_subset_supply_detects_shared_capacity_even_when_total_fits():
+    w = dict(speed=np.ones(3), base=np.array([[.5,.5]]), biz=np.arange(2),
+             ram=np.array([3.,1.,1.]), ssd=np.ones(3)*10, r=np.ones(2)*2,
+             s=np.ones(2), reference_seconds=np.ones(2), names=np.array(['a','b']),
+             offset=np.arange(3))
+    r = support(w)
+    assert r['total_pressure']<1 and max(r['whole_pressure'])<1
+    assert r['blocked'] and r['critical_ratio']>1
+    np.testing.assert_array_equal(r['critical_services'], w['names'])
 
 
 def panel():

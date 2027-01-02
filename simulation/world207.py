@@ -145,14 +145,14 @@ def multivector(w):
     first, last = w['offset'][:-1], w['offset'][1:]-1
     previous = np.roll(v, 1)
     previous[first] = 1
-    codes = d//4 + 8
+    codes = d//8 + 8
     hot = w['entries'] * v * codes
-    table = hot + w['entries'] * v * (4*d)
+    table = hot + w['entries'] * v * (2*d)
     data = (out*v*d*4/MIB).astype(float)
     data[last] = 0.
     before = np.roll(data, 1)
     before[first] = w['inputs']
-    # The selected FP32 rows are read exactly once. Scan cost includes the
+    # The selected FP16 rows are expanded to FP32 once. Scan cost includes the
     # coarse dot product, not the distinct full-precision refinement.
     read = np.where(w['entries']>0, out, 0)*v*4*d
     scan = w['touched'] * v * codes

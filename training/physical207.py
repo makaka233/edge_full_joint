@@ -96,7 +96,7 @@ def search(o, method, key, budget, folder):
 
 
 def episode(seed, steps, method, folder, sha, *, policy=None, train_agents='',
-            trigger='periodic', budget=10, profile=False, screen=False):
+            trigger='periodic', budget=11, profile=False, screen=False):
     from simulation.account207 import audit
     if (steps < 1 or (screen and (steps != 1 or train_agents)) or budget < 1 or
             method not in DIRECT + SEARCH or trigger not in ('periodic', 'hold') or
@@ -168,6 +168,10 @@ def episode(seed, steps, method, folder, sha, *, policy=None, train_agents='',
             report.update(audit(w, x, rec, raw, end, whole=whole))
         report.update(info, decisions=decisions, raw_reward=-float(rec['stats'][:, 2].sum()),
                       seconds=time.perf_counter()-start)
+        if screen and method in SEARCH:
+            from simulation.capacity207 import capacity
+            report['fluid'] = capacity(w, x, end, whole)
+            report['including_lp_seconds'] = time.perf_counter()-start
         save(folder/'report.json', report)
         return report
     except Exception:
@@ -253,10 +257,15 @@ def panel(path, sha, jobs, budget, *, screen, steps, holdout):
              for s in seeds for arm in arms]
     groups = {k: [] for k in arms}
     try:
-        with ProcessPoolExecutor(jobs) as pool:
-            for r in pool.map(cell, tasks):
+        if jobs == 1:
+            for r in map(cell, tasks):
                 groups[r['method']].append(r)
                 print(r['seed'],r['method'],r['all_requests'],round(r['delay_ms'],3),flush=True)
+        else:
+            with ProcessPoolExecutor(jobs) as pool:
+                for r in pool.map(cell, tasks):
+                    groups[r['method']].append(r)
+                    print(r['seed'],r['method'],r['all_requests'],round(r['delay_ms'],3),flush=True)
         result = combine(groups)
         config.update(state='settled', **result)
     except Exception:

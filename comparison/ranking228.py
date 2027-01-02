@@ -203,7 +203,62 @@ def forecast(w):
     return prior
 
 
-def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
+
+def pressure(w,x,whole):
+    """Minimum peak node utilization over mean fractional routes for a fixed x.
+    This is a placement feature. Neither the matrix nor actual dispatch is chosen here.
+    """
+    from scipy.optimize import linprog
+    from scipy.sparse import csr_matrix
+    act=x[w.off[:-1]] if whole else x
+    work=w.service_cost if whole else w.stage_cost
+    i,j=act.nonzero()
+    m=len(i)
+    cost=work[i,j]/(.90*w.rated[j])
+    eq=csr_matrix((np.ones(m),(i,np.arange(m))),shape=(len(act),m+1))
+    ub=csr_matrix((np.r_[cost,-np.ones(w.n)],
+                   (np.r_[j,np.arange(w.n)],np.r_[np.arange(m),np.full(w.n,m)])),
+                  shape=(w.n,m+1))
+    sol=linprog(np.r_[np.zeros(m),1.],A_ub=ub,b_ub=np.zeros(w.n),
+                A_eq=eq,b_eq=np.ones(len(act)),method='highs-ds')
+    if not sol.success:raise ArithmeticError(sol.message)
+    return float(sol.fun)
+
+
+def risk_order(w,records,whole,start,budget):
+    # Include all direct families before the learned ranking and then diversify.
+    # No utilization cutoff. The price is a queue-pressure proxy, not a simulated wait.
+    idx=sorted(records,key=lambda v:(not isinstance(v[2],str) or v[2].isdigit(),v[0]))
+    book=[]
+    choices=[]
+    for rec in idx:
+        if len(book)>=3 and time.process_time()-start>=budget:break
+        peak=pressure(w,rec[3],whole)
+        book.append([rec[1],peak])
+        choices.append((rec[0],peak,rec))
+    # Compare relative spare capacity on a smooth logarithmic scale.
+    def rank(point):
+        score,u,_=point
+        return score+.5*np.arcsinh((u-1.)/.1)
+    best=min(choices,key=rank)
+    safe=min(choices,key=lambda t:t[1])
+    initial=[p for p in choices if not p[2][2].isdigit()]
+    order=[best,safe]
+    if initial:order.append(min(initial,key=rank))
+    # Include a structurally different legal alternative, then continue by risk.
+    by_risk=sorted(choices,key=rank)
+    for pt in by_risk:
+        if len(order)>=6:break
+        if all(not np.array_equal(pt[2][3],a[2][3]) for a in order):order.append(pt)
+    unique=[]
+    for item in order+by_risk:
+        if all(item[2][1]!=v[1] for v in unique):
+            unique.append(item[2])
+            if len(unique)>=6:break
+    return unique,book
+
+
+def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path,risk=False):
     start=time.process_time()
     rng=np.random.default_rng([w.seed,628,{'joint':1,'portfolio':2,'summary':3,'entire':4}[arm]])
     family='single' if whole else 'parts'
@@ -228,7 +283,7 @@ def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
         if name.startswith('whole')==whole:score(direct(w,name)[0],name)
     base=min(records)
     initial=len(records)
-    while time.process_time()-start<budget:
+    while time.process_time()-start<budget*(.55 if risk else 1):
         select=sorted(records)
         if arm in ('portfolio','entire'):
             if rng.random()<.22:select=sorted(records,key=lambda v:v[-1])
@@ -245,15 +300,19 @@ def optimize(w,model,whole,arm,budget,trial_count,trial_seconds,path):
                 if ((hybrid.T@w.size)<=w.capacity).all():x=hybrid
             trial=mutate(w,x,rng,whole,False)
         score(trial,str(parent[1]))
-    decision=time.process_time()-start
     ranked=sorted(records)
+    book=[]
+    if risk:
+        ranked,book=risk_order(w,records,whole,start,budget)
+        base=ranked[1]
+    decision=time.process_time()-start
     shortlist=[ranked[0]]
     if base!=ranked[0]:shortlist.append(base)
     for item in ranked:
         if len(shortlist)>=trial_count:break
         if all(item[1]!=t[1] for t in shortlist):shortlist.append(item)
     if len(shortlist)<trial_count:raise ValueError('insufficient distinct actions')
-    log={'cpu':decision,'generated':len(records),'initial':initial,'scheduler':scheduler,
+    log={'fractional_peak':book,'cpu':decision,'generated':len(records),'initial':initial,'scheduler':scheduler,
          'top_rule':base[2],'trials':[]}
     picked=ranked[0]
     prior=forecast(w)

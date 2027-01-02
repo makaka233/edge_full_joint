@@ -68,7 +68,7 @@ def run(args):
             if name in ('jointsearch','portfolio','summary','entire'):
                 arm='joint' if name=='jointsearch' else name
                 whole=name=='entire'
-                x,sched,log,untried=optimize(w,model,whole,arm,a.budget,a.trials,a.duration,p)
+                x,sched,log,untried=optimize(w,model,whole,arm,a.budget,a.trials,a.duration,p,a.risk)
                 save(p/(method+'-budget.json'),log)
                 outputs[name+'zero']=(untried,sched,whole)
                 f=None
@@ -183,6 +183,7 @@ def main(argv):
     parser.add_argument('--installed',action='store_true')
     parser.add_argument('--coverage',action='store_true')
     parser.add_argument('--transfer',action='store_true')
+    parser.add_argument('--risk',action='store_true')
     a=parser.parse_args(argv)
     if a.coverage:a.installed='coverage'
     if a.audit or a.inventory:

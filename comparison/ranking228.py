@@ -126,7 +126,7 @@ def fit(p,out,workers,count):
     results.update(manifest=spec,label_count=count)
     for name,method in [('parts','fillbalance'),('single','wholebalance')]:
         stats={}
-        for i in (6,7,8) if name=='parts' else (8,):
+        for i in range(6,12):
             tag=method if i==8 else method+'-'+str(i)
             data=[json.loads((p/str(j)/(tag+'.json')).read_text()) for j in ids]
             stats[i]=sum(r['delay'] for r in data)/sum(r['q'] for r in data)

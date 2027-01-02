@@ -10,6 +10,11 @@
 #include <memory>
 #include <limits>
 
+// Only the part of projected CPU pressure that can overlap a transfer is
+// discounted. Increasing the transfer duration must never lower path cost.
+API double transfer228(double d,double waiting,double alpha,int shadow){
+    return d-min((shadow?.65:1.)*alpha*waiting,.7*d);
+}
 namespace edge228 {
 // Keep the low part of a sum even on platforms where long double is binary64.
 struct Time {
@@ -440,7 +445,7 @@ struct Engine {
         double best=INF;int choice=-1;
         for(int j:allowed[q->i]){
             double d=linkCost(q->origin,j,q->pred[q->i-lo],.7);
-            double t=d+tail[q->i&1][j]-alpha*min(load[j]/nodes[j].F,.7*d);
+            double t=tail[q->i&1][j]+transfer228(d,load[j]/nodes[j].F,alpha,rule==11);
             if(t<best){best=t;choice=j;}
         }
         return choice;

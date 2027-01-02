@@ -143,6 +143,37 @@ inline int allocate(const Vec &work,const vector<List> &users,const Vec &cap,Vec
     }
     List order;
     for(int e=0;e<m;e++)if(load[e]>cap[e]) order.push_back(e);
+    // A constraint that fits all private maxima cannot bind after reducing
+    // any flow. Disjoint remaining constraints have independent capped KKT
+    // solutions. This path changes neither event times nor the optimization.
+    bool disjoint=true;
+    for(int e:order)for(int i:users[e])if(cost[i]++)disjoint=false;
+    fill(cost.begin(),cost.end(),0.);
+    if(disjoint){
+        for(int e:order){
+            double remaining=cap[e];
+            List active=users[e];
+            while(!active.empty()){
+                double s=0;
+                for(int i:active)s+=root[i];
+                double factor=remaining/s;
+                bool hit=false;
+                for(size_t j=0;j<active.size();){
+                    int i=active[j];
+                    if(root[i]*factor>=limit[i]){
+                        remaining-=limit[i];
+                        active[j]=active.back();active.pop_back();hit=true;
+                    }else j++;
+                }
+                if(!hit){
+                    for(int i:active)rate[i]=root[i]*factor;
+                    break;
+                }
+            }
+        }
+        if(loads()<=1.+1.e-13 && *min_element(rate.begin(),rate.end())>0.)return 1;
+        rate=limit;loads();
+    }
     sort(order.begin(),order.end(),[&](int a,int b){return load[a]/cap[a]>load[b]/cap[b];});
     for(int iter=1;iter<=256;iter++){
         for(int e:order){

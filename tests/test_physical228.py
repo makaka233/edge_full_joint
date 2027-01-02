@@ -10,6 +10,19 @@ from simulation.build228 import ROOT
 
 
 class Test228(unittest.TestCase):
+    def test_wire_monotone(self):
+        from ctypes import c_double,c_int
+        fn=native().transfer228
+        fn.argtypes=[c_double,c_double,c_double,c_int]
+        fn.restype=c_double
+        for shadow in (0,1):
+            for alpha in (1.,.6,1.35,2.,3.,1.55):
+                for load in (.01,.1,1.,10.):
+                    dt=np.r_[0.,np.geomspace(.0001,20,300)]
+                    loss=np.array([fn(t,load,alpha,shadow) for t in dt])
+                    self.assertTrue((np.diff(loss)>0).all())
+                    self.assertGreaterEqual(loss.min(),0.)
+
     def test_continuous(self):
         rng=np.random.default_rng(91228)
         for it in range(180):

@@ -111,31 +111,21 @@ def catalog(seed):
             else:
                 raise ValueError(op)
             touched *= indexed
-            # One disjoint field table per named indexed operator. Permanent
-            # assets and the resident serving partition have different units.
             entries = indexed * records
-            table = entries*(4*d + 8)
-            hot = int(entries*rng.uniform(.125, .375))*(4*d + 8)
+            # Keep the same content stream across the paired representations.
+            # One reserved draw per operator, never used to set memory sizes.
+            rng.random()
             params = 4*weights
-            output = 0 if i == len(chain)-1 else 4*out*d
-            # One reusable activation arena, independent of concurrent jobs.
-            workspace = 4*max(rows, out)*d*(4 if op in ('mlp', 'context') else 1)
-            moved = incoming + output + params + touched*(4*d+8)
-            stages.append((b, field, op, rows, d, out, entries, hot, table, params, touched,
-                           ops/1e9, moved/1e9, incoming/MIB, output/MIB,
-                           (hot+params+workspace)/GIB, (table+params)/GIB))
-            rows, incoming = out, output
+            stages.append((b, field, op, rows, d, out, entries, params, touched,
+                           ops/1e9, incoming/MIB if i == 0 else 0.))
+            rows = out
         offsets.append(len(stages))
-    keys = 'biz field op rows width out_rows entries hot table weights touched ops gb before data r s'.split()
+    keys = 'biz field op rows width out_rows entries weights touched ops before'.split()
     w = {k: np.array(v) for k, v in zip(keys, zip(*stages))}
-    # Analytic transforms without weights still need persisted transform plans.
-    if np.any(w['s'] == 0):
-        fft = w['op'] == 'fft'
-        w['s'][fft] = 8*w['width'][fft]/GIB
     w['offset'] = np.array(offsets, np.int32)
     w['names'] = np.array(selected)
     w['inputs'] = w['before'][w['offset'][:-1]].copy()
-    return w
+    return multivector(w)
 
 
 def multivector(w):
@@ -181,7 +171,7 @@ def multivector(w):
 def generate(seed, days=1):
     if not isinstance(days, int) or days < 1:
         raise ValueError(days)
-    w = multivector(catalog(seed))
+    w = catalog(seed)
     rng = _stream(seed, 702)
     n = int(rng.integers(32, 41))
     g = int(rng.integers(5, 10))

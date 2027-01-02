@@ -1,7 +1,7 @@
 """REBUILD207. Shared entry for independent systems, paired controls and learning."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import closing
+from contextlib import closing, nullcontext
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -257,15 +257,11 @@ def panel(path, sha, jobs, budget, *, screen, steps, holdout):
              for s in seeds for arm in arms]
     groups = {k: [] for k in arms}
     try:
-        if jobs == 1:
-            for r in map(cell, tasks):
+        with (nullcontext() if jobs==1 else ProcessPoolExecutor(jobs)) as pool:
+            iterator = map(cell, tasks) if pool is None else pool.map(cell, tasks)
+            for r in iterator:
                 groups[r['method']].append(r)
                 print(r['seed'],r['method'],r['all_requests'],round(r['delay_ms'],3),flush=True)
-        else:
-            with ProcessPoolExecutor(jobs) as pool:
-                for r in pool.map(cell, tasks):
-                    groups[r['method']].append(r)
-                    print(r['seed'],r['method'],r['all_requests'],round(r['delay_ms'],3),flush=True)
         result = combine(groups)
         config.update(state='settled', **result)
     except Exception:

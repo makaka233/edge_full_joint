@@ -1,5 +1,6 @@
 """P205-B matched candidate replay and independent physical ranking. No learner."""
 import ctypes as ct
+from copy import copy
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from time import perf_counter
@@ -8,7 +9,6 @@ import numpy as np
 from simulation.physical205 import Engine,summary,pointers
 from simulation.compare205 import observe,layout,exchange,_stream,verify
 from simulation.build205 import ROOT
-from training.physical203 import revision,save
 
 DLL=ROOT/'fork205.dll'
 def build():
@@ -19,15 +19,17 @@ def build():
                     'simulation/fork205.cpp','-o',str(DLL)],env=env,check=True)
 
 def fork(e,seed=0):
-    a=object.__new__(Engine)
-    a.w=e.w
-    a.dll=e.dll
+    if e._running or e._drained or not e.handle or getattr(e,'_dispatch',None) is not None:
+        raise ValueError('cannot fork a closed, active or callback-driven trajectory')
+    # Preserve clock guards and array ownership alongside the native copy.
+    a=copy(e)
+    a._errors=[]
     f=a.dll.fork205
     f.argtypes=[ct.c_void_p,ct.c_uint64]
     f.restype=ct.c_void_p
     a.handle=f(e.handle,seed)
     if not a.handle:raise ValueError('invalid fork boundary')
-    a.rec={k:np.zeros_like(v) for k,v in e.rec.items()}
+    a.rec={k:v.copy() for k,v in e.rec.items()}
     a.out=pointers(list(a.rec.values()))
     return a
 
@@ -121,6 +123,7 @@ def proposals(o,key,kind):
     return bank
 
 def diagnose(job):
+    from training.physical203 import save
     seed,dest,*spec=job
     panel,anchor,kind=spec or ('panelA','joint','exchange')
     root=ROOT/panel
@@ -135,7 +138,13 @@ def diagnose(job):
                 prev=a['target'][0].astype(bool)
                 for k in range(8):
                     h=e.run(prev if k==0 else None,900*(k+1))
-                    for name,v in h.items():np.testing.assert_array_equal(v,a[name][k])
+                    for name,v in h.items():
+                        prior=a[name][k]
+                        if name=='meta' and not prior[[11,12,14]].any():
+                            # These previously unused cells now count events.
+                            v=v.copy()
+                            v[[11,12,14]]=0
+                        np.testing.assert_array_equal(v,prior)
                 counts=h['seen']/7200
             o=observe(w,t//300,prev,counts,e.rec['refs'])
             key=seed*100+t//7200
@@ -196,6 +205,7 @@ def diagnose(job):
     finally:e.close()
 
 if __name__=='__main__':
+    from training.physical203 import revision,save
     if sys.argv[1]=='build':build()
     else:
         path=ROOT/sys.argv[1]

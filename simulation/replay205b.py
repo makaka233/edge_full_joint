@@ -121,11 +121,12 @@ def proposals(o,key,kind):
     return bank
 
 def diagnose(job):
-    seed,dest=job
-    root=ROOT/'panelA'
+    seed,dest,*spec=job
+    panel,anchor,kind=spec or ('panelA','joint','exchange')
+    root=ROOT/panel
     with np.load(root/f'{seed}_world.npz') as z:w=dict(z)
-    with np.load(root/f'{seed}_joint.npz') as z:a=dict(z)
-    original=json.loads((root/f'{seed}_joint.json').read_text())
+    with np.load(root/f'{seed}_{anchor}.npz') as z:a=dict(z)
+    original=json.loads((root/f'{seed}_{anchor}.json').read_text())
     e=Engine(w,seed+500000,DLL)
     try:
         for t in (0,7200):
@@ -140,7 +141,7 @@ def diagnose(job):
             key=seed*100+t//7200
             bank={k:proposals(o,key,k) for k in ['exchange','portfolio','move']}
             original_scores=original['plans'][t//7200]['probes']
-            for (k,v),(l,x,s,_) in zip(original_scores,bank['exchange'],strict=True):
+            for (k,v),(l,x,s,_) in zip(original_scores,bank[kind],strict=True):
                 assert k==l and abs(v-s)<1.e-12
             rows=[]
             store={}
@@ -160,7 +161,7 @@ def diagnose(job):
                        equal_visits=bool(np.array_equal(rec['visits'],leader[3]['visits'])),
                        equal_traffic=bool(np.array_equal(rec['traffic'],leader[3]['traffic']))))
                     if s<leader[2]:inc=j
-                if kind=='exchange':np.testing.assert_array_equal(c[inc][1],a['target'][t//900])
+                if kind==('exchange' if anchor=='joint' else 'move'):np.testing.assert_array_equal(c[inc][1],a['target'][t//900])
                 rows.extend(group)
             # The first five minutes have a single supply frame. At the
             # boundary the engine replaces the arrival clock before use.

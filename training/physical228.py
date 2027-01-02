@@ -75,6 +75,10 @@ def run(args):
                 if a.model and not sched:sched=model[('single' if whole else 'parts')+'scheduler']
             elapsed=time.process_time()-before
             np.save(p/(method+'.npy'),x)
+            if a.separate:
+                if f is not None or name=='changing':raise ValueError('nonstatic')
+                results[method]=dict(whole=whole,scheduler=int(sched or a.scheduler),cpu=elapsed)
+                continue
             actions=[]
             def change(t,step,current,pins,state):
                 assert np.allclose(state['content'].sum((0,2)),state['calls'])
@@ -100,6 +104,9 @@ def run(args):
             save(p/(method+'.json'),z)
             keys.add(tuple(z[j] for j in ('hash_hi','hash_lo','q')))
             results[method]=round(z['ms'],2)
+        if a.separate:
+            save(p/'plans.json',results)
+            return seed,w.n,w.s,'plans locked'
         if len(keys)!=1:raise ArithmeticError('exogenous mismatch')
         save(p/'complete.json',results)
         return seed,w.n,w.s,results
@@ -107,6 +114,46 @@ def run(args):
         msg=traceback.format_exc()
         (p/'failure.txt').write_text(msg,encoding='utf8')
         return seed,'failure',msg[:400]
+
+
+def independent(arg):
+    a,i,method=arg
+    p=ROOT/a.tag/str(a.seed+i)
+    m=json.loads((p/'plans.json').read_text())[method]
+    w=generate(a.seed+i)
+    x=np.load(p/(method+'.npy'))
+    before=time.process_time()
+    z=simulate(w,x,a.seconds,seed=w.seed*101+71,whole=m['whole'],
+               scheduler=m['scheduler'],raw=p/(method+'.bin'))
+    z.update(cpu_replay=time.process_time()-before,actions=[],cpu_decision=m['cpu'],
+             scheduler=m['scheduler'],whole=m['whole'],copies=x.sum(1).tolist(),
+             resources=(1-check(w,x).sum(0)/w.capacity.sum(0)).tolist())
+    save(p/(method+'.json'),z)
+    return i,method,z['ms'],(z['hash_hi'],z['hash_lo'],z['q'])
+
+
+def replay_batch(a,pool):
+    items=[(a,i,m) for m in a.methods for i in range(a.count)]
+    groups=[{} for _ in range(a.count)]
+    keys=[set() for _ in groups]
+    failures=[]
+    from concurrent.futures import as_completed
+    pending={pool.submit(independent,job):job[1:] for job in items}
+    for job in as_completed(pending):
+        i,method=pending[job]
+        p=ROOT/a.tag/str(a.seed+i)
+        try:
+            _,_,t,key=job.result()
+            keys[i].add(key)
+            groups[i][method]=t
+            print(a.seed+i,method,round(t,4),flush=True)
+            if len(groups[i])==len(a.methods):
+                if len(keys[i])!=1:raise ValueError('different exogenous draw')
+                save(p/'complete.json',groups[i])
+        except Exception:
+            failures.append((i,method))
+            (p/(method+'-failure.txt')).write_text(traceback.format_exc(),encoding='utf8')
+    if failures:raise RuntimeError(failures)
 
 
 def main(argv):
@@ -127,6 +174,7 @@ def main(argv):
     parser.add_argument('--duration',type=float,default=180.)
     parser.add_argument('--audit',action='store_true')
     parser.add_argument('--inventory',action='store_true')
+    parser.add_argument('--separate',action='store_true')
     a=parser.parse_args(argv)
     if a.audit or a.inventory:
         from comparison.report228 import report
@@ -135,6 +183,10 @@ def main(argv):
     if not a.tag.isidentifier():parser.error('invalid name')
     a.rev=os.environ.get('EDGE_REV','working tree')
     if a.grid:a.count=403
+    if a.separate:
+        if a.grid or not a.raw or not a.model:raise ValueError('fixed cohort')
+        model=json.loads((ROOT/a.model).read_text())
+        a.methods=list(dict.fromkeys([*a.methods,model['best_direct'],model['best_whole']]))
     p=ROOT/a.tag
     p.mkdir(parents=True)
     save(p/'manifest.json',vars(a))
@@ -146,4 +198,5 @@ def main(argv):
         for row in pool.map(run,((a,i) for i in range(a.count))):
             print(row,flush=True)
             if row[1]=='failure':errors.append(row[0])
+        if a.separate and not errors:replay_batch(a,pool)
     if errors:raise RuntimeError(errors)

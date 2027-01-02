@@ -28,13 +28,13 @@ CHAINS={
 def catalog(seed):
     rng=_stream(seed,20610)
     names=list(CHAINS)
-    chosen=names[:8]+list(rng.choice(names[8:],rng.binomial(8,.5),replace=False))
+    chosen=names[:8]+list(rng.choice(names[8:],rng.binomial(8,.75),replace=False))
     offset=[0]
     items=[]
     shapes=[]
     for b,name in enumerate(chosen):
         chain=CHAINS[name]
-        records=int(rng.integers(2_000_000,8_000_001))
+        records=int(rng.integers(3_000_000,8_000_001))
         dim=int(rng.choice([512,768,1024]))
         n=int(round(2**rng.uniform(12,13)))
         mult=int(rng.integers(1,4))
@@ -44,9 +44,13 @@ def catalog(seed):
         shapes.append((records,dim,n,size))
         # Per-record fields belong to ONE operator. A query may touch the
         # same record via different fields, never duplicate a full index.
-        budget=int(rng.choice([1024,1536,2048]))
+        # Two bank families per record: feature and relational fields.
+        # Distinct private record slices are apportioned by requested width.
+        budget=dim+int(rng.choice([1024,1280,1536]))
         banks=[k for k in chain if k in ('lookup','range','expand','aggregate','match','join','rank')]
-        split=iter(np.maximum(1,np.rint(budget*rng.dirichlet(np.ones(len(banks))*2)).astype(int)))
+        cols=rng.choice([512,768,1024],len(banks))
+        edges=np.rint(budget*np.r_[0,cols.cumsum()]/cols.sum()).astype(int)
+        split=iter(np.diff(edges))
         for pos,k in enumerate(chain):
             last=pos==len(chain)-1
             # Cardinality changes follow the operator and feed the next operation.
@@ -76,8 +80,8 @@ def catalog(seed):
                     read=n*fan
                     ops=read*dim*2
                 elif k=='lookup':
-                    read=n
-                    ops=n*dim
+                    read=n*fan
+                    ops=2*read*dim
                 elif k=='expand':
                     out=round(n*rng.uniform(1.2,2.5))
                     read=out
@@ -144,7 +148,8 @@ def generate(seed,days=1):
     dp,db=L@(np.sqrt(3)*(2*ndtr(np.stack([common,other]))-1))
     pf=547.769498900196*np.exp(dp)
     bf=7.476352792688764*np.exp(db)
-    phys=32.*2**np.floor(4*latent(mem))
+    # Log-scaled capacity with a continuous usable fraction on every host.
+    phys=32.*2**np.floor(3.25*latent(mem))
     volume=480.*2**np.floor(4*latent(disk))
     ram=phys*a.uniform(.60,.90,n)
     ssd=volume*1e9/GiB*a.uniform(.60,.90,n)

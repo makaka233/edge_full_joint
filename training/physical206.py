@@ -98,8 +98,9 @@ def execute(label,kind,jobs):
     report={}
     seen={}
     with ProcessPoolExecutor(jobs) as pool:
-        # Screen is one complete block. Full-length groups are only released when viable.
-        for group in ([ARMS] if kind=='screen' else [(k,) for k in ARMS]):
+        # Essential comparisons first. No further group after rejection.
+        batches=[('joint','portfolio','cutbalance','whole'),('rank','balance'),('alternate','cut')]
+        for group in (batches if kind=='screen' else [(k,) for k in ARMS]):
             rows=list(pool.map(simulate,[(path,s,k,horizon,sha) for s in seeds for k in group]))
             for r in rows:
                 key=r['seed']

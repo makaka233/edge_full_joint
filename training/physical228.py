@@ -1,0 +1,91 @@
+"""Physical-only run ledger. Each row is one system with paired external randomness."""
+from pathlib import Path
+import os, json, time, argparse, traceback
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from simulation.world228 import generate
+from simulation.env228 import check,simulate
+from comparison.placements228 import direct
+
+ROOT=Path('runs/results/REBUILD228')
+
+
+def save(p,d):
+    with p.open('x',encoding='utf8') as f:json.dump(d,f,allow_nan=False)
+
+
+def describe(w):
+    total=np.add.reduceat(w.size,w.off[:-1])
+    fits=(total[:,None,:]<=w.capacity).all(2)
+    partial=(w.size[:,None,:]<=w.capacity).all(2)
+    pairs=total[:,None,:]+total[None,:,:]
+    joint=(pairs[:,:,None,:]<=w.capacity).all(3)
+    conflict=fits[:,None,:]&fits[None,:,:]&~joint&~np.eye(w.s,dtype=bool)[:,:,None]
+    return dict(n=w.n,s=w.s,k=w.k,m=w.m,rps=float(w.calls.sum()),rho=float(w.demand.sum()/w.rated.sum()),
+                fit=float(fits.mean()),no_full=int((~fits.any(0)).sum()),
+                partial=float((np.logical_and.reduceat(partial,w.off[:-1])&~fits).mean()),
+                conflict=float(conflict.mean()),copies=(w.capacity.sum(0)/w.size.sum(0)).tolist(),
+                calls=w.calls.tolist(),work=w.work.tolist(),capacity=w.capacity.tolist(),
+                size=total.tolist(),off=w.off.tolist(),rated=w.rated.tolist(),kind=w.kind.tolist(),
+                mb=(w.base*.000768).tolist(),out_mb=w.out_mb.tolist())
+
+
+def run(args):
+    a,i=args
+    seed=a.seed+i
+    p=ROOT/a.tag/str(seed)
+    p.mkdir()
+    try:
+        start=time.perf_counter()
+        w=generate(seed,20+i//13,8+i%13) if a.grid else generate(seed)
+        noise=seed*101+71
+        d=dict(seed=seed,noise=noise,revision=a.rev,init=time.perf_counter()-start,**describe(w))
+        save(p/'system.json',d)
+        results={}
+        keys=set()
+        for method in a.methods:
+            before=time.process_time()
+            name,_,sched=method.partition('-')
+            x,whole,f=direct(w,name)
+            elapsed=time.process_time()-before
+            np.save(p/(method+'.npy'),x)
+            z=simulate(w,x,a.seconds,seed=noise,whole=whole,scheduler=int(sched or a.scheduler) if f is None else 0,
+                       share=f,raw=p/(method+'.bin') if a.raw else None)
+            z.update(cpu_decision=elapsed,whole=whole,resources=(1-check(w,x).sum(0)/w.capacity.sum(0)).tolist(),
+                     copies=x.sum(1).tolist())
+            save(p/(method+'.json'),z)
+            keys.add(tuple(z[j] for j in ('hash_hi','hash_lo','q')))
+            results[method]=round(z['ms'],2)
+        if len(keys)!=1:raise ArithmeticError('exogenous mismatch')
+        save(p/'complete.json',results)
+        return seed,w.n,w.s,results
+    except Exception:
+        msg=traceback.format_exc()
+        (p/'failure.txt').write_text(msg,encoding='utf8')
+        return seed,'failure',msg[:400]
+
+
+def main(argv):
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--tag',required=True)
+    parser.add_argument('--seed',type=int,required=True)
+    parser.add_argument('--count',type=int,default=1)
+    parser.add_argument('--workers',type=int,default=8)
+    parser.add_argument('--seconds',type=float,default=10800)
+    parser.add_argument('--scheduler',type=int,default=8)
+    parser.add_argument('--grid',action='store_true')
+    parser.add_argument('--raw',action='store_true')
+    parser.add_argument('--methods',nargs='+',default=['wholebalance','fillbalance','balance','joint'])
+    a=parser.parse_args(argv)
+    if not a.tag.isidentifier():parser.error('invalid name')
+    a.rev=os.environ.get('EDGE_REV','working tree')
+    if a.grid:a.count=403
+    p=ROOT/a.tag
+    p.mkdir(parents=True)
+    save(p/'manifest.json',vars(a))
+    errors=[]
+    with ProcessPoolExecutor(max_workers=a.workers) as pool:
+        for row in pool.map(run,((a,i) for i in range(a.count))):
+            print(row,flush=True)
+            if row[1]=='failure':errors.append(row[0])
+    if errors:raise RuntimeError(errors)

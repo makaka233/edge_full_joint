@@ -10,6 +10,9 @@ import subprocess
 def main(argv=None):
     import sys
     entry = sys.argv[1:] if argv is None else argv
+    if entry and entry[0] == "physical208":
+        from training.physical208 import main as physical208
+        return physical208(entry[1:])
     if entry and entry[0] == "physical207":
         from training.physical207 import main as physical207
         return physical207(entry[1:])

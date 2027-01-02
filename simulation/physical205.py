@@ -9,7 +9,7 @@ STATS='arrivals done time upload cpu wire ingress_mib solo_cpu work wire_mib log
 META=('area open peak boundary time bound_slots hash_hi hash_lo net_solves max_gap gap_exceeds '
       'cpu_solves stages_choices deployments physical_events requested _16 _17 last_request_s '
       'common_solves general_solves cpu_round_sum cpu_round_max wire_round_sum wire_round_max '
-      'cpu_solve_s wire_solve_s dispatch_s').split()
+      'cpu_solve_s wire_solve_s dispatch_s social ideal').split()
 REQUEST_COLUMNS = ('arrival_id service arrival_s upload_s ingress_s cpu_s middle_s completion_s '
                    'floor_s node0 node1 node2 node3 node4 access size').split()
 DISPATCH_COLUMNS = 'eta_s inbound_s base_s suffix_s solo_s backlog_s cpu input_mib size local'.split()
@@ -50,9 +50,16 @@ def library(path):
 class Engine:
     """Continuous trajectory. Dispatch takes (stage, candidate nodes, DISPATCH_COLUMNS)
     and returns one actual node ID. The fixed scheduler is used when omitted.
+
+    With social=True, eta_s is a predicted marginal cost, base_s covers the
+    current colocated block including slowdown to others, and suffix_s covers
+    the continuation after leaving that block. solo_s still denotes one stage.
+    ideal=True is an all-ones capacity relaxation for diagnostics only.
     """
-    def __init__(self,w,seed,path=LIB,*,whole=False,record=False,dispatch=None,profile=False):
+    def __init__(self,w,seed,path=LIB,*,whole=False,record=False,dispatch=None,profile=False,
+                 social=False,ideal=False):
         self.w=w
+        self._ideal=bool(ideal)
         self._running=False
         self._started=False
         self._drained=False
@@ -86,18 +93,20 @@ class Engine:
         for index,a in enumerate(arrays):
             if not a.flags.c_contiguous or a.dtype!=(np.int32 if index>=12 else np.float64):
                 raise ValueError(KEYS[index])
-        if record or profile or dispatch is not None:
-            self.dll.configure207.argtypes=[c.c_void_p,c.c_int,c.c_void_p]
-            self.dll.configure207.restype=c.c_int
+        configure=None
+        if record or profile or dispatch is not None or social or ideal:
+            configure=self.dll.configure208 if social or ideal else self.dll.configure207
+            configure.argtypes=[c.c_void_p,c.c_int,c.c_void_p]
+            configure.restype=c.c_int
             self.dll.requests207.argtypes=[c.c_void_p,c.c_void_p,c.c_size_t]
             self.dll.requests207.restype=c.c_int
             self._dispatch=None if dispatch is None else _callback(dispatch,self._errors)
         self.handle=self.dll.create205(pointers(arrays),n,m,len(w['cpu']),seed,b,i)
         if not self.handle:
             raise ValueError('invalid engine configuration')
-        if record or profile or dispatch is not None:
-            flags=int(bool(record))+2*int(bool(profile))
-            if self.dll.configure207(self.handle,flags,self._dispatch)!=1:
+        if configure is not None:
+            flags=int(bool(record))+2*int(bool(profile))+4*int(bool(social))+8*int(bool(ideal))
+            if configure(self.handle,flags,self._dispatch)!=1:
                 self.close()
                 raise RuntimeError('cannot configure request accounting or dispatch')
         if whole:
@@ -123,7 +132,8 @@ class Engine:
         """Copy completed requests in completion order, with offline diagnostics.
 
         floor_s assumes every stage can run alone on any empty feasible host at
-        peak capacity across the entire trace. It must never enter policy state.
+        peak capacity across the entire trace. The ideal diagnostic considers
+        all hosts. The offline bound must never enter policy state.
         Unlike STATS['floor'] (arrival-frame estimate), this is a lower bound.
         Columns node0..node4 record the actual chain, padded with -1.
         """
@@ -142,7 +152,11 @@ class Engine:
         if not self._until<=until<=len(self.w['cpu'])*300.:
             raise ValueError('invalid interval')
         if x is not None:
-            verify(self.w,x)
+            if self._ideal:
+                if x.shape!=self.w['work'].shape or not np.all(x==1):
+                    raise ValueError('ideal diagnostic requires every position')
+            else:
+                verify(self.w,x)
             x=np.ascontiguousarray(x,np.int32)
         self._running=True
         try:

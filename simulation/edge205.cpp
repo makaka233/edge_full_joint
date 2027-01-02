@@ -36,6 +36,9 @@ struct Request{
     double upload,ingress,compute,middle,lower;
     int access;
     array<int,5> execution;
+    // Causal prediction for routing only. Neither field reserves resources.
+    int localEnd;
+    double ready;
 };
 using Dispatch = int (*)(int,int,const int*,const double*);
 using Features = array<double,10>;
@@ -67,6 +70,7 @@ struct Note{
 struct Job{ int id; double left,rate; };
 struct Host{
     vector<Job> tasks;
+    vector<int> inbound;
     double stamp=0,finish=INF,load=0,rate=0;
     int first=-1;
     // Only advance this host when its own set of active jobs changes.
@@ -93,6 +97,9 @@ struct Sim{
     vector<Features> features;
     vector<Completed> completed;
     bool record=false,profile=false;
+    bool social=false,ideal=false;
+    vector<double> leave;
+    vector<int> blockEnd;
     double minSolo[MAX_ST];
     uint64_t arrivals=0;
     vector<int> freeIds,target,ref;
@@ -130,7 +137,7 @@ struct Sim{
         for(int i=0;i<ST;++i){
             minSolo[i]=INF;
             for(int j=0;j<n;++j)
-                if(r[i]<=ram[j]+1.e-9 && s[i]<=ssd[j]+1.e-9)
+                if(ideal || (r[i]<=ram[j]+1.e-9 && s[i]<=ssd[j]+1.e-9))
                     minSolo[i]=min(minSolo[i],work[i*n+j]/peak[j]);
         }
     }
@@ -310,6 +317,7 @@ struct Sim{
             auto& f=flows[k];
             require(f.rate>0&&isfinite(f.rate),"invalid link rate");
             double t=time+f.left/f.rate;
+            if(social)pool[f.id].ready=t+prop[f.path];
             if(t<wireEnd){wireEnd=t;finishWire=k;}
         }
         for(int k:component)for(int e:paths[flows[k].path])used[e]+=flows[k].rate;
@@ -330,6 +338,7 @@ struct Sim{
         if(q.i>off[q.k]){t[12]+=q.bytes;++t[13];}else t[6]+=q.bytes;
         ++t[21];
         q.node=k;q.stamp=time;
+        if(social)hosts[k].inbound.push_back(id);
         advanceWire();
         startFlow(id,path,q.bytes);
         solveWire(path);
@@ -342,6 +351,7 @@ struct Sim{
         for(int e:paths[f.path])sent[e]+=f.left;
         flows[finishWire]=flows.back();flows.pop_back();
         solveWire(f.path);
+        if(social)pool[f.id].ready=time+prop[f.path];
         notes.push({time+prop[f.path],f.id,1});
     }
 
@@ -355,6 +365,86 @@ struct Sim{
         for(int e:paths[path])if(busy[e]>0.)
             t=max(t,(bytes+busy[e])/capacity[e]);
         return t+prop[path];
+    }
+    // Expected work beyond the current stage, conditional on the last
+    // proposed contiguous run. Whole-service commitments survive removal.
+    // A staged request reconsiders every hop without a reserved CPU share.
+    double follow(const Request& q,int j)const{
+        double w=0.;
+        for(int r=q.i+1;r<=q.localEnd;++r){
+            if(!whole&&!target[r*n+j])break;
+            w+=work[r*n+j]*q.size;
+        }
+        return w;
+    }
+    double socialCost(int j,double w,double lead)const{
+        const auto& h=hosts[j];
+        const double c=cpu()[j];
+        // For two simultaneous jobs and constant capacity, the smaller
+        // finishes at (min(w,l)+sqrt(w*l))/c, the larger at (w+l)/c.
+        // Subtracting the two solo times leaves this pairwise externality
+        // plus self slowdown. Summing pairs is a routing approximation.
+        auto pairLoss=[](double a,double b){
+            return a>0.&&b>0.?min(a,b)+sqrt(a*b):0.;
+        };
+        double total=w;
+        for(auto& a:h.tasks){
+            double l=max(0.,a.left-(time-h.stamp)*a.rate)+follow(pool[a.id],j);
+            total+=pairLoss(w,l-a.rate*lead);
+        }
+        for(int id:h.inbound){
+            auto& p=pool[id];
+            double l=work[p.i*n+j]*p.size+follow(p,j);
+            double delta=(p.ready-time-lead)*c;
+            total+=pairLoss(w-max(0.,delta),l+min(0.,delta));
+        }
+        return total/c;
+    }
+    int socialChoice(const Request& q,const double* volume){
+        const int i=q.i,last=off[q.k+1]-1;
+        int dest=-1;
+        double best=INF,lead[5]={};
+        // Earliest solo prefix estimate for suffix releases. Only the
+        // current action knows its actual incoming volume and origin.
+        for(int r=i;r<last;++r)lead[r+1-i]=lead[r-i]+minWork[r]*q.size;
+        for(int r=last;r>=i;--r){
+            for(int j:copies[r]){
+                const int index=r*n+j;
+                // leave[r,j] is the cheapest continuation that changes host
+                // after r. Staying local is represented by a longer block.
+                leave[index]=r==last?0.:INF;
+                if(!whole&&r<last){
+                    for(int k:copies[r+1])if(k!=j){
+                        double sub=tail[(r+1)*n+k];
+                        if(sub<leave[index])leave[index]=min(leave[index],
+                            sub+transit(j,k,volume[r+1-i],r+1-i));
+                    }
+                }
+                if(whole&&r>i)continue;
+                const double in=r==i?transit(q.node,j,q.bytes,0):0.;
+                double w=0.,base=0.,rest=0.;
+                tail[index]=INF;
+                for(int end=r;end<=last&&target[end*n+j];++end){
+                    w+=work[end*n+j]*q.size;
+                    double after=leave[end*n+j];
+                    if(after>=tail[index])continue;
+                    double cost=socialCost(j,w,in+lead[r-i]);
+                    if(cost+after<tail[index]){
+                        tail[index]=cost+after;
+                        base=cost;rest=after;
+                        if(r==i)blockEnd[j]=end;
+                    }
+                }
+                if(r==i){
+                    double score=in+tail[index];
+                    if(dispatch)features.push_back({score,in,base,rest,
+                        work[index]*q.size/cpu()[j],hosts[j].remaining(time)/cpu()[j],
+                        cpu()[j],q.bytes,q.size,double(q.node==j)});
+                    if(score<best){best=score;dest=j;}
+                }
+            }
+        }
+        return dest;
     }
     void choose(int id){
         Timer timer(profile,summary[27]);
@@ -378,7 +468,8 @@ struct Sim{
             }
         }
         // Every reachable suffix ends at the final computation.
-        for(int r=last;r>=i;--r){
+        if(social)dest=socialChoice(q,volume);
+        else for(int r=last;r>=i;--r){
             const int z=r-i;
             for(int j:copies[r]){
                 double w=work[r*n+j]*x;
@@ -422,6 +513,7 @@ struct Sim{
                     "Agent-S selected an unavailable replica");
         }
         require(dest>=0,"S no valid decision");
+        if(social)q.localEnd=blockEnd[dest];
         ++stats[q.k][14]; ++visits[i*n+dest];
         for(int r=i;r<=(whole?last:i);++r)++ref[r*n+dest];
         timer.stop();
@@ -460,10 +552,18 @@ struct Sim{
             st[5]+=time-q.stamp;
             st[q.i==off[q.k]?19:20]+=time-q.stamp;
             if(record)(q.i==off[q.k]?q.ingress:q.middle)+=time-q.stamp;
+            if(social){
+                auto& in=hosts[q.node].inbound;
+                auto it=find(in.begin(),in.end(),e.id);
+                require(it!=in.end(),"missing inbound assignment");
+                *it=in.back();in.pop_back();
+            }
             issue(e.id);
         }
     }
     void install(const int* x){
+        if(ideal)require(all_of(x,x+ST*n,[](int bit){return bit==1;}),
+                         "ideal diagnostic requires every position");
         if(whole)for(int b=0;b<BU;++b)
             for(int i=off[b]+1;i<off[b+1];++i)
                 require(equal(x+off[b]*n,x+(off[b]+1)*n,x+i*n),"incomplete whole service");
@@ -478,7 +578,7 @@ struct Sim{
         for(int j=0;j<n;++j){
             double mr=0,ms=0;
             for(int i=0;i<ST;++i)if(x[i*n+j]||ref[i*n+j]){mr+=r[i];ms+=s[i];}
-            require(mr<=ram[j]+1.e-9&&ms<=ssd[j]+1.e-9,"illegal target");
+            require(ideal||(mr<=ram[j]+1.e-9&&ms<=ssd[j]+1.e-9),"illegal target");
         }
         ++summary[13];
         copy(x,x+ST*n,target.begin());
@@ -613,6 +713,18 @@ API int configure207(sim::Sim* h,int flags,sim::Dispatch dispatch){
     if(h->record)h->offlineFloor();
     h->dispatch=dispatch;
     return 1;
+}
+API int configure208(sim::Sim* h,int flags,sim::Dispatch dispatch){
+    if(!h||h->frame!=-1)return 0;
+    h->social=flags&4;
+    h->ideal=flags&8;
+    h->summary[28]=h->social;
+    h->summary[29]=h->ideal;
+    if(h->social){
+        h->leave.resize(h->tail.size());
+        h->blockEnd.resize(h->n);
+    }
+    return configure207(h,flags,dispatch);
 }
 API int requests207(sim::Sim* h,double* dest,size_t elements){
     if(!h||!h->record||h->completed.size()*16!=elements)return 0;

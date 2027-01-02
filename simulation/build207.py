@@ -9,20 +9,22 @@ ROOT = Path("runs/results/REBUILD207")
 LIB = ROOT / ("physical207.dll" if os.name == "nt" else "physical207.so")
 
 
-def build():
-    ROOT.mkdir(parents=True, exist_ok=True)
-    compiler = ROOT / "compiler/ziglang" / ("zig.exe" if os.name == "nt" else "zig")
+def build(root=ROOT, lib=LIB):
+    root.mkdir(parents=True, exist_ok=True)
+    compiler = root / "compiler/ziglang" / ("zig.exe" if os.name == "nt" else "zig")
+    if not compiler.is_file():
+        compiler = ROOT / "compiler/ziglang" / compiler.name
     cc = [str(compiler), "c++"] if compiler.is_file() else [shutil.which("c++") or "zig"]
     if cc == ["zig"]:
         cc.append("c++")
-    temp = (ROOT / "tmp").resolve()
+    temp = (root / "tmp").resolve()
     temp.mkdir(exist_ok=True)
     env = dict(os.environ, TMP=str(temp), TEMP=str(temp), TMPDIR=str(temp),
-               ZIG_GLOBAL_CACHE_DIR=str((ROOT / "zig_global").resolve()),
-               ZIG_LOCAL_CACHE_DIR=str((ROOT / "zig_local").resolve()))
+               ZIG_GLOBAL_CACHE_DIR=str((root / "zig_global").resolve()),
+               ZIG_LOCAL_CACHE_DIR=str((root / "zig_local").resolve()))
     subprocess.run([*cc, "-std=c++20", "-O3", "-fPIC", "-shared",
-                    "simulation/edge205.cpp", "-o", str(LIB)], env=env, check=True)
-    print(LIB, hashlib.sha256(LIB.read_bytes()).hexdigest())
+                    "simulation/edge205.cpp", "-o", str(lib)], env=env, check=True)
+    print(lib, hashlib.sha256(lib.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

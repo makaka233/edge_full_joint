@@ -55,6 +55,18 @@ def fleet(r,w):
         ram[more]=np.maximum(ram[more],5 if ref else 2)
         disk[idx]=np.maximum(disk[idx],2 if ref else 0)
         if ref:disk[more]=np.maximum(disk[more],3)
+    # A brownfield fleet equips the planned market with capacity for single
+    # reference collections. Additional configurations follow installed options.
+    if w.installed:
+        ram=np.searchsorted([.48,.67,.86,.96,.995],mr)
+        disk=np.searchsorted([.50,.82,.96,.995],dr)
+        for indexed,idx,k in [(True,order[:w.h],w.kr),(False,order[w.h:],w.scope-w.kr)]:
+            idx=idx[np.argsort(-(.65*x[idx]+.55*rm[idx]+.35*rd[idx]))]
+            primary=idx[:k]
+            ram[idx]=np.maximum(ram[idx],2 if indexed else 0)
+            ram[primary]=np.maximum(ram[primary],4 if indexed else 1)
+            disk[idx]=np.maximum(disk[idx],1 if indexed else 0)
+            if indexed:disk[primary]=np.maximum(disk[primary],2)
     ram[order[-1]]=0
     w.capacity=np.column_stack((np.array([8,12,16,24,32,48])[ram]*2**30,
                                 np.array([64,128,256,512,1024])[disk]*10**9))
@@ -175,7 +187,7 @@ def table(weights,rows,cols):
 
 def subscriptions(r,w):
     m,s=w.m,w.s
-    groups=w.groups=ceil(m/r.integers(100,241))
+    groups=w.groups=ceil(m/(r.integers(300,601) if w.installed else r.integers(100,241)))
     cent=w.user[r.choice(m,groups,False)]
     scores=-.5*(cdist(w.user,cent)/r.uniform(.08,.22,groups))**2
     w.group=(scores+r.gumbel(size=scores.shape)).argmax(1)
@@ -310,7 +322,7 @@ def weight(k,s):
     return comb(20-s,k-s)*(1/3)**(k-s)*(2/3)**(20-k) if k>=s else 0
 
 
-def generate(seed,n=None,s=None,*,catalog_seed=None):
+def generate(seed,n=None,s=None,*,catalog_seed=None,installed=False):
     """Fixed n,s invokes the same conditional law as natural draws, for diagnostics."""
     a,b,c=np.random.SeedSequence(seed).spawn(3)
     r=np.random.default_rng(a)
@@ -322,7 +334,7 @@ def generate(seed,n=None,s=None,*,catalog_seed=None):
     kr=choose(r,krange,[comb(10,i)*comb(10,scope-i) for i in krange])
     h=int(r.integers(max(kr,ceil(.38*n)),min(n-scope+kr,int(.62*n))+1))
     g=int(r.integers(ceil(n/4),n//2+1))
-    w=SimpleNamespace(n=n,scope=scope,kr=kr,h=h,g=g,seed=seed)
+    w=SimpleNamespace(n=n,scope=scope,kr=kr,h=h,g=g,seed=seed,installed=installed)
     fleet(r,w)
     topology(np.random.default_rng(b),w)
     r=np.random.default_rng(c if catalog_seed is None else catalog_seed)

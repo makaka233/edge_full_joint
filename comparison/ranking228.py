@@ -96,10 +96,10 @@ class Features:
 
 
 def fit_one(arg):
-    path,seed=arg
+    path,seed,installed=arg
     p=Path(path)/str(seed)
     if any(not (p/(name+'.json')).exists() for name in DIRECT):raise ValueError('incomplete labels')
-    w=generate(seed)
+    w=generate(seed,installed=installed)
     evaluator=Features(w)
     rows=[]
     for name in DIRECT:
@@ -115,7 +115,7 @@ def fit(p,out,workers,count):
     if not (1<count<=spec['count']):raise ValueError('count')
     ids=range(spec['seed'],spec['seed']+count)
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        batch=list(pool.map(fit_one,[(p,u) for u in ids]))
+        batch=list(pool.map(fit_one,[(p,u,spec.get('installed',False)) for u in ids]))
     results={}
     for name,sl in [('single',slice(0,4)),('parts',slice(4,None))]:
         xx=np.array([[a[0] for a in b[sl]] for b in batch])

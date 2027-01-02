@@ -47,7 +47,7 @@ def run(args):
     p.mkdir()
     try:
         start=time.perf_counter()
-        w=generate(seed,20+i//13,8+i%13) if a.grid else generate(seed)
+        w=generate(seed,20+i//13,8+i%13,installed=a.installed) if a.grid else generate(seed,installed=a.installed)
         noise=seed*101+71
         d=dict(seed=seed,noise=noise,revision=a.rev,init=time.perf_counter()-start,**describe(w))
         save(p/'system.json',d)
@@ -56,6 +56,8 @@ def run(args):
         if a.model:
             from comparison.ranking228 import optimize
             model=json.loads((ROOT/a.model).read_text())
+            if model['manifest'].get('installed',False)!=a.installed:
+                raise ValueError('distribution mismatch')
         outputs={}
         for method in a.methods:
             before=time.process_time()
@@ -120,7 +122,7 @@ def independent(arg):
     a,i,method=arg
     p=ROOT/a.tag/str(a.seed+i)
     m=json.loads((p/'plans.json').read_text())[method]
-    w=generate(a.seed+i)
+    w=generate(a.seed+i,installed=a.installed)
     x=np.load(p/(method+'.npy'))
     before=time.process_time()
     z=simulate(w,x,a.seconds,seed=w.seed*101+71,whole=m['whole'],
@@ -175,6 +177,7 @@ def main(argv):
     parser.add_argument('--audit',action='store_true')
     parser.add_argument('--inventory',action='store_true')
     parser.add_argument('--separate',action='store_true')
+    parser.add_argument('--installed',action='store_true')
     a=parser.parse_args(argv)
     if a.audit or a.inventory:
         from comparison.report228 import report

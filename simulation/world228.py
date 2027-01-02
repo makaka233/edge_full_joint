@@ -39,31 +39,24 @@ def fleet(r,w):
     build=w.build[w.ng]
     z,rm,rd,rc=r.normal(size=(4,n))
     x=.35*build+np.sqrt(.8775)*z
-    w.rated=116+76*ndtr(x)**2
-    order=np.argsort(-(.35*x+.30*build+.80*rm+.55*rd))
-    w.bands=[]
-    ram=np.zeros(n,int)
-    disk=np.zeros(n,int)
-    for ref,idx,k in [(True,order[:w.h],w.kr),(False,order[w.h:],w.scope-w.kr)]:
-        idx=idx[np.argsort(-w.rated[idx])]
-        length=len(idx)
-        bound=w.m*.014*5248*.00410*(length+.06*min(w.h,n-w.h))/n
-        capacity=np.minimum(125.,.90*w.rated[idx]-1)
-        extra=next((b for b in range(k-1) if
-                    103*(length-k+1)+capacity[:b].sum()-22*min(b,(k-1)//2)>=bound),k-1)
-        w.bands.append((ref,idx,k,extra,bound))
-        ram[idx]=2 if ref else 0
-        ram[idx[:extra]]=4 if ref else 2
-        disk[idx]=1 if ref else 0
-        disk[idx[:extra]]=2 if ref else 0
+    # Installed base, with more memory/storage options in larger markets.
+    w.rated=94+132*ndtr(x)**1.65
     mr=ndtr(.45*x+np.sqrt(.7975)*rm)
     dr=ndtr(.35*x+.4*rm+np.sqrt(.7175)*rd)
-    basic=np.argmin(np.where(ram==0,mr,np.inf))
-    ram+=np.searchsorted([.78,.96],mr)
-    ram[basic]=0
-    disk+=np.searchsorted([.58,.88,.98],dr)
-    w.capacity=np.column_stack((np.array([8,12,16,24,32,48,64])[ram]*2**30,
-                                np.array([64,128,256,512,1024])[disk.clip(max=4)]*10**9))
+    ram=np.searchsorted([.35,.55,.77,.92,.985],mr)
+    disk=np.searchsorted([.35,.64,.89,.98],dr)
+    # Reference-data equipped hosts and the fleet's expansion configurations.
+    order=np.argsort(-(.35*x+.30*build+.80*rm+.55*rd))
+    for ref,idx,k in [(True,order[:w.h],w.kr),(False,order[w.h:],w.scope-w.kr)]:
+        idx=idx[np.argsort(-(.65*x[idx]+.55*rm[idx]+.35*rd[idx]))]
+        more=idx[:k-1]
+        ram[idx]=np.maximum(ram[idx],3 if ref else 0)
+        ram[more]=np.maximum(ram[more],5 if ref else 2)
+        disk[idx]=np.maximum(disk[idx],2 if ref else 0)
+        if ref:disk[more]=np.maximum(disk[more],3)
+    ram[order[-1]]=0
+    w.capacity=np.column_stack((np.array([8,12,16,24,32,48])[ram]*2**30,
+                                np.array([64,128,256,512,1024])[disk]*10**9))
     w.nic=np.array([1.,2.5,5,10])[np.searchsorted([.50,.84,.96],
         ndtr(.35*x+.25*rm+np.sqrt(.815)*rc))]
 
@@ -133,7 +126,7 @@ def topology(r,w):
     for i in range(g):
         for j in range(i):
             if tree[i,j] or tree[j,i] or r.random()<.65*np.exp(-dist[i,j]/.38):
-                link(hub[i],hub[j],40 if n<=25 and totals[i]+totals[j]<=40 else 100)
+                link(hub[i],hub[j],next(v for v in (2.5,5,10,25,40,100,400) if v>=max(totals[i],totals[j])/2))
     w.links=np.array(links)
     w.edges=np.array([(owner[i],owner[j],c) for i,j,c in links])
     # Lexicographic Dijkstra, integer ticks for all reciprocal nominal rates.
@@ -250,13 +243,13 @@ def subscriptions(r,w):
 def catalogue(r,w):
     s=w.s
     z=r.normal(size=s)
-    w.blocks=4096+np.rint(1152*ndtr(.5*z+.4*r.normal(size=(w.g,1))
+    w.blocks=4352+np.rint(1536*ndtr(.5*z+.4*r.normal(size=(w.g,1))
                    +np.sqrt(.59)*r.normal(size=(w.g,s)))).astype(int)
-    w.dens=.00365+.00045*ndtr(.45*z[:,None]+np.sqrt(.7975)*r.normal(size=(s,6)))
-    weights=np.rint(1e9*np.where(w.ref,3.3+1.5*ndtr(z),1.8+1.65*ndtr(z))).astype(np.int64)
-    library=r.integers(12_000_000,23_000_001,size=s)
-    records=r.integers(4000,24001,size=s)*w.mass
-    items=np.rint(16e6+5e6*ndtr(.4*z+np.sqrt(.84)*r.normal(size=s)))
+    w.dens=.00385+.00150*ndtr(.45*z[:,None]+np.sqrt(.7975)*r.normal(size=(s,6)))
+    weights=np.rint(1e9*np.where(w.ref,4.0+3.5*ndtr(z),1.8+1.65*ndtr(z))).astype(np.int64)
+    library=r.integers(24_000_000,46_000_001,size=s)
+    records=r.integers(14000,54001,size=s)*w.mass
+    items=np.rint(24e6+8e6*ndtr(.4*z+np.sqrt(.84)*r.normal(size=s)))
     items+=np.rint(-library*np.expm1(np.rint(records)*np.log1p(-1/library)))
     items=w.items=(items*w.ref).astype(np.int64)
     dim=r.choice([768,1024,1280],s)
@@ -281,8 +274,8 @@ def catalogue(r,w):
         a=r.normal(size=(h,6))
         frac=softmax(np.log(pars[:,None])+.65*a,axis=0)
         keep=.50+.50*ndtr(.6*a+.8*r.normal(size=(h,6)))
-        width=np.array([384,512,768])[(ndtr(zz)*3).astype(int)]
-        width*=1+(r.random(h)<.35+.30*ndtr(z[b]))
+        width=np.array([512,768,1024])[(ndtr(zz)*3).astype(int)]
+        width*=1+(r.random(h)<.55+.30*ndtr(z[b]))
         width[-1]=0
         profile.extend(np.stack([frac,keep,np.broadcast_to(width[:,None],(h,6))],2))
     w.off=np.array(off);w.k=off[-1]

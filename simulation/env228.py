@@ -127,7 +127,7 @@ def simulate(w,x,seconds,*,seed,whole=False,scheduler=8,share=None,control=None,
     # All admissible schedules, including clairvoyant ones, share this supply.
     # Unfinished pre-cut jobs pay at least 60 s of E2E time apiece.
     grid=np.arange(60,193)
-    wmax=5248*.00410*1.25*1.2
+    wmax=5888*.00535*1.25*1.2
     z.update(early_work=out[39],excess=out[40:].tolist(),max_work=wmax,
              occupancy_bound_s=float(np.max((out[39]-out[40:])/grid)))
     if not (z['q']==z['done']==svc[:,0].sum() and z['time_error']<1e-8 and
